@@ -240,7 +240,7 @@ address    name                               signature
 0001e71c   draw_city_scene                    void draw_city_scene(short handle)
 0001e840   load_bpics_wrapper                 void load_bpics_wrapper(BT_BPIC pic)
 0001e854   draw_icon_row                      void draw_icon_row(void)
-0001e8fe   scroll_text_area                   void scroll_text_area(void)
+0001e8fe   step_icon_anim                     void step_icon_anim(void)
 0001ea12   draw_picture_by_name               void draw_picture_by_name(char * name)
 0001eb98   clear_input_flag                   void clear_input_flag(void)
 0001eba6   prompt_cancel_only                 short prompt_cancel_only(short count, void * printer, short a, short b, short a1)

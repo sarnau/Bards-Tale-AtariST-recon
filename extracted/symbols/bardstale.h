@@ -145,6 +145,7 @@ enum BT_BPIC {
     BPIC_TREASURE          = 10,
     BPIC_PARTY_DEAD        = 11,
     BPIC_MAGIC_MOUTH       = 12,
+    BPIC_SPIDERGOD         = 26,
     BPIC_IRON_GATE         = 36,
     BPIC_GUARDED_GATE      = 37,
     BPIC_BUILDING          = 38,

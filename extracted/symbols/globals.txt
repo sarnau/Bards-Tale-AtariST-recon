@@ -119,6 +119,7 @@ address    name                       type                     size  mutability
 0002061c   g_saved_iera               byte                        1  volatile
 0002061e   g_saved_ierb               byte                        1  volatile
 00020620   g_frame_tick               short                       2  volatile
+000213fe   g_score_ptrs               void *[48]                192  
 0002a950   g_pDigi_pos                byte *                      4  
 0002a954   g_pDigi_saved_ssp          void *                      4  
 0002aa30   g_abDigi_vol_a             byte[256]                 256  
@@ -284,6 +285,7 @@ address    name                       type                     size  mutability
 0002f0da   g_armor_frames             void *[1]                   4  
 0002f0de   g_panel_desc               PANEL_DESC[5]              40  
 0002f106   g_dungeon_palette          short[9]                   18  
+0002f118   g_split_palette            short[9]                   18  
 0002f12a   g_raster_palette           short[10]                  20  
 0002f13e   g_raster_table             byte[64]                   64  
 0002f17e   g_anim_frame               short                       2  
@@ -296,13 +298,14 @@ address    name                       type                     size  mutability
 0002f44a   g_wind_msg_arg             short                       2  
 0002f44c   g_click_x                  short                       2  
 0002f44e   g_click_y                  short                       2  
-0002f450   SHORT_0002f450             short                       2  
-0002f452   SHORT_0002f452             short                       2  
-0002f454   SHORT_0002f454             short                       2  
-0002f456   SHORT_0002f456             short                       2  
+0002f450   g_evnt_mx                  short                       2  
+0002f452   g_evnt_my                  short                       2  
+0002f454   g_evnt_kstate              short                       2  
+0002f456   g_evnt_scratch             short                       2  
 0002f458   g_fModal_dialog            short                       2  
 0002f45a   g_scroll_delay             short                       2  
 0002f45c   g_mouse_hide_depth         short                       2  
+0002f45e   g_anim_count               short                       2  
 0002f460   g_mouse_shapes             MOUSE_SHAPE[7]             42  
 0002f490   g_cMouse_shape             char                        1  
 0002f492   g_valid_choice_mask        ushort                      2  
@@ -310,7 +313,7 @@ address    name                       type                     size  mutability
 0002f498   g_last_spell_tick          long                        4  
 0002f49c   g_tick                     long                        4  
 0002f4a0   g_hour_colour              short[24]                  48  const
-0002f4d0   SHORT_0002f4d0             short                       2  
+0002f4d0   g_anim_tick                short                       2  
 0002f4d2   g_list_sel                 short                       2  
 0002f710   g_huff_node_count          long                        4  
 0002f714   g_huff_root                HUFF_NODE                  10  
@@ -350,6 +353,13 @@ address    name                       type                     size  mutability
 00031fa2   g_trap_name_ptrs           char *[8]                  32  const
 00033772   g_anNote_periods           short[12]                  24  const
 0003378a   g_snd_channels             SND_CHANNEL[3]             84  
+000337de   g_tune_tempo               short[6]                   12  
+000337ea   g_tune_score0              short[6]                   12  
+000337f6   g_tune_score1              short[6]                   12  
+00033802   g_tune_score2              short[6]                   12  
+0003380e   g_tune_instr0              short[6]                   12  
+0003381a   g_tune_instr1              short[6]                   12  
+00033826   g_tune_instr2              short[6]                   12  
 00033832   g_snd_driver_on            short                       2  
 0003383e   ctrl_cnts                  AES_CTRL_CNT[120]         360  
 00033a20   g_input_buffer             char[18]                   18  
@@ -370,6 +380,7 @@ address    name                       type                     size  mutability
 00035ae0   bios_saveret               void *                      4  
 00035ae4   xbios_saveret              void *                      4  
 00035ae8   linea_regs                 LINEA_REGS                 16  
+00035af8   g_anim_frame               short[20]                  40  
 00035b20   g_nMouse_x                 short                       2  
 00037292   vdi_intin                  short[128]                256  
 00037392   g_nMouse_y                 short                       2  
@@ -421,6 +432,7 @@ address    name                       type                     size  mutability
 0003a9c8   g_game_font                FONT_HDR                   88  
 0003aa20   g_pHeap_next               void *                      4  
 0003aa24   g_pic_mfdb2                MFDB[6]                   120  
+0003aa9c   g_anim_pos                 void *[20]                 80  
 0003aaec   g_city_map                 byte[900]                 900  
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
 0003b51c   g_monster_ac_mod           byte[4]                     4  
@@ -430,8 +442,7 @@ address    name                       type                     size  mutability
 0003b5e4   g_monster_hp               byte[400]                 400  
 0003b874   g_city_map2                byte[900]                 900  
 0003bbf8   g_party_item               byte[7]                     7  
-0003bc00   SHORT_0003bc00             short                       2  
-0003bc08   SHORT_0003bc08             short                       2  
+0003bc00   g_aes_msgbuf               short[8]                   16  
 0003bc10   g_font_offsets             short[97]                 194  const
 0003bdd0   g_party_init               byte[7]                     7  
 0003bdd8   g_saved_items              byte[128]                 128  
@@ -450,6 +461,7 @@ address    name                       type                     size  mutability
 0003c14c   g_desk_h                   short                       2  
 0003c14e   g_group_keys               byte[16]                   16  
 0003c16e   g_pfnRead_record           void *                      4  
+0003c172   g_anim_base                void *[20]                 80  
 0003c1c2   g_pfnWrite_record          void *                      4  
 0003c1c6   g_anPanel_frame            short[5]                   10  
 0003c1d0   g_nMax_drive               short                       2  
