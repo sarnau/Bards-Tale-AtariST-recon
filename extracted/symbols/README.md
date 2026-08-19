@@ -6,7 +6,7 @@ Target: `../disk_a/BARD_unpacked.PRG`, TEXT base `0x10000`.
 | File | Contents |
 |---|---|
 | `bardstale.h` | every recovered struct and enum, as C |
-| `functions.txt` | address, name and signature for all 402 functions |
+| `functions.txt` | address, name and signature for all 401 functions (all identified) |
 | `globals.txt` | address, name, type, size and mutability for labelled data |
 
 ## Reading these

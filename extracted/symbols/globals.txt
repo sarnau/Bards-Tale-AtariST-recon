@@ -6,6 +6,11 @@ address    name                       type                     size  mutability
 000004a6   SHORT_000004a6             short                       2  
 000004ba   _hz200                     long                        4  
 00020620   g_frame_tick               short                       2  volatile
+0002a950   g_pDigi_pos                byte *                      4  
+0002a954   g_pDigi_saved_ssp          void *                      4  
+0002aa30   g_abDigi_vol_a             byte[256]                 256  
+0002ab30   g_abDigi_vol_b             byte[256]                 256  
+0002ac30   g_abDigi_vol_c             byte[256]                 256  
 0002b2b0   linea_fill_rect            short                       2  
 0002b2b4   linea_text_blt             short                       2  
 0002b2b8   linea_show_mouse           short                       2  
@@ -145,11 +150,12 @@ address    name                       type                     size  mutability
 0003a320   g_monster_group_type       byte[8]                     8  
 0003a328   g_pView_buf                void *                      4  
 0003a4ae   g_anDpics_header           short[10]                  20  
-0003a54a   g_pYou_pic                 void *                      4  
+0003a54a   g_pYou_sample              void *                      4  
 0003aa20   g_pHeap_next               void *                      4  
 0003aa24   g_pic_mfdb2                MFDB[6]                   120  
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
 0003b520   g_pDpics_data              void *                      4  
+0003be58   g_pDigi_sample             byte *                      4  
 0003be5c   g_pControlp_data           void *                      4  
 0003c152   vdi_contrl                 short[12]                  24  
 0003c1d0   SHORT_0003c1d0             short                       2  
