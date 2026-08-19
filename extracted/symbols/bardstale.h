@@ -735,7 +735,7 @@ enum BT_WALL_DIR {
     WALLDIR_WEST           = 6,
 };
 
-/* 1 bytes */
+/* 2 bytes */
 enum BT_WALL_TYPE {
     WALL_NONE              = 0,
     WALL_SOLID             = 1,
