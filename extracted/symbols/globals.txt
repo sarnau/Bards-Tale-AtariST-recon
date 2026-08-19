@@ -47,6 +47,17 @@ address    name                       type                     size  mutability
 0002ccda   g_text_col                 byte                        1  
 0002ccdc   g_text_row                 byte                        1  
 0002ccde   g_nArmor_bonus             short                       2  
+0002cce0   g_eff_song_ac              short                       2  
+0002cce8   g_eff_fear                 short                       2  
+0002ccea   g_eff_party_ac             short                       2  
+0002ccec   g_eff_freeze               short                       2  
+0002ccee   g_eff_song_misc            short                       2  
+0002ccf0   g_eff_song_spell           short                       2  
+0002ccf2   g_eff_blind                short                       2  
+0002ccf4   g_eff_all_foes             short                       2  
+0002ccf6   g_eff_hit_bonus            short                       2  
+0002ccf8   g_summon_expired           byte                        1  
+0002ccfa   g_eff_disbelieve           short                       2  
 0002ccfc   g_bAntimagic               byte                        1  
 0002ccfe   g_fCombat_active           bool                        1  
 0002cd00   g_combat_picture           byte                        1  
@@ -233,6 +244,7 @@ address    name                       type                     size  mutability
 000374aa   g_characters               BT_CHARACTER[6]           600  
 00037768   g_anPanel_active           short[5]                   10  
 00037772   g_pic_mfdb                 MFDB[11]                  220  
+0003784e   g_slot_protection          byte[7]                     7  
 00037856   g_pInput_text              char *                      4  
 0003785a   g_pHz200                   long *                      4  
 0003785e   g_pCur_font                FONT_HDR *                  4  
@@ -244,6 +256,7 @@ address    name                       type                     size  mutability
 00039b06   g_pChant_data              void *                      4  
 00039b0c   g_pSuper_ssp               void *                      4  
 00039b10   g_nVdi_handle              short                       2  
+00039b12   g_group_song_effect        byte[4]                     4  
 00039b16   g_anVibrato_rate_default   short[4]                    8  
 00039b1e   vdi_ptsin                  short[132]                264  
 00039c26   vdi_ptsout                 short[132]                264  
@@ -251,6 +264,7 @@ address    name                       type                     size  mutability
 0003a308   g_screen_base              void *                      4  
 0003a30c   g_pDpics_base              byte *                      4  
 0003a310   g_party_action             BT_COMBAT_ACTION[7]         7  
+0003a318   g_slot_weapon_bonus        byte[7]                     7  
 0003a320   g_monster_group_type       byte[8]                     8  
 0003a328   g_pView_buf                void *                      4  
 0003a32c   g_mform_arrow_up           MFORM                      74  
@@ -263,6 +277,7 @@ address    name                       type                     size  mutability
 0003a532   g_anVdi_work_in            short[11]                  22  
 0003a54a   g_pYou_sample              void *                      4  
 0003a54e   g_anVdi_work_out           short[57]                 114  
+0003a5c1   g_unused_3a5c1             byte                        1  
 0003a5c8   g_linea_scratch            byte[1024]               1024  
 0003a9c8   g_game_font                FONT_HDR                   88  
 0003aa20   g_pHeap_next               void *                      4  
@@ -280,6 +295,8 @@ address    name                       type                     size  mutability
 0003bdd8   g_saved_items              byte[128]                 128  
 0003be58   g_pDigi_sample             byte *                      4  
 0003be5c   g_pControlp_data           void *                      4  
+0003be60   g_group_blind              byte[4]                     4  
+0003be64   g_slot_attr_bonus          byte[7]                     7  
 0003be6c   g_view_cells               byte[35]                   35  
 0003be90   g_nGem_hbox                short                       2  
 0003be92   g_city_view                CITY_VIEW_ROW[5]           15  
