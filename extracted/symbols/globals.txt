@@ -176,7 +176,9 @@ address    name                       type                     size  mutability
 0003a320   g_monster_group_type       byte[8]                     8  
 0003a328   g_pView_buf                void *                      4  
 0003a4ae   g_anDpics_header           short[10]                  20  
+0003a532   g_anVdi_work_in            short[11]                  22  
 0003a54a   g_pYou_sample              void *                      4  
+0003a54e   g_anVdi_work_out           short[57]                 114  
 0003aa20   g_pHeap_next               void *                      4  
 0003aa24   g_pic_mfdb2                MFDB[6]                   120  
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
@@ -184,10 +186,14 @@ address    name                       type                     size  mutability
 0003be58   g_pDigi_sample             byte *                      4  
 0003be5c   g_pControlp_data           void *                      4  
 0003be6c   g_view_cells               byte[35]                   35  
+0003be90   g_nGem_hbox                short                       2  
+0003c14a   g_nGem_handle              short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
 0003c1d0   SHORT_0003c1d0             short                       2  
+0003c206   g_nGem_wbox                short                       2  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  
 0003c2d8   g_dungeon_palette_ptr      short *                     4  
+0003c2e2   g_nGem_hchar               short                       2  
 00ff8240   HW_COLOR                   short[16]                  32  
 00ff8800   BYTE_00ff8800              byte                        1  
 00ff8802   BYTE_00ff8802              byte                        1  
