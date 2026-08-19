@@ -279,7 +279,7 @@ address    name                               signature
 0002052c   vbl_isr                            void vbl_isr(void)
 000214be   load_font                          void load_font(void)
 000215e4   blit_glyph                         void blit_glyph(short x, short y, char * text, long spacing)
-000216b2   draw_element_list                  void draw_element_list(byte * list, short dx, short dy)
+000216b2   draw_element_list                  void draw_element_list(TEXT_ELEMENT * list, short dx, short dy)
 00021742   city_main_loop                     short city_main_loop(void)
 00021c3e   city_building_dispatch             short city_building_dispatch(short a1, short a2)
 00021e9e   prompt_exit                        void prompt_exit(void)

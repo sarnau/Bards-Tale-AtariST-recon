@@ -635,13 +635,6 @@ enum BT_WALL_TYPE {
     WALL_SECRET            = 3,
 };
 
-/* 20 bytes */
-struct CAST_ROW {
-    /* +0x00 */ char *             pPszText;       
-    /* +0x04 */ byte *             pAttr;          
-    /* +0x08 */ short[6]           pUnk;           
-};
-
 /* 3 bytes */
 struct CITY_VIEW_ROW {
     /* +0x00 */ byte               bLeft;          
@@ -904,6 +897,18 @@ struct SND_CHANNEL {
     /* +0x10 */ INSTRUMENT *       pInstrument;    
     /* +0x14 */ byte *             pScore_start;   
     /* +0x18 */ byte *             pScore;         
+};
+
+/* 20 bytes */
+struct TEXT_ELEMENT {
+    /* +0x00 */ byte               bFg;            
+    /* +0x01 */ byte               bBg;            
+    /* +0x02 */ short              nPad;           
+    /* +0x04 */ short              nX;             
+    /* +0x06 */ short              nY;             
+    /* +0x08 */ long               nSpacing;       
+    /* +0x0c */ char *             pText;          
+    /* +0x10 */ void *             pNext;          
 };
 
 /* 20 bytes */
