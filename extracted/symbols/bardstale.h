@@ -644,6 +644,16 @@ enum GEMDOS_FN {
     Fdatime                = 87,
 };
 
+/* 20 bytes */
+struct HOTSPOT {
+    /* +0x00 */ int                nX1;            
+    /* +0x04 */ int                nY1;            
+    /* +0x08 */ int                nX2;            
+    /* +0x0c */ int                nY2;            
+    /* +0x10 */ short              nPad;           
+    /* +0x12 */ short              nCode;          
+};
+
 /* 10 bytes */
 struct HUFF_NODE {
     /* +0x00 */ void *             pLeft;          

@@ -68,6 +68,7 @@ address    name                       type                     size  mutability
 0002cd4e   g_cCompass_turns           char                        1  
 0002cd50   g_cLevitation_turns        char                        1  
 0002cd54   g_light_radius             byte                        1  
+0002cd56   g_cLight_turns             char                        1  
 0002cd5a   g_bSee_secret_doors        byte                        1  
 0002cd5e   g_bDetect_level            byte                        1  
 0002cd60   g_cDetect_turns            char                        1  
@@ -90,10 +91,12 @@ address    name                       type                     size  mutability
 0002cd8e   g_party_col                short                       2  
 0002cd90   g_facing                   BT_FACING                   2  
 0002cd92   g_fEnter_level             bool                        1  
-0002cdf0   g_fTamper_detected         short                       2  
-0002cdf4   g_sound_enabled            byte                        1  
+0002cdee   g_fPause_upkeep            byte                        1  
+0002cdf0   g_fTamper_detected         BOOL16                      2  
+0002cdf2   g_cSong_turns              char                        1  
+0002cdf4   g_sound_enabled            bool                        1  
 0002cdf6   g_bInput_was_mouse         byte                        1  
-0002cdfc   g_fItems_loaded            byte                        1  
+0002cdfc   g_fItems_loaded            bool                        1  
 0002cf76   g_item_name_ptrs           char *[128]               512  const
 0002d176   g_item_type_name_ptrs      char *[10]                 40  const
 0002d19e   g_class_name_ptrs          char *[10]                 40  const
@@ -134,6 +137,9 @@ address    name                       type                     size  mutability
 0002f45a   g_scroll_delay             short                       2  
 0002f45c   g_mouse_hide_depth         short                       2  
 0002f492   g_valid_choice_mask        ushort                      2  
+0002f494   g_last_hour_tick           long                        4  
+0002f498   g_last_spell_tick          long                        4  
+0002f49c   g_tick                     long                        4  
 0002f710   g_huff_node_count          long                        4  
 0002f714   g_huff_root                HUFF_NODE                  10  
 0002f71e   BOOL_0002f71e              bool                        1  
@@ -166,7 +172,8 @@ address    name                       type                     size  mutability
 00033772   g_anNote_periods           short[12]                  24  const
 0003378a   g_snd_channels             SND_CHANNEL[3]             84  
 0003383e   ctrl_cnts                  AES_CTRL_CNT[120]         360  
-00033a20   g_input_buffer             char[22]                   22  
+00033a20   g_input_buffer             char[18]                   18  
+00033a32   g_last_poison_tick         long                        4  
 00033a36   g_res                      RES_READER                532  
 00033c4a   g_huff_nodes               HUFF_NODE[768]           7680  
 00035a4a   aes_pblock                 AESPB                      24  
@@ -183,6 +190,7 @@ address    name                       type                     size  mutability
 00035ae0   bios_saveret               void *                      4  
 00035ae4   xbios_saveret              void *                      4  
 00035ae8   linea_regs                 LINEA_REGS                 16  
+00035b20   g_nMouse_x                 short                       2  
 00037292   vdi_intin                  short[130]                260  
 00037396   g_monster_group_count      short[4]                    8  
 0003749e   g_anVibrato_depth_default  short[4]                    8  
