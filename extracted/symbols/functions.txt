@@ -6,7 +6,7 @@ address    name                               signature
 00010054   main                               short main(short argc, char * * argv, char * * envp)
 00010398   clear_screen                       void clear_screen(void)
 000103d2   fatal_exit                         void fatal_exit(void)
-000103e6   show_class_picture                 void show_class_picture(BT_CLASS cls)
+000103e6   show_class_picture                 void show_class_picture(BT_BPIC portrait)
 000103fa   view_character                     void view_character(short party_slot)
 00010b02   unequip_item                       void unequip_item(short item_index, ushort party_slot)
 00010b5c   equip_item                         void equip_item(short item_index, ushort party_slot)

@@ -132,8 +132,19 @@ enum BT_BARD_SONG {
 
 /* 2 bytes */
 enum BT_BPIC {
+    BPIC_WARRIOR           = 0,
+    BPIC_PALADIN           = 1,
+    BPIC_ROGUE             = 2,
+    BPIC_BARD              = 3,
+    BPIC_HUNTER            = 4,
+    BPIC_MONK              = 5,
+    BPIC_CONJURER          = 6,
+    BPIC_MAGICIAN          = 7,
+    BPIC_SORCERER          = 8,
+    BPIC_WIZARD            = 9,
     BPIC_TREASURE          = 10,
     BPIC_PARTY_DEAD        = 11,
+    BPIC_MAGIC_MOUTH       = 12,
     BPIC_IRON_GATE         = 36,
     BPIC_GUARDED_GATE      = 37,
     BPIC_BUILDING          = 38,
