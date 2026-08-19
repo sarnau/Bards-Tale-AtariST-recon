@@ -55,11 +55,14 @@ address    name                       type                     size  mutability
 0002cd1e   g_current_actor            byte                        1  
 0002cd20   g_random_target            byte                        1  
 0002cd24   g_picture_set              byte                        1  
-0002cd26   BOOL_0002cd26              bool                        1  
+0002cd26   g_fNight                   bool                        1  
 0002cd28   g_dungeon_level            byte                        1  
 0002cd34   g_magic_class              byte                        1  
 0002cd36   g_bSpell_level_req         byte                        1  
 0002cd38   g_song_bard_slot           byte                        1  
+0002cd3e   g_city_row                 short                       2  
+0002cd42   g_city_col                 short                       2  
+0002cd46   g_city_facing              BT_FACING                   2  
 0002cd4a   g_spell_blocked            bool                        1  
 0002cd4c   g_dungeon_number           byte                        1  
 0002cd4e   g_cCompass_turns           char                        1  
@@ -77,6 +80,7 @@ address    name                       type                     size  mutability
 0002cd7a   g_song_playing             bool                        1  
 0002cd7c   SHORT_0002cd7c             short                       2  
 0002cd7e   g_fExploring               byte                        1  
+0002cd84   g_hour                     byte                        1  
 0002cd86   g_scroll_speed             byte                        1  
 0002cd88   g_song_arg                 byte                        1  
 0002cd8a   g_trap_type                BT_TRAP                     1  
@@ -199,6 +203,7 @@ address    name                       type                     size  mutability
 0003a54e   g_anVdi_work_out           short[57]                 114  
 0003aa20   g_pHeap_next               void *                      4  
 0003aa24   g_pic_mfdb2                MFDB[6]                   120  
+0003aaec   g_city_map                 byte[900]                 900  
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
 0003b520   g_pDpics_data              void *                      4  
 0003be58   g_pDigi_sample             byte *                      4  
@@ -207,6 +212,8 @@ address    name                       type                     size  mutability
 0003be90   g_nGem_hbox                short                       2  
 0003c14a   g_nGem_handle              short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
+0003c16e   g_pfnRead_record           void *                      4  
+0003c1c2   g_pfnWrite_record          void *                      4  
 0003c1c6   g_anPanel_frame            short[5]                   10  
 0003c1d0   SHORT_0003c1d0             short                       2  
 0003c206   g_nGem_wbox                short                       2  
