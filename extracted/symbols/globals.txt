@@ -23,9 +23,9 @@ address    name                       type                     size  mutability
 0002b6f8   SWITCH_16BIT_VAL_ARRAY_0002b6f8 SWITCH_16BIT_VAL[28]      168  
 0002b7a0   switchdataD_0002b7a0       dword[6]                   24  
 0002b7b8   switchdataD_0002b7b8       dword[50]                 200  
-0002b882   BOOL16_0002b882            BOOL16                      2  
+0002b882   g_fVbl_palette_enable      BOOL16                      2  
 0002b884   g_dpics_filename           char *                      4  
-0002b888   BOOL16_0002b888            BOOL16                      2  
+0002b888   g_fUi_ready                BOOL16                      2  
 0002b88a   g_race_name_ptrs           char *[7]                  28  const
 0002b8aa   DWORD_0002b8aa             dword                       4  
 0002ba91   g_race_name_strings        TerminatedCString           6  const
@@ -123,15 +123,27 @@ address    name                       type                     size  mutability
 00035ae8   linea_regs                 LINEA_REGS                 16  
 00037292   vdi_intin                  short[130]                260  
 00037396   g_monster_group_count      short[4]                    8  
+0003749e   g_anMusic_param1_default   short[4]                    8  
+000374a6   g_pHeap_base               void *                      4  
 000374aa   g_characters               BT_CHARACTER[6]           600  
 00037772   g_pic_mfdb                 MFDB[11]                  220  
 0003955e   g_maze_data                void *                      4  
+00039b06   g_pChant_data              void *                      4  
+00039b16   g_anMusic_param0_default   short[4]                    8  
 00039b1e   vdi_ptsin                  short[132]                264  
 00039c26   vdi_ptsout                 short[132]                264  
+0003a2c2   g_nMusic_voice0_param0     short                       2  
+0003a2c4   g_nMusic_voice0_param1     short                       2  
 0003a308   g_screen_base              void *                      4  
 0003a320   g_monster_group_type       byte[8]                     8  
+0003a328   g_pView_buf                void *                      4  
+0003a4ae   g_anDpics_header           short[10]                  20  
+0003a54a   g_pYou_pic                 void *                      4  
+0003aa20   g_pHeap_next               void *                      4  
 0003aa24   g_pic_mfdb2                MFDB[6]                   120  
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
+0003b520   g_pDpics_data              void *                      4  
+0003be5c   g_pControlp_data           void *                      4  
 0003c152   vdi_contrl                 short[12]                  24  
 0003c1d0   SHORT_0003c1d0             short                       2  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  
