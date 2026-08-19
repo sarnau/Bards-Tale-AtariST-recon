@@ -112,6 +112,7 @@ address    name                       type                     size  mutability
 0000053e   bconin_vec                 byte[32]                   32  
 0000055e   bcostat_vec                byte[32]                   32  
 0000057e   bconout_vec                byte[32]                   32  
+00020182   g_scroll_step              short[4]                    8  const
 0002060e   g_pRaster_pos              byte *                      4  volatile
 00020612   g_pRaster_pal              short *                     4  
 00020616   g_saved_timerb_vec         void *                      4  volatile
@@ -146,6 +147,7 @@ address    name                       type                     size  mutability
 0002b884   g_dpics_filename           char *                      4  
 0002b888   g_fUi_ready                BOOL16                      2  
 0002b88a   g_race_name_ptrs           char *[7]                  28  const
+0002b8a6   g_class_spell_base         byte[4]                     4  const
 0002b8aa   DWORD_0002b8aa             dword                       4  
 0002ba91   g_race_name_strings        TerminatedCString           6  const
 0002c176   g_bPhase_door              bool                        1  
@@ -242,6 +244,7 @@ address    name                       type                     size  mutability
 0002d172   g_item_type_name_ptrs      char *[11]                 44  
 0002d19e   g_class_name_ptrs          char *[10]                 40  const
 0002d1c6   g_class_item_mask          byte[10]                   10  const
+0002d250   g_level_bonus              byte[16]                   16  const
 0002d2d0   g_item_type_by_id          BT_ITEM_TYPE[128]         128  const
 0002d350   g_item_class_mask          byte[128]                 128  const
 0002d3d0   g_item_power_by_id         byte[128]                 128  const
@@ -259,17 +262,30 @@ address    name                       type                     size  mutability
 0002dade   g_level_type_mask          byte[8]                     8  const
 0002dae6   g_group_size_mask          byte[8]                     8  const
 0002daee   g_level_type_base          byte[8]                     8  const
+0002daf6   g_class_hit_dice           byte[16]                   16  const
+0002db10   g_level_poison             byte[8]                     8  const
 0002db88   g_action_keys              byte[7]                     7  const
 0002db90   g_action_mask              byte[7]                     7  const
 0002db98   g_level_gold_mask          byte[8]                     8  const
+0002dba0   g_light_turns              byte[4]                     4  const
+0002dbac   g_light_detect             byte[4]                     4  const
 0002dbb8   g_race_gender              byte[128]                 128  const
 0002dc38   g_gender_pronoun           byte[8]                     8  const
 0002dc6c   g_damage_msg_ptrs          char *[21]                 84  const
+0002dcc0   g_fear_amount              byte[2]                     2  const
+0002dcce   g_levit_turns              byte[2]                     2  const
+0002dce0   g_boost_amount             byte[3]                     3  const
 0002dce4   g_level_max_items          byte[8]                     8  const
+0002dcec   g_undead_types             byte[15]                   15  const
+0002dd22   g_freeze_amount            byte[2]                     2  const
+0002dd24   g_selfprot_amount          byte[2]                     2  const
+0002dd28   g_partydef_amount          byte[2]                     2  const
 0002dd7a   g_summon_npc_ptrs          void *[3]                  12  const
 0002dd86   g_summon_monster_id        byte[64]                   64  const
 0002ddcc   g_spell_code_table         byte[349]                 349  const
 0002df34   g_class_row                byte[16]                   16  
+0002dfc0   g_level_bonus2             byte[16]                   16  const
+0002e0ca   g_dice_mask                byte[8]                     8  const
 0002e120   g_gate_facing              byte[128]                 128  
 0002e2ea   g_abSpells_thru_level      byte[14]                   14  const
 0002e30a   g_item_name_strings        TerminatedCString           6  const
@@ -315,6 +331,8 @@ address    name                       type                     size  mutability
 0002f4a0   g_hour_colour              short[24]                  48  const
 0002f4d0   g_anim_tick                short                       2  
 0002f4d2   g_list_sel                 short                       2  
+0002f530   g_trap_damage              byte[8]                     8  const
+0002f538   g_level_trap               byte[20]                   20  const
 0002f710   g_huff_node_count          long                        4  
 0002f714   g_huff_root                HUFF_NODE                  10  
 0002f71e   g_fHuff_active             bool                        1  
@@ -353,13 +371,13 @@ address    name                       type                     size  mutability
 00031fa2   g_trap_name_ptrs           char *[8]                  32  const
 00033772   g_anNote_periods           short[12]                  24  const
 0003378a   g_snd_channels             SND_CHANNEL[3]             84  
-000337de   g_tune_tempo               short[6]                   12  
-000337ea   g_tune_score0              short[6]                   12  
-000337f6   g_tune_score1              short[6]                   12  
-00033802   g_tune_score2              short[6]                   12  
-0003380e   g_tune_instr0              short[6]                   12  
-0003381a   g_tune_instr1              short[6]                   12  
-00033826   g_tune_instr2              short[6]                   12  
+000337de   g_tune_tempo               short[6]                   12  const
+000337ea   g_tune_score0              short[6]                   12  const
+000337f6   g_tune_score1              short[6]                   12  const
+00033802   g_tune_score2              short[6]                   12  const
+0003380e   g_tune_instr0              short[6]                   12  const
+0003381a   g_tune_instr1              short[6]                   12  const
+00033826   g_tune_instr2              short[6]                   12  const
 00033832   g_snd_driver_on            short                       2  
 0003383e   ctrl_cnts                  AES_CTRL_CNT[120]         360  
 00033a20   g_input_buffer             char[18]                   18  
