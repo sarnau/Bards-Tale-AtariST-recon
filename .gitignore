@@ -1,0 +1,6 @@
+# Flux-level disk images (~124 MB, exceed GitHub file limits)
+disks/
+# Scanned manuals
+*.pdf
+.DS_Store
+__pycache__/

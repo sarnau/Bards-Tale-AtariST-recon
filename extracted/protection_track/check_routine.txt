@@ -1,0 +1,141 @@
+THE BARD'S TALE (Atari ST, Electronic Arts) - copy-protection check routine
+===========================================================================
+Location : inside the packer stub appended to BARD.PRG, at the end of the
+           DATA segment (file offset 0x2B42C, run address <bss_base>-0x216).
+           Addresses below are for a load at TPA 0x010100.
+           The stub decrypts itself, checks the disk, depacks the game and
+           then erases itself, so this code never exists on disk in clear.
+
+--- entry -----------------------------------------------------------------
+010100  movea.l 4(a7),a0        ; basepage
+010104  bra.b   $10108
+010108  movea.l $18(a0),a0      ; p_bbase
+01010c  jmp     -$216(a0)       ; -> stub
+
+--- stage 1: self-decrypt + anti-debug -------------------------------------
+03B510  movea.l a7,a0
+03B512  movem.l d0-d7/a1-a6,-(a7)
+03B516  movea.l a0,a6
+03B518  bsr     $3B502          ; Super(0)  -> supervisor
+03B51A  move.w  sr,d6
+03B51C  move.l  d0,d7
+03B51E  ori.w   #$700,sr        ; mask interrupts
+03B522  lea     $3B4E2(pc),a1   ; key table
+03B526  lea     $3B534(pc),a2   ; target = the dbra's OWN displacement word
+03B52A  move.w  #$EB,d1         ; 236 words
+03B52E  move.w  (a1)+,d0
+03B530  eor.w   d0,(a2)+
+03B532  dbra    d1,$3B52E       ; *** 68000 PREFETCH TRICK ***
+                                ; the eor above patches this displacement, but
+                                ; the CPU already prefetched the old value
+                                ; ($01DA), so pass 1 branches FORWARD to
+                                ; $3B70E; later passes use the patched -6.
+03B536  move.w  d6,sr
+03B538  movea.l 4(a6),a6        ; basepage
+03B53C  movea.l $18(a6),a5      ; a5 = BSS = 9*512 byte sector buffer
+03B540  suba.l  a0,a0
+03B542  move.w  #$6E1B,$24(a0)  ; trash TRACE exception vector ($24)
+03B548  move.w  #$2A9F,$26(a0)  ;   -> single-stepping crashes
+03B54E  move.l  d7,d0
+03B550  bsr     $3B504          ; Super(old) -> back to user mode
+
+--- stage 2 (reached only via the prefetch trick) --------------------------
+03B70E  moveq   #$10,d2
+03B710  subq.w  #2,d2
+03B712  not.w   (a1)+           ; mutate 15 key words in place ...
+03B714  dbra    d2,$3B712
+03B718  lea     $3B4E2(pc),a1
+03B71C  move.w  #0,(a1)         ; ... and zero the first one
+03B720  bra     $3B52E          ; re-enter the loop, now a real loop
+
+--- the disk check ---------------------------------------------------------
+03B552  moveq   #0,d4           ; d4 = drive 0 (A:)
+03B554  bsr     $3B5A2          ; poison buffer: write "HLS " into the last 4
+                                ; bytes of all nine 512-byte sector slots
+03B556  moveq   #1,d2           ; sector 1
+03B558  moveq   #9,d3           ; 9 sectors
+03B55A  movea.l a5,a0
+03B55C  bsr     $3B5B8          ; Floprd(buf,0,dev,sec 1,track 79,side 0,9)
+03B55E  bne     $3B596          ; must succeed exactly (d0 == 0)
+03B560  movea.l a5,a0
+03B562  moveq   #8,d1
+03B564  move.l  #$484C5320,d0   ; "HLS "
+03B56A  adda.w  #$1FC,a0        ; -> offsets $1FC,$3FC,$5FC ... (end of each sector)
+03B56E  cmp.l   (a0)+,d0
+03B570  dbeq    d1,$3B56A
+03B574  beq     $3B6FA          ; any slot still holding "HLS " = the read was
+                                ; faked/never happened -> FAIL
+03B578  lea     $3B4E2(pc),a3   ; table (decrypted in stage 2) of (offset,sector):
+                                ;   $0000,$F7   $0400,$F5   $0600,$F6
+03B57C  moveq   #2,d7           ; 3 entries
+03B57E  move.w  (a3)+,d0        ; buffer offset
+03B580  move.w  (a3)+,d2        ; sector ID
+03B582  lea     (a5,d0.w),a0
+03B586  moveq   #1,d3
+03B588  bsr     $3B5B8          ; Floprd(track 79, side 0, sector d2, 1)
+03B58A  beq     $3B590          ; d0 == 0            -> accept
+03B58C  cmp.w   #$FFFC,d0       ; d0 == -4 (E_CRC)   -> accept
+03B590  dbne    d7,$3B57E       ; anything else (e.g. -8 sector-not-found on a
+                                ; copy) leaves Z=0 and exits the loop
+03B594  beq     $3B5D8          ; all three OK -> DEPACK
+03B596  addq.w  #1,d4
+03B598  cmp.w   #2,d4
+03B59C  blt     $3B554          ; retry on drive B:
+03B59E  bra     $3B6FA          ; FAIL
+
+03B5A2  ; buffer poisoner
+        movea.l a5,a0 / moveq #8,d1 / move.l #$484C5320,d0
+03B5AC  adda.w  #$1FC,a0
+03B5B0  move.l  d0,(a0)+
+03B5B2  dbra    d1,$3B5AC
+03B5B6  rts
+
+03B5B8  ; Floprd wrapper - track is hard-coded to 79, side 0
+        moveq #$4F,d0        ; track 79
+        moveq #0,d1          ; side 0
+        move.w d3,-(a7)      ; count
+        move.w d1,-(a7)      ; side
+        move.w d0,-(a7)      ; track
+        move.w d2,-(a7)      ; sector
+        move.w d4,-(a7)      ; device
+        clr.l  -(a7)         ; filler
+        move.l a0,-(a7)      ; buffer
+        move.w #8,-(a7)      ; Floprd
+03B5CE  trap   #$E
+        adda.w #$14,a7
+        tst.l  d0
+        rts
+
+--- failure path: wipe the stub and quit -----------------------------------
+03B6FA  move.w  #$88,d1
+03B6FE  lea     $3B4E2(pc),a1
+03B702  clr.l   (a1)+
+03B704  dbra    d1,$3B702
+03B708  clr.l   -(a7)
+03B70A  trap    #1              ; Pterm0
+
+--- success path: decrypt + depack -----------------------------------------
+03B5D8  lea     $1000(a5),a0    ; copy sector 9 (the "HLS DUPLICATION" sector)
+03B5DC  lea     $200(a5),a1     ;   over sector 2's slot
+03B5E0  move.w  #$7F,d0
+03B5E4  move.l  (a0)+,(a1)+
+03B5E6  dbra    d0,$3B5E4
+03B5EA  bsr     $3B502          ; Super(0)
+...
+03B5FC  ; CRC/LFSR mixer over the 4608-byte track-79 buffer, seeded from
+03B5F6..03B64E ; $147A(a1); the result in d3 becomes the decryption key
+...
+03B670  move.w  (a1)+,d0
+03B672  move.w  sr,d1           ; *** ANTI-EMULATOR ***  the status register
+03B674  eor.w   d1,d0           ; (interrupt mask + supervisor bit + condition
+03B676  eor.w   d3,d0           ; codes) is mixed into the key stream, so the
+03B678  eor.w   d0,(a1)         ; program only decrypts correctly at IPL 3 in
+03B67A  roxr.w  #1,d3           ; supervisor mode with exact 68000 flag
+03B67C  dbra    d2,$3B670       ; semantics.  Chained: word[i+1] ^= word[i] ^
+03B680  dbra    d4,$3B670       ; sr ^ d3, over $159E7+1 words.
+03B684  move.l  (a7)+,d0
+03B686  bsr     $3B504          ; Super(old)
+03B68A  ; fix up basepage: dlen -= $7C06, bbase -= $7C06, blen = $88CA
+03B6A2  ; apply the 8363-entry GEMDOS relocation table left at the new bbase
+03B6CE  ; copy the wipe loop onto the stack, erase stub + reloc table,
+03B6EA  jmp (a7)  -> jumps to the unpacked program entry at p_tbase
