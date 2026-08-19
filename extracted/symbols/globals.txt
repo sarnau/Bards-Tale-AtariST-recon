@@ -199,7 +199,7 @@ address    name                       type                     size  mutability
 0003be90   g_nGem_hbox                short                       2  
 0003c14a   g_nGem_handle              short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
-0003c1c6   g_abPanel_frame            short[5]                   10  
+0003c1c6   g_anPanel_frame            short[5]                   10  
 0003c1d0   SHORT_0003c1d0             short                       2  
 0003c206   g_nGem_wbox                short                       2  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  
