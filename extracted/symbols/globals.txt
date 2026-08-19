@@ -256,8 +256,8 @@ address    name                       type                     size  mutability
 0002db88   g_action_keys              byte[7]                     7  const
 0002db90   g_action_mask              byte[7]                     7  const
 0002db98   g_level_gold_mask          byte[8]                     8  const
-0002dbb8   g_race_gender              byte[128]                 128  
-0002dc38   g_gender_pronoun           byte[8]                     8  
+0002dbb8   g_race_gender              byte[128]                 128  const
+0002dc38   g_gender_pronoun           byte[8]                     8  const
 0002dc6c   g_damage_msg_ptrs          char *[21]                 84  const
 0002dce4   g_level_max_items          byte[8]                     8  const
 0002dd7a   g_summon_npc_ptrs          void *[3]                  12  const
@@ -299,6 +299,9 @@ address    name                       type                     size  mutability
 0002f494   g_last_hour_tick           long                        4  
 0002f498   g_last_spell_tick          long                        4  
 0002f49c   g_tick                     long                        4  
+0002f4a0   g_hour_colour              short[24]                  48  const
+0002f4d0   SHORT_0002f4d0             short                       2  
+0002f4d2   SHORT_0002f4d2             short                       2  
 0002f710   g_huff_node_count          long                        4  
 0002f714   g_huff_root                HUFF_NODE                  10  
 0002f71e   BOOL_0002f71e              bool                        1  
@@ -413,7 +416,7 @@ address    name                       type                     size  mutability
 0003b5e4   g_monster_hp               byte[400]                 400  
 0003b874   g_city_map2                byte[900]                 900  
 0003bbf8   g_party_item               byte[7]                     7  
-0003bc10   g_font_offsets             short[97]                 194  
+0003bc10   g_font_offsets             short[97]                 194  const
 0003bdd0   g_party_init               byte[7]                     7  
 0003bdd8   g_saved_items              byte[128]                 128  
 0003be58   g_pDigi_sample             byte *                      4  
