@@ -2,8 +2,8 @@
 # 'const' = never written by any code path (verified by reference scan).
 #
 address    name                       type                     size  mutability
-00000484   BYTE_00000484              byte                        1  
-000004a6   SHORT_000004a6             short                       2  
+00000484   conterm                    byte                        1  
+000004a6   _nflops                    short                       2  
 000004ba   _hz200                     long                        4  
 00020620   g_frame_tick               short                       2  volatile
 0002a950   g_pDigi_pos                byte *                      4  
@@ -134,7 +134,7 @@ address    name                       type                     size  mutability
 0002f12a   SHORT_ARRAY_0002f12a       short[2]                    4  
 0002f17e   g_anim_frame               short                       2  
 0002f182   LONG_0002f182              long                        4  
-0002f186   BYTE_ARRAY_0002f186        byte[8]                     8  
+0002f186   g_abBit_mask               byte[8]                     8  const
 0002f448   g_text_x                   short                       2  
 0002f458   g_fModal_dialog            short                       2  
 0002f45a   g_scroll_delay             short                       2  
@@ -209,6 +209,7 @@ address    name                       type                     size  mutability
 00037862   g_icons_data               byte[7420]               7420  
 0003955e   g_maze_data                void *                      4  
 00039b06   g_pChant_data              void *                      4  
+00039b0c   g_pSuper_ssp               void *                      4  
 00039b10   g_nVdi_handle              short                       2  
 00039b16   g_anVibrato_rate_default   short[4]                    8  
 00039b1e   vdi_ptsin                  short[132]                264  
@@ -226,6 +227,7 @@ address    name                       type                     size  mutability
 0003a532   g_anVdi_work_in            short[11]                  22  
 0003a54a   g_pYou_sample              void *                      4  
 0003a54e   g_anVdi_work_out           short[57]                 114  
+0003a5c8   g_linea_scratch            byte[1024]               1024  
 0003a9c8   g_game_font                FONT_HDR                   88  
 0003aa20   g_pHeap_next               void *                      4  
 0003aa24   g_pic_mfdb2                MFDB[6]                   120  
@@ -238,13 +240,16 @@ address    name                       type                     size  mutability
 0003be5c   g_pControlp_data           void *                      4  
 0003be6c   g_view_cells               byte[35]                   35  
 0003be90   g_nGem_hbox                short                       2  
+0003c03a   g_abBit_reverse            byte[256]                 256  
 0003c14a   g_nGem_handle              short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
 0003c16e   g_pfnRead_record           void *                      4  
 0003c1c2   g_pfnWrite_record          void *                      4  
 0003c1c6   g_anPanel_frame            short[5]                   10  
-0003c1d0   SHORT_0003c1d0             short                       2  
+0003c1d0   g_nMax_drive               short                       2  
+0003c1e2   g_pPanel_icons             byte *                      4  
 0003c206   g_nGem_wbox                short                       2  
+0003c208   g_nFont_height_m1          short                       2  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  
 0003c2d8   g_dungeon_palette_ptr      short *                     4  
 0003c2e2   g_nGem_hchar               short                       2  
