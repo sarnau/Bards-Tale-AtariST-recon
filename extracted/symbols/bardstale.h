@@ -516,6 +516,22 @@ enum BT_VIEW_CELL {
 };
 
 /* 2 bytes */
+enum BT_WALL_DIR {
+    WALLDIR_NORTH          = 0,
+    WALLDIR_SOUTH          = 2,
+    WALLDIR_EAST           = 4,
+    WALLDIR_WEST           = 6,
+};
+
+/* 1 bytes */
+enum BT_WALL_TYPE {
+    WALL_NONE              = 0,
+    WALL_SOLID             = 1,
+    WALL_DOOR              = 2,
+    WALL_SECRET            = 3,
+};
+
+/* 2 bytes */
 enum GEMDOS_FN {
     Pterm0                 = 0,
     Cconin                 = 1,

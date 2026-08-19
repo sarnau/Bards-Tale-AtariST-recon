@@ -9,15 +9,13 @@ import java.util.*;
 
 public class AtariRenameLocals extends GhidraScript {
     public void run() throws Exception {
-        String[] fns = { "0x27ba8", "0x27d10", "0x27a18" };
+        String[] fns = { "0x2695a" };
         Map<String,String> ren = new LinkedHashMap<>();
-        ren.put("wh", "dst_dx");     ren.put("offset", "src_dx");
-        ren.put("ptxy", "pxy");      ren.put("local_14", "pxy");
-        ren.put("sVar1", "sprite");  ren.put("sVar2", "src_dx");
-        ren.put("local_18", "dst_dx");
-        ren.put("local_1a", "src_dx"); ren.put("local_1c", "dst_dy");
+        ren.put("local_6", "depth");  ren.put("local_8", "row");
+        ren.put("local_a", "col");    ren.put("sVar2", "r");
+        ren.put("sVar3", "c");        ren.put("uVar4", "side_wall");
+        ren.put("uVar1", "content");  ren.put("BVar5", "face_wall");
 
-        for (String fnAddr : fns) {
         Function f = getFunctionAt(toAddr(fnAddr));
         println("== " + fnAddr);
         DecompInterface di = new DecompInterface();
