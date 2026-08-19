@@ -609,6 +609,13 @@ struct CAST_ROW {
     /* +0x08 */ short[6]           pUnk;           
 };
 
+/* 3 bytes */
+struct CITY_VIEW_ROW {
+    /* +0x00 */ byte               bLeft;          
+    /* +0x01 */ byte               bCentre;        
+    /* +0x02 */ byte               bRight;         
+};
+
 /* 88 bytes */
 struct FONT_HDR {
     /* +0x00 */ short              nFont_id;       

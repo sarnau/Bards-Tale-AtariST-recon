@@ -240,6 +240,7 @@ address    name                       type                     size  mutability
 0003be5c   g_pControlp_data           void *                      4  
 0003be6c   g_view_cells               byte[35]                   35  
 0003be90   g_nGem_hbox                short                       2  
+0003be92   g_city_view                CITY_VIEW_ROW[5]           15  
 0003c03a   g_abBit_reverse            byte[256]                 256  
 0003c14a   g_nGem_handle              short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
