@@ -106,6 +106,12 @@ enum BIOS_FN {
 };
 
 /* 2 bytes */
+enum BOOL16 {
+    FALSE                  = 0,
+    TRUE                   = 1,
+};
+
+/* 2 bytes */
 enum BT_ATTRIB {
     ATTR_ST                = 0,
     ATTR_IQ                = 1,
@@ -370,6 +376,11 @@ enum BT_SPELL_MAGICIAN {
     SP_DEST                = 21,
 };
 
+/* 88 bytes */
+struct BT_SPELL_NAMES {
+    /* +0x00 */ char *[22]         pApszName;      
+};
+
 /* 2 bytes */
 enum BT_SPELL_SORCERER {
     SP_MIJA                = 0,
@@ -495,6 +506,28 @@ enum GEMDOS_FN {
     Fdatime                = 87,
 };
 
+/* 10 bytes */
+struct HUFF_NODE {
+    /* +0x00 */ void *             pLeft;          
+    /* +0x04 */ void *             pRight;         
+    /* +0x08 */ short              nValue;         
+};
+
+/* 22 bytes */
+struct INSTRUMENT {
+    /* +0x00 */ short              nNoise_enable;  
+    /* +0x02 */ short              nTone_enable;   
+    /* +0x04 */ short              nRelease_at;    
+    /* +0x06 */ short              nOctave_shift;  
+    /* +0x08 */ short              nAttack_rate;   
+    /* +0x0a */ short              nPeak_volume;   
+    /* +0x0c */ short              nDecay_rate;    
+    /* +0x0e */ short              nSustain_level; 
+    /* +0x10 */ short              nRelease_rate;  
+    /* +0x12 */ short              nVibrato_rate;  
+    /* +0x14 */ short              nVibrato_depth; 
+};
+
 /* 122 bytes */
 struct LINEA {
     /* +0x00 */ short              nV_planes;      
@@ -601,6 +634,33 @@ struct MFORM {
     /* +0x08 */ short              nMf_bg;         
     /* +0x0a */ short[16]          pMf_mask;       
     /* +0x2a */ short[16]          pMf_data;       
+};
+
+/* 532 bytes */
+struct RES_READER {
+    /* +0x00 */ short              nFhandle;       
+    /* +0x02 */ byte *             pBuf_start;     
+    /* +0x06 */ byte *             pBuf_end;       
+    /* +0x0a */ byte[512]          pBuf;           
+    /* +0x20a */ byte               bBit_mask;      
+    /* +0x20b */ byte               bPad;           
+    /* +0x20c */ byte *             pBit_pos;       
+    /* +0x210 */ long               nRead_size;     
+};
+
+/* 28 bytes */
+struct SND_CHANNEL {
+    /* +0x00 */ short              nVolume;        
+    /* +0x02 */ short              nPeriod;        
+    /* +0x04 */ short              nBase_period;   
+    /* +0x06 */ short              nVibrato_pos;   
+    /* +0x08 */ short              nVibrato_up;    
+    /* +0x0a */ short              nNote_len;      
+    /* +0x0c */ short              nNote_timer;    
+    /* +0x0e */ short              nPhase;         
+    /* +0x10 */ INSTRUMENT *       pInstrument;    
+    /* +0x14 */ byte *             pScore_start;   
+    /* +0x18 */ byte *             pScore;         
 };
 
 /* 20 bytes */

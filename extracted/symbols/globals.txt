@@ -74,12 +74,12 @@ address    name                       type                     size  mutability
 0002d490   g_spell_cost               byte[79]                   79  const
 0002d4e0   g_spell_flags              byte[79]                   79  const
 0002da6c   g_spell_duration           byte[79]                   79  const
-0002dcd0   DWORD_0002dcd0             dword                       4  
 0002dd7a   DWORD_0002dd7a             dword                       4  
 0002dda4   BT_SPELL_ARRAY_0002dda4    BT_SPELL[40]               40  
 0002ddcc   g_spell_code_table         char[349]                 349  const
 0002df3e   g_xp_thresholds            byte[130]                 130  const
-0002e1b6   g_spell_name_ptrs          char *[57]                228  const
+0002e14a   g_attribute_name_ptrs      char *[5]                  20  
+0002e15e   g_spell_names_by_class     BT_SPELL_NAMES[4]         352  
 0002e30a   g_item_name_strings        TerminatedCString           6  const
 0002e855   g_item_type_name_strings   TerminatedCString           7  const
 0002e89e   g_class_name_strings       TerminatedCString           8  const
@@ -103,6 +103,8 @@ address    name                       type                     size  mutability
 00031f92   g_trap_is_area             byte[8]                     8  const
 00031f9a   g_trap_damage_dice         byte[8]                     8  const
 00031fa2   g_trap_name_ptrs           char *[8]                  32  const
+00033772   g_anNote_periods           short[12]                  24  
+0003378a   g_snd_channels             SND_CHANNEL[3]             84  
 0003383e   ctrl_cnts                  AES_CTRL_CNT[120]         360  
 00033a20   g_input_buffer             char[22]                   22  
 00033a36   g_res                      RES_READER                532  
@@ -123,17 +125,16 @@ address    name                       type                     size  mutability
 00035ae8   linea_regs                 LINEA_REGS                 16  
 00037292   vdi_intin                  short[130]                260  
 00037396   g_monster_group_count      short[4]                    8  
-0003749e   g_anMusic_param1_default   short[4]                    8  
+0003749e   g_anVibrato_depth_default  short[4]                    8  
 000374a6   g_pHeap_base               void *                      4  
 000374aa   g_characters               BT_CHARACTER[6]           600  
 00037772   g_pic_mfdb                 MFDB[11]                  220  
 0003955e   g_maze_data                void *                      4  
 00039b06   g_pChant_data              void *                      4  
-00039b16   g_anMusic_param0_default   short[4]                    8  
+00039b16   g_anVibrato_rate_default   short[4]                    8  
 00039b1e   vdi_ptsin                  short[132]                264  
 00039c26   vdi_ptsout                 short[132]                264  
-0003a2c2   g_nMusic_voice0_param0     short                       2  
-0003a2c4   g_nMusic_voice0_param1     short                       2  
+0003a2b0   g_instruments              INSTRUMENT[4]              88  
 0003a308   g_screen_base              void *                      4  
 0003a320   g_monster_group_type       byte[8]                     8  
 0003a328   g_pView_buf                void *                      4  
