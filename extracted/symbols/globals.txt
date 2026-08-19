@@ -427,7 +427,7 @@ address    name                       type                     size  mutability
 00035ae8   linea_regs                 LINEA_REGS                 16  
 00035af8   g_anim_frame               short[20]                  40  
 00035b20   g_nMouse_x                 short                       2  
-00035b22   g_scene_buf                byte[64]                   64  
+00035b22   g_scene_buf                SCENE_ROW[88]            4928  
 00037292   vdi_intin                  short[128]                256  
 00037392   g_nMouse_y                 short                       2  
 00037394   g_font_max_width           short                       2  

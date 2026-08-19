@@ -932,6 +932,11 @@ struct RES_READER {
     /* +0x210 */ long               nRead_size;     
 };
 
+/* 56 bytes */
+struct SCENE_ROW {
+    /* +0x00 */ byte[56]           pPlanes;        
+};
+
 /* 28 bytes */
 struct SND_CHANNEL {
     /* +0x00 */ short              nVolume;        

@@ -229,7 +229,7 @@ address    name                               signature
 0001de58   draw_text_at_cursor                void draw_text_at_cursor(char * s)
 0001dee0   advance_text_x                     void advance_text_x(short ch)
 0001df1c   print_string                       void print_string(char * s)
-0001dfca   wrap_text                          void wrap_text(char * a1)
+0001dfca   wrap_text                          void wrap_text(char * str)
 0001e256   newline                            void newline(void)
 0001e28c   clear_requester                    void clear_requester(void)
 0001e356   clear_text_run                     void clear_text_run(short nchars)
