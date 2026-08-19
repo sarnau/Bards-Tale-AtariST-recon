@@ -179,8 +179,12 @@ Highlights of what the symbols record:
   direction), square contents at `+0x200`.
 * **String tables** — each is a `char *[N]` pointer table plus N separate
   NUL-terminated strings; 57 spell-name strings serve 79 spells by sharing.
-* **Constants** — 12 lookup tables plus 212 strings are marked immutable, each
+* **Per-spell metadata** — four parallel arrays indexed by spell number: cost,
+  flags (low 5 bits a target class), duration, and the handler pointer.
+* **Constants** — 11 lookup tables plus 212 strings are marked immutable, each
   verified as never written by scanning every absolute reference in the code.
+  Two further tables are immutable but typed as struct arrays, which Ghidra
+  cannot flag.
 
 ## Layout
 

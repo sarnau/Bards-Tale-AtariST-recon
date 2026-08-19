@@ -16,7 +16,7 @@ public class AtariGlobalConst extends GhidraScript {
 
     // name, address, byte length -- all verified never-written
     private static final Object[][] TABLES = {
-        {"g_spell_code_table",  0x2ddceL},
+        {"g_spell_code_table",  0x2ddccL},
         {"g_xp_thresholds",     0x2df3eL},
         {"g_item_price_packed", 0x3007aL},
         {"g_item_type_by_id",   0x2d3d0L},
@@ -28,6 +28,7 @@ public class AtariGlobalConst extends GhidraScript {
         {"ctrl_cnts",           0x3383eL},
         {"g_spell_cost",        0x2d490L},
         {"g_spell_duration",    0x2da6cL},
+        {"g_spell_flags",       0x2d4e0L},
     };
 
     public void run() throws Exception {
@@ -43,11 +44,15 @@ public class AtariGlobalConst extends GhidraScript {
             }
             MutabilitySettingsDefinition.DEF.setChoice(data,
                     MutabilitySettingsDefinition.CONSTANT);
-            println(String.format("  %-22s %s  %s[%d]  -> constant",
-                    name, a, data.getDataType().getName(), data.getLength()));
-            done++;
+            // Ghidra does not support the mutability setting on composite data
+            // (arrays of structures); setChoice is a silent no-op there.
+            boolean took = MutabilitySettingsDefinition.DEF.hasValue(data);
+            println(String.format("  %-22s %s  %-20s %s", name, a,
+                    data.getDataType().getName(),
+                    took ? "-> constant" : "-- NOT SETTABLE (composite data)"));
+            if (took) done++; else missing++;
         }
         println("");
-        println("marked constant: " + done + "   skipped: " + missing);
+        println("marked constant: " + done + "   not settable: " + missing);
     }
 }

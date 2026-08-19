@@ -14,6 +14,13 @@ struct AESPB {
     /* +0x14 */ void *             pAddr_out;      
 };
 
+/* 3 bytes */
+struct AES_CTRL_CNT {
+    /* +0x00 */ byte               bN_intin;       
+    /* +0x01 */ byte               bN_intout;      
+    /* +0x02 */ byte               bN_addrin;      
+};
+
 /* 2 bytes */
 enum AES_OPCODE {
     APPL_INIT              = 10,
@@ -219,6 +226,15 @@ enum BT_RACE {
     RACE_GNOME             = 6,
 };
 
+/* 5 bytes */
+struct BT_RACE_ATTR {
+    /* +0x00 */ byte               bSt;            
+    /* +0x01 */ byte               bIq;            
+    /* +0x02 */ byte               bDx;            
+    /* +0x03 */ byte               bCn;            
+    /* +0x04 */ byte               bLk;            
+};
+
 /* 2 bytes */
 enum BT_SPELL_CONJURER {
     SP_MAFL                = 0,
@@ -295,6 +311,22 @@ enum BT_SPELL_SORCERER {
     SP_MIWP                = 19,
     SP_WIGI                = 20,
     SP_SOSI                = 21,
+};
+
+/* 1 bytes */
+enum BT_SPELL_TARGET {
+    TGT_CHAR               = 8,
+    TGT_CHAR_ALT           = 9,
+    TGT_GROUP              = 10,
+    TGT_ONE_FOE            = 11,
+    TGT_SELF               = 12,
+    TGT_PARTY_COMBAT       = 13,
+    TGT_ALL_FOES           = 14,
+    TGT_WORLD              = 20,
+    TGT_HEAL_CHAR          = 24,
+    TGT_HEAL_CHAR_ALT      = 25,
+    TGT_VIEW_NONCOMBAT     = 28,
+    TGT_PARTY_LASTING      = 29,
 };
 
 /* 2 bytes */
