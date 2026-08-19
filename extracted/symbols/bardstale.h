@@ -241,6 +241,17 @@ enum BT_MAGIC_CLASS {
 };
 
 /* 2 bytes */
+enum BT_MAZE_CELL {
+    MC_STAIRS_MASK         = 3,
+    MC_SPECIAL             = 4,
+    MC_DARKNESS            = 8,
+    MC_TRAP                = 16,
+    MC_FEATURE_LOW         = 32,
+    MC_FEATURE_HIGH        = 64,
+    MC_ENCOUNTER           = 128,
+};
+
+/* 2 bytes */
 enum BT_PANEL {
     PANEL_LIGHT            = 0,
     PANEL_LEVITATION       = 1,

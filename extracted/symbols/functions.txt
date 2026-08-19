@@ -336,7 +336,7 @@ address    name                               signature
 00026ef6   prepare_dungeon_view               void prepare_dungeon_view(void)
 0002717e   clear_view_on_screen               void clear_view_on_screen(void)
 000271dc   reset_dungeon_view                 void reset_dungeon_view(void)
-00027318   dungeon_move                       undefined dungeon_move(void)
+00027318   dungeon_move                       short dungeon_move(short row, short col, BT_MAZE_CELL cell)
 0002784a   print_obfuscated_message           void print_obfuscated_message(byte * msg)
 00027892   find_maze_trigger                  short find_maze_trigger(short offset, short count)
 000278f0   damage_party_by_level              short damage_party_by_level(void)
