@@ -1,0 +1,602 @@
+/* The Bard's Tale (Atari ST) -- recovered type definitions.
+ * Generated from the Ghidra database by AtariExportSymbols.java.
+ * 68000, big-endian; `int` is 16 bits in the original toolchain. */
+#ifndef BARDSTALE_H
+#define BARDSTALE_H
+
+/* 24 bytes */
+struct AESPB {
+    /* +0x00 */ short *            pControl;       
+    /* +0x04 */ short *            pGlobal;        
+    /* +0x08 */ short *            pInt_in;        
+    /* +0x0c */ short *            pInt_out;       
+    /* +0x10 */ void *             pAddr_in;       
+    /* +0x14 */ void *             pAddr_out;      
+};
+
+/* 2 bytes */
+enum AES_OPCODE {
+    APPL_INIT              = 10,
+    APPL_READ              = 11,
+    APPL_WRITE             = 12,
+    APPL_FIND              = 13,
+    APPL_EXIT              = 19,
+    EVNT_KEYBD             = 20,
+    EVNT_BUTTON            = 21,
+    EVNT_MOUSE             = 22,
+    EVNT_MESAG             = 23,
+    EVNT_TIMER             = 24,
+    EVNT_MULTI             = 25,
+    EVNT_DCLICK            = 26,
+    MENU_BAR               = 30,
+    MENU_ICHECK            = 31,
+    MENU_IENABLE           = 32,
+    MENU_TNORMAL           = 33,
+    MENU_TEXT              = 34,
+    MENU_REGISTER          = 35,
+    OBJC_ADD               = 40,
+    OBJC_DRAW              = 42,
+    OBJC_FIND              = 43,
+    FORM_DO                = 50,
+    FORM_DIAL              = 51,
+    FORM_ALERT             = 52,
+    FORM_ERROR             = 53,
+    FORM_CENTER            = 54,
+    GRAF_RUBBERBOX         = 70,
+    GRAF_DRAGBOX           = 71,
+    GRAF_MOVEBOX           = 72,
+    GRAF_GROWBOX           = 73,
+    GRAF_SHRINKBOX         = 74,
+    GRAF_WATCHBOX          = 75,
+    GRAF_SLIDEBOX          = 76,
+    GRAF_HANDLE            = 77,
+    GRAF_MOUSE             = 78,
+    GRAF_MKSTATE           = 79,
+    WIND_CREATE            = 100,
+    WIND_OPEN              = 101,
+    WIND_CLOSE             = 102,
+    WIND_DELETE            = 103,
+    WIND_GET               = 104,
+    WIND_SET               = 105,
+    WIND_FIND              = 106,
+    WIND_UPDATE            = 107,
+    WIND_CALC              = 108,
+    RSRC_LOAD              = 110,
+    RSRC_FREE              = 111,
+    RSRC_GADDR             = 112,
+};
+
+/* 2 bytes */
+enum BIOS_ERR {
+    EREADF                 = -11,
+    EWRITF                 = -10,
+    EPAPER                 = -9,
+    ESECNF                 = -8,
+    EMEDIA                 = -7,
+    E_SEEK                 = -6,
+    EBADRQ                 = -5,
+    E_CRC                  = -4,
+    EUNCMD                 = -3,
+    EDRVNR                 = -2,
+    ERROR                  = -1,
+    E_OK                   = 0,
+};
+
+/* 2 bytes */
+enum BIOS_FN {
+    Getmpb                 = 0,
+    Bconstat               = 1,
+    Bconin                 = 2,
+    Bconout                = 3,
+    Rwabs                  = 4,
+    Setexc                 = 5,
+    Tickcal                = 6,
+    Getbpb                 = 7,
+    Bcostat                = 8,
+    Mediach                = 9,
+    Drvmap                 = 10,
+    Kbshift                = 11,
+};
+
+/* 2 bytes */
+enum BT_ATTRIB {
+    ATTR_ST                = 0,
+    ATTR_IQ                = 1,
+    ATTR_DX                = 2,
+    ATTR_CN                = 3,
+    ATTR_LK                = 4,
+};
+
+/* 2 bytes */
+enum BT_BARD_SONG {
+    SONG_FALKENTYNES_FURY  = 1,
+    SONG_SEEKERS_BALLAD    = 2,
+    SONG_WAYLANDS_WATCH    = 3,
+    SONG_BADHR_KILNFEST    = 4,
+    SONG_TRAVELLERS_TUNE   = 5,
+    SONG_LUCKLARAN         = 6,
+};
+
+/* 100 bytes */
+struct BT_CHARACTER {
+    /* +0x00 */ BT_STATUS          status;         
+    /* +0x02 */ BT_RACE            race;           
+    /* +0x04 */ BT_CLASS           cls;            
+    /* +0x06 */ ushort             wSt;            
+    /* +0x08 */ ushort             wIq;            
+    /* +0x0a */ ushort             wDx;            
+    /* +0x0c */ ushort             wCn;            
+    /* +0x0e */ ushort             wLk;            
+    /* +0x10 */ ushort             wSt_base;       
+    /* +0x12 */ ushort             wIq_base;       
+    /* +0x14 */ ushort             wDx_base;       
+    /* +0x16 */ ushort             wCn_base;       
+    /* +0x18 */ ushort             wLk_base;       
+    /* +0x1a */ short              nAc;            
+    /* +0x1c */ short              nHp_max;        
+    /* +0x1e */ short              nHp;            
+    /* +0x20 */ ushort             wSp;            
+    /* +0x22 */ ushort             wSp_max;        
+    /* +0x24 */ ushort[8]          pItems;         
+    /* +0x34 */ uint               dwExperience;   
+    /* +0x38 */ uint               dwGold;         
+    /* +0x3c */ ushort             wLevel;         
+    /* +0x3e */ ushort             wLevel_base;    
+    /* +0x40 */ ushort[4]          pSpell_level;   
+    /* +0x48 */ ushort             wUnk_48;        
+    /* +0x4a */ ushort             wUnk_4a;        
+    /* +0x4c */ ushort             wUnk_4c;        
+    /* +0x4e */ ushort             wUnk_4e;        
+    /* +0x50 */ ushort             wSongs_left;    
+    /* +0x52 */ ushort             wUnk_52;        
+    /* +0x54 */ ushort             wUnk_54;        
+    /* +0x56 */ ushort             wUnk_56;        
+    /* +0x58 */ ushort             wPossessed_flag;
+    /* +0x5a */ ushort             wUnk_5a;        
+    /* +0x5c */ ushort             wUnk_5c;        
+    /* +0x5e */ ushort             wUnk_5e;        
+    /* +0x60 */ uint               dwEffect_timer; 
+};
+
+/* 2 bytes */
+enum BT_CLASS {
+    CLASS_WARRIOR          = 0,
+    CLASS_PALADIN          = 1,
+    CLASS_ROGUE            = 2,
+    CLASS_BARD             = 3,
+    CLASS_HUNTER           = 4,
+    CLASS_MONK             = 5,
+    CLASS_CONJURER         = 6,
+    CLASS_MAGICIAN         = 7,
+    CLASS_SORCERER         = 8,
+    CLASS_WIZARD           = 9,
+};
+
+/* 17 bytes */
+struct BT_DIRENT {
+    /* +0x00 */ char[15]           pName;          
+    /* +0x0f */ byte               bSlot;          
+    /* +0x10 */ BT_DIRENT_TYPE     type;           
+};
+
+/* 1 bytes */
+enum BT_DIRENT_TYPE {
+    DIRENT_FREE            = 0,
+    DIRENT_CHARACTER       = 1,
+    DIRENT_PARTY           = 2,
+};
+
+/* 2 bytes */
+enum BT_ITEM_TYPE {
+    ITEM_WEAPON            = 0,
+    ITEM_SHIELD            = 1,
+    ITEM_ARMOR             = 2,
+    ITEM_HELM              = 3,
+    ITEM_GLOVES            = 4,
+    ITEM_INSTRUMENT        = 5,
+    ITEM_FIGURINE          = 6,
+    ITEM_RING              = 7,
+    ITEM_WAND              = 8,
+    ITEM_MISC              = 9,
+};
+
+/* 2 bytes */
+enum BT_MAGIC_CLASS {
+    MAGE_SORCERER          = 0,
+    MAGE_CONJURER          = 1,
+    MAGE_MAGICIAN          = 2,
+    MAGE_WIZARD            = 3,
+};
+
+/* 2 bytes */
+enum BT_RACE {
+    RACE_HUMAN             = 0,
+    RACE_ELF               = 1,
+    RACE_DWARF             = 2,
+    RACE_HOBBIT            = 3,
+    RACE_HALF_ELF          = 4,
+    RACE_HALF_ORC          = 5,
+    RACE_GNOME             = 6,
+};
+
+/* 2 bytes */
+enum BT_SPELL_CONJURER {
+    SP_MAFL                = 0,
+    SP_ARFI                = 1,
+    SP_SOSH                = 2,
+    SP_TRZP                = 3,
+    SP_FRFO                = 4,
+    SP_MACO                = 5,
+    SP_BASK                = 6,
+    SP_WOHL                = 7,
+    SP_MAST                = 8,
+    SP_LERE                = 9,
+    SP_LEVI                = 10,
+    SP_WAST                = 11,
+    SP_INWO                = 12,
+    SP_FLRE                = 13,
+    SP_POST                = 14,
+    SP_GRRE                = 15,
+    SP_WROV                = 16,
+    SP_SHSP                = 17,
+    SP_INOG                = 18,
+    SP_MALE                = 19,
+    SP_FLAN                = 20,
+    SP_APAR                = 21,
+};
+
+/* 2 bytes */
+enum BT_SPELL_MAGICIAN {
+    SP_VOPL                = 0,
+    SP_AIAR                = 1,
+    SP_STLI                = 2,
+    SP_SCSI                = 3,
+    SP_HOWA                = 4,
+    SP_WIST                = 5,
+    SP_MAGA                = 6,
+    SP_AREN                = 7,
+    SP_MYSH                = 8,
+    SP_OGST                = 9,
+    SP_MIMI                = 10,
+    SP_STFL                = 11,
+    SP_SPTO                = 12,
+    SP_DRBR                = 13,
+    SP_STSI                = 14,
+    SP_ANMA                = 15,
+    SP_ANSW                = 16,
+    SP_STTO                = 17,
+    SP_PHDO                = 18,
+    SP_YMCA                = 19,
+    SP_REST                = 20,
+    SP_DEST                = 21,
+};
+
+/* 2 bytes */
+enum BT_SPELL_SORCERER {
+    SP_MIJA                = 0,
+    SP_PHBL                = 1,
+    SP_LOTR                = 2,
+    SP_HYIM                = 3,
+    SP_DISB                = 4,
+    SP_TADU                = 5,
+    SP_MIFI                = 6,
+    SP_FEAR                = 7,
+    SP_WIWO                = 8,
+    SP_VANI                = 9,
+    SP_SESI                = 10,
+    SP_CURS                = 11,
+    SP_CAEY                = 12,
+    SP_WIWA                = 13,
+    SP_INVI                = 14,
+    SP_WIOG                = 15,
+    SP_DIIL                = 16,
+    SP_MIBL                = 17,
+    SP_WIDR                = 18,
+    SP_MIWP                = 19,
+    SP_WIGI                = 20,
+    SP_SOSI                = 21,
+};
+
+/* 2 bytes */
+enum BT_SPELL_WIZARD {
+    SP_SUDE                = 0,
+    SP_REDE                = 1,
+    SP_LESU                = 2,
+    SP_DEBA                = 3,
+    SP_SUPH                = 4,
+    SP_DISP                = 5,
+    SP_PRSU                = 6,
+    SP_ANDE                = 7,
+    SP_SPBI                = 8,
+    SP_DMST                = 9,
+    SP_SPSP                = 10,
+    SP_BEDE                = 11,
+    SP_GRSU                = 12,
+};
+
+/* 2 bytes */
+enum BT_STATUS {
+    ST_EMPTY               = 1,
+    ST_DEAD                = 2,
+    ST_OLD                 = 4,
+    ST_POISONED            = 8,
+    ST_STONED              = 16,
+    ST_PARALYSED           = 32,
+    ST_POSSESSED           = 64,
+    ST_INSANE              = 128,
+};
+
+/* 2 bytes */
+enum GEMDOS_FN {
+    Pterm0                 = 0,
+    Cconin                 = 1,
+    Cconout                = 2,
+    Cconws                 = 9,
+    Cconrs                 = 10,
+    Dsetdrv                = 14,
+    Dgetdrv                = 25,
+    Fsetdta                = 26,
+    Super                  = 32,
+    Tgetdate               = 42,
+    Tgettime               = 44,
+    Fgetdta                = 47,
+    Sversion               = 48,
+    Ptermres               = 49,
+    Dfree                  = 54,
+    Dcreate                = 57,
+    Ddelete                = 58,
+    Dsetpath               = 59,
+    Fcreate                = 60,
+    Fopen                  = 61,
+    Fclose                 = 62,
+    Fread                  = 63,
+    Fwrite                 = 64,
+    Fdelete                = 65,
+    Fseek                  = 66,
+    Fattrib                = 67,
+    Fdup                   = 69,
+    Fforce                 = 70,
+    Dgetpath               = 71,
+    Malloc                 = 72,
+    Mfree                  = 73,
+    Mshrink                = 74,
+    Pexec                  = 75,
+    Pterm                  = 76,
+    Fsfirst                = 78,
+    Fsnext                 = 79,
+    Frename                = 86,
+    Fdatime                = 87,
+};
+
+/* 122 bytes */
+struct LINEA {
+    /* +0x00 */ short              nV_planes;      
+    /* +0x02 */ short              nV_lin_wr;      
+    /* +0x04 */ short *            pContrl;        
+    /* +0x08 */ short *            pIntin;         
+    /* +0x0c */ short *            pPtsin;         
+    /* +0x10 */ short *            pIntout;        
+    /* +0x14 */ short *            pPtsout;        
+    /* +0x18 */ short              nColbit0;       
+    /* +0x1a */ short              nColbit1;       
+    /* +0x1c */ short              nColbit2;       
+    /* +0x1e */ short              nColbit3;       
+    /* +0x20 */ short              nLstlin;        
+    /* +0x22 */ short              nLnmask;        
+    /* +0x24 */ short              nWmode;         
+    /* +0x26 */ short              nX1;            
+    /* +0x28 */ short              nY1;            
+    /* +0x2a */ short              nX2;            
+    /* +0x2c */ short              nY2;            
+    /* +0x2e */ short *            pPatptr;        
+    /* +0x32 */ short              nPatmsk;        
+    /* +0x34 */ short              nMultifill;     
+    /* +0x36 */ short              nClip;          
+    /* +0x38 */ short              nXmincl;        
+    /* +0x3a */ short              nYmincl;        
+    /* +0x3c */ short              nXmaxcl;        
+    /* +0x3e */ short              nYmaxcl;        
+    /* +0x40 */ short              nXdda;          
+    /* +0x42 */ short              nDdainc;        
+    /* +0x44 */ short              nScaldir;       
+    /* +0x46 */ short              nMono;          
+    /* +0x48 */ short              nSourcex;       
+    /* +0x4a */ short              nSourcey;       
+    /* +0x4c */ short              nDestx;         
+    /* +0x4e */ short              nDesty;         
+    /* +0x50 */ short              nDelx;          
+    /* +0x52 */ short              nDely;          
+    /* +0x54 */ short *            pFbase;         
+    /* +0x58 */ short              nFwidth;        
+    /* +0x5a */ short              nStyle;         
+    /* +0x5c */ short              nLitemask;      
+    /* +0x5e */ short              nSkewmask;      
+    /* +0x60 */ short              nWeight;        
+    /* +0x62 */ short              nR_off;         
+    /* +0x64 */ short              nL_off;         
+    /* +0x66 */ short              nScale;         
+    /* +0x68 */ short              nChup;          
+    /* +0x6a */ short              nText_fg;       
+    /* +0x6c */ void *             pScrtchp;       
+    /* +0x70 */ short              nScrpt2;        
+    /* +0x72 */ short              nText_bg;       
+    /* +0x74 */ short              nCopytran;      
+    /* +0x76 */ void *             pSeedabort;     
+};
+
+/* 2 bytes */
+enum LINEA_OPCODE {
+    LA_INIT                = 40960,
+    LA_PUTPIXEL            = 40961,
+    LA_GETPIXEL            = 40962,
+    LA_LINE                = 40963,
+    LA_HLINE               = 40964,
+    LA_FILLRECT            = 40965,
+    LA_FILLPOLY            = 40966,
+    LA_BITBLT              = 40967,
+    LA_TEXTBLT             = 40968,
+    LA_SHOWMOUSE           = 40969,
+    LA_HIDEMOUSE           = 40970,
+    LA_TRANSMOUSE          = 40971,
+    LA_UNDRAWSPRITE        = 40972,
+    LA_DRAWSPRITE          = 40973,
+    LA_COPYRASTER          = 40974,
+    LA_SEEDFILL            = 40975,
+};
+
+/* 16 bytes */
+struct LINEA_REGS {
+    /* +0x00 */ LINEA *            pLa_base;       
+    /* +0x04 */ LINEA *            pLa_vars;       
+    /* +0x08 */ void *             pLa_fontbase;   
+    /* +0x0c */ void *             pLa_funcs;      
+};
+
+/* 20 bytes */
+struct MFDB {
+    /* +0x00 */ void *             pFd_addr;       
+    /* +0x04 */ short              nFd_w;          
+    /* +0x06 */ short              nFd_h;          
+    /* +0x08 */ short              nFd_wdwidth;    
+    /* +0x0a */ short              nFd_stand;      
+    /* +0x0c */ short              nFd_nplanes;    
+    /* +0x0e */ short              nFd_r1;         
+    /* +0x10 */ short              nFd_r2;         
+    /* +0x12 */ short              nFd_r3;         
+};
+
+/* 74 bytes */
+struct MFORM {
+    /* +0x00 */ short              nMf_xhot;       
+    /* +0x02 */ short              nMf_yhot;       
+    /* +0x04 */ short              nMf_nplanes;    
+    /* +0x06 */ short              nMf_fg;         
+    /* +0x08 */ short              nMf_bg;         
+    /* +0x0a */ short[16]          pMf_mask;       
+    /* +0x2a */ short[16]          pMf_data;       
+};
+
+/* 20 bytes */
+struct VDIPB {
+    /* +0x00 */ short *            pContrl;        
+    /* +0x04 */ short *            pIntin;         
+    /* +0x08 */ short *            pPtsin;         
+    /* +0x0c */ short *            pIntout;        
+    /* +0x10 */ short *            pPtsout;        
+};
+
+/* 2 bytes */
+enum VDI_OPCODE {
+    V_OPNWK                = 1,
+    V_CLSWK                = 2,
+    V_CLRWK                = 3,
+    V_UPDWK                = 4,
+    V_ESCAPE               = 5,
+    V_PLINE                = 6,
+    V_PMARKER              = 7,
+    V_GTEXT                = 8,
+    V_FILLAREA             = 9,
+    VSL_TYPE               = 15,
+    VSL_WIDTH              = 16,
+    VSL_COLOR              = 17,
+    VSF_INTERIOR           = 23,
+    VSF_STYLE              = 24,
+    VSF_COLOR              = 25,
+    VSWR_MODE              = 32,
+    VSIN_MODE              = 33,
+    V_OPNVWK               = 100,
+    V_CLSVWK               = 101,
+    VQ_EXTND               = 102,
+    V_CONTOURFILL          = 103,
+    V_GET_PIXEL            = 105,
+    VST_EFFECTS            = 106,
+    VST_POINT              = 107,
+    VRO_CPYFM              = 109,
+    VR_TRNFM               = 110,
+    VSC_FORM               = 111,
+    VR_RECFL               = 114,
+    VQT_EXTENT             = 116,
+    VRT_CPYFM              = 121,
+    V_SHOW_C               = 122,
+    V_HIDE_C               = 123,
+    VQ_MOUSE               = 124,
+    VS_CLIP                = 129,
+};
+
+/* 2 bytes */
+enum VRO_MODE {
+    ALL_WHITE              = 0,
+    S_AND_D                = 1,
+    S_ONLY                 = 3,
+    NOTS_AND_D             = 4,
+    D_ONLY                 = 5,
+    S_XOR_D                = 6,
+    S_OR_D                 = 7,
+    ALL_BLACK              = 15,
+};
+
+/* 2 bytes */
+enum WIND_FIELD {
+    WF_KIND                = 1,
+    WF_NAME                = 2,
+    WF_INFO                = 3,
+    WF_WORKXYWH            = 4,
+    WF_CURRXYWH            = 5,
+    WF_PREVXYWH            = 6,
+    WF_FULLXYWH            = 7,
+    WF_HSLIDE              = 8,
+    WF_VSLIDE              = 9,
+    WF_TOP                 = 10,
+    WF_FIRSTXYWH           = 11,
+    WF_NEXTXYWH            = 12,
+    WF_RESVD               = 13,
+    WF_NEWDESK             = 14,
+    WF_HSLSIZE             = 15,
+    WF_VSLSIZE             = 16,
+    WF_SCREEN              = 17,
+};
+
+/* 2 bytes */
+enum XBIOS_FN {
+    Initmous               = 0,
+    Ssbrk                  = 1,
+    Physbase               = 2,
+    Logbase                = 3,
+    Getrez                 = 4,
+    Setscreen              = 5,
+    Setpalette             = 6,
+    Setcolor               = 7,
+    Floprd                 = 8,
+    Flopwr                 = 9,
+    Flopfmt                = 10,
+    Midiws                 = 12,
+    Mfpint                 = 13,
+    Iorec                  = 14,
+    Rsconf                 = 15,
+    Keytbl                 = 16,
+    Random                 = 17,
+    Protobt                = 18,
+    Flopver                = 19,
+    Scrdmp                 = 20,
+    Cursconf               = 21,
+    Settime                = 22,
+    Gettime                = 23,
+    Bioskeys               = 24,
+    Ikbdws                 = 25,
+    Jdisint                = 26,
+    Jenabint               = 27,
+    Giaccess               = 28,
+    Offgibit               = 29,
+    Ongibit                = 30,
+    Xbtimer                = 31,
+    Dosound                = 32,
+    Setprt                 = 33,
+    Kbdvbase               = 34,
+    Kbrate                 = 35,
+    Prtblk                 = 36,
+    Vsync                  = 37,
+    Supexec                = 38,
+    Puntaes                = 39,
+};
+
+#endif

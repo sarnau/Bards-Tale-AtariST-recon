@@ -155,6 +155,33 @@ hand-written assembly only in the six register-saving routines — the arithmeti
 helpers plus the two interrupt handlers `mfp_timera_isr` (`0x20496`, MFP Timer A
 via vector `$120`) and `vbl_isr` (`0x2052C`, vector `$70`) — and the Line-A calls.
 
+## Symbol map
+
+The reverse-engineering results are exported to [`extracted/symbols/`](extracted/symbols):
+`bardstale.h` (29 structs and enums as C), `functions.txt` (all 402 functions with
+signatures; 381 named), and `globals.txt` (113 labelled globals with types, sizes and
+mutability). Regenerate with `extracted/tools/AtariExportSymbols.java`.
+
+Highlights of what the symbols record:
+
+* **`BT_CHARACTER`** — the 100-byte character record, 74 bytes identified: status
+  flags, race/class, the five attributes plus their pre-aging backups, AC, HP/SP
+  and maxima, an 8-entry inventory (bit 15 = equipped, low byte = item id),
+  experience, gold, level and un-drained level, the four per-class spell levels,
+  and the bard's remaining songs.
+* **`g_spell_handlers`** — a 79-entry dispatch table, the program's only one,
+  collapsing to 27 handlers. The groupings are self-validating: all six light
+  spells share `start_light`, all four detection spells share `start_detection`.
+* **Packed numbers** — large values are stored one byte as
+  `(b >> 3) * 10^(b & 7)`. Decoding `g_xp_thresholds` yields the level curves
+  (Warrior `0, 2000, 4000 … 200000`; Wizard `0, 20000 … 1300000`).
+* **The maze** — two 22×22 planes per level: walls at `+0` (two bits per
+  direction), square contents at `+0x200`.
+* **String tables** — each is a `char *[N]` pointer table plus N separate
+  NUL-terminated strings; 57 spell-name strings serve 79 spells by sharing.
+* **Constants** — 12 lookup tables plus 212 strings are marked immutable, each
+  verified as never written by scanning every absolute reference in the code.
+
 ## Layout
 
     extracted/
