@@ -75,6 +75,28 @@ the whole thing terminated by `00` (349 bytes). The tag bytes are `F1 F0 F2 F3`
 order (Sorcerer 0, Conjurer 1, Magician 2, Wizard 3) that `learn_next_spell_level`
 establishes.
 
+## Item tables
+
+Item ids are **1-based**. Id 0 means "no item"; the attribute planes are indexed
+by the id directly, while `g_item_name_ptrs` is indexed by `id - 1`.
+
+| Array | Meaning |
+|---|---|
+| `g_item_type_by_id` `0x2D2D0` | `BT_ITEM_TYPE[128]` -- 0 Misc, 1 Weapon .. 9 Wand |
+| `g_item_class_mask` `0x2D350` | per-item class-permission bitmask |
+| `g_item_power_by_id` `0x2D3D0` | mostly zero; non-zero for magic items |
+| `g_item_aux_by_id` `0x2D450` | unidentified |
+| `g_item_price_packed` `0x3007A` | price, packed byte |
+| `g_class_item_mask` `0x2D1C6` | per-class mask, ANDed with `g_item_class_mask` |
+
+The type plane checks out against every basic item: id 1-2 Torch/Lamp are Misc,
+3-9 the seven weapons, 10-11 the two shields, 12-16 the five armours, 17 Helm,
+18-19 the gloves, 20-22 the three instruments, 23 Mithril Sword a Weapon.
+
+Note `BT_ITEM_TYPE` is offset by one from the manual's list: the manual numbers
+Weapon first, but the encoding reserves 0 for Misc, so `g_item_type_name_ptrs`
+is indexed by `type - 1`.
+
 ## A limitation of the const marking
 
 `g_race_attr_min` (`BT_RACE_ATTR[7]`) and `ctrl_cnts` (`AES_CTRL_CNT[120]`) are

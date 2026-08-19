@@ -42,7 +42,7 @@ address    name                       type                     size  mutability
 0002cd04   g_caster_slot              byte                        1  
 0002cd06   g_damage_total             uint                        4  
 0002cd10   g_song_active              byte                        1  
-0002cd18   g_spell_index              byte                        1  
+0002cd18   g_spell_index              BT_SPELL                    1  
 0002cd1c   g_song_tune                byte                        1  
 0002cd1e   g_current_actor            byte                        1  
 0002cd20   g_random_target            byte                        1  
@@ -65,8 +65,11 @@ address    name                       type                     size  mutability
 0002cf76   g_item_name_ptrs           char *[128]               512  const
 0002d176   g_item_type_name_ptrs      char *[10]                 40  const
 0002d19e   g_class_name_ptrs          char *[10]                 40  const
-0002d2d0   g_item_class_by_id         byte[128]                 128  const
-0002d3d0   g_item_type_by_id          byte[128]                 128  const
+0002d1c6   g_class_item_mask          byte[10]                   10  const
+0002d2d0   g_item_type_by_id          BT_ITEM_TYPE[128]         128  const
+0002d350   g_item_class_mask          byte[128]                 128  const
+0002d3d0   g_item_power_by_id         byte[128]                 128  const
+0002d450   g_item_aux_by_id           byte[64]                   64  const
 0002d490   g_spell_cost               byte[79]                   79  const
 0002d4e0   g_spell_flags              byte[79]                   79  const
 0002da6c   g_spell_duration           byte[79]                   79  const

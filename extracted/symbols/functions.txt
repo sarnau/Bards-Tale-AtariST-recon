@@ -101,7 +101,7 @@ address    name                               signature
 00017006   deduct_spell_points                bool deduct_spell_points(void)
 00017098   resolve_hit_check                  int resolve_hit_check(void)
 00017134   roll_monster_initiative            short roll_monster_initiative(ushort monster)
-00017184   find_equipped_item_of_type         undefined find_equipped_item_of_type(void)
+00017184   find_equipped_item_of_type         byte find_equipped_item_of_type(short party_slot, ushort power)
 00017226   apply_poison_damage                void apply_poison_damage(void)
 0001732a   spell_heal_restore                 undefined spell_heal_restore(void)
 0001739e   party_disbelieves                  undefined party_disbelieves(void)
