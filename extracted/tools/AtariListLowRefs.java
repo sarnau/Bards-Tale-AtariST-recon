@@ -1,4 +1,4 @@
-//List referenced addresses below 0x800 with their referrers.
+//List referenced addresses in hardware space with their referrers.
 //@category Atari
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.*;
@@ -11,7 +11,7 @@ public class AtariListLowRefs extends GhidraScript {
         ReferenceManager rm = currentProgram.getReferenceManager();
         TreeMap<Long,Set<String>> hits = new TreeMap<>();
         AddressIterator it = rm.getReferenceDestinationIterator(
-            currentProgram.getAddressFactory().getAddressSet(toAddr(0), toAddr(0x7ff)), true);
+            currentProgram.getAddressFactory().getAddressSet(toAddr(0xff8000L), toAddr(0xffffffL)), true);
         while (it.hasNext()) {
             Address d = it.next();
             Set<String> src = new TreeSet<>();
@@ -21,7 +21,7 @@ public class AtariListLowRefs extends GhidraScript {
             }
             hits.put(d.getOffset(), src);
         }
-        println("referenced addresses below 0x800: " + hits.size());
+        println("referenced addresses in hardware space: " + hits.size());
         for (Map.Entry<Long,Set<String>> e : hits.entrySet()) {
             Symbol s = getSymbolAt(toAddr(e.getKey()));
             println(String.format("0x%03X  %-24s %s", e.getKey(),
