@@ -15,10 +15,10 @@ address    name                       type                     size  mutability
 0002b2b8   linea_show_mouse           short                       2  
 0002b2bc   linea_hide_mouse           short                       2  
 0002b3fe   DWORD_0002b3fe             dword                       4  
-0002b432   switchdataD_0002b432       dword                       4  
+0002b432   switchdataD_0002b432       dword[8]                   32  
 0002b45a   DWORD_0002b45a             dword                       4  
 0002b4e8   DWORD_0002b4e8             dword                       4  
-0002b4f8   switchdataD_0002b4f8       dword                       4  
+0002b4f8   switchdataD_0002b4f8       dword[4]                   16  
 0002b510   DWORD_0002b510             dword                       4  
 0002b5a4   switchdataD_0002b5a4       dword[21]                  84  
 0002b5f8   switchdataD_0002b5f8       dword[19]                  76  
@@ -28,6 +28,7 @@ address    name                       type                     size  mutability
 0002b6f8   SHORT_0002b6f8             short                       2  
 0002b7a0   switchdataD_0002b7a0       dword[6]                   24  
 0002b7b8   switchdataD_0002b7b8       dword[50]                 200  
+0002b884   g_dpics_filename           char *                      4  
 0002b88a   g_race_name_ptrs           char *[7]                  28  const
 0002b8aa   DWORD_0002b8aa             dword                       4  
 0002ba91   g_race_name_strings        TerminatedCString           6  const
@@ -92,13 +93,17 @@ address    name                       type                     size  mutability
 0002f45a   g_scroll_delay             short                       2  
 0002f45c   g_mouse_hide_depth         short                       2  
 0002f492   g_valid_choice_mask        ushort                      2  
+0002f710   g_huff_node_count          long                        4  
+0002f714   g_huff_root                HUFF_NODE                  10  
 0003007a   g_item_price_packed        byte[128]                 128  const
 00031f8a   BYTE_ARRAY_00031f8a        byte[8]                     8  
 00031f92   g_trap_is_area             byte[8]                     8  const
 00031f9a   g_trap_damage_dice         byte[8]                     8  const
 00031fa2   g_trap_name_ptrs           char *[8]                  32  const
 0003383e   ctrl_cnts                  AES_CTRL_CNT[120]         360  
-00033a20   g_input_buffer             char[64]                   64  
+00033a20   g_input_buffer             char[22]                   22  
+00033a36   g_res                      RES_READER                532  
+00033c4a   g_huff_nodes               HUFF_NODE[768]           7680  
 00035a4a   aes_pblock                 AESPB                      24  
 00035a62   aes_control                short[4]                    8  
 00035a6a   aes_global                 short[15]                  30  
@@ -122,5 +127,8 @@ address    name                       type                     size  mutability
 00039c26   vdi_ptsout                 short[132]                264  
 0003a308   g_screen_base              void *                      4  
 0003a320   g_monster_group_type       byte[8]                     8  
+0003aa24   g_pic_mfdb2                MFDB[6]                   120  
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
 0003c152   vdi_contrl                 short[12]                  24  
+0003c20e   g_pic_mfdb3                MFDB[10]                  200  
+0003c2d8   g_dungeon_palette_ptr      void *                      4  

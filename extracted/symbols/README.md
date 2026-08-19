@@ -113,6 +113,42 @@ the buffer address, pixel width, height, word width, `fd_stand = 1` and
 `fd_nplanes = 4` (ST low resolution). The 20-byte stride is confirmed twice over
 by the code indexing it as `[i*10]` on shorts and `[i*5]` on longs.
 
+## Compressed resources
+
+Graphics are Huffman-coded. `open_compressed_file(fhandle)` reads the first
+block, skips an 8-byte header and rebuilds the code tree; `huffman_decompress
+(dest, count)` then walks the tree bit by bit to emit `count` bytes.
+
+```
+struct HUFF_NODE  { void *left; void *right; short value; };   /* 10 bytes */
+struct RES_READER { short fhandle; byte *buf_start, *buf_end;
+                    byte buf[512]; byte bit_mask, pad;
+                    byte *bit_pos; long read_size; };          /* 532 bytes */
+```
+
+`g_res` `0x33A36` is the reader; `g_huff_root` `0x2F714` the tree root;
+`g_huff_nodes` `0x33C4A` a pool of `HUFF_NODE[768]` (`huffman_alloc_node` prints
+"out of nodes for Huffman" past 0x300 entries). Two boundaries fall out exactly
+right: `buf_end` is written as `&bit_mask`, i.e. the byte after the 512-byte
+buffer, and the node pool ends precisely where `aes_pblock` begins.
+
+`draw_bitmap` was a misnomer of mine -- it draws nothing, it is the
+decompressor. Renamed `huffman_decompress`.
+
+## Picture MFDBs
+
+Three arrays, all filled by `load_dungeon_pics` from separate source tables,
+with element counts taken from its loop bounds rather than guessed:
+
+| Array | Size |
+|---|---|
+| `g_pic_mfdb` `0x37772` | `MFDB[11]` |
+| `g_pic_mfdb2` `0x3AA24` | `MFDB[6]` |
+| `g_pic_mfdb3` `0x3C20E` | `MFDB[10]` |
+
+The picture set is chosen by patching a digit into the `dpics2` filename at
+`g_dpics_filename`, switched on `g_picture_set`.
+
 ## A limitation of the const marking
 
 `g_race_attr_min` (`BT_RACE_ATTR[7]`) and `ctrl_cnts` (`AES_CTRL_CNT[120]`) are
