@@ -297,7 +297,7 @@ address    name                               signature
 00022e88   guarded_gate                       short guarded_gate(short a1, short a2)
 00022f52   iron_gate                          BOOL16 iron_gate(short a1, short a2)
 000230b2   temple_healing                     short temple_healing(short a1)
-00023850   get_temple_name                    void get_temple_name(short a1)
+00023850   get_temple_name                    void get_temple_name(short city_row)
 000238b8   mad_god_temple                     BOOL16 mad_god_temple(void)
 00023a3c   review_board                       short review_board(void)
 000246cc   advance_level                      void advance_level(ushort a1)
