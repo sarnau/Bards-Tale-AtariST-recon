@@ -5,7 +5,7 @@ address    name                       type                     size  mutability
 00000484   BYTE_00000484              byte                        1  
 000004a6   SHORT_000004a6             short                       2  
 000004ba   _hz200                     long                        4  
-00020620   g_sound_state              short                       2  volatile
+00020620   g_frame_tick               short                       2  volatile
 0002b2b0   linea_fill_rect            short                       2  
 0002b2b4   linea_text_blt             short                       2  
 0002b2b8   linea_show_mouse           short                       2  
@@ -76,7 +76,7 @@ address    name                       type                     size  mutability
 0002d490   g_spell_cost               byte[80]                   80  const
 0002d4e0   g_spell_flags              byte[106]                 106  const
 0002da6c   g_spell_param              byte[106]                 106  const
-0002dc6c   g_damage_msg_ptrs          char *[21]                 84  
+0002dc6c   g_damage_msg_ptrs          char *[21]                 84  const
 0002dd7a   g_summon_npc_ptrs          void *[3]                  12  const
 0002dd86   g_summon_monster_id        byte[64]                   64  const
 0002ddcc   g_spell_code_table         byte[349]                 349  const
