@@ -218,6 +218,18 @@ enum BT_CLASS {
 };
 
 /* 1 bytes */
+enum BT_COMBAT_ACTION {
+    ACT_NONE               = 0,
+    ACT_ATTACK_FOES        = 1,
+    ACT_DEFEND             = 2,
+    ACT_CAST               = 3,
+    ACT_USE_ITEM           = 4,
+    ACT_HIDE               = 5,
+    ACT_BARD_SONG          = 6,
+    ACT_PARTY_ATTACK       = 7,
+};
+
+/* 1 bytes */
 enum BT_DAMAGE_MSG {
     DMG_FIRE               = 0,
     DMG_COLD               = 1,
