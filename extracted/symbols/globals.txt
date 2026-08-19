@@ -280,6 +280,7 @@ address    name                       type                     size  mutability
 0002f12a   SHORT_ARRAY_0002f12a       short[10]                  20  
 0002f13e   g_raster_table             byte[64]                   64  
 0002f17e   g_anim_frame               short                       2  
+0002f180   g_mouse_buttons            short                       2  
 0002f182   LONG_0002f182              long                        4  
 0002f186   g_abBit_mask               byte[8]                     8  const
 0002f448   g_text_x                   short                       2  
@@ -367,6 +368,7 @@ address    name                       type                     size  mutability
 000399fe   g_group_summoned           byte[4]                     4  
 00039a02   g_city_tile_mfdb           MFDB[13]                  260  
 00039b06   g_pChant_data              void *                      4  
+00039b0a   g_gem_window               short                       2  
 00039b0c   g_pSuper_ssp               void *                      4  
 00039b10   g_nVdi_handle              short                       2  
 00039b12   g_group_song_effect        byte[4]                     4  
@@ -417,6 +419,7 @@ address    name                       type                     size  mutability
 0003c03a   g_abBit_reverse            byte[256]                 256  
 0003c13a   g_kill_count               byte[16]                   16  
 0003c14a   g_nGem_handle              short                       2  
+0003c14c   g_desk_h                   short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
 0003c16e   g_pfnRead_record           void *                      4  
 0003c1c2   g_pfnWrite_record          void *                      4  
@@ -428,8 +431,11 @@ address    name                       type                     size  mutability
 0003c208   g_nFont_height_m1          short                       2  
 0003c20a   g_monster_hit_bonus        byte[4]                     4  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  
+0003c2d6   g_desk_w                   short                       2  
 0003c2d8   g_dungeon_palette_ptr      short *                     4  
+0003c2dc   g_desk_x                   short                       2  
 0003c2e2   g_nGem_hchar               short                       2  
+0003c2e4   g_desk_y                   short                       2  
 00ff8240   HW_COLOR                   short[16]                  32  
 00ff8800   PSG_SELECT                 byte                        1  
 00ff8802   PSG_WRITE                  byte                        1  

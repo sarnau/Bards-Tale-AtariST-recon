@@ -182,7 +182,7 @@ address    name                               signature
 0001b5ac   redraw_panel                       void redraw_panel(BT_PANEL panel)
 0001b6ba   next_animation_frame               short next_animation_frame(void)
 0001b84c   update_compass_panel               void update_compass_panel(BT_FACING facing)
-0001b882   mouse_moved                        short mouse_moved(void)
+0001b882   poll_mouse_buttons                 BT_MOUSE_EVENT poll_mouse_buttons(void)
 0001b91c   gem_shutdown                       void gem_shutdown(void)
 0001b952   gem_selftest                       void gem_selftest(void)
 0001b9f4   mouse_in_area                      short mouse_in_area(void)

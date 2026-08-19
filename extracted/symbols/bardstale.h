@@ -308,6 +308,15 @@ enum BT_MONSTER_ATTACK {
 };
 
 /* 2 bytes */
+enum BT_MOUSE_EVENT {
+    MOUSE_NONE             = 0,
+    MOUSE_LEFT_DOWN        = 104,
+    MOUSE_RIGHT_DOWN       = 105,
+    MOUSE_LEFT_UP          = 232,
+    MOUSE_RIGHT_UP         = 233,
+};
+
+/* 2 bytes */
 enum BT_PANEL {
     PANEL_LIGHT            = 0,
     PANEL_LEVITATION       = 1,
