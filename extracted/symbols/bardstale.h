@@ -210,6 +210,14 @@ enum BT_DIRENT_TYPE {
     DIRENT_PARTY           = 2,
 };
 
+/* 2 bytes */
+enum BT_FACING {
+    FACE_NORTH             = 0,
+    FACE_EAST              = 1,
+    FACE_SOUTH             = 2,
+    FACE_WEST              = 3,
+};
+
 /* 1 bytes */
 enum BT_ITEM_TYPE {
     ITEM_MISC              = 0,

@@ -9,12 +9,11 @@ import java.util.*;
 
 public class AtariRenameLocals extends GhidraScript {
     public void run() throws Exception {
-        String[] fns = { "0x2695a" };
+        String[] fns = { "0x268d2" };
         Map<String,String> ren = new LinkedHashMap<>();
-        ren.put("local_6", "depth");  ren.put("local_8", "row");
-        ren.put("local_a", "col");    ren.put("sVar2", "r");
-        ren.put("sVar3", "c");        ren.put("uVar4", "side_wall");
-        ren.put("uVar1", "content");  ren.put("BVar5", "face_wall");
+        ren.put("uVar1", "dy");          ren.put("uVar2", "dx");
+        ren.put("uVar3", "shift_left");  ren.put("uVar4", "shift_ahead");
+        ren.put("uVar5", "shift_right");
 
         Function f = getFunctionAt(toAddr(fnAddr));
         println("== " + fnAddr);

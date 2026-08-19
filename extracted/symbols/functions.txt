@@ -327,7 +327,7 @@ address    name                               signature
 00026796   apply_dungeon_palette              void apply_dungeon_palette(void)
 000267ee   load_dungeon_level                 void load_dungeon_level(void)
 00026808   load_levs                          undefined load_levs(void)
-000268d2   select_view_corners                void select_view_corners(void)
+000268d2   build_view_cells                   void build_view_cells(void)
 0002695a   draw_dungeon_view                  void draw_dungeon_view(short dx, short dy, BT_WALL_DIR shift_left, BT_WALL_DIR shift_ahead, BT_WALL_DIR shift_right)
 00026e10   get_wall_type_flagged              ushort get_wall_type_flagged(short row, short col, BT_WALL_DIR shift)
 00026e42   get_wall_type                      BT_WALL_TYPE get_wall_type(short row, short col, BT_WALL_DIR shift)
