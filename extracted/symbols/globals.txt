@@ -191,7 +191,7 @@ address    name                       type                     size  mutability
 0002b6c2   jt_review_board            SWITCH_16BIT_VAL[9]        54  
 0002b6f8   jt_dungeon_loop            SWITCH_16BIT_VAL[28]      168  
 0002b7a0   jt_load_dungeon_pics       dword[6]                   24  
-0002b7b8   jt_spidergod_statue_special dword[50]                 200  
+0002b7b8   jt_spidergod_statue_special pointer[49]               196  
 0002b882   g_fVbl_palette_enable      BOOL16                      2  volatile
 0002b884   g_dpics_filename           char *                      4  
 0002b888   g_fUi_ready                BOOL16                      2  
