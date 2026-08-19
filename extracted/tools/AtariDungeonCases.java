@@ -1,4 +1,6 @@
 //Name dungeon_loop's switch targets.
+//After running this, re-run AtariFixSwitch.java: rewriting the JumpTable override is
+//what makes the decompiler adopt these labels and comments inside the switch.
 //@category Atari
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.symbol.*;
