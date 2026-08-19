@@ -113,6 +113,7 @@ address    name                       type                     size  mutability
 0000055e   bcostat_vec                byte[32]                   32  
 0000057e   bconout_vec                byte[32]                   32  
 0002060e   g_pRaster_pos              byte *                      4  volatile
+00020612   g_pRaster_pal              short *                     4  
 00020616   g_saved_timerb_vec         void *                      4  volatile
 0002061a   g_saved_imra               byte                        1  volatile
 0002061c   g_saved_iera               byte                        1  volatile
@@ -178,6 +179,7 @@ address    name                       type                     size  mutability
 0002cd06   g_damage_total             uint                        4  
 0002cd0a   g_attacker_group           byte                        1  
 0002cd0c   g_song_was_playing         byte                        1  
+0002cd0e   g_fSummon_acts             byte                        1  
 0002cd10   g_song_active              bool                        1  
 0002cd12   g_init_step                char                        1  
 0002cd14   g_combat_over              byte                        1  
@@ -248,6 +250,8 @@ address    name                       type                     size  mutability
 0002d5ca   g_monster_stats            byte[128]                 128  const
 0002d64a   g_monster_hd               byte[128]                 128  const
 0002d6ca   g_monster_xp               byte[128]                 128  const
+0002d74a   g_race_attack_spell        byte[64]                   64  
+0002d9ec   g_race_attack_msg          byte[16]                   16  
 0002da6c   g_spell_param              byte[106]                 106  const
 0002dad6   g_level_song_spell         byte[8]                     8  const
 0002dade   g_level_type_mask          byte[8]                     8  const
@@ -263,9 +267,8 @@ address    name                       type                     size  mutability
 0002dd7a   g_summon_npc_ptrs          void *[3]                  12  const
 0002dd86   g_summon_monster_id        byte[64]                   64  const
 0002ddcc   g_spell_code_table         byte[349]                 349  const
-0002df3e   g_xp_thresholds            byte[130]                 130  const
-0002e14a   g_attribute_name_ptrs      char *[5]                  20  const
-0002e15e   g_spell_names_by_class     BT_SPELL_NAMES[4]         352  
+0002df34   g_class_row                byte[16]                   16  
+0002e120   g_gate_facing              byte[128]                 128  
 0002e2ea   g_abSpells_thru_level      byte[14]                   14  const
 0002e30a   g_item_name_strings        TerminatedCString           6  const
 0002e855   g_item_type_name_strings   TerminatedCString           7  const
@@ -280,16 +283,22 @@ address    name                       type                     size  mutability
 0002f0da   g_armor_frames             void *[1]                   4  
 0002f0de   g_panel_desc               PANEL_DESC[5]              40  
 0002f106   g_dungeon_palette          short[9]                   18  
-0002f12a   SHORT_ARRAY_0002f12a       short[10]                  20  
+0002f12a   g_raster_palette           short[10]                  20  
 0002f13e   g_raster_table             byte[64]                   64  
 0002f17e   g_anim_frame               short                       2  
 0002f180   g_mouse_buttons            short                       2  
 0002f182   LONG_0002f182              long                        4  
 0002f186   g_abBit_mask               byte[8]                     8  const
+0002f444   g_fList_window             short                       2  
+0002f446   g_fSlider_dialog           short                       2  
 0002f448   g_text_x                   short                       2  
 0002f44a   g_wind_msg_arg             short                       2  
 0002f44c   g_click_x                  short                       2  
 0002f44e   g_click_y                  short                       2  
+0002f450   SHORT_0002f450             short                       2  
+0002f452   SHORT_0002f452             short                       2  
+0002f454   SHORT_0002f454             short                       2  
+0002f456   SHORT_0002f456             short                       2  
 0002f458   g_fModal_dialog            short                       2  
 0002f45a   g_scroll_delay             short                       2  
 0002f45c   g_mouse_hide_depth         short                       2  
@@ -301,10 +310,10 @@ address    name                       type                     size  mutability
 0002f49c   g_tick                     long                        4  
 0002f4a0   g_hour_colour              short[24]                  48  const
 0002f4d0   SHORT_0002f4d0             short                       2  
-0002f4d2   SHORT_0002f4d2             short                       2  
+0002f4d2   g_list_sel                 short                       2  
 0002f710   g_huff_node_count          long                        4  
 0002f714   g_huff_root                HUFF_NODE                  10  
-0002f71e   BOOL_0002f71e              bool                        1  
+0002f71e   g_fHuff_active             bool                        1  
 0002f744   g_monster_name_ptrs        char *[127]               508  const
 0003007a   g_item_price_packed        byte[128]                 128  const
 000316bc   g_view_mfdb                MFDB                       20  
@@ -361,11 +370,14 @@ address    name                       type                     size  mutability
 00035ae4   xbios_saveret              void *                      4  
 00035ae8   linea_regs                 LINEA_REGS                 16  
 00035b20   g_nMouse_x                 short                       2  
-00037292   vdi_intin                  short[130]                260  
+00037292   vdi_intin                  short[128]                256  
+00037392   g_nMouse_y                 short                       2  
+00037394   SHORT_00037394             short                       2  
 00037396   g_monster_group_count      byte[4]                     4  
 0003749e   g_anVibrato_depth_default  short[4]                    8  
 000374a6   g_pHeap_base               void *                      4  
 000374aa   g_characters               BT_CHARACTER[6]           600  
+00037766   g_nTempo                   short                       2  
 00037768   g_anPanel_active           short[5]                   10  
 00037772   g_pic_mfdb                 MFDB[11]                  220  
 0003784e   g_slot_protection          byte[7]                     7  
@@ -398,6 +410,7 @@ address    name                       type                     size  mutability
 0003a40a   g_mform_arrow_right        MFORM                      74  
 0003a454   g_mform_default            MFORM                      74  
 0003a4ae   g_anDpics_header           short[10]                  20  
+0003a4c2   g_record_buf               byte[96]                   96  
 0003a526   g_party_target             byte[7]                     7  
 0003a532   g_anVdi_work_in            short[11]                  22  
 0003a54a   g_pYou_sample              void *                      4  
@@ -416,6 +429,8 @@ address    name                       type                     size  mutability
 0003b5e4   g_monster_hp               byte[400]                 400  
 0003b874   g_city_map2                byte[900]                 900  
 0003bbf8   g_party_item               byte[7]                     7  
+0003bc00   SHORT_0003bc00             short                       2  
+0003bc08   SHORT_0003bc08             short                       2  
 0003bc10   g_font_offsets             short[97]                 194  const
 0003bdd0   g_party_init               byte[7]                     7  
 0003bdd8   g_saved_items              byte[128]                 128  
@@ -427,11 +442,12 @@ address    name                       type                     size  mutability
 0003be90   g_nGem_hbox                short                       2  
 0003be92   g_city_view                CITY_VIEW_ROW[5]           15  
 0003bea2   g_monster_init             byte[400]                 400  
+0003c032   g_party_cast_spell         byte[7]                     7  
 0003c03a   g_abBit_reverse            byte[256]                 256  
 0003c13a   g_kill_count               byte[16]                   16  
 0003c14a   g_nGem_handle              short                       2  
 0003c14c   g_desk_h                   short                       2  
-0003c152   vdi_contrl                 short[12]                  24  
+0003c14e   g_group_keys               byte[16]                   16  
 0003c16e   g_pfnRead_record           void *                      4  
 0003c1c2   g_pfnWrite_record          void *                      4  
 0003c1c6   g_anPanel_frame            short[5]                   10  
