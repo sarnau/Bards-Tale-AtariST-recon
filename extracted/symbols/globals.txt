@@ -204,6 +204,9 @@ address    name                       type                     size  mutability
 00037768   g_anPanel_active           short[5]                   10  
 00037772   g_pic_mfdb                 MFDB[11]                  220  
 00037856   g_pInput_text              char *                      4  
+0003785a   g_pHz200                   long *                      4  
+0003785e   g_pCur_font                FONT_HDR *                  4  
+00037862   g_icons_data               byte[7420]               7420  
 0003955e   g_maze_data                void *                      4  
 00039b06   g_pChant_data              void *                      4  
 00039b10   g_nVdi_handle              short                       2  
