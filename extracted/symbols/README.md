@@ -167,6 +167,15 @@ with element counts taken from its loop bounds rather than guessed:
 The picture set is chosen by patching a digit into the `dpics2` filename at
 `g_dpics_filename`, switched on `g_picture_set`.
 
+## Interrupt trampolines
+
+`chain_prev_handler_a` `0x20482` and `chain_prev_handler_b` `0x2048C` are each
+`move.w #$2500,sr ; jmp $0.l`. The `jmp` operand is patched at install time with
+the vector that was there before the game hooked `$120` (MFP Timer A) and `$70`
+(VBL), so they chain to the previous handler. Ghidra classified them as thunks
+to a non-existent external and dropped one during re-analysis;
+`AtariFixThunks.java` restores both.
+
 ## A limitation of the const marking
 
 `g_race_attr_min` (`BT_RACE_ATTR[7]`) and `ctrl_cnts` (`AES_CTRL_CNT[120]`) are

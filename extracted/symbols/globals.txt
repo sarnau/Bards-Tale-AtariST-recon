@@ -85,6 +85,7 @@ address    name                       type                     size  mutability
 0002f094   g_view_flag                short                       2  
 0002f096   g_view_flag2               short                       2  volatile
 0002f106   g_dungeon_palette          short[9]                   18  
+0002f12a   SHORT_ARRAY_0002f12a       short[2]                    4  
 0002f17e   g_anim_frame               short                       2  
 0002f182   LONG_0002f182              long                        4  
 0002f186   BYTE_ARRAY_0002f186        byte[8]                     8  
@@ -133,3 +134,7 @@ address    name                       type                     size  mutability
 0003c1d0   SHORT_0003c1d0             short                       2  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  
 0003c2d8   g_dungeon_palette_ptr      short *                     4  
+00ff8240   HW_COLOR                   short[16]                  32  
+00ff8800   BYTE_00ff8800              byte                        1  
+00ff8802   BYTE_00ff8802              byte                        1  
+00fffa1b   BYTE_00fffa1b              byte                        1  
