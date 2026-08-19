@@ -82,6 +82,55 @@ MSB-first non-reflected CRC-16 with a runtime-variable polynomial:
 * **Pass 2** — seed `$2A9F`, poly `$02CC`, over the stub's 289-word key table.
   Result **`$BE80`**, the key for the chained XOR depack.
 
+## Toolchain
+
+The game was built with **Alcyon C** — the Digital Research–derived compiler from
+Atari's official ST Developer's Kit — linked against the DRI/Atari `osbind` and
+GEM libraries. Addresses below are Ghidra's, with `BARD_unpacked.PRG` loaded at
+base `0x10000`.
+
+The clincher is the runtime at the tail of TEXT (`0x2B2C0`–`0x2B3B0`), the stock
+DRI long-arithmetic library:
+
+| Address | Routine |
+|---|---|
+| `0x2B370` | 32-bit unsigned divide core, shift/subtract with `lsl.l`/`roxr.l`/`roxl.l` |
+| `0x2B394` | 32×32→32 multiply from three `mulu.w` (low×low plus two swapped cross terms) |
+| `0x2B2C6`, `0x2B33A` | signed divide, signed modulo |
+| `0x2B304`, `0x2B3B2` | signed and unsigned multiply |
+
+Two details there are specific rather than generic: every helper has **dual entry
+points**, one taking its operand by address (`movea.l 8(a7),a1; move.l (a1),d1`)
+and one by value (`lea 8(a7),a1`), and they reach the shared core via
+`lea <cont>(pc),a0` + `jmp core`, returning with `jmp (a0)`. That is DRI code
+generation, not something written by hand.
+
+Supporting evidence:
+
+| Observation | Where | Meaning |
+|---|---|---|
+| `main(argc.w, argv.l, envp.l)`, `adda.w #$a,a7` | crt0 `0x10000` | `int` is 16 bits |
+| 364 `link a6`/`unlk a6`, **6** `movem` prologues in 111 KB | whole TEXT | no callee-saved registers |
+| `d0` as move destination 2807× vs 194× for `d3`–`d7` combined | whole TEXT | accumulator-only, no register allocation |
+| 132 of 364 frames are `link a6,#0` | whole TEXT | frame emitted even with no locals |
+| 17 `dbcc` instructions total | whole TEXT | no loop optimisation |
+| `move.l (a7)+,<static>; trap #n; movea.l <static>,a0; jmp (a0)` | `0x2B26A` / `0x2B27A` / `0x2B28A` | non-reentrant GEMDOS / BIOS / XBIOS bindings, three separate static slots |
+| `move.w #$73,d0; trap #2` and `move.w #$C8,d0; trap #2` | `0x2B20E`, `0x2B3D6` | stock VDI (115) and AES (200) bindings |
+
+The string formatter at `0x1DF1C` shows the same signature from the other side:
+it increments a *pointer parameter in memory* (`addq.l #1,(0x8,A6)`) inside a byte
+loop instead of caching it in an address register. No optimising compiler does
+that.
+
+This rules out the other ST compilers of the era — Lattice C, Mark Williams C and
+Aztec all allocate register variables into `d3`–`d7` and emit `movem` prologues;
+Turbo/Pure C postdate the 1987/88 release and also allocate registers.
+
+The game is C essentially all the way down: 364 compiled functions, with hand-written
+assembly only in the six register-saving routines (the arithmetic helpers plus two
+`movem.l d0-d7/a0-a6` interrupt handlers at `0x20496` and `0x2052C`) and the Line-A
+graphics calls (`$A000`, `$A005`, `$A008`, `$A009`, `$A00A`).
+
 ## Layout
 
     extracted/
