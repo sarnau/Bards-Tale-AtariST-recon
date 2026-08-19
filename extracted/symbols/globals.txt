@@ -49,11 +49,15 @@ address    name                       type                     size  mutability
 0002ccde   g_nArmor_bonus             short                       2  
 0002ccfc   g_bAntimagic               byte                        1  
 0002ccfe   g_fCombat_active           bool                        1  
+0002cd00   g_combat_picture           byte                        1  
 0002cd04   g_caster_slot              byte                        1  
 0002cd06   g_damage_total             uint                        4  
 0002cd0a   g_attacker_group           byte                        1  
+0002cd0c   g_song_was_playing         byte                        1  
 0002cd10   g_song_active              bool                        1  
-0002cd16   g_monster_special          byte                        1  
+0002cd12   g_init_step                char                        1  
+0002cd14   g_combat_over              byte                        1  
+0002cd16   g_monster_special          BT_MONSTER_ATTACK           1  
 0002cd18   g_spell_index              BT_SPELL                    1  
 0002cd1c   g_song_tune                byte                        1  
 0002cd1e   g_current_actor            byte                        1  
@@ -221,6 +225,7 @@ address    name                       type                     size  mutability
 00037862   g_icons_data               byte[7420]               7420  
 0003955e   g_maze_data                void *                      4  
 00039562   g_city_thru_mfdb           MFDB[9]                   180  
+000399fe   g_group_summoned           byte[4]                     4  
 00039a02   g_city_tile_mfdb           MFDB[13]                  260  
 00039b06   g_pChant_data              void *                      4  
 00039b0c   g_pSuper_ssp               void *                      4  
@@ -231,6 +236,7 @@ address    name                       type                     size  mutability
 0003a2b0   g_instruments              INSTRUMENT[4]              88  
 0003a308   g_screen_base              void *                      4  
 0003a30c   g_pDpics_base              byte *                      4  
+0003a310   g_party_action             byte[7]                     7  
 0003a320   g_monster_group_type       byte[8]                     8  
 0003a328   g_pView_buf                void *                      4  
 0003a32c   g_mform_arrow_up           MFORM                      74  
@@ -239,6 +245,7 @@ address    name                       type                     size  mutability
 0003a40a   g_mform_arrow_right        MFORM                      74  
 0003a454   g_mform_default            MFORM                      74  
 0003a4ae   g_anDpics_header           short[10]                  20  
+0003a526   g_party_target             byte[7]                     7  
 0003a532   g_anVdi_work_in            short[11]                  22  
 0003a54a   g_pYou_sample              void *                      4  
 0003a54e   g_anVdi_work_out           short[57]                 114  
@@ -251,8 +258,11 @@ address    name                       type                     size  mutability
 0003b51c   g_monster_ac_mod           byte[4]                     4  
 0003b520   g_pDpics_data              void *                      4  
 0003b524   g_city_ahead_mfdb          MFDB[9]                   180  
+0003b5dc   g_party_spell              byte[7]                     7  
 0003b5e4   g_monster_hp               byte[400]                 400  
 0003b874   g_city_map2                byte[900]                 900  
+0003bbf8   g_party_item               byte[7]                     7  
+0003bdd0   g_party_init               byte[7]                     7  
 0003bdd8   g_saved_items              byte[128]                 128  
 0003be58   g_pDigi_sample             byte *                      4  
 0003be5c   g_pControlp_data           void *                      4  
@@ -261,12 +271,14 @@ address    name                       type                     size  mutability
 0003be92   g_city_view                CITY_VIEW_ROW[5]           15  
 0003bea2   g_monster_init             byte[400]                 400  
 0003c03a   g_abBit_reverse            byte[256]                 256  
+0003c13a   g_kill_count               byte[16]                   16  
 0003c14a   g_nGem_handle              short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
 0003c16e   g_pfnRead_record           void *                      4  
 0003c1c2   g_pfnWrite_record          void *                      4  
 0003c1c6   g_anPanel_frame            short[5]                   10  
 0003c1d0   g_nMax_drive               short                       2  
+0003c1d2   g_kill_type                byte[16]                   16  
 0003c1e2   g_pPanel_icons             byte *                      4  
 0003c206   g_nGem_wbox                short                       2  
 0003c208   g_nFont_height_m1          short                       2  

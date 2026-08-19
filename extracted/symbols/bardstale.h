@@ -283,6 +283,18 @@ enum BT_MAZE_CELL {
     MC_ENCOUNTER           = 128,
 };
 
+/* 1 bytes */
+enum BT_MONSTER_ATTACK {
+    MATK_NONE              = 0,
+    MATK_POISON            = 1,
+    MATK_DRAIN             = 2,
+    MATK_INSANE            = 3,
+    MATK_AGE               = 4,
+    MATK_POSSESS           = 5,
+    MATK_STONE             = 6,
+    MATK_DEATH             = 7,
+};
+
 /* 2 bytes */
 enum BT_PANEL {
     PANEL_LIGHT            = 0,

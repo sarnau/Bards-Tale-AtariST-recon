@@ -70,7 +70,7 @@ address    name                               signature
 00013088   play_you_sample                    void play_you_sample(void)
 000131ca   combat_round                       short combat_round(void)
 00013cee   reset_combat_state                 void reset_combat_state(void)
-00013dee   apply_status_effect                short apply_status_effect(ushort a1)
+00013dee   apply_status_effect                short apply_status_effect(ushort target)
 000145a2   roll_spell_damage                  uint roll_spell_damage(void)
 0001480e   pick_random_target                 ushort pick_random_target(ushort mask)
 00014942   monsters_advance                   void monsters_advance(void)
