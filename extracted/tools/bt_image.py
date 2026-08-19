@@ -61,3 +61,47 @@ def write_png(path, width, height, indices, palette):
            + chunk(b"IEND", b""))
     with open(path, "wb") as f:
         f.write(png)
+
+
+# ------------------------------------------------------- the hardware palette
+
+# The ten colour words in a picture do not land in registers 0..9.  vbl_isr
+# copies them into the hardware palette like this, and the tenth goes to
+# register 6 through Setcolor -- it is the sky:
+#
+#   HW[1]      <- colours[0]
+#   HW[7..14]  <- colours[1..8]
+#   HW[6]      <- colours[9]
+#
+# Everything else -- 0, 2, 3, 4, 5 and 15 -- stays as whatever the interface
+# palette already held, which is why the pictures never use 4 or 5: those two
+# belong to g_raster_palette and the VBL rewrites them every frame.
+PICTURE_REGS = [1, 7, 8, 9, 10, 11, 12, 13, 14, 6]
+
+
+def hw_palette(base16, colours):
+    """Merge a picture's ten colours into a 16-entry interface palette."""
+    pal = list(base16)
+    for word, reg in zip(colours, PICTURE_REGS):
+        pal[reg] = word
+    return pal
+
+
+def blank(width, height, colour=0):
+    return bytearray([colour]) * (width * height)
+
+
+def hline(buf, w, x0, x1, y, c):
+    for x in range(x0, x1 + 1):
+        buf[y * w + x] = c
+
+
+def vline(buf, w, x, y0, y1, c):
+    for y in range(y0, y1 + 1):
+        buf[y * w + x] = c
+
+
+def fill(buf, w, x0, y0, x1, y1, c):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            buf[y * w + x] = c

@@ -40,9 +40,41 @@ offset with no header at all.
 | `bpics/` | 63 portraits and scenes, 112×88, 10 colours |
 | `citypics/` | 22 city view tiles |
 | `dpics1/`, `dpics2/`, `dpics3/` | the three dungeon tilesets |
-| `city_map.txt`, `city_map.png` | Skara Brae, 30×30 |
-| `levels/` | the 16 maze blocks as text maps |
+| `city_map.png` | Skara Brae, 30×30, one cell per square |
+| `levels/` | the 16 maze levels, walls and doors drawn |
 | `music/` | the instruments, all 48 scores, and 12 MIDI files |
+
+## Palettes
+
+A picture supplies ten colour words and they do **not** land in registers 0 to 9.
+`vbl_isr` scatters them:
+
+    HW[1]      <- colours[0]
+    HW[7..14]  <- colours[1..8]
+    HW[6]      <- colours[9]      (the sky, set through Setcolor)
+
+The registers a picture does not own keep whatever the interface put there, which
+is why the pictures use indices 0, 2, 3 and 15 without supplying them -- and why
+they never use 4 or 5, the two `g_raster_palette` rewrites every frame.
+
+So a picture can only be rendered against the interface palette, which these tools
+take from `BARDSCR`, the frame the game keeps on screen. Rendering the ten words
+as registers 0 to 9 is wrong and looks it: skin comes out magenta and steel comes
+out purple.
+
+`CITYPICS` carries no palette at all. Its tiles are drawn with whatever
+`apply_time_of_day_color` last set, so they are rendered here against
+`set_default_dungeon_palette` -- the daylight colours.
+
+## Map colours
+
+    white   solid wall          red     a scripted square
+    green   door                blue    stairs
+    yellow  secret door         violet  a trap square
+
+On the city map each colour is a group of `BT_BUILDING` codes: blue the towers and
+temples, green the shops and guilds, white the gates, red the statues and
+oddities, grey open street.
 
 ## Incomplete
 

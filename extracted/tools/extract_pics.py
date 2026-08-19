@@ -16,6 +16,17 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 A, B = ROOT / "disk_a", ROOT / "disk_b"
 
 
+def base_palette():
+    """The interface palette, from BARDSCR -- the frame the game keeps on screen.
+
+    A picture supplies only ten colours and they do not land in registers 0..9;
+    see bt_image.hw_palette.  The registers a picture does not own keep whatever
+    the interface put there, so the pictures have to be rendered against it.
+    """
+    blob, _ = H.decompress((A / "BARDSCR").read_bytes())
+    return list(struct.unpack(">16H", blob[2:34]))
+
+
 def save(path, w, h, blob, pal_words, offset=0):
     idx = I.planar_to_indices(blob, w, h, 4, offset)
     I.write_png(path, w, h, idx, I.st_palette(pal_words))
@@ -42,6 +53,7 @@ def bpics(out):
     offs = struct.unpack(">63I", d[:0xFC])
     dst = out / "bpics"
     dst.mkdir(exist_ok=True)
+    base = base_palette()
     for i, off in enumerate(offs):
         br = H.BitReader(d, off * 8)
         blob = bytearray()
@@ -50,7 +62,7 @@ def bpics(out):
             while n.left is not None:
                 n = n.right if br.bit() else n.left
             blob.append(n.value)
-        pal = struct.unpack(">10H", bytes(blob[:20]))
+        pal = I.hw_palette(base, struct.unpack(">10H", bytes(blob[:20])))
         save(dst / ("bpic_%02d.png" % i), 112, 88, bytes(blob), pal, 20)
     print("  BPICS      63 pictures, 112x88")
 
@@ -67,15 +79,20 @@ def citypics(out):
     thru = R.rects(R.G_CITY_THRU_SRC, 36)[3::4]
     dst = out / "citypics"
     dst.mkdir(exist_ok=True)
+    # CITYPICS carries no palette of its own: the tiles are drawn into the view
+    # with whatever apply_time_of_day_color last set, so they are rendered here
+    # against set_default_dungeon_palette's values -- the daylight ones.
+    pal = I.hw_palette(base_palette(),
+                       [0x310, 0x643, 0x420, 0x666, 0x443,
+                        0x554, 0x221, 0x530, 0x533, 0x005])
     pos, n = 0, 0
     for group, rs in (("tile", tile), ("thru", thru)):
         for i, (_, _, x2, y2) in enumerate(rs):
             wd = (x2 + 16) // 16
             h = y2 + 1
             size = wd * 8 * h
-            save(dst / ("%s_%02d.png" % (group, i)), wd * 16, h, blob[pos:pos + size],
-                 [0x000, 0x777, 0x555, 0x333, 0x700, 0x070, 0x007, 0x770,
-                  0x707, 0x077, 0x444, 0x222, 0x666, 0x740, 0x407, 0x074])
+            save(dst / ("%s_%02d.png" % (group, i)), wd * 16, h,
+                 blob[pos:pos + size], pal)
             pos += size
             n += 1
     print("  CITYPICS   %d tiles, %d of %d bytes used" % (n, pos, len(blob)))
@@ -91,9 +108,10 @@ def dpics(out):
     dx = R.shorts(R.G_SIDE_WALL_DX, 11)
     ahead = R.rects(R.G_AHEAD_WALL_SRC, 10)
     feat = R.rects(R.G_FEATURE_SRC, 6)
+    base = base_palette()
     for name in ("DPICS1", "DPICS2", "DPICS3"):
         blob, _ = H.decompress((A / name).read_bytes())
-        pal = struct.unpack(">10H", blob[:20])
+        pal = I.hw_palette(base, struct.unpack(">10H", blob[:20]))
         dst = out / name.lower()
         dst.mkdir(exist_ok=True)
         pos = 2520                      # the backdrop comes first
