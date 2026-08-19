@@ -212,7 +212,7 @@ address    name                               signature
 0001d35c   restore_saved_palette              void restore_saved_palette(void)
 0001d398   hide_mouse_now                     void hide_mouse_now(void)
 0001d3ae   show_mouse_now                     void show_mouse_now(void)
-0001d3c4   mouse_visibility                   void mouse_visibility(short show)
+0001d3c4   mouse_visibility                   void mouse_visibility(BOOL16 show)
 0001d410   redraw_screen                      undefined redraw_screen(void)
 0001d424   refresh_cast_row                   void refresh_cast_row(ushort party_slot)
 0001d462   redraw_cast_area                   undefined redraw_cast_area(void)

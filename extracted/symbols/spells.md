@@ -176,3 +176,47 @@ Only 27 distinct functions back the 82 slots — each branches on `g_spell_index
 | `start_antimagic` | 1 | `ANMA` |
 | `spell_phase_door` | 1 | `PHDO` |
 | `spell_spellbind` | 1 | `SPBI` |
+
+## Item pseudo-spells
+
+Items cast through the same dispatcher, but reach spell numbers 79-105 that no
+character can learn. `use_item` resolves them in two steps:
+
+```c
+g_spell_index = g_power_spell_id[g_item_power_by_id[id] & 0x7f];
+```
+
+`g_power_spell_id` (0x2D450, 64 bytes) is indexed by the item's **power id**, not
+its item id. Note also that item names are indexed by `id - 1` while every other
+item table is indexed by `id`.
+
+For summons, `g_spell_duration[n] & 0x3F` indexes `g_summon_monster_id` (0x2DD86);
+a value below 6 picks a scripted character from `g_summon_npc_ptrs`, otherwise it
+is a 1-based monster id into `g_monster_name_ptrs`.
+
+| n | BT_SPELL | slot | handler | summons / effect | triggered by |
+|---:|---|---:|---|---|---|
+| 79 | `SPELL_ITEM_SUMMON_THOR` | 68 | `spell_summon_special` | Thor | Frost Horn (Instrument), Dragonshield (Shield) |
+| 81 | `SPELL_ITEM_SUMMON_HALF_ORC` | 70 | `spell_summon_special` | Half orc | Flame Horn (Instrument) |
+| 87 | `SPELL_ITEM_SUMMON_DEMON_LORD` | 76 | `spell_summon_special` | Demon lord | Fire Horn (Instrument) |
+| 89 | `SPELL_ITEM_SUMMON_MONGO_WAND` | 78 | `spell_summon_special` | Mongo | Dragonwand (Wand) |
+| 90 | `SPELL_ITEM_LIGHT_TORCH` | 79 | `start_light` | light, 6 turns | Torch (Misc. Item) |
+| 91 | `SPELL_ITEM_LIGHT_LAMP` | 80 | `start_light` | light, 7 turns | Lamp (Misc. Item) |
+| 92 | `SPELL_ITEM_SUMMON_GREEN_DRAGON` | 81 | `spell_summon_special` | Green dragon | Dragon Fgn (Figurine) |
+| 93 | `SPELL_ITEM_SUMMON_WAR_GIANT` | 81 | `spell_summon_special` | War giant | Giant Fgn (Figurine) |
+| 94 | `SPELL_ITEM_SUMMON_OGRE` | 81 | `spell_summon_special` | Ogre | Ogre Fgn (Figurine) |
+| 95 | `SPELL_ITEM_SUMMON_MONGO_FGN` | 81 | `spell_summon_special` | Mongo | Mongo Fgn (Figurine) |
+| 97 | `SPELL_ITEM_SUMMON_OLD_MAN` | 81 | `spell_summon_special` | Old man | Old Man Fgn (Figurine) |
+| 99 | `SPELL_ITEM_SUMMON_THOR_FGN` | 81 | `spell_summon_special` | Thor | Thor Fgn (Figurine) |
+| 100 | `SPELL_ITEM_SUMMON_MASTER_WIZARD` | 81 | `spell_summon_special` | Master wizard | Mage Fgn (Figurine) |
+| 101 | `SPELL_ITEM_SUMMON_LICH` | 81 | `spell_summon_special` | Lich | Lich Fgn (Figurine) |
+| 102 | `SPELL_ITEM_SUMMON_SAMURAI` | 81 | `spell_summon_special` | Samurai | Samurai Fgn (Figurine) |
+| 103 | `SPELL_ITEM_SUMMON_TITAN` | 81 | `spell_summon_special` | Titan | Titan Fgn (Figurine) |
+| 104 | `SPELL_ITEM_SUMMON_GOLEM` | 81 | `spell_summon_special` | Golem | Golem Fgn (Figurine) |
+
+No item maps to 80, 82, 83, 84, 85, 86, 88, 96, 98, 105; those are named
+`SPELL_ITEM_UNUSED_nn`.
+
+Two cross-checks confirm the whole chain: the castable spells TARGET-DUMMY and
+ANIMATED SWORD resolve through the same tables to `Dummy` and `Joe the Sword`,
+and all eleven figurines summon exactly the creature their name promises.
