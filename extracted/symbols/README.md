@@ -269,3 +269,27 @@ the mirror with a warning rather than truncated.
 
 In `bardstale.h` the mirror carries the enumerator list and the master is emitted
 as a `typedef`, so no enumerator is ever defined twice.
+
+## The program itself is never modified
+
+Everything here is symbols, types and comments. No byte of the game is patched --
+not to defeat the tamper flag, not to fix the `reset_combat_state` bug, not
+anything.
+
+`AtariVerifyBytes.java` proves it rather than asserting it. It compares Ghidra's
+memory against `../disk_a/BARD_unpacked.PRG` byte for byte and reports every
+difference:
+
+    file: 154463 bytes
+    bytes differing: 8363; of those 8363 are +1 at the second byte of an even
+    longword, i.e. base 0x10000 applied by the loader
+    NO OTHER DIFFERENCES -- no program byte has been altered
+
+The count is the check. A GEMDOS `.PRG` stores its pointers unrelocated, and the
+loader adds the load address to each one; at base `0x10000` that increments the
+second byte of a longword and touches nothing else. The PRG's own fixup list has
+**8363 entries**, and there are **8363 differing bytes** -- so every difference is
+a relocation and none is an edit.
+
+`unpack.py` still reproduces the file byte for byte from the disk images, which is
+the same claim from the other end.
