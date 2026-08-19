@@ -131,7 +131,13 @@ public class AtariExportSymbols extends GhidraScript {
                     owner.put(nm, e.getName());
                 }
                 w.printf("/* %d bytes */%nenum %s {%n", e.getLength(), e.getName());
-                for (String nm : names) w.printf("    %-22s = %d,%n", nm, e.getValue(nm));
+                for (String nm : names) {
+                    String ec = e.getComment(nm);
+                    if (ec == null || ec.isEmpty())
+                        w.printf("    %-22s = %d,%n", nm, e.getValue(nm));
+                    else
+                        w.printf("    %-22s = %-5s /* %s */%n", nm, e.getValue(nm) + ",", ec);
+                }
                 w.println("};\n");
             } else {
                 Structure s = (Structure) d;

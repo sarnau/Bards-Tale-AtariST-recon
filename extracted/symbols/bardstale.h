@@ -132,16 +132,16 @@ enum BT_BARD_SONG {
 
 /* 1 bytes */
 enum BT_BPIC {
-    BPIC_WARRIOR           = 0,
-    BPIC_PALADIN           = 1,
-    BPIC_ROGUE             = 2,
-    BPIC_BARD              = 3,
-    BPIC_HUNTER            = 4,
-    BPIC_MONK              = 5,
-    BPIC_CONJURER          = 6,
-    BPIC_MAGICIAN          = 7,
-    BPIC_SORCERER          = 8,
-    BPIC_WIZARD            = 9,
+    BPIC_WARRIOR           = 0,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_PALADIN           = 1,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_ROGUE             = 2,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_BARD              = 3,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_HUNTER            = 4,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_MONK              = 5,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_CONJURER          = 6,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_MAGICIAN          = 7,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_SORCERER          = 8,    /* class portrait; same numbering as BT_CLASS */
+    BPIC_WIZARD            = 9,    /* class portrait; same numbering as BT_CLASS */
     BPIC_TREASURE          = 10,
     BPIC_PARTY_DEAD        = 11,
     BPIC_MAGIC_MOUTH       = 12,
@@ -528,33 +528,33 @@ enum BT_SPELL {
     SPELL_W_SPSP           = 76,
     SPELL_W_BEDE           = 77,
     SPELL_W_GRSU           = 78,
-    SPELL_ITEM_SUMMON_THOR = 79,
-    SPELL_ITEM_UNUSED_80   = 80,
-    SPELL_ITEM_SUMMON_HALF_ORC = 81,
-    SPELL_ITEM_UNUSED_82   = 82,
-    SPELL_ITEM_UNUSED_83   = 83,
-    SPELL_ITEM_UNUSED_84   = 84,
-    SPELL_ITEM_UNUSED_85   = 85,
-    SPELL_ITEM_UNUSED_86   = 86,
-    SPELL_ITEM_SUMMON_DEMON_LORD = 87,
-    SPELL_ITEM_UNUSED_88   = 88,
-    SPELL_ITEM_SUMMON_MONGO_WAND = 89,
-    SPELL_ITEM_LIGHT_TORCH = 90,
-    SPELL_ITEM_LIGHT_LAMP  = 91,
-    SPELL_ITEM_SUMMON_GREEN_DRAGON = 92,
-    SPELL_ITEM_SUMMON_WAR_GIANT = 93,
-    SPELL_ITEM_SUMMON_OGRE = 94,
-    SPELL_ITEM_SUMMON_MONGO_FGN = 95,
-    SPELL_ITEM_UNUSED_96   = 96,
-    SPELL_ITEM_SUMMON_OLD_MAN = 97,
-    SPELL_ITEM_UNUSED_98   = 98,
-    SPELL_ITEM_SUMMON_THOR_FGN = 99,
-    SPELL_ITEM_SUMMON_MASTER_WIZARD = 100,
-    SPELL_ITEM_SUMMON_LICH = 101,
-    SPELL_ITEM_SUMMON_SAMURAI = 102,
-    SPELL_ITEM_SUMMON_TITAN = 103,
-    SPELL_ITEM_SUMMON_GOLEM = 104,
-    SPELL_ITEM_UNUSED_105  = 105,
+    SPELL_ITEM_SUMMON_THOR = 79,   /* Frost Horn, Dragonshield -> Thor */
+    SPELL_ITEM_UNUSED_80   = 80,   /* no item maps to this slot */
+    SPELL_ITEM_SUMMON_HALF_ORC = 81,   /* Flame Horn -> Half orc */
+    SPELL_ITEM_UNUSED_82   = 82,   /* no item maps to this slot */
+    SPELL_ITEM_UNUSED_83   = 83,   /* no item maps to this slot */
+    SPELL_ITEM_UNUSED_84   = 84,   /* no item maps to this slot */
+    SPELL_ITEM_UNUSED_85   = 85,   /* no item maps to this slot */
+    SPELL_ITEM_UNUSED_86   = 86,   /* no item maps to this slot */
+    SPELL_ITEM_SUMMON_DEMON_LORD = 87,   /* Fire Horn -> Demon lord */
+    SPELL_ITEM_UNUSED_88   = 88,   /* no item maps to this slot */
+    SPELL_ITEM_SUMMON_MONGO_WAND = 89,   /* Dragonwand -> Mongo */
+    SPELL_ITEM_LIGHT_TORCH = 90,   /* Torch -> light, 6 turns */
+    SPELL_ITEM_LIGHT_LAMP  = 91,   /* Lamp -> light, 7 turns */
+    SPELL_ITEM_SUMMON_GREEN_DRAGON = 92,   /* Dragon Fgn -> Green dragon */
+    SPELL_ITEM_SUMMON_WAR_GIANT = 93,   /* Giant Fgn -> War giant */
+    SPELL_ITEM_SUMMON_OGRE = 94,   /* Ogre Fgn -> Ogre */
+    SPELL_ITEM_SUMMON_MONGO_FGN = 95,   /* Mongo Fgn -> Mongo */
+    SPELL_ITEM_UNUSED_96   = 96,   /* no item maps to this slot */
+    SPELL_ITEM_SUMMON_OLD_MAN = 97,   /* Old Man Fgn -> Old man */
+    SPELL_ITEM_UNUSED_98   = 98,   /* no item maps to this slot */
+    SPELL_ITEM_SUMMON_THOR_FGN = 99,   /* Thor Fgn -> Thor */
+    SPELL_ITEM_SUMMON_MASTER_WIZARD = 100,  /* Mage Fgn -> Master wizard */
+    SPELL_ITEM_SUMMON_LICH = 101,  /* Lich Fgn -> Lich */
+    SPELL_ITEM_SUMMON_SAMURAI = 102,  /* Samurai Fgn -> Samurai */
+    SPELL_ITEM_SUMMON_TITAN = 103,  /* Titan Fgn -> Titan */
+    SPELL_ITEM_SUMMON_GOLEM = 104,  /* Golem Fgn -> Golem */
+    SPELL_ITEM_UNUSED_105  = 105,  /* no item maps to this slot */
 };
 
 /* 2 bytes */
@@ -686,6 +686,16 @@ enum BT_TARGET_MODE {
     TGTM_CASTER            = 4,
     TGTM_PARTY             = 5,
     TGTM_ALL_FOES          = 6,
+};
+
+/* 2 bytes */
+enum BT_TUNE {
+    TUNE_FALKENS_FURY      = 0,    /* bard_song_effect puts g_level_song_spell[level] into g_eff_song_spell at the start of a fight; out of combat bard_play_tune_travel adds it instead */
+    TUNE_SEEKERS_BALLAD    = 1,    /* the light song -- start_light and close_panel(PANEL_LIGHT) both stop it, since a real light source supersedes it. Adds to g_eff_song_misc */
+    TUNE_WAYLANDS_WATCH    = 2,    /* adds g_level_song_spell[level] to g_group_song_effect for all four monster groups */
+    TUNE_BADHR_KILNFEST    = 3,    /* heals one hit point a tick to every member who is not dead, stoned or paralysed, and regenerates the playing bard's spell points (regen_spell_points_tick) */
+    TUNE_TRAVELLER_TUNE    = 4,    /* adds g_level_song_spell[level] to g_eff_party_ac */
+    TUNE_LUCKLARAN         = 5,    /* +2 to g_eff_hit_bonus; bard_song_effect also sets it from g_level_song_spell at the start of a fight */
 };
 
 /* 1 bytes */

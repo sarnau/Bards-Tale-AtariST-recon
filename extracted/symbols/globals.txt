@@ -168,7 +168,7 @@ address    name                       type                     size  mutability
 0002128a   g_score_t5_loop_p2         byte[113]                 113  const
 000212fb   g_score_t5_once_p3         byte[31]                   31  const
 0002131a   g_score_t5_loop_p3         byte[227]                 227  const
-000213fe   g_score_ptrs               byte *[48]                192  
+000213fe   g_score_ptrs               byte *[6][2][4]           192  
 0002a950   g_pDigi_pos                byte *                      4  
 0002a954   g_pDigi_saved_ssp          void *                      4  
 0002aa30   g_abDigi_vol_a             byte[256]                 256  
@@ -214,7 +214,7 @@ address    name                       type                     size  mutability
 0002cc76   g_hotspots                 HOTSPOT *[25]             100  
 0002ccda   g_text_col                 byte                        1  
 0002ccdc   g_text_row                 byte                        1  
-0002ccde   g_nArmor_bonus             short                       2  
+0002ccde   g_nArmor_bonus             byte                        1  
 0002cce0   g_eff_song_ac              short                       2  
 0002cce2   g_fPlural                  byte                        1  
 0002cce4   g_close_call               byte                        1  
