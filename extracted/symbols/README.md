@@ -6,13 +6,16 @@ Target: `../disk_a/BARD_unpacked.PRG`, TEXT base `0x10000`.
 | File | Contents |
 |---|---|
 | `bardstale.h` | every recovered struct and enum, as C |
-| `functions.txt` | address, name and signature for all 401 functions (all identified) |
+| `functions.txt` | address, name and signature for all 404 functions (all identified) |
 | `globals.txt` | address, name, type, size and mutability for labelled data |
 
 ## Reading these
 
 * `int` is 16 bits in the original toolchain; the header uses explicit widths.
-* Names still shown as `FUN_xxxxxxxx` are unidentified — 21 of 402 remain.
+* `bardstale.h` is written in Ghidra's C dialect, not strict C -- `byte`, `ushort`
+  and bare enum type names. It is documentation of the layout, not a compilable
+  header. Enumerator names are unique across all enums, so nothing is ambiguous.
+* No name is left as `FUN_xxxxxxxx`, `DAT_` or `PTR_`.
 * `const` in `globals.txt` means **no code path writes it**, established by
   scanning every absolute reference in the disassembly, not by assumption.
 * Ghidra's naming linter adds Hungarian prefixes to struct fields
@@ -31,8 +34,12 @@ Most entries are derived, not guessed. Examples of the evidence behind them:
 * The 27 spell handlers — grouped by the 79-entry `g_spell_handlers` table, so
   e.g. `start_light` is the target of all six light spells.
 
-Fields still named `unk_*` in `BT_CHARACTER` (10 of 50) are genuinely unknown;
-they are typed by observed access width only.
+`BT_CHARACTER` has no unknown fields left. The last four to fall were
+`wErraticChance` (the chance per round a character ignores their orders),
+`wCriticalChance` (the Hunter's instant kill: `cast_spell` rolls `Random() & 0xFF`
+against it and sets `MATK_DEATH`), and `wIsDoppleganger` / `wIsHostile`. Five
+more are zeroed by `create_character` and never read again; they are named
+`wUnused_*` rather than left as open questions.
 
 ## String tables
 
@@ -99,11 +106,26 @@ is indexed by `type - 1`.
 
 ## Traps
 
-`g_trap_type` is a `BT_TRAP` enum, chosen as `rand & 7`, indexing three parallel
+`g_trap_type` `0x2CD8A` is **one byte serving two unrelated trap systems**, which
+is worth stating plainly because the enum on it can only name one of them.
+
+**Floor traps** — `trap_triggered` picks `Random() & 7` and indexes three parallel
 8-entry tables: `g_trap_name_ptrs` `0x31FA2`, `g_trap_damage_dice` `0x31F9A`
 (multiplied by `g_dungeon_level`) and `g_trap_is_area` `0x31F92` (1 = hits the
 whole party). The names run pit, spiked pit, timed Warstrike, poison gas cloud,
-poison darts, stone block, crossbows, Basilisk snare.
+poison darts, stone block, crossbows, Basilisk snare. Enum: `BT_FLOOR_TRAP`.
+
+**Chest traps** — `chest_encounter` indexes a different set: `g_apszTrap_names`
+`0x2F558`, `g_trap_damage` `0x2F530`, `g_trap_effect` `0x2F528` (the effect as a
+`BT_MONSTER_ATTACK`) and `g_level_trap` `0x2F538`. The names are POISON NEEDLE,
+BLADES, DARTS, GAS CLOUD, SHOCKER, CRAZYCLOUD, MINDTRAP, and the same strings are
+what the player must type to disarm one. Enum: `BT_CHEST_TRAP`.
+
+The two lists share only the value 0, "no trap", which is all
+`award_treasure_and_xp` tests for. `g_trap_type` is declared `BT_CHEST_TRAP`
+because that is the larger share of the uses — **inside `trap_triggered` the enum
+names the decompiler shows are from the wrong list**; the plate comment on the
+variable says so.
 
 ## Picture buffers
 

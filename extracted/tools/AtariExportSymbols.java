@@ -101,12 +101,36 @@ public class AtariExportSymbols extends GhidraScript {
         w.println(" * 68000, big-endian; `int` is 16 bits in the original toolchain. */");
         w.println("#ifndef BARDSTALE_H");
         w.println("#define BARDSTALE_H\n");
+        /* The header has to compile as C, so an enumerator may appear only once.
+           Enums whose enumerators are identical to one already emitted -- BT_BPIC
+           against BT_BPIC2 -- become a typedef instead of a second definition;
+           anything else that collides is a real clash and is reported. */
+        Map<String, String> owner = new HashMap<>();
+        Map<String, String> bodies = new HashMap<>();
         for (DataType d : keep) {
             if (d instanceof ghidra.program.model.data.Enum) {
                 final ghidra.program.model.data.Enum e = (ghidra.program.model.data.Enum) d;
-                w.printf("/* %d bytes */%nenum %s {%n", e.getLength(), e.getName());
                 String[] names = e.getNames();
                 Arrays.sort(names, (x, y) -> Long.compare(e.getValue(x), e.getValue(y)));
+                StringBuilder key = new StringBuilder();
+                for (String nm : names) key.append(nm).append('=').append(e.getValue(nm)).append(';');
+                String twin = bodies.get(key.toString());
+                if (twin != null) {
+                    w.printf("/* %d bytes.  Same enumerators as %s; the two are kept in sync, see README. */%n",
+                             e.getLength(), twin);
+                    w.printf("typedef %s %s;%n%n",
+                             e.getLength() == 1 ? "unsigned char" : "unsigned short", e.getName());
+                    continue;
+                }
+                bodies.put(key.toString(), e.getName());
+                for (String nm : names) {
+                    String prev = owner.get(nm);
+                    if (prev != null)
+                        println("  WARNING: " + nm + " is in both " + prev + " and " + e.getName()
+                                + " -- the header will not compile");
+                    owner.put(nm, e.getName());
+                }
+                w.printf("/* %d bytes */%nenum %s {%n", e.getLength(), e.getName());
                 for (String nm : names) w.printf("    %-22s = %d,%n", nm, e.getValue(nm));
                 w.println("};\n");
             } else {

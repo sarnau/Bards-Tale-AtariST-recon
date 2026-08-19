@@ -171,46 +171,8 @@ enum BT_BPIC {
     BPIC_TAVERN            = 62,
 };
 
-/* 2 bytes */
-enum BT_BPIC2 {
-    BPIC_WARRIOR           = 0,
-    BPIC_PALADIN           = 1,
-    BPIC_ROGUE             = 2,
-    BPIC_BARD              = 3,
-    BPIC_HUNTER            = 4,
-    BPIC_MONK              = 5,
-    BPIC_CONJURER          = 6,
-    BPIC_MAGICIAN          = 7,
-    BPIC_SORCERER          = 8,
-    BPIC_WIZARD            = 9,
-    BPIC_TREASURE          = 10,
-    BPIC_PARTY_DEAD        = 11,
-    BPIC_MAGIC_MOUTH       = 12,
-    BPIC_GUARD_CAPTAIN     = 23,
-    BPIC_OLD_MAN__KEYMASTER = 25,
-    BPIC_SPIDERGOD         = 26,
-    BPIC_BASHA_KAVILOR     = 29,
-    BPIC_GOLEM             = 34,
-    BPIC_IRON_GATE         = 36,
-    BPIC_GUARDED_GATE      = 37,
-    BPIC_BUILDING          = 38,
-    BPIC_WITCH_KING        = 40,
-    BPIC_MANGAR            = 44,
-    BPIC_OLD_STATUE        = 46,
-    BPIC_GUILD             = 47,
-    BPIC_ROBED_MEN         = 49,
-    BPIC_TITLE             = 51,
-    BPIC_KYLERAN           = 53,
-    BPIC_CHEST             = 54,
-    BPIC_GARTHS            = 55,
-    BPIC_REVIEW_BOARD      = 56,
-    BPIC_TOWER             = 57,
-    BPIC_TEMPLE            = 58,
-    BPIC_ROSCOES           = 59,
-    BPIC_CASTLE            = 60,
-    BPIC_BUILDING_ALT      = 61,
-    BPIC_TAVERN            = 62,
-};
+/* 2 bytes.  Same enumerators as BT_BPIC; the two are kept in sync, see README. */
+typedef unsigned short BT_BPIC2;
 
 /* 100 bytes */
 struct BT_CHARACTER {
@@ -251,6 +213,18 @@ struct BT_CHARACTER {
     /* +0x5c */ ushort             wBattles;         /* battles survived; award_treasure_and_xp increments it, roll_combat_initiative uses it >> 9 as an initiative bonus */
     /* +0x5e */ ushort             wUnused_5e;       /* zeroed by create_character and never read */
     /* +0x60 */ uint               dwEffect_timer; 
+};
+
+/* 1 bytes */
+enum BT_CHEST_TRAP {
+    CHEST_TRAP_NONE        = 0,
+    CHEST_POISON_NEEDLE    = 1,
+    CHEST_BLADES           = 2,
+    CHEST_DARTS            = 3,
+    CHEST_GAS_CLOUD        = 4,
+    CHEST_SHOCKER          = 5,
+    CHEST_CRAZYCLOUD       = 6,
+    CHEST_MINDTRAP         = 7,
 };
 
 /* 2 bytes */
@@ -323,16 +297,33 @@ enum BT_FACING {
     FACE_WEST              = 3,
 };
 
+/* 1 bytes */
+enum BT_FLOOR_TRAP {
+    TRAP_PIT               = 0,
+    TRAP_SPIKED_PIT        = 1,
+    TRAP_WARSTRIKE         = 2,
+    TRAP_GAS_CLOUD         = 3,
+    TRAP_POISON_DARTS      = 4,
+    TRAP_STONE_BLOCK       = 5,
+    TRAP_CROSSBOWS         = 6,
+    TRAP_BASILISK_SNARE    = 7,
+};
+
 /* 2 bytes */
 enum BT_INPUT {
     INPUT_NONE             = 0,
+    INPUT_RETURN           = 13,
     INPUT_PARTY_1          = 49,
     INPUT_PARTY_2          = 50,
     INPUT_PARTY_3          = 51,
     INPUT_PARTY_4          = 52,
     INPUT_PARTY_5          = 53,
     INPUT_PARTY_6          = 54,
+    INPUT_N                = 78,
+    INPUT_P                = 80,
     INPUT_ROW_TOP          = 83,
+    INPUT_T                = 84,
+    INPUT_Y                = 89,
     INPUT_PARTY_WIPED      = 255,
     INPUT_ENCOUNTER        = 268,
     INPUT_ENCOUNTER_ALT    = 269,
@@ -695,18 +686,6 @@ enum BT_TARGET_MODE {
     TGTM_CASTER            = 4,
     TGTM_PARTY             = 5,
     TGTM_ALL_FOES          = 6,
-};
-
-/* 1 bytes */
-enum BT_TRAP {
-    TRAP_NONE              = 0,
-    TRAP_POISON_NEEDLE     = 1,
-    TRAP_BLADES            = 2,
-    TRAP_DARTS             = 3,
-    TRAP_GAS_CLOUD         = 4,
-    TRAP_SHOCKER           = 5,
-    TRAP_CRAZYCLOUD        = 6,
-    TRAP_MINDTRAP          = 7,
 };
 
 /* 1 bytes */

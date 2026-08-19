@@ -43,7 +43,7 @@ address    name                               signature
 0001208a   reorder_marching_order             void reorder_marching_order(void)
 00012108   bard_choose_tune                   short bard_choose_tune(void)
 000121f4   input_string                       char * input_string(void)
-0001237e   clear_to_end_of_line               void clear_to_end_of_line(short a, short b, short a1)
+0001237e   clear_to_end_of_line               void clear_to_end_of_line(char * str, short len)
 000124a6   use_item                           short use_item(void)
 00012796   prompt_cancel                      short prompt_cancel(void)
 0001282c   msg_not_a_spellcaster              short msg_not_a_spellcaster(short a1, short a2)

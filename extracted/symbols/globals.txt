@@ -238,7 +238,7 @@ address    name                       type                     size  mutability
 0002cd84   g_hour                     byte                        1  
 0002cd86   g_scroll_speed             byte                        1  
 0002cd88   g_song_arg                 byte                        1  
-0002cd8a   g_trap_type                BT_TRAP                     1  
+0002cd8a   g_trap_type                BT_CHEST_TRAP               1  
 0002cd8c   g_party_row                short                       2  
 0002cd8e   g_party_col                short                       2  
 0002cd90   g_facing                   BT_FACING                   2  

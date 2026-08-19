@@ -1,8 +1,12 @@
-# The Bard's Tale (Atari ST) — copy-protection analysis
+# The Bard's Tale (Atari ST) — reverse engineering notes
 
 Reverse-engineering notes and tooling for the Electronic Arts / Interplay
 Atari ST release of *The Bard's Tale*, worked out from KryoFlux/SuperCard Pro
 preservation dumps (`.stx` / `.scp` / `.ctr`).
+
+It started as a copy-protection analysis and grew into a full symbol map: the
+disk protection and the packer stub are below, then the compiler identification,
+then every function and global in the unpacked game.
 
 > Private repo. `extracted/` contains EA's copyrighted game data; it is here as
 > a working archive of my own disks, not for redistribution.
@@ -82,6 +86,38 @@ MSB-first non-reflected CRC-16 with a runtime-variable polynomial:
 * **Pass 2** — seed `$2A9F`, poly `$02CC`, over the stub's 289-word key table.
   Result **`$BE80`**, the key for the chained XOR depack.
 
+## A second protection layer, in the game itself
+
+The disk check is not the whole story. The unpacked game carries its own
+tamper detection, entirely in C, with no FDC involved — and unlike the stub it
+never says a word.
+
+Two checks feed one flag, `g_fTamper_detected` (`0x2CDF0`):
+
+* **`ITEMS`** — a 128-byte roster stored obfuscated: each byte XOR-ed with a
+  trailing key byte and with its own index, where the key is the XOR of all 128
+  decoded bytes. `adventurers_guild_menu` verifies it on the first visit and
+  re-encodes it on later ones.
+* **Character records** — each is 100 bytes on disk: 96 of data and a 4-byte
+  trailer. `read_char_record` XOR-decodes the 96 with a key mixed from the
+  record index and all four trailer bytes, then sums them; the sum must equal
+  the trailer read as a long.
+
+Either mismatch sets the flag, and nothing ever clears it or reports it. What it
+does instead:
+
+* `wait_for_input` rolls two random encounters per pass. The first is masked
+  with `0x7F >> g_fNight`, so encounters are twice as likely after dark — and
+  the flag **bypasses the roll entirely**, firing an encounter every tick.
+* `write_char_record` checks the flag before its `Fseek`/`Fwrite` and, when set,
+  **returns without writing**. Saving appears to work and does nothing.
+
+A cracked or hand-edited save therefore yields a game that still runs, still
+looks right, cannot be walked more than a step without a fight, and silently
+loses every character. That is a far nastier failure mode than the stub's, which
+at least refuses to start.
+
+
 ## Toolchain
 
 Compiled with a **DRI-lineage C compiler using 16-bit `int` and no register
@@ -152,23 +188,50 @@ declaration order with no gaps, at exactly the `gembind.h` sizes (`C_SIZE 4`,
 
 The game is C essentially all the way down: 364 compiled functions, with
 hand-written assembly only in the six register-saving routines — the arithmetic
-helpers plus the two interrupt handlers `mfp_timera_isr` (`0x20496`, MFP Timer A
-via vector `$120`) and `vbl_isr` (`0x2052C`, vector `$70`) — and the Line-A calls.
+helpers plus the two interrupt handlers `mfp_timerb_isr` (`0x20496`, vector `$120`)
+and `vbl_isr` (`0x2052C`, vector `$70`) — and the Line-A calls.
+
+That first handler was `mfp_timera_isr` here until `install_interrupts` was read
+properly: it writes vector `$120` and toggles bit 0 of IERA/IMRA, which is MFP
+channel 8 — **Timer B, not Timer A**. Timer B on the ST is display-clocked, one
+interrupt per scanline, which is what the counter it increments actually
+measures. Renamed `g_frame_tick`; it is a raster position, not a frame count.
 
 ## Symbol map
 
-The reverse-engineering results are exported to [`extracted/symbols/`](extracted/symbols):
-`bardstale.h` (29 structs and enums as C), `functions.txt` (all 402 functions with
-signatures; 381 named), and `globals.txt` (113 labelled globals with types, sizes and
-mutability). Regenerate with `extracted/tools/AtariExportSymbols.java`.
+The reverse-engineering results are exported to [`extracted/symbols/`](extracted/symbols)
+by `extracted/tools/AtariExportSymbols.java`:
+
+| File | Contents |
+|---|---|
+| `functions.txt` | **404 functions, all named**, with signatures |
+| `globals.txt` | **545 labelled globals** with type, size and mutability (77 proven immutable) |
+| `bardstale.h` | **24 structs and 42 enums** as C |
+| `README.md` | how the map was derived, and what in it is inference rather than proof |
+
+Nothing is left as `FUN_xxxxxxxx`, no global is left as `DAT_`/`PTR_`, and
+`BT_CHARACTER` has no unknown fields.
+
+The method that did most of the work was **tiling**: derive a table's length from
+where the next known symbol begins, then check the contents make sense at that
+length. It is self-checking, and it repeatedly caught sizes that had been
+guessed. The dungeon picture layout sums to exactly `0x57C0` with no slack;
+`CITYPICS` totals 88,728 of the 90,000 bytes reserved; seven tune tables fill
+precisely the gap between `g_snd_channels` and `g_snd_driver_on`. It also found
+errors: `g_pic_impersonal` was declared `byte[8]` but runs to `g_damage_msg_ptrs`
+and is indexed by values up to 50, so it is 52; `g_scene_buf` was `byte[64]` and
+is `SCENE_ROW[88]`; `g_class_spell_cost` was `byte[12]` and overran
+`g_spell_effect` at 10.
 
 Highlights of what the symbols record:
 
-* **`BT_CHARACTER`** — the 100-byte character record, 74 bytes identified: status
-  flags, race/class, the five attributes plus their pre-aging backups, AC, HP/SP
-  and maxima, an 8-entry inventory (bit 15 = equipped, low byte = item id),
+* **`BT_CHARACTER`** — the 100-byte character record, fully mapped: status flags,
+  race/class, the five attributes plus their pre-aging backups, AC, HP/SP and
+  maxima, an 8-entry inventory (bit 15 = equipped, low byte = item id),
   experience, gold, level and un-drained level, the four per-class spell levels,
-  and the bard's remaining songs.
+  the bard's remaining songs, and the four behaviour fields described below.
+  Five fields are zeroed by `create_character` and never read again; they are
+  named `wUnused_*` rather than left as open questions.
 * **`g_spell_handlers`** — a 79-entry dispatch table, the program's only one,
   collapsing to 27 handlers. The groupings are self-validating: all six light
   spells share `start_light`, all four detection spells share `start_detection`.
@@ -180,11 +243,79 @@ Highlights of what the symbols record:
 * **String tables** — each is a `char *[N]` pointer table plus N separate
   NUL-terminated strings; 57 spell-name strings serve 79 spells by sharing.
 * **Per-spell metadata** — four parallel arrays indexed by spell number: cost,
-  flags (low 5 bits a target class), duration, and the handler pointer.
-* **Constants** — 11 lookup tables plus 212 strings are marked immutable, each
-  verified as never written by scanning every absolute reference in the code.
-  Two further tables are immutable but typed as struct arrays, which Ghidra
-  cannot flag.
+  flags (low 5 bits a target class), parameter, and the handler pointer.
+
+## What the code turned out to say
+
+Some of these are mechanics the manual never mentions; some are jokes; a couple
+are bugs.
+
+**The doppelganger is a byte-for-byte copy.** `doppleganger_joins_party` finds an
+empty slot, picks a party member at random, and copies their whole 100-byte
+record *and* their display row into it. Then a coin flip decides which of the two
+— original or copy — is the impostor, and sets `wIsDoppleganger` and `wIsHostile`
+on that one. Those two flags are the *only* difference between them.
+`spell_disbelieve` is the only thing that reads the first, and all it does is
+overwrite the impostor's display row with the text `DOPPLEGANGER`. Until it is
+cast you genuinely cannot tell which one is real — and `party_can_act` refuses
+while `wIsHostile` is set anywhere, which is what removes the **Run** option from
+`combat_choose_actions`. You cannot flee until you have found it.
+
+**Disarming a chest means typing back the name the game just showed you.**
+`chest_encounter` prints the trap's name once it is identified, then `strcmp`s
+the player's reply against that same string in `g_apszTrap_names`. The eight
+bytes before `g_trap_damage` are `g_trap_effect`, what each trap does to its
+victim as a `BT_MONSTER_ATTACK`: POISON NEEDLE and GAS CLOUD poison, CRAZYCLOUD
+drives insane, MINDTRAP possesses; BLADES, DARTS and SHOCKER carry no effect and
+only do damage.
+
+**`g_trap_type` is one byte serving two unrelated trap systems.** `chest_encounter`
+stores a `BT_CHEST_TRAP` in it and indexes `g_apszTrap_names`, `g_trap_damage`,
+`g_trap_effect` and `g_level_trap`; `trap_triggered` stores a `BT_FLOOR_TRAP` —
+pit, spiked pit, timed Warstrike, poison gas cloud, poison darts, stone block,
+crossbows, Basilisk snare — and indexes `g_trap_name_ptrs`, `g_trap_damage_dice`
+and `g_trap_is_area`. The two lists share only the value 0, meaning "no trap",
+which is all `award_treasure_and_xp` ever tests. This cost me one wrong rename
+before the second string table turned up.
+
+**The Hunter's instant kill is one field and one comparison.** `cast_spell`
+rolls `Random() & 0xFF` against `wCriticalChance` for a `CLASS_HUNTER` and sets
+`g_monster_special = MATK_DEATH` on success.
+
+**Damage messages come in three banks of seven,** and which one is used depends
+on the creature's *portrait*: `g_pic_impersonal`, indexed by `BT_BPIC`, decides
+between `" and fries it for "` and `" and fries him for "`. Party members reach
+the zero entries through their race and are therefore always "him".
+
+**The mouse and the keyboard are indistinguishable to the dispatch tables.** The
+hotspot codes in `g_hotspot_recs` are deliberately equal to the ASCII digits, so
+a click on a party slot and a keypress arrive as the same value and the same
+`KEY_HANDLER` table serves both.
+
+**`g_frame_tick` is a raster position, not a frame count** — see the Timer B
+correction above.
+
+**A checksum that is computed and never used.** `load_font` accumulates
+`g_font_checksum` over the font it loads, in three separate places. Nothing
+anywhere reads it. Either a check that was removed and left its arithmetic
+behind, or one that was never wired up.
+
+**Dead GEM scaffolding.** `gem_selftest` and `gem_shutdown` are complete,
+correct, and unreachable — test harness left in the shipped binary.
+
+**The day/night gradient agrees with the clock.** `apply_time_of_day_color`
+tunes the sky ramp to exactly the 06:00–18:00 window that `g_fNight` switches on,
+so the two were written against each other rather than independently.
+
+**One real bug.** `reset_combat_state` clears `g_actor_effect[1]` only — the
+write is unindexed. Entries 0 and 2–6 survive between fights, so a status effect
+landed on one combat slot can persist into the next encounter.
+
+**Walking the city is twelve sprite scales.** `redraw_city_view` takes a
+`BT_WALK_STEP`: `WALK_SETTLED` for the resting frame and three quarter-steps for
+the walk. It shifts every tile through the twelve scales at once, four per depth
+row, which is how five rows of map render a moving view.
+
 
 ## Layout
 
@@ -194,6 +325,7 @@ Highlights of what the symbols record:
         disk_a/BARD_unpacked.PRG                   depacked, relocatable, verified
       protection_track/                            track-79 sectors, raw track image,
                                                    annotated check routine
+      symbols/                                     exported symbol map, see above
       tools/                                       see below
 
 | Tool | Purpose |
@@ -207,6 +339,19 @@ Highlights of what the symbols record:
 | `unpack.py` | emulates the stub against the disk and writes the depacked PRG |
 | `trace_stub.py` | trace-based disassembly of the self-modifying stub |
 | `analyze_keymixer.py` | instruments the CRC key mixer |
+
+The Ghidra scripts in the same directory work on the database rather than the
+disk, and are kept here so the symbol map can be regenerated rather than trusted:
+
+| Script | Purpose |
+|---|---|
+| `AtariExportSymbols.java` | writes `extracted/symbols/`; also re-syncs `BT_BPIC` from `BT_BPIC2` |
+| `AtariSetConst.java`, `AtariGlobalConst.java` | mark tables immutable after proving nothing writes them |
+| `AtariFixThunks.java`, `AtariFixMissingFuncs.java`, `AtariFixStringTables.java` | repair what Ghidra's analysis loses or mis-splits |
+| `AtariRenameLocals.java`, `AtariRenameField.java`, `AtariCharFields.java` | bulk renaming the HTTP API cannot do |
+| `AtariSysVars.java` | names the Atari ST system variables below `$800` |
+| `AtariListAuto.java`, `AtariListLowRefs.java`, `AtariDumpPtr.java`, `AtariDumpBytes.java` | find what is still unnamed, and dump tables to identify them |
+| `AtariWiden.java`, `AtariAddEnumValues.java`, `AtariSyncBpic.java`, `AtariApplyBpic.java` | type edits that must not leave `.conflict` duplicates behind |
 
 Needs Python 3 and `capstone` (for the disassembly scripts only).
 
