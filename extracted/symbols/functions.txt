@@ -286,7 +286,7 @@ address    name                               signature
 00021e9e   prompt_exit                        void prompt_exit(void)
 00021ed8   tavern                             short tavern(short a1, short a2)
 000224ac   get_tavern_name                    void get_tavern_name(short tavern_index)
-00022516   print_item_price                   long print_item_price(BT_ITEM item_id)
+00022516   get_item_price                     long get_item_price(BT_ITEM item_id)
 0002253c   garths_shoppe                      void garths_shoppe(void)
 0002281e   prompt_which_item                  short prompt_which_item(short party_slot)
 0002296a   sell_item                          short sell_item(ushort party_slot)
