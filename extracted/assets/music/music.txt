@@ -1,0 +1,155 @@
+INSTRUMS -- 4 instruments
+
+instrument 0
+    noise_enable   0
+    tone_enable    1
+    release_at     4
+    octave_shift   -1
+    attack_rate    1792
+    peak_volume    3584
+    decay_rate     32
+    sustain_level  2816
+    release_rate   256
+    vibrato_rate   96
+    vibrato_depth  256
+instrument 1
+    noise_enable   0
+    tone_enable    1
+    release_at     4
+    octave_shift   -2
+    attack_rate    1792
+    peak_volume    3584
+    decay_rate     32
+    sustain_level  2816
+    release_rate   256
+    vibrato_rate   96
+    vibrato_depth  256
+instrument 2
+    noise_enable   0
+    tone_enable    1
+    release_at     4
+    octave_shift   -1
+    attack_rate    1280
+    peak_volume    3584
+    decay_rate     128
+    sustain_level  2560
+    release_rate   256
+    vibrato_rate   128
+    vibrato_depth  288
+instrument 3
+    noise_enable   0
+    tone_enable    1
+    release_at     4
+    octave_shift   -1
+    attack_rate    1792
+    peak_volume    3584
+    decay_rate     32
+    sustain_level  2560
+    release_rate   256
+    vibrato_rate   128
+    vibrato_depth  288
+
+g_anNote_periods: 2273 2145 2025 1911 1804 1703 1607 1517 1432 1351 1276 1204
+
+==============================================================
+tune 0  Falkens Fury   tempo 6
+  variant 0 (looping)
+    channel 0  part 0  instrument 0  136 bytes  81 events  ends 01
+      46/6 48/2 50/4 46/4 51/16 46/6 48/2 50/6 52/2 53/16 46/6 48/2 50/6 46/2 48/2 48/1 50/1 51/1 53/1 50/2 51/6 48/2 50/4 48/2 ...
+    channel 1  part 1  instrument 0  177 bytes  108 events  ends 01
+      r/8 r/2 41/2 43/2 41/2 r/2 46/2 48/2 46/2 43/8 r/8 r/2 41/2 46/2 43/2 41/6 40/2 41/2 38/2 36/4 r/8 r/2 41/1 43/1 ...
+    channel 2  part 2  instrument 3  147 bytes  93 events  ends 01
+      r/2 34/2 38/2 36/2 34/8 39/8 r/2 34/2 36/2 34/2 r/2 34/2 39/2 36/2 34/6 36/2 r/2 36/2 38/2 34/2 33/8 r/2 38/1 39/1 ...
+  variant 1 (one-shot)
+    channel 0  part 0  instrument 0  41 bytes  25 events  ends 02
+      46/6 48/2 50/6 46/2 48/2 48/1 50/1 51/1 53/1 50/2 51/6 48/2 50/4 48/2 46/2 45/2 46/4 45/2 46/2 41/1 43/1 44/1 46/1 43/2 ...
+    channel 1  part 1  instrument 0  38 bytes  23 events  ends 02
+      r/8 r/2 41/1 43/1 44/1 46/1 43/2 44/2 44/4 41/2 r/2 43/1 45/1 46/1 48/1 45/2 46/4 r/2 39/2 41/8 38/6 39/2 38/8
+    channel 2  part 2  instrument 3  35 bytes  23 events  ends 02
+      r/2 38/1 39/1 41/1 43/1 39/2 41/4 38/4 39/4 r/4 39/8 41/8 r/2 34/1 36/1 38/1 39/1 36/2 29/6 27/2 29/2 22/2 34/4
+  part [3] is never voiced
+==============================================================
+tune 1  Seekers Ballad   tempo 6
+  variant 0 (looping)
+    channel 0  part 0  instrument 1  88 bytes  52 events  ends 01
+      r/4 48/8 51/4 50/12 43/4 45/2 47/2 48/8 47/4 48/8 r/4 48/4 51/8 r/2 51/2 50/2 48/2 50/8 r/2 50/2 48/2 46/2 48/12 48/4 ...
+    channel 1  part 2  instrument 3  68 bytes  40 events  ends 01
+      36/6 36/2 31/2 36/8 35/2 33/2 35/2 36/2 38/2 39/2 41/4 36/4 38/8 31/6 36/2 31/8 r/16 r/8 38/8 39/8 r/2 39/2 38/2 36/2 ...
+    channel 2  part 1  instrument 2  72 bytes  42 events  ends 01
+      39/16 43/12 r/4 41/4 36/4 41/8 40/16 r/4 43/4 44/8 44/2 43/2 41/2 43/8 r/2 43/2 41/2 39/2 41/8 43/12 r/2 38/2 r/4 36/8 ...
+  variant 1 (one-shot)
+    channel 0  part 0  instrument 1  23 bytes  14 events  ends 02
+      51/8 r/2 51/2 50/2 48/2 50/8 r/2 50/2 48/2 46/2 48/12 48/4 47/12 r/4
+    channel 1  part 2  instrument 3  18 bytes  11 events  ends 02
+      r/16 r/8 38/8 39/8 r/2 39/2 38/2 36/2 38/12 r/4 r/2
+    channel 2  part 1  instrument 2  21 bytes  13 events  ends 02
+      r/4 43/4 44/8 44/2 43/2 41/2 43/8 r/2 43/2 41/2 39/2 41/8 43/12
+  part [3] is never voiced
+==============================================================
+tune 2  Waylands Watch   tempo 6
+  variant 0 (looping)
+    channel 0  part 0  instrument 0  105 bytes  66 events  ends 01
+      48/16 47/8 48/6 50/2 51/4 53/4 50/8 51/8 50/16 50/8 r/4 46/4 48/4 50/4 51/6 53/2 55/8 53/8 51/8 r/4 48/4 50/4 52/4 53/6 ...
+    channel 1  part 1  instrument 0  90 bytes  58 events  ends 01
+      r/16 r/8 44/4 46/4 43/16 48/8 r/8 45/8 47/8 r/4 43/4 44/4 41/4 46/12 r/12 r/12 44/4 46/4 43/4 44/6 46/2 48/8 r/4 43/4 ...
+    channel 2  part 2  instrument 3  94 bytes  56 events  ends 01
+      43/12 44/4 41/6 43/2 r/16 r/8 43/6 44/2 46/4 48/4 42/8 43/8 r/16 43/12 34/4 36/4 38/4 39/6 41/2 43/4 r/12 36/8 r/4 36/4 ...
+  variant 1 (one-shot)
+    channel 0  part 0  instrument 0  24 bytes  15 events  ends 02
+      51/4 50/4 46/4 48/8 50/12 48/4 48/12 47/2 45/2 48/2 47/2 45/2 47/2 48/16 48/8
+    channel 1  part 1  instrument 0  17 bytes  11 events  ends 02
+      39/4 41/4 43/4 44/8 44/8 43/8 39/4 41/4 43/16 40/16 43/8
+    channel 2  part 2  instrument 3  24 bytes  15 events  ends 02
+      r/12 39/8 r/4 41/4 39/8 36/8 38/16 36/4 31/2 32/2 31/2 28/2 29/2 31/2 28/8
+  part [3] is never voiced
+==============================================================
+tune 3  Badhr Kilnfest   tempo 5
+  variant 0 (looping)
+    channel 0  part 0  instrument 0  138 bytes  87 events  ends 01
+      r/2 53/4 53/2 55/6 51/2 53/4 55/4 56/2 53/4 55/16 r/2 48/16 48/16 55/16 55/16 55/2 50/2 43/2 50/2 55/2 50/2 43/2 50/2 55/2 ...
+    channel 1  part 2  instrument 0  120 bytes  82 events  ends 01
+      r/16 r/16 r/16 r/2 31/2 r/2 31/2 32/2 r/2 r/2 34/2 r/2 32/2 r/2 29/2 r/2 31/2 31/4 r/2 31/4 31/2 31/6 31/2 38/2 ...
+    channel 2  part 3  instrument 3  117 bytes  89 events  ends 01
+      r/16 r/16 31/4 32/4 31/2 29/2 27/2 26/2 r/2 24/2 r/2 24/2 24/2 r/2 r/2 24/2 r/2 24/2 r/2 24/2 r/2 24/2 24/4 19/4 ...
+  variant 1 (one-shot)
+    channel 0  part 0  instrument 0  33 bytes  17 events  ends 02
+      r/2 53/4 53/2 55/6 51/2 53/4 55/4 56/2 53/4 55/16 r/2 60/12 r/2 58/4 56/4 53/2 55/8
+    channel 1  part 2  instrument 0  26 bytes  21 events  ends 02
+      r/16 r/16 43/4 44/4 43/2 41/2 39/2 38/2 r/2 31/2 r/2 31/2 32/2 r/2 r/2 34/2 r/2 32/2 r/2 29/2 31/8
+    channel 2  part 3  instrument 3  26 bytes  21 events  ends 02
+      r/16 r/16 31/4 32/4 31/2 29/2 27/2 26/2 r/2 24/2 r/2 24/2 24/2 r/2 r/2 24/2 r/2 24/2 r/2 24/2 24/8
+  part [1] is never voiced
+==============================================================
+tune 4  Traveller tune   tempo 7
+  variant 0 (looping)
+    channel 0  part 0  instrument 0  134 bytes  115 events  ends 01
+      r/2 53/2 53/2 51/2 56/2 55/2 51/2 46/2 53/2 56/2 55/2 51/2 51/2 53/2 53/4 56/2 55/2 51/2 48/2 50/2 53/2 51/2 48/2 48/2 ...
+    channel 1  part 1  instrument 0  94 bytes  66 events  ends 01
+      46/16 46/16 44/2 48/2 44/4 43/2 46/2 44/2 41/2 41/2 43/4 41/2 43/8 36/16 36/16 46/2 50/2 46/4 45/2 48/2 46/2 43/2 43/2 45/4 ...
+    channel 2  part 3  instrument 3  71 bytes  57 events  ends 01
+      r/16 r/16 32/8 31/8 29/8 31/8 24/16 24/16 34/8 33/8 31/8 33/8 26/4 26/4 24/4 24/4 23/4 23/4 24/2 26/2 28/2 30/2 r/16 r/8 ...
+  variant 1 (one-shot)
+    channel 0  part 0  instrument 0  13 bytes  6 events  ends 02
+      r/16 r/1 52/3 r/1 53/3 55/8
+    channel 1  part 1  instrument 0  14 bytes  7 events  ends 02
+      43/8 43/8 r/1 43/3 r/1 41/3 38/8
+    channel 2  part 3  instrument 3  10 bytes  7 events  ends 02
+      19/4 31/4 19/4 31/4 24/4 22/4 19/8
+  part [2] is never voiced
+==============================================================
+tune 5  Lucklaran   tempo 6
+  variant 0 (looping)
+    channel 0  part 0  instrument 0  273 bytes  158 events  ends 01
+      44/4 48/8 43/4 46/8 41/4 44/8 43/8 39/4 44/4 48/6 46/2 43/2 44/2 46/2 44/2 41/2 43/2 44/2 43/2 41/2 39/2 41/4 39/8 41/2 ...
+    channel 1  part 1  instrument 0  240 bytes  142 events  ends 01
+      36/8 36/4 39/8 38/8 36/4 38/4 39/12 36/8 36/4 39/8 38/4 36/8 34/4 34/8 34/4 32/6 34/2 36/4 34/12 36/4 32/2 34/2 36/2 38/2 ...
+    channel 2  part 3  instrument 3  227 bytes  131 events  ends 01
+      29/8 32/4 36/4 31/4 34/8 32/4 29/4 27/12 29/8 32/4 36/4 31/4 34/4 29/8 22/4 27/12 20/12 27/6 29/2 31/4 32/4 29/8 27/12 20/6 ...
+  variant 1 (one-shot)
+    channel 0  part 0  instrument 0  29 bytes  15 events  ends 02
+      44/4 48/8 43/4 46/8 41/4 44/8 43/8 39/4 44/4 48/8 43/4 46/8 44/4 41/8 39/12
+    channel 1  part 1  instrument 0  33 bytes  21 events  ends 02
+      r/8 36/4 39/8 34/4 37/4 36/8 34/8 36/6 38/2 39/8 34/6 36/2 38/2 39/2 41/2 39/2 38/2 36/2 39/2 38/2 34/12
+    channel 2  part 3  instrument 3  31 bytes  19 events  ends 02
+      29/4 32/8 27/8 r/4 29/8 24/4 27/6 26/2 24/2 22/2 20/6 22/2 24/2 26/2 27/2 29/2 31/8 r/12 27/12
+  part [2] is never voiced
