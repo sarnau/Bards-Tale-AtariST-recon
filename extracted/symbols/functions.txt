@@ -292,7 +292,7 @@ address    name                               signature
 0002296a   sell_item                          short sell_item(ushort party_slot)
 00022a28   identify_item                      void identify_item(short a1)
 00022b36   show_item_line                     void show_item_line(short a1, long a2, short a3)
-00022b8e   buy_item                           short buy_item(short a1)
+00022b8e   buy_item                           short buy_item(short party_slot)
 00022d34   guardian_statue                    short guardian_statue(short a1, short a2)
 00022e88   guarded_gate                       short guarded_gate(short a1, short a2)
 00022f52   iron_gate                          BOOL16 iron_gate(short a1, short a2)
