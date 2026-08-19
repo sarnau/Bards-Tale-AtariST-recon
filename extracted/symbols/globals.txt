@@ -58,7 +58,11 @@ address    name                       type                     size  mutability
 0002cd4a   g_spell_blocked            byte                        1  
 0002cd4c   g_dungeon_number           byte                        1  
 0002cd54   g_light_radius             byte                        1  
+0002cd60   int8_t_0002cd60            int8_t                      1  
 0002cd68   g_spell_caster_slot        byte                        1  
+0002cd6a   BOOL_0002cd6a              bool                        1  
+0002cd6c   BOOL_0002cd6c              bool                        1  
+0002cd6e   BOOL_0002cd6e              bool                        1  
 0002cd74   g_number_acc               uint                        4  
 0002cd7a   g_song_playing             bool                        1  
 0002cd7c   SHORT_0002cd7c             short                       2  
@@ -68,6 +72,7 @@ address    name                       type                     size  mutability
 0002cd8c   g_party_row                short                       2  
 0002cd8e   g_party_col                short                       2  
 0002cd90   g_facing                   short                       2  
+0002cd92   BOOL_0002cd92              bool                        1  
 0002cdf4   g_sound_enabled            byte                        1  
 0002cdf6   g_bInput_was_mouse         byte                        1  
 0002cf76   g_item_name_ptrs           char *[128]               512  const
@@ -109,6 +114,23 @@ address    name                       type                     size  mutability
 0002f71e   BOOL_0002f71e              bool                        1  
 0002f744   g_monster_name_ptrs        char *[127]               508  const
 0003007a   g_item_price_packed        byte[128]                 128  const
+000316bc   g_view_mfdb                MFDB                       20  
+00031bd6   BOOL_00031bd6              bool                        1  
+00031bd8   BOOL_00031bd8              bool                        1  
+00031bda   BOOL_00031bda              bool                        1  
+00031d20   g_feature_sprite           short[20]                  40  const
+00031d48   g_feature_dst              VDI_RECT[6]                48  
+00031d78   g_feature_src              VDI_RECT[6]                48  
+00031da8   g_feature_src_dx           short[6]                   12  const
+00031db4   g_feature_dst_dy           short[6]                   12  const
+00031dc0   g_side_wall_sprite         short[20]                  40  const
+00031de8   g_side_wall_dst            VDI_RECT[11]               88  
+00031e40   g_side_wall_src            VDI_RECT[11]               88  
+00031e98   g_side_wall_src_dx         short[11]                  22  const
+00031eae   g_ahead_wall_sprite        short[20]                  40  const
+00031ed6   g_ahead_wall_dst           VDI_RECT[10]               80  
+00031f26   g_ahead_wall_src           VDI_RECT[10]               80  
+00031f76   g_ahead_wall_src_dx        short[10]                  20  const
 00031f8a   BYTE_ARRAY_00031f8a        byte[8]                     8  
 00031f92   g_trap_is_area             byte[8]                     8  const
 00031f9a   g_trap_damage_dice         byte[8]                     8  const
@@ -142,6 +164,7 @@ address    name                       type                     size  mutability
 00037856   g_pInput_text              char *                      4  
 0003955e   g_maze_data                void *                      4  
 00039b06   g_pChant_data              void *                      4  
+00039b10   g_nVdi_handle              short                       2  
 00039b16   g_anVibrato_rate_default   short[4]                    8  
 00039b1e   vdi_ptsin                  short[132]                264  
 00039c26   vdi_ptsout                 short[132]                264  
@@ -157,6 +180,7 @@ address    name                       type                     size  mutability
 0003b520   g_pDpics_data              void *                      4  
 0003be58   g_pDigi_sample             byte *                      4  
 0003be5c   g_pControlp_data           void *                      4  
+0003be6c   g_view_cells               byte[35]                   35  
 0003c152   vdi_contrl                 short[12]                  24  
 0003c1d0   SHORT_0003c1d0             short                       2  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  

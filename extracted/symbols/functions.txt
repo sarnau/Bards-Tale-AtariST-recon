@@ -343,7 +343,7 @@ address    name                               signature
 00027954   disarm_traps_ahead                 void disarm_traps_ahead(void)
 00027a18   draw_wall_feature                  void draw_wall_feature(short depth, short col, ushort cell)
 00027ba8   draw_wall_side                     void draw_wall_side(short depth, short col, BOOL16 is_door)
-00027d10   draw_wall_ahead                    void draw_wall_ahead(short depth, short col, short is_door)
+00027d10   draw_wall_ahead                    void draw_wall_ahead(short depth, short col, BOOL16 is_door)
 00027e78   load_dungeon_pics                  undefined load_dungeon_pics(void)
 000282b0   spidergod_statue_special           undefined spidergod_statue_special(void)
 00029e72   eye_statue_teleport                undefined eye_statue_teleport(void)

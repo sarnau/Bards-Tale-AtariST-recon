@@ -505,6 +505,16 @@ enum BT_TRAP {
     TRAP_BASILISK_SNARE    = 7,
 };
 
+/* 1 bytes */
+enum BT_VIEW_CELL {
+    VC_DOOR                = 2,
+    VC_TYPE_MASK           = 15,
+    VC_FEATURE_LOW         = 32,
+    VC_FEATURE_HIGH        = 64,
+    VC_SIDE_WALL           = 128,
+    VC_WALL_MASK           = 159,
+};
+
 /* 2 bytes */
 enum GEMDOS_FN {
     Pterm0                 = 0,
@@ -749,6 +759,14 @@ enum VDI_OPCODE {
     V_HIDE_C               = 123,
     VQ_MOUSE               = 124,
     VS_CLIP                = 129,
+};
+
+/* 8 bytes */
+struct VDI_RECT {
+    /* +0x00 */ short              nX1;            
+    /* +0x02 */ short              nY1;            
+    /* +0x04 */ short              nX2;            
+    /* +0x06 */ short              nY2;            
 };
 
 /* 2 bytes */
