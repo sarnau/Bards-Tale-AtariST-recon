@@ -17,7 +17,7 @@ address    name                       type                     size  mutability
 0002b2bc   linea_hide_mouse           short                       2  
 0002b3f6   SWITCH_16BIT_VAL_ARRAY_0002b3f6 SWITCH_16BIT_VAL[10]       60  
 0002b432   switchdataD_0002b432       dword[8]                   32  
-0002b452   SWITCH_16BIT_VAL_ARRAY_0002b452 SWITCH_16BIT_VAL[25]      150  
+0002b452   g_guild_keys               KEY_HANDLER[24]           144  
 0002b4f8   switchdataD_0002b4f8       dword[4]                   16  
 0002b508   g_city_keys                KEY_HANDLER[25]           150  
 0002b5a4   switchdataD_0002b5a4       dword[21]                  84  
@@ -80,6 +80,8 @@ address    name                       type                     size  mutability
 0002cd7a   g_song_playing             bool                        1  
 0002cd7c   SHORT_0002cd7c             short                       2  
 0002cd7e   g_fExploring               byte                        1  
+0002cd80   g_fGuild_menu              byte                        1  
+0002cd82   g_fMember_prompt           byte                        1  
 0002cd84   g_hour                     byte                        1  
 0002cd86   g_scroll_speed             byte                        1  
 0002cd88   g_song_arg                 byte                        1  
@@ -88,8 +90,10 @@ address    name                       type                     size  mutability
 0002cd8e   g_party_col                short                       2  
 0002cd90   g_facing                   BT_FACING                   2  
 0002cd92   g_fEnter_level             bool                        1  
+0002cdf0   g_fTamper_detected         short                       2  
 0002cdf4   g_sound_enabled            byte                        1  
 0002cdf6   g_bInput_was_mouse         byte                        1  
+0002cdfc   g_fItems_loaded            byte                        1  
 0002cf76   g_item_name_ptrs           char *[128]               512  const
 0002d176   g_item_type_name_ptrs      char *[10]                 40  const
 0002d19e   g_class_name_ptrs          char *[10]                 40  const
@@ -207,6 +211,7 @@ address    name                       type                     size  mutability
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
 0003b520   g_pDpics_data              void *                      4  
 0003b874   g_city_map2                byte[900]                 900  
+0003bdd8   g_saved_items              byte[128]                 128  
 0003be58   g_pDigi_sample             byte *                      4  
 0003be5c   g_pControlp_data           void *                      4  
 0003be6c   g_view_cells               byte[35]                   35  
