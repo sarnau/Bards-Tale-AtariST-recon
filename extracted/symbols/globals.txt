@@ -163,7 +163,7 @@ address    name                       type                     size  mutability
 00031bda   g_fWalls_swapped           BOOL16                      2  
 00031bdc   g_bSquare_msg_shown        byte                        1  
 00031c32   BYTE_ARRAY_00031c32        byte[8]                     8  
-00031c3a   BYTE_ARRAY_00031c3a        byte[8]                     8  
+00031c3a   g_light_clip               byte[8]                     8  const
 00031d20   g_feature_sprite           short[20]                  40  const
 00031d48   g_feature_dst              VDI_RECT[6]                48  
 00031d78   g_feature_src              VDI_RECT[6]                48  
