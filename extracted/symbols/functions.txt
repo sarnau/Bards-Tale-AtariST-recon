@@ -316,7 +316,7 @@ address    name                               signature
 000254ae   build_city_view                    void build_city_view(void)
 000255ae   sample_city_view                   void sample_city_view(short side_dy, short fwd_dy, short side_dx, short fwd_dx)
 0002571c   redraw_city_view                   void redraw_city_view(short step)
-000259de   load_city_background               short load_city_background(short a1)
+000259de   load_city_background               BOOL16 load_city_background(short cell)
 00025a16   clear_view_buffer                  void clear_view_buffer(void)
 00025a5e   load_citypics                      void load_citypics(void)
 00025d74   play_chant_sample                  void play_chant_sample(void)

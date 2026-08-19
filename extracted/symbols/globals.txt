@@ -157,6 +157,7 @@ address    name                       type                     size  mutability
 000318a0   g_city_tile_src            VDI_RECT[52]              416  
 00031a40   g_city_ahead_dst           VDI_RECT[9]                72  
 00031a88   g_city_ahead_src           VDI_RECT[36]              288  
+00031ba8   g_city_bg_pic              byte[32]                   32  const
 00031bd6   g_fSpinner                 bool                        1  
 00031bd8   g_fDarkness                bool                        1  
 00031bda   g_fWalls_swapped           BOOL16                      2  
