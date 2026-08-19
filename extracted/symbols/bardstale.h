@@ -769,7 +769,7 @@ enum LINEA_OPCODE {
 struct LINEA_REGS {
     /* +0x00 */ LINEA *            pLa_base;       
     /* +0x04 */ LINEA *            pLa_vars;       
-    /* +0x08 */ void *             pLa_fontbase;   
+    /* +0x08 */ void * *           pLa_fontbase;   
     /* +0x0c */ void *             pLa_funcs;      
 };
 
