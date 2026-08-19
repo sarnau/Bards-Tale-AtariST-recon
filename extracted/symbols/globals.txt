@@ -41,6 +41,7 @@ address    name                       type                     size  mutability
 0002c8fa   g_party_slot_to_char       byte[7]                     7  
 0002c902   g_palette_saved            short[16]                  32  
 0002c976   DWORD_0002c976             dword                       4  
+0002ca02   g_cast_rows                CAST_ROW[7]               140  
 0002ca96   g_hotspot_recs             HOTSPOT[24]               480  
 0002cc76   g_hotspots                 HOTSPOT *[25]             100  
 0002ccda   g_text_col                 byte                        1  

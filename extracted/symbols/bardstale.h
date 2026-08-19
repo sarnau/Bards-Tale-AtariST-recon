@@ -602,6 +602,13 @@ enum BT_WALL_TYPE {
     WALL_SECRET            = 3,
 };
 
+/* 20 bytes */
+struct CAST_ROW {
+    /* +0x00 */ char *             pPszText;       
+    /* +0x04 */ byte *             pAttr;          
+    /* +0x08 */ short[6]           pUnk;           
+};
+
 /* 2 bytes */
 enum GEMDOS_FN {
     Pterm0                 = 0,
