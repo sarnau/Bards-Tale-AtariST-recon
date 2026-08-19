@@ -120,7 +120,55 @@ address    name                       type                     size  mutability
 0002061c   g_saved_iera               byte                        1  volatile
 0002061e   g_saved_ierb               byte                        1  volatile
 00020620   g_frame_tick               short                       2  volatile
-000213fe   g_score_ptrs               void *[48]                192  
+00020622   g_score_t0_once_p0         byte[41]                   41  const
+0002064b   g_score_t0_loop_p0         byte[136]                 136  const
+000206d3   g_score_t0_once_p1         byte[38]                   38  const
+000206f9   g_score_t0_loop_p1         byte[177]                 177  const
+000207aa   g_score_t0_once_p2         byte[35]                   35  const
+000207cd   g_score_t0_loop_p2         byte[147]                 147  const
+00020860   g_score_t0_once_p3         byte[22]                   22  const
+00020876   g_score_t0_loop_p3         byte[119]                 119  const
+000208ed   g_score_t3_once_p0         byte[33]                   33  const
+0002090e   g_score_t3_loop_p0         byte[138]                 138  const
+00020998   g_score_t3_once_p1         byte[31]                   31  const
+000209b7   g_score_t3_loop_p1         byte[128]                 128  const
+00020a37   g_score_t3_once_p2         byte[26]                   26  const
+00020a51   g_score_t3_loop_p2         byte[120]                 120  const
+00020ac9   g_score_t3_once_p3         byte[26]                   26  const
+00020ae3   g_score_t3_loop_p3         byte[117]                 117  const
+00020b58   g_score_t1_once_p0         byte[23]                   23  const
+00020b6f   g_score_t1_loop_p0         byte[88]                   88  const
+00020bc7   g_score_t1_once_p1         byte[21]                   21  const
+00020bdc   g_score_t1_loop_p1         byte[72]                   72  const
+00020c24   g_score_t1_once_p2         byte[18]                   18  const
+00020c36   g_score_t1_loop_p2         byte[68]                   68  const
+00020c7a   g_score_t1_once_p3         byte[11]                   11  const
+00020c85   g_score_t1_loop_p3         byte[59]                   59  const
+00020cc0   g_score_t2_once_p0         byte[24]                   24  const
+00020cd8   g_score_t2_loop_p0         byte[105]                 105  const
+00020d41   g_score_t2_once_p1         byte[17]                   17  const
+00020d52   g_score_t2_loop_p1         byte[90]                   90  const
+00020dac   g_score_t2_once_p2         byte[24]                   24  const
+00020dc4   g_score_t2_loop_p2         byte[94]                   94  const
+00020e22   g_score_t2_once_p3         byte[15]                   15  const
+00020e31   g_score_t2_loop_p3         byte[92]                   92  const
+00020e8d   g_score_t4_once_p0         byte[13]                   13  const
+00020e9a   g_score_t4_loop_p0         byte[134]                 134  const
+00020f20   g_score_t4_once_p1         byte[14]                   14  const
+00020f2e   g_score_t4_loop_p1         byte[94]                   94  const
+00020f8c   g_score_t4_once_p2         byte[20]                   20  const
+00020fa0   g_score_t4_loop_p2         byte[79]                   79  const
+00020fef   g_score_t4_once_p3         byte[10]                   10  const
+00020ff9   g_score_t4_loop_p3         byte[71]                   71  const
+00021040   g_score_t5_once_p0         byte[29]                   29  const
+0002105d   g_score_t5_loop_p0         byte[273]                 273  const
+0002116e   g_score_t5_once_p1         byte[33]                   33  const
+0002118f   g_score_t5_loop_p1         byte[240]                 240  const
+0002127f   g_score_t5_once_p2         byte[11]                   11  const
+0002128a   g_score_t5_loop_p2         byte[113]                 113  const
+000212fb   g_score_t5_once_p3         byte[31]                   31  const
+0002131a   g_score_t5_loop_p3         byte[227]                 227  const
+000213fe   g_score_ptrs               byte *[8][4]              128  
 0002a950   g_pDigi_pos                byte *                      4  
 0002a954   g_pDigi_saved_ssp          void *                      4  
 0002aa30   g_abDigi_vol_a             byte[256]                 256  
@@ -230,7 +278,7 @@ address    name                       type                     size  mutability
 0002cd6e   g_fDamage_square           bool                        1  
 0002cd70   g_damage_seen              short                       2  
 0002cd74   g_number_acc               uint                        4  
-0002cd7a   g_song_playing             bool                        1  
+0002cd7a   g_fTune_oneshot            bool                        1  
 0002cd7c   g_sky_colour               short                       2  
 0002cd7e   g_fExploring               byte                        1  
 0002cd80   g_fGuild_menu              byte                        1  

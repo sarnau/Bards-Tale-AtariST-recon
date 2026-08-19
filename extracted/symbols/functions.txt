@@ -359,7 +359,7 @@ address    name                               signature
 0002a326   store_maze_wall                    void store_maze_wall(byte value, short row, short col)
 0002a348   sound_driver_tick                  void sound_driver_tick(void)
 0002a6ac   load_instruments                   void load_instruments(void)
-0002a708   load_song_voices                   void load_song_voices(short a1, short a2)
+0002a708   load_song_voices                   void load_song_voices(short tune, short oneshot)
 0002a8fc   wait_for_sound_driver              void wait_for_sound_driver(void)
 0002a958   digi_begin                         void digi_begin(void)
 0002a9d4   digi_output_byte                   void digi_output_byte(void)
