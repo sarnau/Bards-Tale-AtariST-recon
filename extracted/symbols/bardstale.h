@@ -198,7 +198,7 @@ struct BT_CHARACTER {
     /* +0x56 */ ushort             wUnk_56;        
     /* +0x58 */ ushort             wPossessed_flag;
     /* +0x5a */ ushort             wUnk_5a;        
-    /* +0x5c */ ushort             wUnk_5c;        
+    /* +0x5c */ ushort             wBattles;         /* battles survived; award_treasure_and_xp increments it, roll_combat_initiative uses it >> 9 as an initiative bonus */
     /* +0x5e */ ushort             wUnk_5e;        
     /* +0x60 */ uint               dwEffect_timer; 
 };
