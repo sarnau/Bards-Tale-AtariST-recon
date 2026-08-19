@@ -151,11 +151,15 @@ address    name                       type                     size  mutability
 0002b8aa   DWORD_0002b8aa             dword                       4  
 0002ba91   g_race_name_strings        TerminatedCString           6  const
 0002c176   g_bPhase_door              bool                        1  
+0002c188   g_apport_offset            byte[8]                     8  
+0002c190   g_empty_string             char[4]                     4  
 0002c198   g_spell_handlers           void *[82]                328  const
 0002c66e   g_dir_count                ushort                      2  
+0002c670   g_race_class_mask          byte[7]                     7  
 0002c678   g_race_attr_min            BT_RACE_ATTR[7]            35  
 0002c8fa   g_party_slot_to_char       byte[7]                     7  
 0002c902   g_palette_saved            short[16]                  32  
+0002c942   g_title_element            TEXT_ELEMENT               20  
 0002c956   g_text_elements            TEXT_ELEMENT[16]          320  
 0002ca96   g_hotspot_recs             HOTSPOT[24]               480  
 0002cc76   g_hotspots                 HOTSPOT *[25]             100  
@@ -165,6 +169,7 @@ address    name                       type                     size  mutability
 0002cce0   g_eff_song_ac              short                       2  
 0002cce2   g_fPlural                  byte                        1  
 0002cce4   g_close_call               byte                        1  
+0002cce6   g_spell_variant            byte                        1  
 0002cce8   g_eff_fear                 int8_t                      1  
 0002ccea   g_eff_party_ac             int8_t                      1  
 0002ccec   g_eff_freeze               int8_t                      1  
@@ -202,9 +207,11 @@ address    name                       type                     size  mutability
 0002cd34   g_magic_class              byte                        1  
 0002cd36   g_bSpell_level_req         byte                        1  
 0002cd38   g_song_bard_slot           byte                        1  
+0002cd3a   g_bard_song_save           long                        4  
 0002cd3e   g_city_row                 short                       2  
 0002cd42   g_city_col                 short                       2  
 0002cd46   g_city_facing              BT_FACING                   2  
+0002cd48   g_compass_facing           short                       2  
 0002cd4a   g_spell_blocked            bool                        1  
 0002cd4c   g_dungeon_number           byte                        1  
 0002cd4e   g_cCompass_turns           char                        1  
@@ -212,6 +219,7 @@ address    name                       type                     size  mutability
 0002cd54   g_light_radius             byte                        1  
 0002cd56   g_cLight_turns             char                        1  
 0002cd5a   g_bSee_secret_doors        byte                        1  
+0002cd5c   g_attack_msg               byte                        1  
 0002cd5e   g_bDetect_level            byte                        1  
 0002cd60   g_cDetect_turns            char                        1  
 0002cd66   g_cArmor_turns             char                        1  
@@ -219,6 +227,7 @@ address    name                       type                     size  mutability
 0002cd6a   g_fSp_regen_square         bool                        1  
 0002cd6c   g_fApport_square           bool                        1  
 0002cd6e   g_fDamage_square           bool                        1  
+0002cd70   g_damage_seen              short                       2  
 0002cd74   g_number_acc               uint                        4  
 0002cd7a   g_song_playing             bool                        1  
 0002cd7c   g_sky_colour               short                       2  
@@ -238,7 +247,7 @@ address    name                       type                     size  mutability
 0002cdf2   g_cSong_turns              char                        1  
 0002cdf4   g_sound_enabled            bool                        1  
 0002cdf6   g_bInput_was_mouse         bool                        1  
-0002cdfa   BOOL_0002cdfa              bool                        1  
+0002cdfa   g_song_tune_copy           byte                        1  
 0002cdfc   g_fItems_loaded            bool                        1  
 0002cf72   g_item_name_ptrs           char *[128]               512  
 0002d172   g_item_type_name_ptrs      char *[11]                 44  
@@ -285,9 +294,15 @@ address    name                       type                     size  mutability
 0002ddcc   g_spell_code_table         byte[349]                 349  const
 0002df34   g_class_row                byte[16]                   16  
 0002dfc0   g_level_bonus2             byte[16]                   16  const
+0002e040   g_class_spell_cost         byte[10]                   10  
+0002e04a   g_spell_effect             byte[128]                 128  
 0002e0ca   g_dice_mask                byte[8]                     8  const
+0002e102   g_gate_id                  byte[20]                   20  
+0002e116   g_statue_monster           byte[8]                     8  
 0002e120   g_gate_facing              byte[128]                 128  
+0002e2be   g_spell_menu_level         byte[44]                   44  
 0002e2ea   g_abSpells_thru_level      byte[14]                   14  const
+0002e308   g_temple_rate              short                       2  
 0002e30a   g_item_name_strings        TerminatedCString           6  const
 0002e855   g_item_type_name_strings   TerminatedCString           7  const
 0002e89e   g_class_name_strings       TerminatedCString           8  const
@@ -303,7 +318,10 @@ address    name                       type                     size  mutability
 0002f106   g_dungeon_palette          short[9]                   18  
 0002f118   g_split_palette            short[9]                   18  
 0002f12a   g_raster_palette           short[10]                  20  
-0002f13e   g_raster_table             byte[64]                   64  
+0002f13e   g_raster_table             int8_t[6]                   6  
+0002f144   SHORT_ARRAY_0002f144       short[5]                   10  
+0002f14e   SHORT_ARRAY_0002f14e       short[5]                   10  
+0002f158   SHORT_ARRAY_0002f158       short[19]                  38  
 0002f17e   g_anim_frame               short                       2  
 0002f180   g_mouse_buttons            short                       2  
 0002f182   g_next_poll_tick           long                        4  
@@ -337,7 +355,15 @@ address    name                       type                     size  mutability
 0002f714   g_huff_root                HUFF_NODE                  10  
 0002f71e   g_fHuff_active             bool                        1  
 0002f744   g_monster_name_ptrs        char *[127]               508  const
+0003000a   g_font_checksum            long                        4  
 0003007a   g_item_price_packed        byte[128]                 128  const
+000300fa   g_gate_msg                 byte[10]                   10  
+00030104   g_gate_msg_ptrs            void *[8]                  32  
+00030150   g_msg_building_shut        char[64]                   64  
+000301b6   g_tavern_rows              byte[6]                     6  
+000301bc   g_tavern_keys              byte[6]                     6  
+000301c2   g_iron_gate_pos            byte[8]                     8  
+000301ca   g_iron_gate_facing         byte[4]                     4  
 000316bc   g_view_mfdb                MFDB                       20  
 000316d0   g_city_thru_dst            VDI_RECT[9]                72  
 00031718   g_city_thru_src            VDI_RECT[36]              288  
@@ -380,6 +406,7 @@ address    name                       type                     size  mutability
 00033826   g_tune_instr2              short[6]                   12  const
 00033832   g_snd_driver_on            short                       2  
 0003383e   ctrl_cnts                  AES_CTRL_CNT[120]         360  
+00033a1c   g_bss_size                 long                        4  
 00033a20   g_input_buffer             char[18]                   18  
 00033a32   g_last_poison_tick         long                        4  
 00033a36   g_res                      RES_READER                532  
@@ -400,9 +427,10 @@ address    name                       type                     size  mutability
 00035ae8   linea_regs                 LINEA_REGS                 16  
 00035af8   g_anim_frame               short[20]                  40  
 00035b20   g_nMouse_x                 short                       2  
+00035b22   g_scene_buf                byte[64]                   64  
 00037292   vdi_intin                  short[128]                256  
 00037392   g_nMouse_y                 short                       2  
-00037394   SHORT_00037394             short                       2  
+00037394   g_font_max_width           short                       2  
 00037396   g_monster_group_count      byte[4]                     4  
 0003749e   g_anVibrato_depth_default  short[4]                    8  
 000374a6   g_pHeap_base               void *                      4  
@@ -417,6 +445,7 @@ address    name                       type                     size  mutability
 00037862   g_icons_data               byte[7420]               7420  
 0003955e   g_maze_data                void *                      4  
 00039562   g_city_thru_mfdb           MFDB[9]                   180  
+00039616   g_wrap_widths              byte[80]                   80  
 000399fe   g_group_summoned           byte[4]                     4  
 00039a02   g_city_tile_mfdb           MFDB[13]                  260  
 00039b06   g_pChant_data              void *                      4  
@@ -426,7 +455,8 @@ address    name                       type                     size  mutability
 00039b12   g_group_song_effect        byte[4]                     4  
 00039b16   g_anVibrato_rate_default   short[4]                    8  
 00039b1e   vdi_ptsin                  short[132]                264  
-00039c26   vdi_ptsout                 short[132]                264  
+00039c26   vdi_ptsout                 short[131]                262  
+00039d2c   g_font_data                byte[1408]               1408  
 0003a2b0   g_instruments              INSTRUMENT[4]              88  
 0003a308   g_screen_base              void *                      4  
 0003a30c   g_pDpics_base              byte *                      4  
@@ -458,10 +488,11 @@ address    name                       type                     size  mutability
 0003b524   g_city_ahead_mfdb          MFDB[9]                   180  
 0003b5dc   g_party_spell              byte[7]                     7  
 0003b5e4   g_monster_hp               byte[400]                 400  
+0003b774   g_print_buf                char[128]                 128  
 0003b874   g_city_map2                byte[900]                 900  
 0003bbf8   g_party_item               byte[7]                     7  
 0003bc00   g_aes_msgbuf               short[8]                   16  
-0003bc10   g_font_offsets             short[97]                 194  const
+0003bc10   g_font_offsets             short[224]                448  
 0003bdd0   g_party_init               byte[7]                     7  
 0003bdd8   g_saved_items              byte[128]                 128  
 0003be58   g_pDigi_sample             byte *                      4  
