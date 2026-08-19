@@ -36,7 +36,7 @@ address    name                               signature
 000117ce   check_can_cast_spell               undefined check_can_cast_spell(void)
 000119a4   print_spell_name_padded            void print_spell_name_padded(short spell_idx, ulong magic_class)
 00011a1e   prompt_spell_code                  undefined prompt_spell_code(void)
-00011b56   lookup_spell_by_code               int lookup_spell_by_code(void)
+00011b56   lookup_spell_by_code               BOOL16 lookup_spell_by_code(void)
 00011bec   choose_spell_class                 undefined choose_spell_class(void)
 00011ff2   prompt_continue                    void prompt_continue(void)
 0001202c   unpack_number                      long unpack_number(ushort packed)

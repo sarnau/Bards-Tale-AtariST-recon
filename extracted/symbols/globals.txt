@@ -48,6 +48,7 @@ address    name                       type                     size  mutability
 0002cd24   g_picture_set              byte                        1  
 0002cd28   g_dungeon_level            byte                        1  
 0002cd34   g_magic_class              byte                        1  
+0002cd36   g_bSpell_level_req         byte                        1  
 0002cd38   g_song_bard_slot           byte                        1  
 0002cd4a   g_spell_blocked            byte                        1  
 0002cd4c   g_dungeon_number           byte                        1  
@@ -63,6 +64,7 @@ address    name                       type                     size  mutability
 0002cd8e   g_party_col                short                       2  
 0002cd90   g_facing                   short                       2  
 0002cdf4   g_sound_enabled            byte                        1  
+0002cdf6   g_bInput_was_mouse         byte                        1  
 0002cf76   g_item_name_ptrs           char *[128]               512  const
 0002d176   g_item_type_name_ptrs      char *[10]                 40  const
 0002d19e   g_class_name_ptrs          char *[10]                 40  const
@@ -76,10 +78,11 @@ address    name                       type                     size  mutability
 0002da6c   g_spell_duration           byte[79]                   79  const
 0002dd7a   DWORD_0002dd7a             dword                       4  
 0002dda4   BT_SPELL_ARRAY_0002dda4    BT_SPELL[40]               40  
-0002ddcc   g_spell_code_table         char[349]                 349  const
+0002ddcc   g_spell_code_table         byte[349]                 349  
 0002df3e   g_xp_thresholds            byte[130]                 130  const
 0002e14a   g_attribute_name_ptrs      char *[5]                  20  
 0002e15e   g_spell_names_by_class     BT_SPELL_NAMES[4]         352  
+0002e2ea   g_abSpells_thru_level      byte[14]                   14  
 0002e30a   g_item_name_strings        TerminatedCString           6  const
 0002e855   g_item_type_name_strings   TerminatedCString           7  const
 0002e89e   g_class_name_strings       TerminatedCString           8  const
@@ -129,6 +132,7 @@ address    name                       type                     size  mutability
 000374a6   g_pHeap_base               void *                      4  
 000374aa   g_characters               BT_CHARACTER[6]           600  
 00037772   g_pic_mfdb                 MFDB[11]                  220  
+00037856   g_pInput_text              char *                      4  
 0003955e   g_maze_data                void *                      4  
 00039b06   g_pChant_data              void *                      4  
 00039b16   g_anVibrato_rate_default   short[4]                    8  
