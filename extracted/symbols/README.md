@@ -126,6 +126,24 @@ struct RES_READER { short fhandle; byte *buf_start, *buf_end;
                     byte *bit_pos; long read_size; };          /* 532 bytes */
 ```
 
+### Tree encoding
+
+`build_huffman_tree` reads the code tree recursively from the bit stream:
+
+```
+bit 0 -> internal: allocate left, recurse, SKIP ONE BIT,
+                   allocate right, recurse
+bit 1 -> leaf: the next 8 bits are the byte value
+```
+
+The bit between the two subtrees is genuinely read and discarded -- the `jsr`
+at `0x1FFEA` never tests `D0` -- so the encoder emits a spare bit there. This is
+in the disassembly, not a decompiler artefact.
+
+`huffman_read_byte` accumulates 8 bits MSB-first. `D7` is never initialised, but
+eight left-shifts push the stale value out, so the result is well defined; it
+saves and restores `D6`/`D7`.
+
 `g_res` `0x33A36` is the reader; `g_huff_root` `0x2F714` the tree root;
 `g_huff_nodes` `0x33C4A` a pool of `HUFF_NODE[768]` (`huffman_alloc_node` prints
 "out of nodes for Huffman" past 0x300 entries). Two boundaries fall out exactly

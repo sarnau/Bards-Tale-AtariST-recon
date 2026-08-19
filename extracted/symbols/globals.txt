@@ -23,6 +23,7 @@ address    name                       type                     size  mutability
 0002b6f8   SWITCH_16BIT_VAL_ARRAY_0002b6f8 SWITCH_16BIT_VAL[28]      168  
 0002b7a0   switchdataD_0002b7a0       dword[6]                   24  
 0002b7b8   switchdataD_0002b7b8       dword[50]                 200  
+0002b882   SHORT_0002b882             short                       2  
 0002b884   g_dpics_filename           char *                      4  
 0002b888   SHORT_0002b888             short                       2  
 0002b88a   g_race_name_ptrs           char *[7]                  28  const
@@ -54,6 +55,7 @@ address    name                       type                     size  mutability
 0002cd68   g_spell_caster_slot        byte                        1  
 0002cd74   g_number_acc               uint                        4  
 0002cd7a   g_song_playing             byte                        1  
+0002cd7c   SHORT_0002cd7c             short                       2  
 0002cd86   g_scroll_speed             byte                        1  
 0002cd88   g_song_arg                 byte                        1  
 0002cd8a   g_trap_type                BT_TRAP                     1  
@@ -137,4 +139,9 @@ address    name                       type                     size  mutability
 00ff8240   HW_COLOR                   short[16]                  32  
 00ff8800   BYTE_00ff8800              byte                        1  
 00ff8802   BYTE_00ff8802              byte                        1  
+00fffa07   BYTE_00fffa07              byte                        1  
+00fffa09   BYTE_00fffa09              byte                        1  
+00fffa0f   BYTE_00fffa0f              byte                        1  
+00fffa13   BYTE_00fffa13              byte                        1  
 00fffa1b   BYTE_00fffa1b              byte                        1  
+00fffa21   BYTE_00fffa21              byte                        1  
