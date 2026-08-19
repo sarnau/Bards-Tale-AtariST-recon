@@ -160,6 +160,8 @@ address    name                       type                     size  mutability
 0002ccdc   g_text_row                 byte                        1  
 0002ccde   g_nArmor_bonus             short                       2  
 0002cce0   g_eff_song_ac              short                       2  
+0002cce2   g_fPlural                  byte                        1  
+0002cce4   g_close_call               byte                        1  
 0002cce8   g_eff_fear                 int8_t                      1  
 0002ccea   g_eff_party_ac             int8_t                      1  
 0002ccec   g_eff_freeze               int8_t                      1  
@@ -215,7 +217,7 @@ address    name                       type                     size  mutability
 0002cd6e   g_fDamage_square           bool                        1  
 0002cd74   g_number_acc               uint                        4  
 0002cd7a   g_song_playing             bool                        1  
-0002cd7c   SHORT_0002cd7c             short                       2  
+0002cd7c   g_sky_colour               short                       2  
 0002cd7e   g_fExploring               byte                        1  
 0002cd80   g_fGuild_menu              byte                        1  
 0002cd82   g_fMember_prompt           byte                        1  
@@ -255,6 +257,8 @@ address    name                       type                     size  mutability
 0002db88   g_action_keys              byte[7]                     7  const
 0002db90   g_action_mask              byte[7]                     7  const
 0002db98   g_level_gold_mask          byte[8]                     8  const
+0002dbb8   g_race_gender              byte[128]                 128  
+0002dc38   g_gender_pronoun           byte[8]                     8  
 0002dc6c   g_damage_msg_ptrs          char *[21]                 84  const
 0002dce4   g_level_max_items          byte[8]                     8  const
 0002dd7a   g_summon_npc_ptrs          void *[3]                  12  const
@@ -284,6 +288,9 @@ address    name                       type                     size  mutability
 0002f182   LONG_0002f182              long                        4  
 0002f186   g_abBit_mask               byte[8]                     8  const
 0002f448   g_text_x                   short                       2  
+0002f44a   g_wind_msg_arg             short                       2  
+0002f44c   g_click_x                  short                       2  
+0002f44e   g_click_y                  short                       2  
 0002f458   g_fModal_dialog            short                       2  
 0002f45a   g_scroll_delay             short                       2  
 0002f45c   g_mouse_hide_depth         short                       2  
@@ -331,6 +338,7 @@ address    name                       type                     size  mutability
 00031fa2   g_trap_name_ptrs           char *[8]                  32  const
 00033772   g_anNote_periods           short[12]                  24  const
 0003378a   g_snd_channels             SND_CHANNEL[3]             84  
+00033832   g_snd_driver_on            short                       2  
 0003383e   ctrl_cnts                  AES_CTRL_CNT[120]         360  
 00033a20   g_input_buffer             char[18]                   18  
 00033a32   g_last_poison_tick         long                        4  
@@ -392,7 +400,7 @@ address    name                       type                     size  mutability
 0003a532   g_anVdi_work_in            short[11]                  22  
 0003a54a   g_pYou_sample              void *                      4  
 0003a54e   g_anVdi_work_out           short[57]                 114  
-0003a5c1   g_unused_3a5c1             byte[4]                     4  
+0003a5c0   g_actor_effect             byte[7]                     7  
 0003a5c8   g_linea_scratch            byte[1024]               1024  
 0003a9c8   g_game_font                FONT_HDR                   88  
 0003aa20   g_pHeap_next               void *                      4  
@@ -406,6 +414,7 @@ address    name                       type                     size  mutability
 0003b5e4   g_monster_hp               byte[400]                 400  
 0003b874   g_city_map2                byte[900]                 900  
 0003bbf8   g_party_item               byte[7]                     7  
+0003bc10   g_font_offsets             short[97]                 194  
 0003bdd0   g_party_init               byte[7]                     7  
 0003bdd8   g_saved_items              byte[128]                 128  
 0003be58   g_pDigi_sample             byte *                      4  
