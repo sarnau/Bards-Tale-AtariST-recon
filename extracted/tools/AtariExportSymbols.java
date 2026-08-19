@@ -56,7 +56,10 @@ public class AtariExportSymbols extends GhidraScript {
                 if (n.startsWith("BT_") || n.startsWith("AES") || n.startsWith("VDI")
                     || n.startsWith("LINEA") || n.equals("MFDB") || n.equals("MFORM")
                     || n.startsWith("GEMDOS") || n.startsWith("BIOS") || n.startsWith("XBIOS")
-                    || n.startsWith("WIND_") || n.startsWith("VRO_")) keep.add(d);
+                    || n.startsWith("WIND_") || n.startsWith("VRO_")
+                    || n.equals("HUFF_NODE") || n.equals("RES_READER")
+                    || n.equals("BOOL16") || n.equals("INSTRUMENT")
+                    || n.equals("SND_CHANNEL") || n.equals("BT_SPELL_NAMES")) keep.add(d);
             }
         }
         keep.sort((x, y) -> x.getName().compareTo(y.getName()));

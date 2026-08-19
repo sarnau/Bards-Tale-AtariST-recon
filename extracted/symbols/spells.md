@@ -126,3 +126,53 @@ The Wizard learns 2 spells per level plus a single level-7 spell, so its row in
 null pointers. `g_abSpells_thru_level` (0x2E2EA) holds the cumulative counts
 `{4,8,12,15,18,20,22}` for the first three classes and `{2,4,6,8,10,12,13}` for
 the Wizard, indexed as `[(level-1) + (magic_class/3)*7]`.
+
+## Handler dispatch
+
+`g_spell_handlers` (0x2C198) is **82** slots, not 79. `dispatch_spell` (0x179E0)
+remaps the index before using it:
+
+```c
+i = g_spell_index;
+if (i > 78) i -= 11;   /* item pseudo-spells start at 79 */
+if (i > 80) i = 81;    /* clamp */
+(*g_spell_handlers[i])();
+```
+
+Items reach spell numbers the spellbook cannot: `use_item` assigns
+`g_item_aux_by_id`, whose values run to 105. Values 79-89 alias back onto the
+Wizard handlers in slots 68-78; 90 and 91 reach the dedicated slots 79 and 80;
+92-105 all collapse onto slot 81 via the clamp. So `g_spell_index` is *not*
+always a valid `BT_SPELL`.
+
+Only 27 distinct functions back the 82 slots — each branches on `g_spell_index`.
+
+| handler | n | spells |
+|---|---:|---|
+| `spell_summon_special` | 15 | `INWO`, `INOG`, `TADU`, `WIWO`, `WIWA`, `WIOG`, `WIDR`, `WIGI`, `ANSW`, `SUDE`, `LESU`, `SUPH`, `PRSU`, `SPSP`, `GRSU` + slot 81 (item-only) |
+| `start_light` | 6 | `MAFL`, `LERE`, `GRRE`, `CAEY`, `STLI`, `STSI` + slot 79/slot 80 (item-only) |
+| `spell_heal_restore` | 6 | `WOHL`, `FLRE`, `FLAN`, `REST`, `DISP`, `BEDE` |
+| `spell_status_one_foe` | 6 | `POST`, `MIWP`, `WIST`, `STTO`, `DEST`, `ANDE` |
+| `spell_damage_group` | 4 | `WAST`, `SHSP`, `STFL`, `DRBR` |
+| `start_detection` | 4 | `LOTR`, `SESI`, `SOSI`, `AREN` |
+| `spell_damage_undead_demon` | 4 | `HOWA`, `REDE`, `DEBA`, `DMST` |
+| `spell_damage_one_foe` | 3 | `ARFI`, `MIJA`, `MIFI` |
+| `spell_self_protection` | 3 | `SOSH`, `VANI`, `AIAR` |
+| `spell_boost_character` | 3 | `BASK`, `WROV`, `OGST` |
+| `spell_party_defence` | 3 | `PHBL`, `INVI`, `MIMI` |
+| `spell_blind_group` | 2 | `MAST`, `HYIM` |
+| `start_levitation` | 2 | `LEVI`, `MALE` |
+| `spell_disbelieve` | 2 | `DISB`, `DIIL` |
+| `spell_fear_curse` | 2 | `FEAR`, `CURS` |
+| `spell_weapon_enchant` | 2 | `VOPL`, `MAGA` |
+| `start_party_armor` | 2 | `MYSH`, `YMCA` |
+| `spell_trap_zap` | 1 | `TRZP` |
+| `spell_freeze_foes` | 1 | `FRFO` |
+| `start_compass` | 1 | `MACO` |
+| `spell_apport_arcane` | 1 | `APAR` |
+| `spell_damage_all_foes` | 1 | `MIBL` |
+| `spell_scry_site` | 1 | `SCSI` |
+| `spell_spectre_touch` | 1 | `SPTO` |
+| `start_antimagic` | 1 | `ANMA` |
+| `spell_phase_door` | 1 | `PHDO` |
+| `spell_spellbind` | 1 | `SPBI` |

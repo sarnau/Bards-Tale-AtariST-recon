@@ -1,0 +1,21 @@
+//Mark selected global data as constant (read-only) mutability.
+//@category Atari
+import ghidra.app.script.GhidraScript;
+import ghidra.program.model.address.Address;
+import ghidra.program.model.data.MutabilitySettingsDefinition;
+import ghidra.program.model.listing.Data;
+
+public class AtariSetConst extends GhidraScript {
+    public void run() throws Exception {
+        String[] addrs = { "0x2c198", "0x2e15e", "0x2e14a", "0x2ddcc", "0x2e2ea", "0x33772" };
+        for (String a : addrs) {
+            Address ad = toAddr(a);
+            Data d = getDataAt(ad);
+            if (d == null) { println("no data at " + a); continue; }
+            MutabilitySettingsDefinition.DEF.setChoice(d, MutabilitySettingsDefinition.CONSTANT);
+            println(a + " " + d.getPathName() + " -> constant="
+                    + (MutabilitySettingsDefinition.DEF.getChoice(d)
+                       == MutabilitySettingsDefinition.CONSTANT));
+        }
+    }
+}
