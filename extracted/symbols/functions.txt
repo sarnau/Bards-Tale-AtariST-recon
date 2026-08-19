@@ -10,7 +10,7 @@ address    name                               signature
 000103fa   view_character                     void view_character(short party_slot)
 00010b02   unequip_item                       void unequip_item(short item_index, ushort party_slot)
 00010b5c   equip_item                         void equip_item(short item_index, ushort party_slot)
-00010ce4   print_value                        void print_value(short a1, short a2)
+00010ce4   print_item_slot_line               void print_item_slot_line(short item_index, short party_slot)
 00010d4c   print_item_line_short              void print_item_line_short(ushort item, short party_slot)
 00010d68   print_item_entry                   void print_item_entry(ushort item, short party_slot, short width)
 00010dec   print_item_name                    void print_item_name(ushort item)
