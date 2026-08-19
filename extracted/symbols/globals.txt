@@ -48,10 +48,12 @@ address    name                       type                     size  mutability
 0002ccdc   g_text_row                 byte                        1  
 0002ccde   g_nArmor_bonus             short                       2  
 0002ccfc   g_bAntimagic               byte                        1  
-0002ccfe   BOOL_0002ccfe              bool                        1  
+0002ccfe   g_fCombat_active           bool                        1  
 0002cd04   g_caster_slot              byte                        1  
 0002cd06   g_damage_total             uint                        4  
+0002cd0a   g_attacker_group           byte                        1  
 0002cd10   g_song_active              bool                        1  
+0002cd16   g_monster_special          byte                        1  
 0002cd18   g_spell_index              BT_SPELL                    1  
 0002cd1c   g_song_tune                byte                        1  
 0002cd1e   g_current_actor            byte                        1  
@@ -59,6 +61,7 @@ address    name                       type                     size  mutability
 0002cd24   g_picture_set              BT_PICSET                   1  
 0002cd26   g_fNight                   bool                        1  
 0002cd28   g_dungeon_level            byte                        1  
+0002cd2a   g_group_count              byte                        1  
 0002cd34   g_magic_class              byte                        1  
 0002cd36   g_bSpell_level_req         byte                        1  
 0002cd38   g_song_bard_slot           byte                        1  
@@ -109,7 +112,9 @@ address    name                       type                     size  mutability
 0002d450   g_power_spell_id           byte[64]                   64  const
 0002d490   g_spell_cost               byte[80]                   80  const
 0002d4e0   g_spell_flags              byte[106]                 106  const
+0002d64a   g_monster_hd               byte[128]                 128  const
 0002da6c   g_spell_param              byte[106]                 106  const
+0002dad6   g_level_song_spell         byte[16]                   16  const
 0002dc6c   g_damage_msg_ptrs          char *[21]                 84  const
 0002dd7a   g_summon_npc_ptrs          void *[3]                  12  const
 0002dd86   g_summon_monster_id        byte[64]                   64  const
@@ -243,8 +248,10 @@ address    name                       type                     size  mutability
 0003aa24   g_pic_mfdb2                MFDB[6]                   120  
 0003aaec   g_city_map                 byte[900]                 900  
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
+0003b51c   g_monster_ac_mod           byte[4]                     4  
 0003b520   g_pDpics_data              void *                      4  
 0003b524   g_city_ahead_mfdb          MFDB[9]                   180  
+0003b5e4   g_monster_hp               byte[400]                 400  
 0003b874   g_city_map2                byte[900]                 900  
 0003bdd8   g_saved_items              byte[128]                 128  
 0003be58   g_pDigi_sample             byte *                      4  
@@ -252,6 +259,7 @@ address    name                       type                     size  mutability
 0003be6c   g_view_cells               byte[35]                   35  
 0003be90   g_nGem_hbox                short                       2  
 0003be92   g_city_view                CITY_VIEW_ROW[5]           15  
+0003bea2   g_monster_init             byte[400]                 400  
 0003c03a   g_abBit_reverse            byte[256]                 256  
 0003c14a   g_nGem_handle              short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
@@ -262,6 +270,7 @@ address    name                       type                     size  mutability
 0003c1e2   g_pPanel_icons             byte *                      4  
 0003c206   g_nGem_wbox                short                       2  
 0003c208   g_nFont_height_m1          short                       2  
+0003c20a   g_monster_hit_bonus        byte[4]                     4  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  
 0003c2d8   g_dungeon_palette_ptr      short *                     4  
 0003c2e2   g_nGem_hchar               short                       2  
