@@ -350,7 +350,7 @@ address    name                       type                     size  mutability
 0002e04a   g_spell_effect             byte[128]                 128  const
 0002e0ca   g_dice_mask                byte[8]                     8  const
 0002e0d2   g_monster_spell_effect     byte[32]                   32  
-0002e0f2   g_advance_cost             short[8]                   16  
+0002e0f2   g_spell_level_cost         short[8]                   16  
 0002e102   g_gate_id                  byte[20]                   20  
 0002e116   g_statue_monster           byte[8]                     8  
 0002e120   g_gate_facing              byte[128]                 128  
