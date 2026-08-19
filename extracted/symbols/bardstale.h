@@ -197,18 +197,18 @@ struct BT_CHARACTER {
     /* +0x3c */ ushort             wLevel;         
     /* +0x3e */ ushort             wLevel_base;    
     /* +0x40 */ ushort[4]          pSpell_level;   
-    /* +0x48 */ ushort             wUnk_48;        
-    /* +0x4a */ ushort             wUnk_4a;        
-    /* +0x4c */ ushort             wUnk_4c;        
-    /* +0x4e */ ushort             wUnk_4e;        
+    /* +0x48 */ ushort             wUnused_48;       /* zeroed by create_character and never read */
+    /* +0x4a */ ushort             wUnused_4a;       /* zeroed by create_character and never read */
+    /* +0x4c */ ushort             wErraticChance;   /* chance per round that the character ignores their orders: combat_choose_actions compares it against Random() and skips the action menu when the roll is under it */
+    /* +0x4e */ ushort             wCriticalChance;  /* the Hunter's instant-kill chance. cast_spell rolls Random() & 0xFF against it for a CLASS_HUNTER and sets g_monster_special to MATK_DEATH on success */
     /* +0x50 */ ushort             wSongs_left;    
-    /* +0x52 */ ushort             wUnk_52;        
-    /* +0x54 */ ushort             wUnk_54;        
-    /* +0x56 */ ushort             wUnk_56;        
+    /* +0x52 */ ushort             wUnused_52;       /* zeroed by create_character and never read */
+    /* +0x54 */ ushort             wIsDoppleganger;  /* this character is the doppelganger. DISBELIEVE at full strength overwrites their display row with "DOPPLEGANGER", which is the only way to tell the copy from the original */
+    /* +0x56 */ ushort             wIsHostile;       /* the character is not under the player's control -- a doppelganger, or possessed by a monster through MATK_POSSESS. party_can_act refuses while one is present, which is what removes the Run option; temple_healing and death clear it */
     /* +0x58 */ ushort             wPossessed_flag;
-    /* +0x5a */ ushort             wUnk_5a;        
+    /* +0x5a */ ushort             wUnused_5a;       /* zeroed by create_character and never read */
     /* +0x5c */ ushort             wBattles;         /* battles survived; award_treasure_and_xp increments it, roll_combat_initiative uses it >> 9 as an initiative bonus */
-    /* +0x5e */ ushort             wUnk_5e;        
+    /* +0x5e */ ushort             wUnused_5e;       /* zeroed by create_character and never read */
     /* +0x60 */ uint               dwEffect_timer; 
 };
 
