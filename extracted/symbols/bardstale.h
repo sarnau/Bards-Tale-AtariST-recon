@@ -185,6 +185,17 @@ enum BT_CLASS {
     CLASS_WIZARD           = 9,
 };
 
+/* 1 bytes */
+enum BT_DAMAGE_MSG {
+    DMG_FIRE               = 0,
+    DMG_COLD               = 1,
+    DMG_SHOCK              = 2,
+    DMG_DRAIN              = 3,
+    DMG_BURN               = 4,
+    DMG_CHOKE              = 5,
+    DMG_STEAM              = 6,
+};
+
 /* 17 bytes */
 struct BT_DIRENT {
     /* +0x00 */ char[15]           pName;          
@@ -377,6 +388,14 @@ enum BT_SPELL_CONJURER {
     SP_APAR                = 21,
 };
 
+/* 1 bytes */
+enum BT_SPELL_FLAG {
+    SPF_TARGET_MASK        = 7,
+    SPF_IN_COMBAT          = 8,
+    SPF_OUT_OF_COMBAT      = 16,
+    SPF_VARIANT_MASK       = 224,
+};
+
 /* 2 bytes */
 enum BT_SPELL_MAGICIAN {
     SP_VOPL                = 0,
@@ -434,22 +453,6 @@ enum BT_SPELL_SORCERER {
     SP_SOSI                = 21,
 };
 
-/* 1 bytes */
-enum BT_SPELL_TARGET {
-    TGT_CHAR               = 8,
-    TGT_CHAR_ALT           = 9,
-    TGT_GROUP              = 10,
-    TGT_ONE_FOE            = 11,
-    TGT_SELF               = 12,
-    TGT_PARTY_COMBAT       = 13,
-    TGT_ALL_FOES           = 14,
-    TGT_WORLD              = 20,
-    TGT_HEAL_CHAR          = 24,
-    TGT_HEAL_CHAR_ALT      = 25,
-    TGT_VIEW_NONCOMBAT     = 28,
-    TGT_PARTY_LASTING      = 29,
-};
-
 /* 2 bytes */
 enum BT_SPELL_WIZARD {
     SP_SUDE                = 0,
@@ -477,6 +480,17 @@ enum BT_STATUS {
     ST_PARALYSED           = 32,
     ST_POSSESSED           = 64,
     ST_INSANE              = 128,
+};
+
+/* 1 bytes */
+enum BT_TARGET_MODE {
+    TGTM_PARTY_MEMBER      = 0,
+    TGTM_PARTY_MEMBER_HEAL = 1,
+    TGTM_MONSTER_GROUP     = 2,
+    TGTM_ONE_MONSTER       = 3,
+    TGTM_CASTER            = 4,
+    TGTM_PARTY             = 5,
+    TGTM_ALL_FOES          = 6,
 };
 
 /* 1 bytes */

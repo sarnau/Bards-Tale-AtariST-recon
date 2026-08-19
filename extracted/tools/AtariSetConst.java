@@ -7,7 +7,7 @@ import ghidra.program.model.listing.Data;
 
 public class AtariSetConst extends GhidraScript {
     public void run() throws Exception {
-        String[] addrs = { "0x2c198", "0x2e15e", "0x2e14a", "0x2ddcc", "0x2e2ea", "0x33772", "0x2d450", "0x2d490", "0x2d4e0", "0x2da6c", "0x2dd86", "0x2dd7a", "0x2f744", "0x2cf76" };
+        String[] addrs = { "0x2c198", "0x2e15e", "0x2e14a", "0x2ddcc", "0x2e2ea", "0x33772", "0x2d450", "0x2d490", "0x2d4e0", "0x2da6c", "0x2dd86", "0x2dd7a", "0x2f744", "0x2cf76", "0x2dc6c" };
         for (String a : addrs) {
             Address ad = toAddr(a);
             Data d = getDataAt(ad);
