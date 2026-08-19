@@ -623,6 +623,12 @@ struct INSTRUMENT {
     /* +0x14 */ short              nVibrato_depth; 
 };
 
+/* 6 bytes */
+struct KEY_HANDLER {
+    /* +0x00 */ short              nKey;           
+    /* +0x02 */ void *             pHandler;       
+};
+
 /* 122 bytes */
 struct LINEA {
     /* +0x00 */ short              nV_planes;      
@@ -729,6 +735,13 @@ struct MFORM {
     /* +0x08 */ short              nMf_bg;         
     /* +0x0a */ short[16]          pMf_mask;       
     /* +0x2a */ short[16]          pMf_data;       
+};
+
+/* 8 bytes */
+struct PANEL_DESC {
+    /* +0x00 */ void * *           pPapFrames;     
+    /* +0x04 */ short              nHeight;        
+    /* +0x06 */ short              nY;             
 };
 
 /* 532 bytes */

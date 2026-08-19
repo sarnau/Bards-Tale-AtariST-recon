@@ -25,7 +25,7 @@ address    name                       type                     size  mutability
 0002b644   SWITCH_16BIT_VAL_ARRAY_0002b644 SWITCH_16BIT_VAL[15]       90  
 0002b69e   SWITCH_16BIT_VAL_ARRAY_0002b69e SWITCH_16BIT_VAL[6]        36  
 0002b6c2   SWITCH_16BIT_VAL_ARRAY_0002b6c2 SWITCH_16BIT_VAL[9]        54  
-0002b6f8   SWITCH_16BIT_VAL_ARRAY_0002b6f8 SWITCH_16BIT_VAL[28]      168  
+0002b6f8   g_dungeon_keys             KEY_HANDLER[27]           162  
 0002b7a0   switchdataD_0002b7a0       dword[6]                   24  
 0002b7b8   switchdataD_0002b7b8       dword[50]                 200  
 0002b882   g_fVbl_palette_enable      BOOL16                      2  
@@ -76,13 +76,14 @@ address    name                       type                     size  mutability
 0002cd74   g_number_acc               uint                        4  
 0002cd7a   g_song_playing             bool                        1  
 0002cd7c   SHORT_0002cd7c             short                       2  
+0002cd7e   g_fExploring               byte                        1  
 0002cd86   g_scroll_speed             byte                        1  
 0002cd88   g_song_arg                 byte                        1  
 0002cd8a   g_trap_type                BT_TRAP                     1  
 0002cd8c   g_party_row                short                       2  
 0002cd8e   g_party_col                short                       2  
 0002cd90   g_facing                   BT_FACING                   2  
-0002cd92   BOOL_0002cd92              bool                        1  
+0002cd92   g_fEnter_level             bool                        1  
 0002cdf4   g_sound_enabled            byte                        1  
 0002cdf6   g_bInput_was_mouse         byte                        1  
 0002cf76   g_item_name_ptrs           char *[128]               512  const
@@ -131,7 +132,7 @@ address    name                       type                     size  mutability
 0002f744   g_monster_name_ptrs        char *[127]               508  const
 0003007a   g_item_price_packed        byte[128]                 128  const
 000316bc   g_view_mfdb                MFDB                       20  
-00031bd6   g_fCompass_disabled        bool                        1  
+00031bd6   g_fSpinner                 bool                        1  
 00031bd8   g_fDarkness                bool                        1  
 00031bda   g_fWalls_swapped           BOOL16                      2  
 00031bdc   g_bSquare_msg_shown        byte                        1  
