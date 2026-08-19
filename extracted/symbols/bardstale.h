@@ -658,14 +658,14 @@ enum BT_TARGET_MODE {
 
 /* 1 bytes */
 enum BT_TRAP {
-    TRAP_PIT               = 0,
-    TRAP_SPIKED_PIT        = 1,
-    TRAP_WARSTRIKE         = 2,
-    TRAP_GAS_CLOUD         = 3,
-    TRAP_POISON_DARTS      = 4,
-    TRAP_STONE_BLOCK       = 5,
-    TRAP_CROSSBOWS         = 6,
-    TRAP_BASILISK_SNARE    = 7,
+    TRAP_NONE              = 0,
+    TRAP_POISON_NEEDLE     = 1,
+    TRAP_BLADES            = 2,
+    TRAP_DARTS             = 3,
+    TRAP_GAS_CLOUD         = 4,
+    TRAP_SHOCKER           = 5,
+    TRAP_CRAZYCLOUD        = 6,
+    TRAP_MINDTRAP          = 7,
 };
 
 /* 1 bytes */
@@ -676,6 +676,14 @@ enum BT_VIEW_CELL {
     VC_FEATURE_HIGH        = 64,
     VC_SIDE_WALL           = 128,
     VC_WALL_MASK           = 159,
+};
+
+/* 2 bytes */
+enum BT_WALK_STEP {
+    WALK_SETTLED           = 0,
+    WALK_QUARTER           = 1,
+    WALK_HALF              = 2,
+    WALK_THREE_QUARTER     = 3,
 };
 
 /* 2 bytes */
