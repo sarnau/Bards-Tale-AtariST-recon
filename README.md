@@ -84,28 +84,11 @@ MSB-first non-reflected CRC-16 with a runtime-variable polynomial:
 
 ## Toolchain
 
-The game was built with **Alcyon C** — the Digital Research–derived compiler from
-Atari's official ST Developer's Kit — linked against the DRI/Atari `osbind` and
-GEM libraries. Addresses below are Ghidra's, with `BARD_unpacked.PRG` loaded at
-base `0x10000`.
+Compiled with a **DRI-lineage C compiler using 16-bit `int` and no register
+allocation** — but *not* Alcyon C, despite the family resemblance. Addresses
+below are Ghidra's, with `BARD_unpacked.PRG` loaded at base `0x10000`.
 
-The clincher is the runtime at the tail of TEXT (`0x2B2C0`–`0x2B3B0`), the stock
-DRI long-arithmetic library:
-
-| Address | Routine |
-|---|---|
-| `0x2B370` | 32-bit unsigned divide core, shift/subtract with `lsl.l`/`roxr.l`/`roxl.l` |
-| `0x2B394` | 32×32→32 multiply from three `mulu.w` (low×low plus two swapped cross terms) |
-| `0x2B2C6`, `0x2B33A` | signed divide, signed modulo |
-| `0x2B304`, `0x2B3B2` | signed and unsigned multiply |
-
-Two details there are specific rather than generic: every helper has **dual entry
-points**, one taking its operand by address (`movea.l 8(a7),a1; move.l (a1),d1`)
-and one by value (`lea 8(a7),a1`), and they reach the shared core via
-`lea <cont>(pc),a0` + `jmp core`, returning with `jmp (a0)`. That is DRI code
-generation, not something written by hand.
-
-Supporting evidence:
+### What the code establishes
 
 | Observation | Where | Meaning |
 |---|---|---|
@@ -114,22 +97,63 @@ Supporting evidence:
 | `d0` as move destination 2807× vs 194× for `d3`–`d7` combined | whole TEXT | accumulator-only, no register allocation |
 | 132 of 364 frames are `link a6,#0` | whole TEXT | frame emitted even with no locals |
 | 17 `dbcc` instructions total | whole TEXT | no loop optimisation |
-| `move.l (a7)+,<static>; trap #n; movea.l <static>,a0; jmp (a0)` | `0x2B26A` / `0x2B27A` / `0x2B28A` | non-reentrant GEMDOS / BIOS / XBIOS bindings, three separate static slots |
-| `move.w #$73,d0; trap #2` and `move.w #$C8,d0; trap #2` | `0x2B20E`, `0x2B3D6` | stock VDI (115) and AES (200) bindings |
 
-The string formatter at `0x1DF1C` shows the same signature from the other side:
-it increments a *pointer parameter in memory* (`addq.l #1,(0x8,A6)`) inside a byte
-loop instead of caching it in an address register. No optimising compiler does
-that.
+The string formatter at `0x1DF1C` shows the same from the other side: it
+increments a *pointer parameter in memory* (`addq.l #1,(0x8,A6)`) inside a byte
+loop instead of caching it in an address register.
 
-This rules out the other ST compilers of the era — Lattice C, Mark Williams C and
+That rules out the other ST compilers of the era — Lattice C, Mark Williams C and
 Aztec all allocate register variables into `d3`–`d7` and emit `movem` prologues;
 Turbo/Pure C postdate the 1987/88 release and also allocate registers.
 
-The game is C essentially all the way down: 364 compiled functions, with hand-written
-assembly only in the six register-saving routines (the arithmetic helpers plus two
-`movem.l d0-d7/a0-a6` interrupt handlers at `0x20496` and `0x2052C`) and the Line-A
-graphics calls (`$A000`, `$A005`, `$A008`, `$A009`, `$A00A`).
+### Why it is not Alcyon C
+
+Checked against six Alcyon trees (MIDIMaze `Alcyon/`, `Hatari_C/alcyon`,
+`alcyon img`, `alcyon2`, `ATARI_DK`, `Atari TOS from Source/alcyon`):
+
+| Routine | Result |
+|---|---|
+| `_crystal` (AES trap binding) | **exact byte match** with `gemlib/crystal.S` |
+| `ldiv` / `lmul` / `lrem` / `uldiv` | **no match** — Alcyon's use `link a6`, `movem.l d2-d7` and return the remainder in a global `_ldivr`; the game's use no frame, save only `d2-d3`, and reach a shared core via `lea (pc),a0` + `jmp` |
+| `osbind.S` | **no match** — Alcyon uses one shared `saveret` and `move.l saveret,-(a7); rts`; the game uses three separate slots and `jmp (a0)` |
+| `crt0.S`, `gemlib/gemstart.S`, `apstart.S` | **no match** — all sum `tlen+dlen+blen+$100`; the game uses `p_bbase+p_blen` |
+| `libsrc/gemstart.S` | closest relative — same `p_bbase+p_blen`, `__break`, `__STKSIZ`, Mshrink idiom — but it has MINSTACK/FUDGE bounds checks and calls `__main` with no arguments |
+
+The one exact match is the wrong kind of evidence: `_crystal` occurs in **96
+files** across those trees. Atari shipped it with the AES bindings and every ST
+compiler linked it, so it identifies GEM usage, not a compiler.
+
+A byte search for the game's multiply and divide cores found them only in
+`alcyon img/STD4.IMG` at offset `0x45600` — past `GEMSTART.O` (ends `0x40B40`),
+i.e. unallocated space from a deleted file — plus in two unrelated binaries
+(`ATARI_DK/DISK_1/EMACS/ME.TTP` and `DISK_5/XCONTROL/SAMPLE.CP/SAMPLE.CPX`).
+That runtime circulated on the ST but is in no library file in these trees.
+
+### What the program does link
+
+The GEM bindings are Atari's stock ones and are fully identified. `crys_if`
+decompiles line-for-line against `gemlib/crysif.c`, which also identified the
+`ctrl_cnts[]` control-count table at `0x3383E` (360 bytes, opcodes 10–129):
+
+* **AES** — `appl_init`, `appl_exit`, `evnt_multi`, `graf_handle`, `graf_mouse`,
+  `wind_create`, `wind_open`, `wind_close`, `wind_delete`, `wind_get`, `wind_set`
+* **VDI** — `v_opnvwk`, `v_clsvwk`, `vq_mouse`, `vro_cpyfm`
+* **Line-A** — `$A000` init, `$A005` filled rect, `$A008` TextBlt, `$A009`/`$A00A` mouse
+* **C runtime** — `gemdos`, `bios`, `xbios`, `crystal`, `vdi`, `strcmp`, `exit`,
+  `_exit`, `_cleanup`, and the `_ldiv`/`_lmul`/`_lrem`/`_ulmul` helpers (each with
+  a second entry point taking its operand by address)
+
+The AES globals confirm the binding source independently: they sit in `crysif.c`
+declaration order with no gaps, at exactly the `gembind.h` sizes (`C_SIZE 4`,
+`G_SIZE 15`, `I_SIZE 16`, `O_SIZE 7`, `AI_SIZE 2`, `AO_SIZE 1`) — `aes_pblock`
+`0x35A4A`, `aes_control` `0x35A62`, `aes_global` `0x35A6A`, `aes_int_in`
+`0x35A88`, `aes_int_out` `0x35AA8`, `aes_addr_in` `0x35AB6`, `aes_addr_out`
+`0x35ABE`, `gl_apid` `0x35AC2`, `ad_c` `0x35AC4`.
+
+The game is C essentially all the way down: 364 compiled functions, with
+hand-written assembly only in the six register-saving routines — the arithmetic
+helpers plus the two interrupt handlers `mfp_timera_isr` (`0x20496`, MFP Timer A
+via vector `$120`) and `vbl_isr` (`0x2052C`, vector `$70`) — and the Line-A calls.
 
 ## Layout
 
