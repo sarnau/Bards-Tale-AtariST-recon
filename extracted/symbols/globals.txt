@@ -340,8 +340,8 @@ address    name                       type                     size  mutability
 0002f45a   g_scroll_delay             short                       2  
 0002f45c   g_mouse_hide_depth         short                       2  
 0002f45e   g_anim_count               short                       2  
-0002f460   g_mouse_shapes             MOUSE_SHAPE[7]             42  
-0002f490   g_cMouse_shape             char                        1  
+0002f460   g_mouse_shapes             MOUSE_SHAPE[8]             48  
+0002f490   g_cursor                   BT_CURSOR                   1  
 0002f492   g_valid_choice_mask        ushort                      2  
 0002f494   g_last_hour_tick           long                        4  
 0002f498   g_last_spell_tick          long                        4  

@@ -239,6 +239,17 @@ enum BT_COMBAT_ACTION {
 };
 
 /* 1 bytes */
+enum BT_CURSOR {
+    CURSOR_BUSY            = 0,
+    CURSOR_FORWARD         = 1,
+    CURSOR_TURN_BACK       = 2,
+    CURSOR_TURN_LEFT       = 3,
+    CURSOR_TURN_RIGHT      = 4,
+    CURSOR_HAND            = 5,
+    CURSOR_ARROW           = 6,
+};
+
+/* 1 bytes */
 enum BT_DAMAGE_MSG {
     DMG_FIRE               = 0,
     DMG_COLD               = 1,
