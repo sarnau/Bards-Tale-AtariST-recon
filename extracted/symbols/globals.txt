@@ -19,7 +19,7 @@ address    name                       type                     size  mutability
 0002b432   switchdataD_0002b432       dword[8]                   32  
 0002b452   SWITCH_16BIT_VAL_ARRAY_0002b452 SWITCH_16BIT_VAL[25]      150  
 0002b4f8   switchdataD_0002b4f8       dword[4]                   16  
-0002b508   SWITCH_16BIT_VAL_ARRAY_0002b508 SWITCH_16BIT_VAL[26]      156  
+0002b508   g_city_keys                KEY_HANDLER[25]           150  
 0002b5a4   switchdataD_0002b5a4       dword[21]                  84  
 0002b5f8   switchdataD_0002b5f8       dword[19]                  76  
 0002b644   SWITCH_16BIT_VAL_ARRAY_0002b644 SWITCH_16BIT_VAL[15]       90  
@@ -54,7 +54,7 @@ address    name                       type                     size  mutability
 0002cd1c   g_song_tune                byte                        1  
 0002cd1e   g_current_actor            byte                        1  
 0002cd20   g_random_target            byte                        1  
-0002cd24   g_picture_set              byte                        1  
+0002cd24   g_picture_set              BT_PICSET                   1  
 0002cd26   g_fNight                   bool                        1  
 0002cd28   g_dungeon_level            byte                        1  
 0002cd34   g_magic_class              byte                        1  
@@ -206,6 +206,7 @@ address    name                       type                     size  mutability
 0003aaec   g_city_map                 byte[900]                 900  
 0003ae78   g_dir_entries              BT_DIRENT[100]           1700  
 0003b520   g_pDpics_data              void *                      4  
+0003b874   g_city_map2                byte[900]                 900  
 0003be58   g_pDigi_sample             byte *                      4  
 0003be5c   g_pControlp_data           void *                      4  
 0003be6c   g_view_cells               byte[35]                   35  

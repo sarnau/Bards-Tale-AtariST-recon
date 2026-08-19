@@ -130,6 +130,27 @@ enum BT_BARD_SONG {
     SONG_LUCKLARAN         = 6,
 };
 
+/* 2 bytes */
+enum BT_BPIC {
+    BPIC_TREASURE          = 10,
+    BPIC_PARTY_DEAD        = 11,
+    BPIC_IRON_GATE         = 36,
+    BPIC_GUARDED_GATE      = 37,
+    BPIC_BUILDING          = 38,
+    BPIC_GUILD             = 47,
+    BPIC_ROBED_MEN         = 49,
+    BPIC_TITLE             = 51,
+    BPIC_CHEST             = 54,
+    BPIC_GARTHS            = 55,
+    BPIC_REVIEW_BOARD      = 56,
+    BPIC_TOWER             = 57,
+    BPIC_TEMPLE            = 58,
+    BPIC_ROSCOES           = 59,
+    BPIC_CASTLE            = 60,
+    BPIC_BUILDING_ALT      = 61,
+    BPIC_TAVERN            = 62,
+};
+
 /* 100 bytes */
 struct BT_CHARACTER {
     /* +0x00 */ BT_STATUS          status;         
@@ -258,6 +279,17 @@ enum BT_PANEL {
     PANEL_COMPASS          = 2,
     PANEL_DETECT           = 3,
     PANEL_ARMOR            = 4,
+};
+
+/* 1 bytes */
+enum BT_PICSET {
+    PICSET_CITY            = 0,
+    PICSET_SEWERS          = 1,
+    PICSET_CATACOMBS       = 2,
+    PICSET_MAD_GOD         = 3,
+    PICSET_HARKYN          = 4,
+    PICSET_KYLEARAN        = 5,
+    PICSET_MANGAR          = 6,
 };
 
 /* 2 bytes */
