@@ -262,6 +262,45 @@ enum BT_FACING {
     FACE_WEST              = 3,
 };
 
+/* 2 bytes */
+enum BT_INPUT {
+    INPUT_NONE             = 0,
+    INPUT_PARTY_1          = 49,
+    INPUT_PARTY_2          = 50,
+    INPUT_PARTY_3          = 51,
+    INPUT_PARTY_4          = 52,
+    INPUT_PARTY_5          = 53,
+    INPUT_PARTY_6          = 54,
+    INPUT_ROW_TOP          = 83,
+    INPUT_PARTY_WIPED      = 255,
+    INPUT_ENCOUNTER        = 268,
+    INPUT_ENCOUNTER_ALT    = 269,
+    INPUT_MENU_1           = 270,
+    INPUT_MENU_2           = 271,
+    INPUT_MENU_3           = 272,
+    INPUT_MENU_4           = 273,
+    INPUT_MENU_5           = 274,
+    INPUT_MENU_6           = 275,
+    INPUT_MENU_7           = 276,
+    INPUT_MENU_8           = 277,
+    INPUT_MENU_9           = 278,
+    INPUT_MENU_10          = 279,
+    INPUT_MENU_11          = 280,
+    INPUT_MENU_12          = 281,
+    INPUT_WIND_MSG         = 282,
+    INPUT_MOUSE_MOVED      = 284,
+    INPUT_KEY_F1           = 4155,
+    INPUT_KEY_F2           = 4156,
+    INPUT_KEY_F3           = 4157,
+    INPUT_KEY_F4           = 4158,
+    INPUT_KEY_F5           = 4159,
+    INPUT_KEY_F6           = 4160,
+    INPUT_KEY_UP           = 4168,
+    INPUT_KEY_LEFT         = 4171,
+    INPUT_KEY_RIGHT        = 4173,
+    INPUT_KEY_DOWN         = 4176,
+};
+
 /* 1 bytes */
 enum BT_ITEM_TYPE {
     ITEM_MISC              = 0,

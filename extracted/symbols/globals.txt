@@ -234,7 +234,8 @@ address    name                       type                     size  mutability
 0002cdf0   g_fTamper_detected         BOOL16                      2  
 0002cdf2   g_cSong_turns              char                        1  
 0002cdf4   g_sound_enabled            bool                        1  
-0002cdf6   g_bInput_was_mouse         byte                        1  
+0002cdf6   g_bInput_was_mouse         bool                        1  
+0002cdfa   BOOL_0002cdfa              bool                        1  
 0002cdfc   g_fItems_loaded            bool                        1  
 0002cf72   g_item_name_ptrs           char *[128]               512  
 0002d172   g_item_type_name_ptrs      char *[11]                 44  
@@ -287,7 +288,7 @@ address    name                       type                     size  mutability
 0002f13e   g_raster_table             byte[64]                   64  
 0002f17e   g_anim_frame               short                       2  
 0002f180   g_mouse_buttons            short                       2  
-0002f182   LONG_0002f182              long                        4  
+0002f182   g_next_poll_tick           long                        4  
 0002f186   g_abBit_mask               byte[8]                     8  const
 0002f444   g_fList_window             short                       2  
 0002f446   g_fSlider_dialog           short                       2  
