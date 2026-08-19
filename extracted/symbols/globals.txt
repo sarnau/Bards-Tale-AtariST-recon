@@ -23,9 +23,9 @@ address    name                       type                     size  mutability
 0002b6f8   SWITCH_16BIT_VAL_ARRAY_0002b6f8 SWITCH_16BIT_VAL[28]      168  
 0002b7a0   switchdataD_0002b7a0       dword[6]                   24  
 0002b7b8   switchdataD_0002b7b8       dword[50]                 200  
-0002b882   SHORT_0002b882             short                       2  
+0002b882   BOOL16_0002b882            BOOL16                      2  
 0002b884   g_dpics_filename           char *                      4  
-0002b888   SHORT_0002b888             short                       2  
+0002b888   BOOL16_0002b888            BOOL16                      2  
 0002b88a   g_race_name_ptrs           char *[7]                  28  const
 0002b8aa   DWORD_0002b8aa             dword                       4  
 0002ba91   g_race_name_strings        TerminatedCString           6  const

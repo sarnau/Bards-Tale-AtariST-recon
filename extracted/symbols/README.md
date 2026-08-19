@@ -140,6 +140,17 @@ The bit between the two subtrees is genuinely read and discarded -- the `jsr`
 at `0x1FFEA` never tests `D0` -- so the encoder emits a spare bit there. This is
 in the disassembly, not a decompiler artefact.
 
+`huffman_alloc_node` takes the next node from the pool, capped at 0x300 = 768
+-- exactly the size of `g_huff_nodes`, which ends where `aes_pblock` begins. It
+clears `pLeft` and `pRight` but not `nValue`; that is harmless, since a node's
+value is only read after `build_huffman_tree` has written it as a leaf. On
+exhaustion it prints "out of nodes for Huffman", waits for a key and returns
+NULL, which the caller does not check.
+
+`huffman_read_bit` refills `g_res.buf` with a 512-byte `Fread` when `bit_pos`
+reaches `buf_end`, tests the current bit through `bit_mask`, then shifts the
+mask right, resetting it to 0x80 and advancing `bit_pos` when it empties.
+
 `huffman_read_byte` accumulates 8 bits MSB-first. `D7` is never initialised, but
 eight left-shifts push the stale value out, so the result is well defined; it
 saves and restores `D6`/`D7`.
@@ -193,6 +204,14 @@ the vector that was there before the game hooked `$120` (MFP Timer A) and `$70`
 (VBL), so they chain to the previous handler. Ghidra classified them as thunks
 to a non-existent external and dropped one during re-analysis;
 `AtariFixThunks.java` restores both.
+
+## BOOL16
+
+`BOOL16` (`FALSE` 0, `TRUE` 1) is applied to the six functions verified to
+return only 0 or 1: `huffman_read_bit`, `prompt_yes_no`, `add_item_to_inventory`,
+`deduct_spell_points`, `has_enough_xp`, `timer_expired`. Note that some
+similar-looking predicates are *not* booleans -- `prompt_cancel` returns a party
+member index where 0 means cancelled -- so the enum was not applied blindly.
 
 ## A limitation of the const marking
 
