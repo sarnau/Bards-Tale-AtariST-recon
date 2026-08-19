@@ -34,7 +34,7 @@ address    name                       type                     size  mutability
 0002b88a   g_race_name_ptrs           char *[7]                  28  const
 0002b8aa   DWORD_0002b8aa             dword                       4  
 0002ba91   g_race_name_strings        TerminatedCString           6  const
-0002c176   g_bPhase_door              byte                        1  
+0002c176   g_bPhase_door              bool                        1  
 0002c198   g_spell_handlers           void *[82]                328  const
 0002c66e   g_dir_count                ushort                      2  
 0002c678   g_race_attr_min            BT_RACE_ATTR[7]            35  
@@ -63,7 +63,8 @@ address    name                       type                     size  mutability
 0002cd4c   g_dungeon_number           byte                        1  
 0002cd54   g_light_radius             byte                        1  
 0002cd5a   g_bSee_secret_doors        byte                        1  
-0002cd60   int8_t_0002cd60            int8_t                      1  
+0002cd5e   g_bDetect_level            byte                        1  
+0002cd60   g_cDetect_turns            char                        1  
 0002cd68   g_spell_caster_slot        byte                        1  
 0002cd6a   BOOL_0002cd6a              bool                        1  
 0002cd6c   BOOL_0002cd6c              bool                        1  
@@ -105,6 +106,12 @@ address    name                       type                     size  mutability
 0002edc3   g_spell_name_strings       TerminatedCString          11  const
 0002f094   g_view_flag                short                       2  
 0002f096   g_view_flag2               short                       2  volatile
+0002f09a   g_light_frames             void *[4]                  16  
+0002f0aa   g_levitation_frames        void *[4]                  16  
+0002f0ba   g_detect_frames            void *[4]                  16  
+0002f0ca   g_compass_frames           void *[4]                  16  
+0002f0da   g_armor_frames             void *[1]                   4  
+0002f0de   g_panel_desc               PANEL_DESC[5]              40  
 0002f106   g_dungeon_palette          short[9]                   18  
 0002f12a   SHORT_ARRAY_0002f12a       short[2]                    4  
 0002f17e   g_anim_frame               short                       2  
@@ -120,7 +127,7 @@ address    name                       type                     size  mutability
 0002f744   g_monster_name_ptrs        char *[127]               508  const
 0003007a   g_item_price_packed        byte[128]                 128  const
 000316bc   g_view_mfdb                MFDB                       20  
-00031bd6   BOOL_00031bd6              bool                        1  
+00031bd6   g_fCompass_disabled        bool                        1  
 00031bd8   BOOL_00031bd8              bool                        1  
 00031bda   g_fWalls_swapped           BOOL16                      2  
 00031d20   g_feature_sprite           short[20]                  40  const
@@ -165,6 +172,7 @@ address    name                       type                     size  mutability
 0003749e   g_anVibrato_depth_default  short[4]                    8  
 000374a6   g_pHeap_base               void *                      4  
 000374aa   g_characters               BT_CHARACTER[6]           600  
+00037768   g_anPanel_active           short[5]                   10  
 00037772   g_pic_mfdb                 MFDB[11]                  220  
 00037856   g_pInput_text              char *                      4  
 0003955e   g_maze_data                void *                      4  
@@ -191,6 +199,7 @@ address    name                       type                     size  mutability
 0003be90   g_nGem_hbox                short                       2  
 0003c14a   g_nGem_handle              short                       2  
 0003c152   vdi_contrl                 short[12]                  24  
+0003c1c6   g_abPanel_frame            short[5]                   10  
 0003c1d0   SHORT_0003c1d0             short                       2  
 0003c206   g_nGem_wbox                short                       2  
 0003c20e   g_pic_mfdb3                MFDB[10]                  200  

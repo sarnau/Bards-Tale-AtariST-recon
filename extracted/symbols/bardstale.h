@@ -241,6 +241,15 @@ enum BT_MAGIC_CLASS {
 };
 
 /* 2 bytes */
+enum BT_PANEL {
+    PANEL_LIGHT            = 0,
+    PANEL_LEVITATION       = 1,
+    PANEL_COMPASS          = 2,
+    PANEL_DETECT           = 3,
+    PANEL_ARMOR            = 4,
+};
+
+/* 2 bytes */
 enum BT_RACE {
     RACE_HUMAN             = 0,
     RACE_ELF               = 1,
