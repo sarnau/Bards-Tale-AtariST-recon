@@ -168,7 +168,7 @@ address    name                       type                     size  mutability
 0002128a   g_score_t5_loop_p2         byte[113]                 113  const
 000212fb   g_score_t5_once_p3         byte[31]                   31  const
 0002131a   g_score_t5_loop_p3         byte[227]                 227  const
-000213fe   g_score_ptrs               byte *[8][4]              128  
+000213fe   g_score_ptrs               byte *[48]                192  
 0002a950   g_pDigi_pos                byte *                      4  
 0002a954   g_pDigi_saved_ssp          void *                      4  
 0002aa30   g_abDigi_vol_a             byte[256]                 256  
