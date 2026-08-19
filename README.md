@@ -345,7 +345,7 @@ disk, and are kept here so the symbol map can be regenerated rather than trusted
 
 | Script | Purpose |
 |---|---|
-| `AtariExportSymbols.java` | writes `extracted/symbols/`; also re-syncs `BT_BPIC` from `BT_BPIC2` |
+| `AtariExportSymbols.java` | writes `extracted/symbols/`; also re-syncs every 1-byte mirror enum from its 2-byte master |
 | `AtariSetConst.java`, `AtariGlobalConst.java` | mark tables immutable after proving nothing writes them |
 | `AtariFixThunks.java`, `AtariFixMissingFuncs.java`, `AtariFixStringTables.java` | repair what Ghidra's analysis loses or mis-splits |
 | `AtariRenameLocals.java`, `AtariRenameField.java`, `AtariCharFields.java` | bulk renaming the HTTP API cannot do |

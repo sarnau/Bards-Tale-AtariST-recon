@@ -688,7 +688,7 @@ enum BT_TARGET_MODE {
     TGTM_ALL_FOES          = 6,
 };
 
-/* 2 bytes */
+/* 1 bytes */
 enum BT_TUNE {
     TUNE_FALKENS_FURY      = 0,    /* bard_song_effect puts g_level_song_spell[level] into g_eff_song_spell at the start of a fight; out of combat bard_play_tune_travel adds it instead */
     TUNE_SEEKERS_BALLAD    = 1,    /* the light song -- start_light and close_panel(PANEL_LIGHT) both stop it, since a real light source supersedes it. Adds to g_eff_song_misc */
@@ -697,6 +697,9 @@ enum BT_TUNE {
     TUNE_TRAVELLER_TUNE    = 4,    /* adds g_level_song_spell[level] to g_eff_party_ac */
     TUNE_LUCKLARAN         = 5,    /* +2 to g_eff_hit_bonus; bard_song_effect also sets it from g_level_song_spell at the start of a fight */
 };
+
+/* 2 bytes.  Same enumerators as BT_TUNE; the two are kept in sync, see README. */
+typedef unsigned short BT_TUNE2;
 
 /* 1 bytes */
 enum BT_VIEW_CELL {

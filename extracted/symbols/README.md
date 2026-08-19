@@ -243,14 +243,29 @@ structures -- `setChoice` is a silent no-op and `hasValue` returns false. They
 are left structured rather than flattened to `byte[]` just to carry the flag;
 their immutability is recorded here instead.
 
-### BT_BPIC and BT_BPIC2
+### Mirrored enums
 
-Two enums, one list of picture ids.  `BT_BPIC2` is two bytes, for the word-sized
-arguments to `load_bpics`, `load_bpics_wrapper` and `show_class_picture`;
-`BT_BPIC` is one byte, for the tables that store an id per entry
-(`g_portrait_by_type`, `g_city_bg_pic`).
+Two enums, one list of values, in two widths. The convention:
 
-**`BT_BPIC2` is the master.**  `AtariExportSymbols.java` regenerates `BT_BPIC`
-from it on every export, so the two cannot drift.  Add or rename values in
-`BT_BPIC2` only; anything edited directly in `BT_BPIC` is overwritten on the next
-export.
+| | |
+|---|---|
+| `X2` | two bytes, the **master** -- for the word-sized function parameters |
+| `X` | one byte, the **mirror** -- for the bytes that store the same value |
+
+`BT_BPIC2` / `BT_BPIC` are picture ids: `load_bpics`, `load_bpics_wrapper` and
+`show_class_picture` take the word, `g_portrait_by_type` and `g_city_bg_pic` store
+the byte. `BT_TUNE2` / `BT_TUNE` are the bard tunes: `play_song_tune` and friends
+take the word, `g_song_tune` and `g_song_tune_copy` are bytes -- and have to be,
+since each sits at an even address with the next global two bytes on, so the value
+lives in the high half of that word and a 2-byte type there would be wrong.
+
+**Edit the master, never the mirror.** `AtariExportSymbols.java` regenerates every
+mirror from its master at the start of each export, values and per-value comments
+alike, so the two cannot drift; anything edited directly in `X` is overwritten on
+the next export. It only touches pairs that already exist, so naming a new enum
+`X2` does not silently conjure a twin -- create the 1-byte one by hand once and it
+is maintained from then on. A master value that will not fit a byte is dropped from
+the mirror with a warning rather than truncated.
+
+In `bardstale.h` the mirror carries the enumerator list and the master is emitted
+as a `typedef`, so no enumerator is ever defined twice.

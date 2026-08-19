@@ -215,7 +215,7 @@ address    name                       type                     size  mutability
 0002ccda   g_text_col                 byte                        1  
 0002ccdc   g_text_row                 byte                        1  
 0002ccde   g_nArmor_bonus             byte                        1  
-0002cce0   g_eff_song_ac              short                       2  
+0002cce0   g_eff_song_ac              byte                        1  
 0002cce2   g_fPlural                  byte                        1  
 0002cce4   g_close_call               byte                        1  
 0002cce6   g_spell_variant            byte                        1  
@@ -243,7 +243,7 @@ address    name                       type                     size  mutability
 0002cd16   g_monster_special          BT_MONSTER_ATTACK           1  
 0002cd18   g_spell_index              BT_SPELL                    1  
 0002cd1a   g_scripted_fight           byte                        1  
-0002cd1c   g_song_tune                byte                        1  
+0002cd1c   g_song_tune                BT_TUNE                     1  
 0002cd1e   g_current_actor            byte                        1  
 0002cd20   g_random_target            byte                        1  
 0002cd24   g_picture_set              BT_PICSET                   1  
@@ -296,7 +296,7 @@ address    name                       type                     size  mutability
 0002cdf2   g_cSong_turns              char                        1  
 0002cdf4   g_sound_enabled            bool                        1  
 0002cdf6   g_bInput_was_mouse         bool                        1  
-0002cdfa   g_song_tune_copy           byte                        1  
+0002cdfa   g_song_tune_copy           BT_TUNE                     1  
 0002cdfc   g_fItems_loaded            bool                        1  
 0002cf72   g_item_name_ptrs           char *[128]               512  
 0002d172   g_item_type_name_ptrs      char *[11]                 44  
