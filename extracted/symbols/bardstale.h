@@ -174,6 +174,31 @@ enum BT_BPIC {
 /* 2 bytes.  Same enumerators as BT_BPIC; the two are kept in sync, see README. */
 typedef unsigned short BT_BPIC2;
 
+/* 1 bytes */
+enum BT_BUILDING {
+    BUILDING_EXIT_CITY     = 1,
+    BUILDING_TAVERN        = 2,
+    BUILDING_GARTHS        = 3,
+    BUILDING_TEMPLE        = 4,
+    BUILDING_REVIEW_BOARD  = 5,
+    BUILDING_UNUSED_6      = 6,
+    BUILDING_UNUSED_7      = 7,
+    BUILDING_UNUSED_8      = 8,
+    BUILDING_UNUSED_9      = 9,
+    BUILDING_UNUSED_10     = 10,
+    BUILDING_UNUSED_11     = 11,
+    BUILDING_GUARDIAN_STATUE = 12,
+    BUILDING_IRON_GATE     = 13,
+    BUILDING_MAD_GOD       = 14,
+    BUILDING_SEWER_ENTRANCE = 15,
+    BUILDING_TITLE         = 16,
+    BUILDING_ROSCOES       = 17,
+    BUILDING_KYLEARANS_TOWER = 18,
+    BUILDING_HARKYNS_CASTLE = 19,
+    BUILDING_MANGARS_TOWER = 20,
+    BUILDING_CITY_GATE     = 21,
+};
+
 /* 100 bytes */
 struct BT_CHARACTER {
     /* +0x00 */ BT_STATUS          status;         
