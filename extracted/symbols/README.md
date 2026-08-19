@@ -58,7 +58,7 @@ four blocks in `g_spell_code_table`):
 |---|---|
 | `g_spell_cost` `0x2D490` | spell points, halved when a type-4 item is equipped |
 | `g_spell_flags` `0x2D4E0` | low 5 bits = target class (`BT_SPELL_TARGET`); high 3 = handler-specific variant |
-| `g_spell_duration` `0x2DA6C` | base duration for residual effects |
+| `g_spell_param` `0x2DA6C` | handler-defined parameter: turns, or a summon index |
 | `g_spell_handlers` `0x2C198` | `char *[79]` dispatch table -> 27 handlers |
 
 `BT_SPELL_TARGET` is **inferred**, not proven: the values were derived by

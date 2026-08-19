@@ -14,7 +14,7 @@ Decoded from `g_spell_code_table` (0x2DDCC, 349 bytes) and
 
 The index below is the running count of codes passed over, i.e. the value left
 in `g_spell_index` on a match. It indexes `g_spell_handlers` (0x2C198),
-`g_spell_cost` (0x2D490) and `g_spell_duration` (0x2DA6C).
+`g_spell_cost` (0x2D490) and `g_spell_param` (0x2DA6C).
 
 The table is stored **Conjurer first**, which is why spell index 0 is MAFL even
 though Sorcerer is magic class 0.
@@ -190,7 +190,7 @@ g_spell_index = g_power_spell_id[g_item_power_by_id[id] & 0x7f];
 its item id. Note also that item names are indexed by `id - 1` while every other
 item table is indexed by `id`.
 
-For summons, `g_spell_duration[n] & 0x3F` indexes `g_summon_monster_id` (0x2DD86);
+For summons, `g_spell_param[n] & 0x3F` indexes `g_summon_monster_id` (0x2DD86);
 a value below 6 picks a scripted character from `g_summon_npc_ptrs`, otherwise it
 is a 1-based monster id into `g_monster_name_ptrs`.
 

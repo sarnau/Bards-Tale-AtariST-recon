@@ -33,7 +33,7 @@ public class AtariGlobalConst extends GhidraScript {
         {"g_class_name_ptrs",   0x2d19eL},
         {"ctrl_cnts",           0x3383eL},
         {"g_spell_cost",        0x2d490L},
-        {"g_spell_duration",    0x2da6cL},
+        {"g_spell_param",       0x2da6cL},
         {"g_spell_flags",       0x2d4e0L},
     };
 
