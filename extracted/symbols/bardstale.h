@@ -321,7 +321,7 @@ enum BT_INPUT {
     INPUT_PARTY_6          = 54,
     INPUT_N                = 78,
     INPUT_P                = 80,
-    INPUT_ROW_TOP          = 83,
+    INPUT_S                = 83,   /* the letter S. It means Sell at Garth's, Save at the guild, Sorcerer in choose_spell_class and something different again in mad_god_temple, review_board and spidergod_statue_special -- so it is named for the key, not for any one of those. */
     INPUT_T                = 84,
     INPUT_Y                = 89,
     INPUT_PARTY_WIPED      = 255,
