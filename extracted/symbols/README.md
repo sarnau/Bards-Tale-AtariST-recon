@@ -220,3 +220,15 @@ never written, but Ghidra does not support the mutability setting on arrays of
 structures -- `setChoice` is a silent no-op and `hasValue` returns false. They
 are left structured rather than flattened to `byte[]` just to carry the flag;
 their immutability is recorded here instead.
+
+### BT_BPIC and BT_BPIC2
+
+Two enums, one list of picture ids.  `BT_BPIC2` is two bytes, for the word-sized
+arguments to `load_bpics`, `load_bpics_wrapper` and `show_class_picture`;
+`BT_BPIC` is one byte, for the tables that store an id per entry
+(`g_portrait_by_type`, `g_city_bg_pic`).
+
+**`BT_BPIC2` is the master.**  `AtariExportSymbols.java` regenerates `BT_BPIC`
+from it on every export, so the two cannot drift.  Add or rename values in
+`BT_BPIC2` only; anything edited directly in `BT_BPIC` is overwritten on the next
+export.

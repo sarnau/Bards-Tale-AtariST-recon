@@ -183,7 +183,7 @@ address    name                       type                     size  mutability
 0002ccfa   g_eff_disbelieve           int8_t                      1  
 0002ccfc   g_bAntimagic               byte                        1  
 0002ccfe   g_fCombat_active           bool                        1  
-0002cd00   g_combat_picture           byte                        1  
+0002cd00   g_combat_picture           int                         4  
 0002cd04   g_caster_slot              byte                        1  
 0002cd06   g_damage_total             uint                        4  
 0002cd0a   g_attacker_group           byte                        1  
@@ -282,8 +282,8 @@ address    name                       type                     size  mutability
 0002db98   g_level_gold_mask          byte[8]                     8  const
 0002dba0   g_light_turns              byte[4]                     4  const
 0002dbac   g_light_detect             byte[4]                     4  const
-0002dbb8   g_race_gender              byte[128]                 128  const
-0002dc38   g_gender_pronoun           byte[8]                     8  const
+0002dbb8   g_portrait_by_type         BT_BPIC[128]              128  
+0002dc38   g_pic_impersonal           byte[52]                   52  
 0002dc6c   g_damage_msg_ptrs          char *[21]                 84  const
 0002dcc0   g_fear_amount              byte[2]                     2  const
 0002dcce   g_levit_turns              byte[2]                     2  const
@@ -383,10 +383,10 @@ address    name                       type                     size  mutability
 000318a0   g_city_tile_src            VDI_RECT[52]              416  
 00031a40   g_city_ahead_dst           VDI_RECT[9]                72  
 00031a88   g_city_ahead_src           VDI_RECT[36]              288  
-00031ba8   g_city_bg_pic              byte[32]                   32  const
+00031ba8   g_city_bg_pic              BT_BPIC[32]                32  
 00031bd6   g_fSpinner                 bool                        1  
 00031bd8   g_fDarkness                bool                        1  
-00031bda   g_fWalls_swapped           BOOL16                      2  
+00031bda   g_fWalls_swapped           bool                        1  
 00031bdc   g_bSquare_msg_shown        byte                        1  
 00031c32   BYTE_ARRAY_00031c32        byte[8]                     8  
 00031c3a   g_light_clip               byte[8]                     8  const

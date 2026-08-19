@@ -130,8 +130,49 @@ enum BT_BARD_SONG {
     SONG_LUCKLARAN         = 6,
 };
 
-/* 2 bytes */
+/* 1 bytes */
 enum BT_BPIC {
+    BPIC_WARRIOR           = 0,
+    BPIC_PALADIN           = 1,
+    BPIC_ROGUE             = 2,
+    BPIC_BARD              = 3,
+    BPIC_HUNTER            = 4,
+    BPIC_MONK              = 5,
+    BPIC_CONJURER          = 6,
+    BPIC_MAGICIAN          = 7,
+    BPIC_SORCERER          = 8,
+    BPIC_WIZARD            = 9,
+    BPIC_TREASURE          = 10,
+    BPIC_PARTY_DEAD        = 11,
+    BPIC_MAGIC_MOUTH       = 12,
+    BPIC_GUARD_CAPTAIN     = 23,
+    BPIC_OLD_MAN__KEYMASTER = 25,
+    BPIC_SPIDERGOD         = 26,
+    BPIC_BASHA_KAVILOR     = 29,
+    BPIC_GOLEM             = 34,
+    BPIC_IRON_GATE         = 36,
+    BPIC_GUARDED_GATE      = 37,
+    BPIC_BUILDING          = 38,
+    BPIC_WITCH_KING        = 40,
+    BPIC_MANGAR            = 44,
+    BPIC_OLD_STATUE        = 46,
+    BPIC_GUILD             = 47,
+    BPIC_ROBED_MEN         = 49,
+    BPIC_TITLE             = 51,
+    BPIC_KYLERAN           = 53,
+    BPIC_CHEST             = 54,
+    BPIC_GARTHS            = 55,
+    BPIC_REVIEW_BOARD      = 56,
+    BPIC_TOWER             = 57,
+    BPIC_TEMPLE            = 58,
+    BPIC_ROSCOES           = 59,
+    BPIC_CASTLE            = 60,
+    BPIC_BUILDING_ALT      = 61,
+    BPIC_TAVERN            = 62,
+};
+
+/* 2 bytes */
+enum BT_BPIC2 {
     BPIC_WARRIOR           = 0,
     BPIC_PALADIN           = 1,
     BPIC_ROGUE             = 2,
