@@ -99,8 +99,8 @@ address    name                       type                     size  mutability
 0002cdf4   g_sound_enabled            bool                        1  
 0002cdf6   g_bInput_was_mouse         byte                        1  
 0002cdfc   g_fItems_loaded            bool                        1  
-0002cf76   g_item_name_ptrs           char *[128]               512  const
-0002d176   g_item_type_name_ptrs      char *[10]                 40  const
+0002cf72   g_item_name_ptrs           char *[128]               512  
+0002d172   g_item_type_name_ptrs      char *[11]                 44  
 0002d19e   g_class_name_ptrs          char *[10]                 40  const
 0002d1c6   g_class_item_mask          byte[10]                   10  const
 0002d2d0   g_item_type_by_id          BT_ITEM_TYPE[128]         128  const
