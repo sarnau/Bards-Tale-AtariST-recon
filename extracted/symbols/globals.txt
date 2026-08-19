@@ -225,6 +225,7 @@ address    name                       type                     size  mutability
 00039c26   vdi_ptsout                 short[132]                264  
 0003a2b0   g_instruments              INSTRUMENT[4]              88  
 0003a308   g_screen_base              void *                      4  
+0003a30c   g_pDpics_base              byte *                      4  
 0003a320   g_monster_group_type       byte[8]                     8  
 0003a328   g_pView_buf                void *                      4  
 0003a32c   g_mform_arrow_up           MFORM                      74  
