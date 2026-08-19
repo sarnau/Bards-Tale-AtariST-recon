@@ -609,6 +609,35 @@ struct CAST_ROW {
     /* +0x08 */ short[6]           pUnk;           
 };
 
+/* 88 bytes */
+struct FONT_HDR {
+    /* +0x00 */ short              nFont_id;       
+    /* +0x02 */ short              nPoint;         
+    /* +0x04 */ char[32]           pName;          
+    /* +0x24 */ ushort             wFirst_ade;     
+    /* +0x26 */ ushort             wLast_ade;      
+    /* +0x28 */ ushort             wTop;           
+    /* +0x2a */ ushort             wAscent;        
+    /* +0x2c */ ushort             wHalf;          
+    /* +0x2e */ ushort             wDescent;       
+    /* +0x30 */ ushort             wBottom;        
+    /* +0x32 */ ushort             wMax_char_width;
+    /* +0x34 */ ushort             wMax_cell_width;
+    /* +0x36 */ ushort             wLeft_offset;   
+    /* +0x38 */ ushort             wRight_offset;  
+    /* +0x3a */ ushort             wThicken;       
+    /* +0x3c */ ushort             wUl_size;       
+    /* +0x3e */ ushort             wLighten;       
+    /* +0x40 */ ushort             wSkew;          
+    /* +0x42 */ ushort             wFlags;         
+    /* +0x44 */ byte *             pHor_table;     
+    /* +0x48 */ ushort *           pOff_table;     
+    /* +0x4c */ ushort *           pDat_table;     
+    /* +0x50 */ ushort             wForm_width;    
+    /* +0x52 */ ushort             wForm_height;   
+    /* +0x54 */ void *             pNext_font;     
+};
+
 /* 2 bytes */
 enum GEMDOS_FN {
     Pterm0                 = 0,
