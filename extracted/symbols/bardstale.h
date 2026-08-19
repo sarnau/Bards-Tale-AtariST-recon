@@ -1004,6 +1004,12 @@ struct SND_CHANNEL {
     /* +0x18 */ byte *             pScore;         
 };
 
+/* 6 bytes */
+struct SWITCH_16BIT_VAL {
+    /* +0x00 */ short              nKey;           
+    /* +0x02 */ pointer            pTarget;        
+};
+
 /* 20 bytes */
 struct TEXT_ELEMENT {
     /* +0x00 */ byte               bFg;            

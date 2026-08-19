@@ -178,18 +178,18 @@ address    name                       type                     size  mutability
 0002b2b4   linea_text_blt             short                       2  
 0002b2b8   linea_show_mouse           short                       2  
 0002b2bc   linea_hide_mouse           short                       2  
-0002b3f6   SWITCH_16BIT_VAL_ARRAY_0002b3f6 SWITCH_16BIT_VAL[10]       60  
+0002b3f6   jt_view_character          SWITCH_16BIT_VAL[10]       60  
 0002b432   switchdataD_0002b432       dword[8]                   32  
-0002b452   g_guild_keys               KEY_HANDLER[24]           144  
+0002b452   jt_adventurers_guild_menu  SWITCH_16BIT_VAL[25]      150  
 0002b4e8   jt_list_scroll             pointer[4]                 16  
 0002b4f8   switchdataD_0002b4f8       dword[4]                   16  
-0002b508   g_city_keys                KEY_HANDLER[26]           156  
+0002b508   jt_city_main_loop          SWITCH_16BIT_VAL[26]      156  
 0002b5a4   switchdataD_0002b5a4       dword[21]                  84  
 0002b5f8   switchdataD_0002b5f8       dword[19]                  76  
-0002b644   SWITCH_16BIT_VAL_ARRAY_0002b644 SWITCH_16BIT_VAL[15]       90  
-0002b69e   SWITCH_16BIT_VAL_ARRAY_0002b69e SWITCH_16BIT_VAL[6]        36  
-0002b6c2   SWITCH_16BIT_VAL_ARRAY_0002b6c2 SWITCH_16BIT_VAL[9]        54  
-0002b6f8   g_dungeon_keys             KEY_HANDLER[27]           162  
+0002b644   jt_garths_shoppe           SWITCH_16BIT_VAL[15]       90  
+0002b69e   jt_get_temple_name         SWITCH_16BIT_VAL[6]        36  
+0002b6c2   jt_review_board            SWITCH_16BIT_VAL[9]        54  
+0002b6f8   jt_dungeon_loop            SWITCH_16BIT_VAL[28]      168  
 0002b7a0   switchdataD_0002b7a0       dword[6]                   24  
 0002b7b8   switchdataD_0002b7b8       dword[50]                 200  
 0002b882   g_fVbl_palette_enable      BOOL16                      2  volatile

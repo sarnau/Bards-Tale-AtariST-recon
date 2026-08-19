@@ -101,7 +101,7 @@ public class AtariExportSymbols extends GhidraScript {
                     || n.startsWith("WIND_") || n.startsWith("VRO_")
                     || n.equals("HUFF_NODE") || n.equals("RES_READER")
                     || n.equals("BOOL16") || n.equals("INSTRUMENT")
-                    || n.equals("SND_CHANNEL") || n.equals("BT_SPELL_NAMES")
+                    || n.equals("SND_CHANNEL") || n.equals("BT_SPELL_NAMES") || n.equals("SWITCH_16BIT_VAL")
                     || n.equals("VDI_RECT") || n.equals("PANEL_DESC")
                     || n.equals("KEY_HANDLER") || n.equals("HOTSPOT") || n.equals("MOUSE_SHAPE") || n.equals("TEXT_ELEMENT") || n.equals("SCENE_ROW") || n.equals("FONT_HDR") || n.equals("CITY_VIEW_ROW")) keep.add(d);
             }
