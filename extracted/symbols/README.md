@@ -135,6 +135,24 @@ buffer, and the node pool ends precisely where `aes_pblock` begins.
 `draw_bitmap` was a misnomer of mine -- it draws nothing, it is the
 decompressor. Renamed `huffman_decompress`.
 
+A full-screen picture is three decompressed chunks in sequence:
+
+```c
+void load_compressed_image(short fhandle) {
+    fade_palette_to(black, 2);            /* fade out first        */
+    open_compressed_file(fhandle);
+    huffman_decompress(header,  2);       /* 2-byte header         */
+    huffman_decompress(palette, 0x20);    /* 16 colours            */
+    huffman_decompress(g_screen_base, 32000);  /* 320x200x4 planes */
+    fade_palette_to(palette, 2);          /* fade in the real one  */
+}
+```
+
+`fade_palette_to` was also misnamed by me as `set_palette`: it caches the live
+colours in `g_palette_saved` `0x2C902`, then steps each RGB component toward
+the target over 8 passes -- a fade, not a set. `load_and_show_picture(filename)`
+wraps the whole thing with `open_file_with_disk_prompt` and `Fclose`.
+
 ## Picture MFDBs
 
 Three arrays, all filled by `load_dungeon_pics` from separate source tables,
