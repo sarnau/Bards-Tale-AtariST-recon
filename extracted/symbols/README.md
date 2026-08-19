@@ -97,6 +97,22 @@ Note `BT_ITEM_TYPE` is offset by one from the manual's list: the manual numbers
 Weapon first, but the encoding reserves 0 for Misc, so `g_item_type_name_ptrs`
 is indexed by `type - 1`.
 
+## Traps
+
+`g_trap_type` is a `BT_TRAP` enum, chosen as `rand & 7`, indexing three parallel
+8-entry tables: `g_trap_name_ptrs` `0x31FA2`, `g_trap_damage_dice` `0x31F9A`
+(multiplied by `g_dungeon_level`) and `g_trap_is_area` `0x31F92` (1 = hits the
+whole party). The names run pit, spiked pit, timed Warstrike, poison gas cloud,
+poison darts, stone block, crossbows, Basilisk snare.
+
+## Picture buffers
+
+`g_pic_mfdb` `0x37772` is `MFDB[11]` -- the GEM Memory Form Definition Block,
+the same struct the VDI bindings use. `load_dungeon_pics` fills each entry with
+the buffer address, pixel width, height, word width, `fd_stand = 1` and
+`fd_nplanes = 4` (ST low resolution). The 20-byte stride is confirmed twice over
+by the code indexing it as `[i*10]` on shorts and `[i*5]` on longs.
+
 ## A limitation of the const marking
 
 `g_race_attr_min` (`BT_RACE_ATTR[7]`) and `ctrl_cnts` (`AES_CTRL_CNT[120]`) are

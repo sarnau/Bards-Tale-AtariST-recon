@@ -441,6 +441,18 @@ enum BT_STATUS {
     ST_INSANE              = 128,
 };
 
+/* 1 bytes */
+enum BT_TRAP {
+    TRAP_PIT               = 0,
+    TRAP_SPIKED_PIT        = 1,
+    TRAP_WARSTRIKE         = 2,
+    TRAP_GAS_CLOUD         = 3,
+    TRAP_POISON_DARTS      = 4,
+    TRAP_STONE_BLOCK       = 5,
+    TRAP_CROSSBOWS         = 6,
+    TRAP_BASILISK_SNARE    = 7,
+};
+
 /* 2 bytes */
 enum GEMDOS_FN {
     Pterm0                 = 0,
