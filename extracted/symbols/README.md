@@ -84,8 +84,16 @@ establishes.
 
 ## Item tables
 
-Item ids are **1-based**. Id 0 means "no item"; the attribute planes are indexed
-by the id directly, while `g_item_name_ptrs` is indexed by `id - 1`.
+Item ids are **1-based**. Id 0 means "no item", and everything is indexed by the id
+itself -- including `g_item_name_ptrs`, whose entry 0 is a NULL pointer rather than a
+name. An earlier note here claimed that table was indexed by `id - 1`; it is not, as
+`format_item_name` shows with `g_item_name_ptrs[item & 0xff]`.
+
+`BT_ITEM` names all 127 ids from those strings, so the constants scattered through
+the puzzle code read as `party_has_item(ITEMID_ONYX_KEY)` rather than
+`party_has_item(0x70)`. It is deliberately *not* applied to `BT_CHARACTER.pItems`,
+which is a packed word -- bit 15 equipped, bits 12 and 13 further flags, low byte the
+id -- nor to the by-id planes, which are indexed by an id rather than holding one.
 
 | Array | Meaning |
 |---|---|

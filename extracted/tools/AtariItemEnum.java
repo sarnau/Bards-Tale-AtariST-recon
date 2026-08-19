@@ -1,0 +1,147 @@
+//BT_ITEM: the 127 item ids, named from g_item_name_ptrs.
+//@category Atari
+import ghidra.app.script.GhidraScript;
+import ghidra.program.model.data.*;
+
+public class AtariItemEnum extends GhidraScript {
+    public void run() throws Exception {
+        EnumDataType e = new EnumDataType(new CategoryPath("/atari"), "BT_ITEM", 2);
+        e.add("ITEMID_NONE", 0, "an empty inventory slot");
+        e.add("ITEMID_TORCH", 1, "Torch");
+        e.add("ITEMID_LAMP", 2, "Lamp");
+        e.add("ITEMID_BROADSWORD", 3, "Broadsword");
+        e.add("ITEMID_SHORT_SWORD", 4, "Short Sword");
+        e.add("ITEMID_DAGGER", 5, "Dagger");
+        e.add("ITEMID_WAR_AXE", 6, "War Axe");
+        e.add("ITEMID_HALBARD", 7, "Halbard");
+        e.add("ITEMID_MACE", 8, "Mace");
+        e.add("ITEMID_STAFF", 9, "Staff");
+        e.add("ITEMID_BUCKLER", 10, "Buckler");
+        e.add("ITEMID_TOWER_SHIELD", 11, "Tower Shield");
+        e.add("ITEMID_LEATHER_ARMOR", 12, "Leather Armor");
+        e.add("ITEMID_CHAIN_MAIL", 13, "Chain Mail");
+        e.add("ITEMID_SCALE_ARMOR", 14, "Scale Armor");
+        e.add("ITEMID_PLATE_ARMOR", 15, "Plate Armor");
+        e.add("ITEMID_ROBES", 16, "Robes");
+        e.add("ITEMID_HELM", 17, "Helm");
+        e.add("ITEMID_LEATHER_GLVS", 18, "Leather Glvs.");
+        e.add("ITEMID_GAUNTLETS", 19, "Gauntlets");
+        e.add("ITEMID_MANDOLIN", 20, "Mandolin");
+        e.add("ITEMID_HARP", 21, "Harp");
+        e.add("ITEMID_FLUTE", 22, "Flute");
+        e.add("ITEMID_MTHR_SWORD", 23, "Mthr Sword");
+        e.add("ITEMID_MTHR_SHIELD", 24, "Mthr Shield");
+        e.add("ITEMID_MTHR_CHAIN", 25, "Mthr Chain");
+        e.add("ITEMID_MTHR_SCALE", 26, "Mthr Scale");
+        e.add("ITEMID_SAMURAI_FGN", 27, "Samurai Fgn");
+        e.add("ITEMID_BRACERS_6", 28, "Bracers [6]");
+        e.add("ITEMID_BARDSWORD", 29, "Bardsword");
+        e.add("ITEMID_FIRE_HORN", 30, "Fire Horn");
+        e.add("ITEMID_LIGHTWAND", 31, "Lightwand");
+        e.add("ITEMID_MTHR_DAGGER", 32, "Mthr Dagger");
+        e.add("ITEMID_MTHR_HELM", 33, "Mthr Helm");
+        e.add("ITEMID_MTHR_GLOVES", 34, "Mthr Gloves");
+        e.add("ITEMID_MTHR_AXE", 35, "Mthr Axe");
+        e.add("ITEMID_MTHR_MACE", 36, "Mthr Mace");
+        e.add("ITEMID_MTHR_PLATE", 37, "Mthr Plate");
+        e.add("ITEMID_OGRE_FGN", 38, "Ogre Fgn");
+        e.add("ITEMID_LAK_S_LYRE", 39, "Lak's Lyre");
+        e.add("ITEMID_SHIELD_RING", 40, "Shield Ring");
+        e.add("ITEMID_DORK_RING", 41, "Dork Ring");
+        e.add("ITEMID_FIN_S_FLUTE", 42, "Fin's Flute");
+        e.add("ITEMID_KAEL_S_AXE", 43, "Kael's Axe");
+        e.add("ITEMID_BLOOD_AXE", 44, "Blood Axe");
+        e.add("ITEMID_DAYBLADE", 45, "Dayblade");
+        e.add("ITEMID_SHIELD_STAFF", 46, "Shield Staff");
+        e.add("ITEMID_ELF_CLOAK", 47, "Elf Cloak");
+        e.add("ITEMID_HAWKBLADE", 48, "Hawkblade");
+        e.add("ITEMID_ADMT_SWORD", 49, "Admt Sword");
+        e.add("ITEMID_ADMT_SHIELD", 50, "Admt Shield");
+        e.add("ITEMID_ADMT_DAGGER", 51, "Admt Dagger");
+        e.add("ITEMID_ADMT_HELM", 52, "Admt Helm");
+        e.add("ITEMID_ADMT_GLOVES", 53, "Admt Gloves");
+        e.add("ITEMID_ADMT_MACE", 54, "Admt Mace");
+        e.add("ITEMID_BROOM", 55, "Broom");
+        e.add("ITEMID_PUREBLADE", 56, "Pureblade");
+        e.add("ITEMID_EXORWAND", 57, "Exorwand");
+        e.add("ITEMID_ALI_S_CARPET", 58, "Ali's Carpet");
+        e.add("ITEMID_MAGIC_MOUTH", 59, "Magic Mouth");
+        e.add("ITEMID_LUCKSHIELD", 60, "Luckshield");
+        e.add("ITEMID_GIANT_FGN", 61, "Giant Fgn");
+        e.add("ITEMID_ADMT_CHAIN", 62, "Admt Chain");
+        e.add("ITEMID_ADMT_SCALE", 63, "Admt Scale");
+        e.add("ITEMID_ADMT_PLATE", 64, "Admt Plate");
+        e.add("ITEMID_BRACERS_4", 65, "Bracers [4]");
+        e.add("ITEMID_ARCSHIELD", 66, "Arcshield");
+        e.add("ITEMID_PURE_SHIELD", 67, "Pure Shield");
+        e.add("ITEMID_MAGE_STAFF", 68, "Mage Staff");
+        e.add("ITEMID_WAR_STAFF", 69, "War Staff");
+        e.add("ITEMID_THIEF_DAGGER", 70, "Thief Dagger");
+        e.add("ITEMID_SOUL_MACE", 71, "Soul Mace");
+        e.add("ITEMID_WITHER_STAFF", 72, "Wither Staff");
+        e.add("ITEMID_SORCERSTAFF", 73, "Sorcerstaff");
+        e.add("ITEMID_SWORD_OF_PAK", 74, "Sword of Pak");
+        e.add("ITEMID_HEAL_HARP", 75, "Heal Harp");
+        e.add("ITEMID_GALT_S_FLUTE", 76, "Galt's Flute");
+        e.add("ITEMID_FROST_HORN", 77, "Frost Horn");
+        e.add("ITEMID_DMND_SWORD", 78, "Dmnd Sword");
+        e.add("ITEMID_DMND_SHIELD", 79, "Dmnd Shield");
+        e.add("ITEMID_DMND_DAGGER", 80, "Dmnd Dagger");
+        e.add("ITEMID_DMND_HELM", 81, "Dmnd Helm");
+        e.add("ITEMID_GOLEM_FGN", 82, "Golem Fgn");
+        e.add("ITEMID_TITAN_FGN", 83, "Titan Fgn");
+        e.add("ITEMID_CONJURSTAFF", 84, "Conjurstaff");
+        e.add("ITEMID_ARC_S_HAMMER", 85, "Arc's Hammer");
+        e.add("ITEMID_STAFF_OF_LOR", 86, "Staff of Lor");
+        e.add("ITEMID_POWERSTAFF", 87, "Powerstaff");
+        e.add("ITEMID_MOURNBLADE", 88, "Mournblade");
+        e.add("ITEMID_DRAGONSHIELD", 89, "Dragonshield");
+        e.add("ITEMID_DMND_PLATE", 90, "Dmnd Plate");
+        e.add("ITEMID_WARGLOVES", 91, "Wargloves");
+        e.add("ITEMID_LOREHELM", 92, "Lorehelm");
+        e.add("ITEMID_DRAGONWAND", 93, "Dragonwand");
+        e.add("ITEMID_KIELS_COMPASS", 94, "Kiels Compass");
+        e.add("ITEMID_SPEEDBOOTS", 95, "Speedboots");
+        e.add("ITEMID_FLAME_HORN", 96, "Flame Horn");
+        e.add("ITEMID_TRUTHDRUM", 97, "Truthdrum");
+        e.add("ITEMID_SPIRITDRUM", 98, "Spiritdrum");
+        e.add("ITEMID_PIPES_OF_PAN", 99, "Pipes of Pan");
+        e.add("ITEMID_RING_OF_POWER", 100, "Ring of Power");
+        e.add("ITEMID_DEATHRING", 101, "Deathring");
+        e.add("ITEMID_YBARRASHIELD", 102, "Ybarrashield");
+        e.add("ITEMID_SPECTRE_MACE", 103, "Spectre Mace");
+        e.add("ITEMID_DAG_STONE", 104, "Dag Stone");
+        e.add("ITEMID_ARC_S_EYE", 105, "Arc's Eye");
+        e.add("ITEMID_OGREWAND", 106, "Ogrewand");
+        e.add("ITEMID_SPIRITHELM", 107, "Spirithelm");
+        e.add("ITEMID_DRAGON_FGN", 108, "Dragon Fgn");
+        e.add("ITEMID_MAGE_FGN", 109, "Mage Fgn");
+        e.add("ITEMID_TROLL_RING", 110, "Troll Ring");
+        e.add("ITEMID_TROLL_STAFF", 111, "Troll Staff");
+        e.add("ITEMID_ONYX_KEY", 112, "Onyx Key");
+        e.add("ITEMID_CRYSTAL_SWORD", 113, "Crystal Sword");
+        e.add("ITEMID_STONEBLADE", 114, "Stoneblade");
+        e.add("ITEMID_TRAVELHELM", 115, "Travelhelm");
+        e.add("ITEMID_DEATH_DAGGER", 116, "Death Dagger");
+        e.add("ITEMID_MONGO_FGN", 117, "Mongo Fgn");
+        e.add("ITEMID_LICH_FGN", 118, "Lich Fgn");
+        e.add("ITEMID_EYE", 119, "Eye");
+        e.add("ITEMID_MASTER_KEY", 120, "Master Key");
+        e.add("ITEMID_WIZWAND", 121, "WizWand");
+        e.add("ITEMID_SILVR_SQUARE", 122, "Silvr Square");
+        e.add("ITEMID_SILVR_CIRCLE", 123, "Silvr Circle");
+        e.add("ITEMID_SILVR_TRIANG", 124, "Silvr Triang");
+        e.add("ITEMID_THOR_FGN", 125, "Thor Fgn");
+        e.add("ITEMID_OLD_MAN_FGN", 126, "Old Man Fgn");
+        e.add("ITEMID_SPECTRE_SNARE", 127, "Spectre Snare");
+        e.setDescription("Item ids, 1 to 127, taken from the strings in g_item_name_ptrs. "
+            + "g_item_name_ptrs is indexed by the id itself and entry 0 is a NULL pointer, so "
+            + "the id and the name index are the same number. The by-id planes -- "
+            + "g_item_type_by_id, g_item_power_by_id, g_item_class_mask, g_item_price_packed and "
+            + "g_saved_items -- are all indexed the same way. Not applied to "
+            + "BT_CHARACTER.pItems, which is a packed word: bit 15 equipped, bits 12 and 13 "
+            + "further flags, low byte the id.");
+        currentProgram.getDataTypeManager().addDataType(e, DataTypeConflictHandler.REPLACE_HANDLER);
+        println("BT_ITEM created with " + (e.getNames().length) + " values");
+    }
+}

@@ -557,7 +557,7 @@ address    name                       type                     size  mutability
 0003b5e4   g_monster_hp               byte[400]                 400  
 0003b774   g_print_buf                char[128]                 128  
 0003b874   g_city_map2                byte[900]                 900  
-0003bbf8   g_party_item               byte[7]                     7  
+0003bbf8   g_party_item_slot          byte[7]                     7  
 0003bc00   g_aes_msgbuf               short[8]                   16  
 0003bc10   g_font_offsets             short[224]                448  const
 0003bdd0   g_party_init               byte[7]                     7  
