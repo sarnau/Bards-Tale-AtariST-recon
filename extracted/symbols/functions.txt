@@ -208,7 +208,7 @@ address    name                               signature
 0001ca42   wait_for_input                     BT_INPUT wait_for_input(void)
 0001d1e0   party_needs_sp_restore             void party_needs_sp_restore(void)
 0001d27c   apply_time_of_day_color            void apply_time_of_day_color(void)
-0001d2b6   find_menu_hotspot                  short find_menu_hotspot(HOTSPOT * * list, short x, short y)
+0001d2b6   find_menu_hotspot                  BT_INPUT find_menu_hotspot(HOTSPOT * * list, short x, short y)
 0001d35c   restore_saved_palette              void restore_saved_palette(void)
 0001d398   hide_mouse_now                     void hide_mouse_now(void)
 0001d3ae   show_mouse_now                     void show_mouse_now(void)

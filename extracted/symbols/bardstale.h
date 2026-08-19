@@ -820,7 +820,7 @@ struct HOTSPOT {
     /* +0x08 */ int                nX2;            
     /* +0x0c */ int                nY2;            
     /* +0x10 */ short              nPad;           
-    /* +0x12 */ short              nCode;          
+    /* +0x12 */ BT_INPUT           nCode;          
 };
 
 /* 10 bytes */
