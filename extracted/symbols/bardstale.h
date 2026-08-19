@@ -790,6 +790,12 @@ struct MFORM {
     /* +0x2a */ short[16]          pMf_data;       
 };
 
+/* 6 bytes */
+struct MOUSE_SHAPE {
+    /* +0x00 */ short              nMode;          
+    /* +0x02 */ MFORM *            pForm;          
+};
+
 /* 8 bytes */
 struct PANEL_DESC {
     /* +0x00 */ void * *           pPapFrames;     

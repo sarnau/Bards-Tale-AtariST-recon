@@ -247,7 +247,7 @@ address    name                               signature
 0001ee8e   reset_text_x                       void reset_text_x(void)
 0001ee9c   restore_mouse_form                 undefined restore_mouse_form(void)
 0001eec8   nop_func3                          void nop_func3(void)
-0001eed0   prompt_member_or_special           void prompt_member_or_special(ushort a, undefined2 b, short c)
+0001eed0   update_mouse_shape                 void update_mouse_shape(short x, short y, short exploring)
 0001f042   set_valid_choices                  void set_valid_choices(ushort first, ushort last)
 0001f07a   clear_valid_choices                void clear_valid_choices(void)
 0001f088   clear_choice_bit                   void clear_choice_bit(ushort bit)
