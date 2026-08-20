@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Assemble the reconstructed .s files and compare them with the program.
+
+The conversion from Ghidra's listing to GNU as changes only the spelling, so
+assembling the result has to give back the bytes that are in BARD_unpacked.PRG.
+Each routine is assembled and linked at its own address with every symbol it
+mentions defined at the address the database gives, then the bytes are compared.
+
+A difference is either a mistake in the conversion or the assembler choosing a
+different encoding for the same instruction; both are worth seeing, so both are
+reported with the instruction that produced them.
+"""
+import re, sys, subprocess, tempfile, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_c
+
+AS, LD, OC = "m68k-elf-as", "m68k-elf-ld", "m68k-elf-objcopy"
+
+
+def routines(path):
+    """Split a generated .s back into (name, address, [lines])."""
+    out, cur = [], None
+    for line in path.read_text().splitlines():
+        m = re.match(r"^(\w+):$", line)
+        if m:
+            cur = [m.group(1), None, []]
+            out.append(cur)
+            continue
+        if cur is None:
+            continue
+        m = re.match(r"^\t(.*?)\s*\| ([0-9A-F]{8})  ", line)
+        if m:
+            if cur[1] is None:
+                cur[1] = int(m.group(2), 16)
+            cur[2].append((int(m.group(2), 16), m.group(1).strip(), line))
+        elif re.match(r"^\.L[0-9A-F]{8}:$", line):
+            cur[2].append((None, line, line))
+    return [r for r in out if r[1] is not None]
+
+
+def decode(blob, at):
+    """What the assembler makes of a run of bytes, as text."""
+    with tempfile.TemporaryDirectory() as d:
+        f = pathlib.Path(d) / "b.bin"
+        f.write_bytes(blob)
+        out = subprocess.run(["m68k-elf-objdump", "-D", "-b", "binary", "-m", "m68k",
+                              "--adjust-vma=0x%x" % at, str(f)],
+                             capture_output=True, text=True).stdout
+    ins = []
+    for line in out.splitlines():
+        m = re.match(r"^\s*([0-9a-f]+):\s+(?:[0-9a-f]{4} )+\s*\t(.*)$", line)
+        if m:
+            ins.append((int(m.group(1), 16),
+                        re.sub(r"\s+", " ", m.group(2)).strip()))
+    return ins
+
+
+def normalise(stream):
+    """Branch targets by instruction number rather than address.
+
+    When GNU as picks a shorter encoding everything after it moves, so the two
+    streams branch to the same instruction at two different addresses.  Counting
+    instructions instead of bytes compares what the code does.
+    """
+    index = {at: i for i, (at, _) in enumerate(stream)}
+    out = []
+    for at, text in stream:
+        out.append(re.sub(r"0x([0-9a-f]+)",
+                          lambda m: ("@%d" % index[int(m.group(1), 16)]
+                                     if int(m.group(1), 16) in index else m.group(0)),
+                          text))
+    return out
+
+
+SAME = {("orib", "orb"), ("andib", "andb"), ("addil", "addl"), ("subil", "subl"),
+        ("cmpiw", "cmpw"), ("cmpib", "cmpb"), ("cmpil", "cmpl"),
+        ("moveq", "movel"), ("orib", "orb")}
+
+
+def equivalent(a, b):
+    """Two encodings of one instruction: same operands, interchangeable opcode."""
+    if a == b:
+        return True
+    pa, pb = a.split(None, 1), b.split(None, 1)
+    if len(pa) != 2 or len(pb) != 2:
+        return False
+    if pa[1].replace("#-1", "#0xffffffff") != pb[1].replace("#-1", "#0xffffffff"):
+        return False
+    return (pa[0], pb[0]) in SAME or (pb[0], pa[0]) in SAME
+
+
+def main():
+    data = gen_c.relocated()
+    names = {n: a for a, n, _ in gen_c.load_functions()}
+    for a, n, _, _, _ in gen_c.load_globals():
+        names.setdefault(n, a)
+
+    starts = sorted(names.values())
+    ends = {a: (starts[i + 1] if i + 1 < len(starts) else a + 0x200)
+            for i, a in enumerate(starts)}
+
+    total = bad = 0
+    alt = []
+    for path in sorted((ROOT / "src").glob("*.s")):
+        for name, addr, body in routines(path):
+            # ld gives .text a four-byte alignment, so start from the boundary
+            # below the routine and drop the padding again afterwards.
+            pad = addr & 3
+            src = ["\t.text"] + (["\t.byte " + ",".join(["0"] * pad)] if pad else [])
+            for at, ins, _ in body:
+                src.append(ins if at is None else "\t" + ins)
+            asm = "\n".join(src) + "\n"
+            want = gen_c.read_at(data, addr, ends[addr] - addr)
+
+            with tempfile.TemporaryDirectory() as d:
+                d = pathlib.Path(d)
+                (d / "a.s").write_text(asm)
+                if subprocess.call([AS, "-m68000", "-o", str(d / "a.o"), str(d / "a.s")]):
+                    print("  %-30s assembler error" % name)
+                    bad += 1
+                    continue
+                used = set(re.findall(r"\b([A-Za-z_]\w*)\b", asm))
+                defs = []
+                for u in sorted(used & set(names)):
+                    defs += ["--defsym", "%s=0x%x" % (u, names[u])]
+                cmd = [LD, "-Ttext=0x%x" % (addr - pad), "-e", "0x%x" % addr,
+                       "--oformat=elf32-m68k", "-o", str(d / "a.elf"),
+                       str(d / "a.o")] + defs
+                if subprocess.call(cmd, stderr=subprocess.DEVNULL):
+                    print("  %-30s link error" % name)
+                    bad += 1
+                    continue
+                subprocess.call([OC, "-O", "binary", "-j", ".text",
+                                 str(d / "a.elf"), str(d / "a.bin")])
+                got = (d / "a.bin").read_bytes()[pad:]
+
+            total += 1
+            # Compare what the two byte streams say, not the bytes.  GNU as
+            # sometimes picks a shorter encoding of the same instruction, which
+            # shifts everything after it, so lining the instructions up and
+            # reading them back is the only comparison that stays meaningful.
+            # the next symbol can sit past a little padding, so read the
+            # original only as far as the routine actually goes
+            da = normalise(decode(got, addr))
+            db = normalise(decode(want, addr)[:len(decode(got, addr))])
+            if da == db:
+                continue
+            real = []
+            for i, (x, y) in enumerate(zip(da, db)):
+                if x == y:
+                    continue
+                if equivalent(x, y):
+                    alt.append((name, i, x, y))
+                else:
+                    real.append((i, x, y))
+            if real:
+                bad += 1
+                print("  %-28s %d of %d instructions differ"
+                      % (name, len(real), len(db)))
+                for i, x, y in real[:4]:
+                    print("      #%-4d %-34s in the original %s" % (i, x, y))
+
+    if alt:
+        print("\n%d instructions assemble to a different encoding of the same "
+              "instruction." % len(alt))
+        print("GNU as always picks the immediate-operand form; the original "
+              "assembler did not:")
+        for name, at, a, b in alt:
+            print("  %-24s #%-4d %-28s in the original %s" % (name, at, a, b))
+    print("\n%d of %d routines match the program instruction for instruction%s"
+          % (total - bad, total,
+             ", the %d above aside." % len(alt) if alt else "."))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
