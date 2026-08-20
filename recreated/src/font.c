@@ -35,28 +35,28 @@ void load_font(void)
   byte *pbVar3;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar1 = gemdos(Fopen,"font.bin",2);
+  lVar1 = gemdos(Fopen,(char *)"font.bin",(short)2);
   i = (short)lVar1;
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = gemdos(Fread,i,0x58,&g_game_font);
+    lVar1 = gemdos(Fread,(short)i,(long)0x58,(void *)&g_game_font);
     if (-1 < lVar1) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = gemdos(Fread,i,0x580,g_font_data);
+    lVar1 = gemdos(Fread,(short)i,(long)0x580,(void *)g_font_data);
     if (-1 < lVar1) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = gemdos(Fread,i,0x1c0,g_font_offsets);
+    lVar1 = gemdos(Fread,(short)i,(long)0x1c0,(void *)g_font_offsets);
     if (-1 < lVar1) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,i);
+  gemdos(Fclose,(short)i);
   g_game_font.pDat_table = (ushort *)g_font_data;
   g_game_font.pOff_table = (ushort *)g_font_offsets;
   pbVar3 = g_font_data;

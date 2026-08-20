@@ -1,5 +1,6 @@
 .cache/
 .cache_asm/
+BARD.PRG
 __pycache__/
-obj/
 bt.elf
+obj/

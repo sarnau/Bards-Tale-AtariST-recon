@@ -1,13 +1,33 @@
 # Reconstructed sources
 
-Every routine in `BARD.PRG`, back in source form: 362 functions of C across
-fourteen modules, and the seventeen that were written in assembly as three `.s`
-files. Nothing here was typed by hand — `tools/gen_c.py` produces all of it from
-the Ghidra database, and re-running it reproduces exactly what is committed.
+The whole program, back in source form, and it runs.
 
-    make            type-check every C module, assemble every .s
+    make            compile every C module and assemble every .s, for a 68000
+    make link       link it and wrap it in a GEMDOS PRG -> BARD.PRG
+    make run        build the PRG and start it in hatari
     make verify     check the assembly against the program, instruction by instruction
-    make generate   rebuild src/ and include/ from the database
+    make generate   rebuild src/ and include/ from the Ghidra database
+
+Needs `m68k-elf-gcc` and `m68k-elf-binutils`, and `hatari` to run it.
+
+Nothing in `src/` or `include/` was typed by hand — `tools/gen_c.py` and
+`tools/gen_data.py` produce all of it from the Ghidra database and the binary,
+and re-running them reproduces exactly what is committed.
+
+## It runs
+
+`BARD.PRG` built from these sources boots on an ST, shows the cover, loads the
+interface and reaches the Adventurer's Guild. Run side by side with the original
+under the same emulator, the two are **pixel-identical**: screenshots taken at
+900, 1500, 12000 and 20000 VBLs match byte for byte. The frames in between
+differ only while loading, because this build is larger and takes a little
+longer to get there.
+
+    text 156144, data 39756, bss 35020, 7940 relocations, 4148 symbols
+
+against the original's 111,606 / 34,346 / 35,018. GCC 16 is not the compiler
+this was written for and generates rather more code; nobody should expect the
+image to match.
 
 ## What is here
 
@@ -15,17 +35,21 @@ the Ghidra database, and re-running it reproduces exactly what is committed.
 |---|---|
 | `include/bt.h` | the recovered types, every global, every prototype |
 | `src/*.c` | 362 functions, in the order the binary has them |
-| `src/*.s` | the assembly: startup, the interrupt and blitter module, the digitised-sound loop |
-| `tools/gen_c.py` | the generator |
+| `src/*.s` | the assembly, the toolchain's library, and the data |
+| `bt.ld` | text, data and bss, in the order a GEMDOS PRG wants them |
+| `tools/gen_c.py` | the generator for the code |
+| `tools/gen_data.py` | the generator for the data |
+| `tools/gapcode.py` | disassembles the code the database left between functions |
+| `tools/extents.py` | where each function ends, and which gaps belong to it |
 | `tools/gas.py` | Ghidra's Motorola listing to GNU as syntax |
+| `tools/mkprg.py` | ELF to GEMDOS PRG, with the relocation and symbol tables |
 | `tools/verify_asm.py` | assembles the `.s` and compares it with the program |
-| `tools/dump_decomp.py`, `tools/dump_asm.py` | fill the caches the generator reads |
 
 ## Modules
 
 The module boundaries are address ranges, not a filing decision. A 1987 linker
 lays translation units down in the order it is given them, so a contiguous run of
-functions is very close to one original source file. The groupings below are the
+functions is very close to one original source file. The groupings are the
 binary's; only the names are mine.
 
 | file | from | functions |
@@ -47,17 +71,35 @@ binary's; only the names are mine.
 | `dungeon.c` | 0x25E3C | 33 |
 | `sound.c` | 0x2A348 | 4 |
 | `digi.s` | 0x2A958 | 3 |
+| `library.s` | 0x2AD30 | 42 |
 
-## The standard library is not recreated
+`library.s` is the toolchain's, not the game's: the AES and VDI bindings, the
+GEMDOS, BIOS and XBIOS trap stubs, the Line-A entries, the 32-bit multiply and
+divide helpers, `strcmp` and `exit`. It is here because the program cannot run
+without it, not because it was reconstructed — those are its own instructions.
 
-Everything from `crys_if` at 0x2AD30 to the end of the text is the toolchain's,
-not the game's: the AES and VDI bindings, the GEMDOS, BIOS and XBIOS trap stubs,
-the Line-A entries, the 32-bit multiply and divide helpers, `strcmp` and `exit`.
-Forty-two functions, declared in `bt.h` and left alone.
-
-`strlen`, `strcpy`, `memcpy`, `memcmp` and `iabs` are *not* in that block — they
+`strlen`, `strcpy`, `memcpy`, `memcmp` and `iabs` are *not* in that block. They
 sit in the middle of game code, so the game defined its own and they are
 reconstructed with everything else.
+
+## The data
+
+`data.s` and `bss.s` are the other half of the program: 34,346 bytes of
+initialised data, 5,408 more lying between the functions, and 35,018 bytes of
+uninitialised space. The bytes are the program's own and the layout inside each
+blob is the original's, so anything that reaches a variable by an offset from
+another one still arrives.
+
+The hard part is the pointers. A GEMDOS PRG keeps every absolute address
+relative to zero and carries a table of the places the loader fixes up, so the
+binary already says exactly which longwords are addresses — and every one of them
+has to come back as a reference to a symbol, because this build's code is a
+different size and nothing lands where it used to. Of the 8,363 relocations,
+6,072 point at a symbol exactly, 2,166 point inside one, and the last 241 are the
+fourteen jump tables. Those are the only ones that cannot be written back: they
+point at a `case` label in the middle of a function. Nothing reads them any more —
+the switch statements were put back together from the tables, so the search they
+fed is gone — so their pointer slots are emitted as zero and labelled as such.
 
 ## The assembly is assembly
 
@@ -66,19 +108,53 @@ several end in `rte`, and two switch to supervisor mode, so giving them C
 prototypes with stack arguments would be a lie about how they are called. They
 are emitted as GNU as source instead.
 
-`make verify` assembles each one at its own address, with every symbol it
+`make verify` assembles each routine at its own address, with every symbol it
 mentions defined where the database says, and compares the result with
-`BARD_unpacked.PRG` — relocations applied, so the addresses line up. All
-seventeen come back instruction for instruction.
+`BARD_unpacked.PRG` — relocations applied. **All 59 routines match instruction for
+instruction.** Twelve instructions land on a different encoding of the same
+instruction, because GNU as always picks `ORI` over `OR`, `ADDI` over `ADD`,
+`CMPI` over `CMP` and `MOVEQ` over a short `MOVE.L`; the comparison decodes both
+byte streams and lines them up by instruction, so a shorter encoding shifting
+what follows cannot hide a real difference.
 
-Eleven instructions assemble to a different encoding of the same instruction.
-The 68000 can write `or.b #63,%d0` two ways, as `OR <ea>,Dn` with an immediate
-operand or as `ORI`, and GNU as always picks the second; likewise `ADDI` for
-`ADD`, `CMPI` for `CMP`, and `MOVEQ` for a `MOVE.L` of a small constant. The
-original assembler chose the other form. `make verify` lists all eleven, and
-compares by decoding both byte streams and matching them up instruction by
-instruction, so a shorter encoding shifting everything after it does not hide a
-real difference.
+## Five things that had to be got right before it would run
+
+Each of these was a crash, and each says something about the gap between a
+decompilation that reads correctly and a program that works.
+
+**A 16-bit `int`.** The original compiler had one, and the trap stubs take a word
+for the call number. Built with a 32-bit `int`, `gemdos(Malloc, 186000)` pushes
+four bytes where the stub reads two, and the first thing the program does is call
+GEMDOS function 0 — Pterm0 — and exit. So `-mshort`, and the decompiler's 32-bit
+`int` and `uint` become `long` and `unsigned long` throughout.
+
+**The widths of the trap arguments.** With a 16-bit `int`, `gemdos(Fread, h,
+0x58, buf)` pushes the literal as a word, and every argument after it lands in
+the wrong place: the font loader asked for 5,767,173 bytes. The database knows the
+shape of each call — it is in the comment above it — so each argument is cast to
+what the OS declares.
+
+**The code between the functions.** Four of the library's arithmetic routines end
+in a jump to a shared core and continue in a tail past it, and `linea_init` runs
+straight on into one. The database ends each function at the jump, so those tails
+belong to no function and were being emitted as data; without them `_ulmul`
+returned into whatever followed. Four more entry points — the Line-A ones — are a
+single `0xA00x` opcode and an `rts` that the decompiler never disassembled at all,
+so `linea_fill_rect` was an empty symbol and `clear_requester` called straight
+into `_ldiv_p`.
+
+**Two instructions that the program writes into.** `install_interrupts` aims
+`vbl_isr`'s final `jmp` by storing the old vector into its address field, and
+`install_critical_handler` does the same. The word being written is in the middle
+of an instruction, so it needs a name of its own and the instruction has to be
+emitted as words.
+
+**Addresses that appear as numbers.** `(void *)0x2015a` is a pointer to
+`critical_error_handler`, and `advance_level` builds pointers into `g_characters`
+by arithmetic on its address. Left as numbers they point at nothing here. And
+where the compiler's switch defeated the decompiler, each `jsr` is rendered as a
+store of the return address into a made-up stack frame — not in the original,
+writing outside the local it aims at, and never read back, so those go.
 
 ## What the switch statements used to be
 
@@ -99,20 +175,15 @@ The last entry of each table is the default. Seven functions get this treatment.
 
 ## What this is not
 
-It compiles as C, but it has never been compiled *for* a 68000 — there is no
-m68k C compiler here, only the assembler, so `make` type-checks with the host
-compiler. The reconstruction would need a real cross-compiler and a link against
-the original library before anyone could claim it rebuilds the game.
+It is not the original source. The C is the decompiler's, tidied rather than
+rewritten: faithful about what the program does and casual about types — a GEMDOS
+call returns a `long` that goes straight into a pointer, a pointer gets compared
+against a `short` — and those conversions are the program's own, so they are
+allowed through rather than papered over. Locals are still `sVar1` and `uVar3`
+where nobody has been through and named them; the plate comments, the globals and
+the function names are the work of the analysis and are worth more than the local
+names.
 
-The C is the decompiler's, tidied rather than rewritten. It is faithful about
-what the program does and casual about types — a GEMDOS call returns a `long`
-that goes straight into a pointer, a pointer gets compared against a `short` —
-and those conversions are the program's own, so they are allowed through rather
-than papered over -- there are 79 warnings across 21,000 lines, all of that
-kind. Local names are still `sVar1` and `uVar3` where nobody has
-been through and named them; the plate comments, the globals and the function
-names are the work of the analysis and are worth more than the local names.
-
-The original was built with a compiler in which `int` was 16 bits. This
-reconstruction uses `short` and `long` where the code means 16 and 32 bits, so it
-means the same thing on a host where `int` is 32.
+Nor has anything past the Adventurer's Guild been played. The guild screen is
+reached and drawn correctly and matches the original pixel for pixel, but combat,
+the dungeons and the city have only been read, not played.

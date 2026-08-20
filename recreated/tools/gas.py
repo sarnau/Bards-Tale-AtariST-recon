@@ -60,13 +60,20 @@ def _operand(op, labels):
     op = re.sub(r"\((0x[0-9a-fA-F]+)\)\.([wl])", r"\1:\2", op)
     op = re.sub(r"^(0x[0-9a-fA-F]+)\.([wl])$", r"\1:\2", op)
     op = _regs(op)
-    m = re.match(r"^(0x[0-9a-fA-F]{8})$", op)
-    if m and int(m.group(1), 16) in labels:
-        return labels[int(m.group(1), 16)]
-    return op
+
+    # An absolute address that names something becomes the name.  This has to
+    # happen whether or not the listing gave the operand a size, because a bare
+    # number would nail the reference to where the original happened to put it,
+    # and nothing in this build lands there.
+    def named(mo):
+        v = int(mo.group(1), 16)
+        name = labels(v) if callable(labels) else labels.get(v)
+        return name + (mo.group(2) or "") if name else mo.group(0)
+
+    return re.sub(r"\b0x([0-9a-fA-F]{4,8})(:[wl])?", named, op)
 
 
-def convert(instr, labels):
+def convert(instr, labels, addr=None):
     """One Ghidra instruction line to one GNU as line."""
     parts = instr.split(None, 1)
     mnem = parts[0]
@@ -90,6 +97,16 @@ def convert(instr, labels):
     if cur.strip():
         ops.append(cur)
 
+    # (d,PC) is a displacement from the extension word.  Where the place it
+    # reaches has a name, say the name: this build's code is a different size
+    # and a number would point at nothing.
+    if addr is not None:
+        def pcrel(mo):
+            d = mo.group(1)
+            target = addr + 2 + int(d, 16 if d.startswith("0x") else 10)
+            name = labels(target) if callable(labels) else labels.get(target)
+            return "%s(%%pc)" % name if name else mo.group(0)
+        ops = [re.sub(r"\((0x[0-9a-fA-F]+|-?\d+),PC\)", pcrel, o) for o in ops]
     ops = [_operand(o, labels) for o in ops]
     # A byte-sized immediate still occupies a word, and GNU as writes a negative
     # one into both halves of it.  Give it the unsigned value instead.
@@ -100,4 +117,7 @@ def convert(instr, labels):
         ops[0] = "#" + ops[0]
     if base == "trap" and ops and not ops[0].startswith("#"):
         ops[0] = "#" + ops[0]
+    # link's frame size is an immediate, which the listing leaves unmarked
+    if base == "link" and len(ops) == 2 and not ops[1].startswith("#"):
+        ops[1] = "#" + ops[1]
     return (mnem + ("\t" + ",".join(ops) if ops else "")).rstrip()

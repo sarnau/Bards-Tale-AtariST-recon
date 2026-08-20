@@ -98,13 +98,13 @@ LAB_00025eac:
   g_fWalls_swapped = false;
   g_fDamage_square = false;
   g_bPhase_door = false;
-  g_dungeon_level = *(byte *)((int)g_maze_data + 0x410);
+  g_dungeon_level = *(byte *)((long)g_maze_data + 0x410);
   g_fDarkness = false;
   local_8 = 0;
   local_a = 0x416;
   do {
     uVar3 = (uint)local_8;
-    bVar1 = *(byte *)((int)g_maze_data + (uint)local_a) & 0x7f;
+    bVar1 = *(byte *)((long)g_maze_data + (uint)local_a) & 0x7f;
     local_a = local_a + 1;
     local_8 = local_8 + 1;
     abStack_28[uVar3] = bVar1;
@@ -291,7 +291,7 @@ LAB_00026146:
                        dungeon number goes up or down, so a level can be built either way round. */
     BVar6 = get_maze_cell(g_party_row,g_party_col);
     if (((BVar6 & MC_FEATURE_HIGH) == 0) || (g_cLevitation_turns == '\0')) goto dungeon_loop_top;
-    if ((*(byte *)((int)g_maze_data + 0x415) & 1) != 0) goto LAB_000261bc;
+    if ((*(byte *)((long)g_maze_data + 0x415) & 1) != 0) goto LAB_000261bc;
     goto LAB_00026392;
   case 68:
     BVar6 = get_maze_cell(g_party_row,g_party_col);
@@ -301,7 +301,7 @@ LAB_00025fa0:
       sVar10 = 0xff;
     }
     else {
-      if ((*(byte *)((int)g_maze_data + 0x415) & 1) == 0) {
+      if ((*(byte *)((long)g_maze_data + 0x415) & 1) == 0) {
 LAB_000261bc:
         g_dungeon_number = g_dungeon_number + 1;
       }
@@ -551,7 +551,7 @@ void apply_dungeon_palette(void)
     g_dungeon_palette[i] = g_dungeon_palette_ptr[i];
   }
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  xbios(Setcolor,6,g_dungeon_palette_ptr[9]);
+  xbios(Setcolor,(short)6,(short)g_dungeon_palette_ptr[9]);
   return;
 }
 
@@ -580,19 +580,19 @@ void load_levs(short a1)
   local_6 = a1 + (char)g_picset_level_base[(short)(ushort)g_picture_set] + -1;
   local_8 = open_file_with_disk_prompt("levs",1);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  gemdos(Fseek,(int)(short)(local_6 << 2),local_8,0);
+  gemdos(Fseek,(long)(long)(short)(local_6 << 2),(short)local_8,(short)0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = gemdos(Fread,local_8,4,&local_c);
+    lVar1 = gemdos(Fread,(short)local_8,(long)4,(void *)&local_c);
     if (-1 < lVar1) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  gemdos(Fseek,local_c,local_8,0);
+  gemdos(Fseek,(long)local_c,(short)local_8,(short)0);
   open_compressed_file(local_8);
   huffman_decompress(g_maze_data,0x800);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,local_8);
+  gemdos(Fclose,(short)local_8);
   return;
 }
 
@@ -822,7 +822,7 @@ BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 {
   BT_WALL_TYPE local_6;
   
-  local_6 = *(byte *)((int)g_maze_data + (int)(short)(col + row * 0x16)) >> (shift & 0x3f) &
+  local_6 = *(byte *)((long)g_maze_data + (long)(short)(col + row * 0x16)) >> (shift & 0x3f) &
             WALL_SECRET;
   if ((local_6 == WALL_SECRET) && (g_bSee_secret_doors != 0)) {
     local_6 = WALL_DOOR;
@@ -844,7 +844,7 @@ BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 BT_MAZE_CELL get_maze_cell(short row,short col)
 
 {
-  return (BT_MAZE_CELL)*(byte *)((int)g_maze_data + (int)(short)(col + row * 0x16 + 0x200));
+  return (BT_MAZE_CELL)*(byte *)((long)g_maze_data + (long)(short)(col + row * 0x16 + 0x200));
 }
 
 
@@ -855,7 +855,7 @@ void set_maze_cell(short row,short col,byte value)
 {
   byte *pbVar1;
   
-  pbVar1 = (byte *)((int)g_maze_data + (int)(short)(col + row * 0x16 + 0x200));
+  pbVar1 = (byte *)((long)g_maze_data + (long)(short)(col + row * 0x16 + 0x200));
   *pbVar1 = value & *pbVar1;
   return;
 }
@@ -908,7 +908,7 @@ void prepare_dungeon_view(void)
     }
     for (depth = local_6; -1 < (short)depth; depth = depth - 1) {
       for (col = 2; -1 < col; col = col + -1) {
-        uVar1 = (ushort)(char)g_view_cells[(int)col + (short)depth * 7];
+        uVar1 = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
         if (uVar1 != 0) {
           if ((uVar1 & 0x60) != 0) {
             draw_wall_feature(depth,col,uVar1);
@@ -923,7 +923,7 @@ void prepare_dungeon_view(void)
         }
       }
       for (col = 4; col < 7; col = col + 1) {
-        uVar1 = (ushort)(char)g_view_cells[(int)col + (short)depth * 7];
+        uVar1 = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
         if (uVar1 != 0) {
           if ((uVar1 & 0x60) != 0) {
             draw_wall_feature(depth,col,uVar1);
@@ -980,7 +980,7 @@ void clear_view_on_screen(void)
   short sVar1;
   uint *puVar2;
   
-  puVar2 = (uint *)((int)g_screen_base + 0x968);
+  puVar2 = (uint *)((long)g_screen_base + 0x968);
   do {
     sVar1 = g_frame_tick;
   } while (sVar1 != 4);
@@ -1043,7 +1043,7 @@ void reset_dungeon_view(void)
   
   pbVar6 = g_pDpics_base;
   for (i = 0; i < 90; i = i + 1) {
-    pbVar4 = (byte *)((int)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
+    pbVar4 = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
     pbVar2 = pbVar4 + 0x19;
     local_8 = pbVar4 + 0x20;
     for (j = 0; j < 3; j = j + 1) {
@@ -1084,7 +1084,7 @@ void reset_dungeon_view(void)
   if (g_light_radius < 4) {
     i = g_light_clip[(short)(ushort)g_light_radius * 2] - 0xf;
     bVar1 = g_light_clip[(short)(ushort)g_light_radius * 2 + 1];
-    puVar7 = (byte *)((int)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
+    puVar7 = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
     for (; i <= (ushort)(bVar1 - 0xf); i = i + 1) {
       for (j = 0; j < 0x38; j = j + 1) {
         *puVar7 = 0;
@@ -1167,7 +1167,7 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
   if ((cell & MC_SPECIAL) != 0) {
     sVar2 = find_maze_trigger(0x20,8);
     if (sVar2 != 0xff) {
-      a1 = (ushort)*(byte *)((int)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
+      a1 = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
       goto LAB_000273fa;
     }
     sVar2 = find_maze_trigger(0x40,0x10);
@@ -1203,8 +1203,8 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     }
     sVar2 = find_maze_trigger(0x60,8);
     if (sVar2 != 0xff) {
-      g_party_row = (ushort)*(byte *)((int)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
-      g_party_col = (ushort)*(byte *)((int)g_maze_data + (uint)(ushort)(sVar2 + 0x411));
+      g_party_row = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
+      g_party_col = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x411));
       return 1;
     }
     sVar2 = find_maze_trigger(0x80,8);
@@ -1231,16 +1231,16 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     if ((sVar2 != 0xff) && ((g_bSquare_msg_shown & 4) == 0)) {
       g_bSquare_msg_shown = g_bSquare_msg_shown | 4;
       print_obfuscated_message
-                ((byte *)((uint)(ushort)((*(byte *)((int)g_maze_data + (uint)(ushort)(sVar2 + 0x431)
+                ((byte *)((uint)(ushort)((*(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x431)
                                                    ) - 0xf8) * 0x100 +
-                                        (ushort)*(byte *)((int)g_maze_data +
+                                        (ushort)*(byte *)((long)g_maze_data +
                                                          (uint)(ushort)(sVar2 + 0x430))) +
-                         (int)g_maze_data));
+                         (long)g_maze_data));
     }
     sVar2 = find_maze_trigger(0xf0,8);
     if (sVar2 != 0xff) {
-      g_monster_group_type[0] = *(byte *)((int)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
-      g_monster_group_count[0] = *(byte *)((int)g_maze_data + (uint)(ushort)(sVar2 + 0x411));
+      g_monster_group_type[0] = *(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
+      g_monster_group_count[0] = *(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x411));
       g_group_count = 0;
       g_fixed_encounter = 1;
       sVar2 = combat_round();
@@ -1260,7 +1260,7 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     if ((g_bSquare_msg_shown & 8) == 0) {
       g_bSquare_msg_shown = g_bSquare_msg_shown | 8;
       print_string("\nThere are stairs here, going ");
-      if ((*(byte *)((int)g_maze_data + 0x415) & 1) == (cell >> 1 & 1)) {
+      if ((*(byte *)((long)g_maze_data + 0x415) & 1) == (cell >> 1 & 1)) {
         uVar4 = 0xfa;
       }
       else {
@@ -1343,8 +1343,8 @@ short find_maze_trigger(short offset,short count)
     if (count < 1) {
       return 0xff;
     }
-    if ((g_party_row == (ushort)*(byte *)((int)g_maze_data + (int)(short)(offset + 0x400))) &&
-       (g_party_col == (ushort)*(byte *)((int)g_maze_data + (int)(short)(offset + 0x401)))) break;
+    if ((g_party_row == (ushort)*(byte *)((long)g_maze_data + (long)(short)(offset + 0x400))) &&
+       (g_party_col == (ushort)*(byte *)((long)g_maze_data + (long)(short)(offset + 0x401)))) break;
     offset = offset + 2;
     count = count + -1;
   }
@@ -1419,7 +1419,7 @@ void disarm_traps_ahead(void)
     for (local_a = 0; local_a < 3; local_a = local_a + 1) {
       local_c = wrap_maze_coord(local_c + local_6);
       local_e = wrap_maze_coord(local_e + local_8);
-      pbVar1 = (byte *)((int)g_maze_data + (int)(short)(local_e + local_c * 0x16 + 0x200));
+      pbVar1 = (byte *)((long)g_maze_data + (long)(short)(local_e + local_c * 0x16 + 0x200));
       *pbVar1 = *pbVar1 & 0xef;
     }
   }
@@ -1466,7 +1466,7 @@ void draw_wall_feature(short depth,short col,ushort cell)
     dst_dx = 56;
     col = 6 - col;
   }
-  sprite = g_feature_sprite[col * 5 + (int)depth];
+  sprite = g_feature_sprite[col * 5 + (long)depth];
   if (-1 < sprite) {
     if ((cell & 0x40) == 0) {
       dst_dy = 0;
@@ -1527,7 +1527,7 @@ void draw_wall_side(short depth,short col,BOOL16 is_door)
     dst_dx = 56;
     col = 6 - col;
   }
-  sprite = g_side_wall_sprite[col * 5 + (int)depth];
+  sprite = g_side_wall_sprite[col * 5 + (long)depth];
   if (-1 < sprite) {
     if (is_door == FALSE) {
       src_dx = g_side_wall_src_dx[sprite];
@@ -1584,7 +1584,7 @@ void draw_wall_ahead(short depth,short col,BOOL16 is_door)
     dst_dx = 0x38;
     col = 6 - col;
   }
-  sprite = g_ahead_wall_sprite[col * 5 + (int)depth];
+  sprite = g_ahead_wall_sprite[col * 5 + (long)depth];
   if (-1 < sprite) {
     if (is_door == FALSE) {
       src_dx = g_ahead_wall_src_dx[sprite];
@@ -1648,7 +1648,7 @@ void load_dungeon_pics(void)
 {
   short sVar1;
   short sVar2;
-  int iVar3;
+  long iVar3;
   short i;
   char fname_char;
   
@@ -1688,7 +1688,7 @@ void load_dungeon_pics(void)
     huffman_decompress(g_anDpics_header,0x14);
     huffman_decompress(g_pDpics_data,0x57c0);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-    gemdos(Fclose,i);
+    gemdos(Fclose,(short)i);
   }
   g_view_mfdb.pFd_addr = g_pView_buf;
   iVar3 = 2520;
@@ -1778,7 +1778,7 @@ short spidergod_statue_special(short a1)
   short extraout_D0w;
   BOOL16 BVar3;
   long lVar1;
-  int iVar2;
+  long iVar2;
   ushort uVar4;
   BT_INPUT BVar5;
   short sVar6;
@@ -2924,7 +2924,7 @@ short trap_triggered(void)
 
 {
   long lVar1;
-  int iVar2;
+  long iVar2;
   short sVar3;
   short local_8;
   short local_6;
@@ -2955,7 +2955,7 @@ short trap_triggered(void)
     iVar2 = resolve_hit_check();
     if ((short)iVar2 == 0) {
       if (g_close_call != 0) {
-        g_damage_total = (int)g_damage_total >> 1;
+        g_damage_total = (long)g_damage_total >> 1;
       }
     }
     else {
@@ -3003,7 +3003,7 @@ void clear_current_cell_bits(byte mask)
 {
   byte *pbVar1;
   
-  pbVar1 = (byte *)((int)g_maze_data + (int)(short)(g_party_col + g_party_row * 0x16 + 0x200));
+  pbVar1 = (byte *)((long)g_maze_data + (long)(short)(g_party_col + g_party_row * 0x16 + 0x200));
   *pbVar1 = mask & *pbVar1;
   return;
 }
@@ -3017,7 +3017,7 @@ void clear_current_cell_bits(byte mask)
 void store_maze_content(byte value,short row,short col)
 
 {
-  *(byte *)((int)g_maze_data + (int)(short)(col + row * 0x16 + 0x200)) = value;
+  *(byte *)((long)g_maze_data + (long)(short)(col + row * 0x16 + 0x200)) = value;
   return;
 }
 
@@ -3029,6 +3029,6 @@ void store_maze_content(byte value,short row,short col)
 void store_maze_wall(byte value,short row,short col)
 
 {
-  *(byte *)((int)g_maze_data + (int)(short)(col + row * 0x16)) = value;
+  *(byte *)((long)g_maze_data + (long)(short)(col + row * 0x16)) = value;
   return;
 }

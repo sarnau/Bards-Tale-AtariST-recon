@@ -54,13 +54,13 @@ short main(short argc,char **argv,char **envp)
   
   ikbd_cmd[0] = 0x13;
                     /* void * Malloc(long amount)   [GEMDOS $48] */
-  g_pHeap_next = gemdos(Malloc,186000);
+  g_pHeap_next = gemdos(Malloc,(long)186000);
   if (g_pHeap_next == (void *)0x0) {
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    xbios(Ikbdws,0,ikbd_cmd);
+    xbios(Ikbdws,(short)0,(char *)ikbd_cmd);
     clear_screen();
                     /* void Cconws(char *str)   [GEMDOS $09] */
-    gemdos(Cconws,"\n\n\n\n\n\nNot enough memory.\n\rPlease press reset to reboot the disk.\n\r");
+    gemdos(Cconws,(char *)"\n\n\n\n\n\nNot enough memory.\n\rPlease press reset to reboot the disk.\n\r");
     do {
     } while( true );
   }
@@ -68,12 +68,10 @@ short main(short argc,char **argv,char **envp)
   res = xbios(Getrez);
   if (res != 0) {
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    xbios(Ikbdws,0,ikbd_cmd);
+    xbios(Ikbdws,(short)0,(char *)ikbd_cmd);
     clear_screen();
                     /* void Cconws(char *str)   [GEMDOS $09] */
-    gemdos(Cconws,
-           "\n\n\n\n\n\nNeed to be in low resolution screen mode.\n\rPlease press reset to reboot disk.\n\r"
-          );
+    gemdos(Cconws,(char *)"\n\n\n\n\n\nNeed to be in low resolution screen mode.\n\rPlease press reset to reboot disk.\n\r");
     do {
     } while( true );
   }
@@ -83,36 +81,36 @@ short main(short argc,char **argv,char **envp)
   start_bard_song(TUNE_FALKENS_FURY,0x14);
   load_and_show_picture("cover");
   g_pHeap_base = g_pHeap_next;
-  g_pView_buf = (void *)((int)g_pHeap_next + 90000);
-  g_maze_data = (void *)((int)g_pHeap_next + 95320);
-  g_pChant_data = (void *)((int)g_pHeap_next + 97368);
-  g_pHeap_next = (void *)((int)g_pHeap_next + 124368);
+  g_pView_buf = (void *)((long)g_pHeap_next + 90000);
+  g_maze_data = (void *)((long)g_pHeap_next + 95320);
+  g_pChant_data = (void *)((long)g_pHeap_next + 97368);
+  g_pHeap_next = (void *)((long)g_pHeap_next + 124368);
   fhandle = open_file_with_disk_prompt("stchant",0);
   open_compressed_file(fhandle);
   huffman_decompress(g_pChant_data,27000);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,fhandle);
+  gemdos(Fclose,(short)fhandle);
   g_pYou_sample = g_pHeap_next;
-  g_pHeap_next = (void *)((int)g_pHeap_next + 16384);
+  g_pHeap_next = (void *)((long)g_pHeap_next + 16384);
   fhandle = open_file_with_disk_prompt("you",0);
   open_compressed_file(fhandle);
   huffman_decompress(g_pYou_sample,0x3fff);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,fhandle);
+  gemdos(Fclose,(short)fhandle);
   fhandle = open_file_with_disk_prompt("controlp",0);
   open_compressed_file(fhandle);
   huffman_decompress(g_pControlp_data,0x20);
   huffman_decompress(g_pControlp_data,0x1d00);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,fhandle);
+  gemdos(Fclose,(short)fhandle);
   g_pDpics_data = g_pHeap_next;
-  g_pHeap_next = (void *)((int)g_pHeap_next + 22464);
+  g_pHeap_next = (void *)((long)g_pHeap_next + 22464);
   fhandle = open_file_with_disk_prompt(g_dpics_filename,0);
   open_compressed_file(fhandle);
   huffman_decompress(g_anDpics_header,0x14);
   huffman_decompress(g_pDpics_data,0x57c0);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,fhandle);
+  gemdos(Fclose,(short)fhandle);
   load_citypics();
   for (i = 0; i < 7; i = i + 1) {
     g_characters[(short)(ushort)g_party_slot_to_char[i]].status = ST_EMPTY;
@@ -716,7 +714,7 @@ void load_and_show_picture(char *filename)
   fhandle = open_file_with_disk_prompt(filename,0);
   load_compressed_image(fhandle);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,fhandle);
+  gemdos(Fclose,(short)fhandle);
   return;
 }
 
@@ -749,7 +747,7 @@ BOOL16 format_number(long value,char *buf,short width,short terminate)
   long lVar1;
   BOOL16 BVar2;
   char local_a;
-  int local_8;
+  long local_8;
   
   local_a = ' ';
   if (width == 0) {
@@ -764,7 +762,7 @@ BOOL16 format_number(long value,char *buf,short width,short terminate)
   }
   lVar1 = _lrem(value,10);
   buf[(short)(width + -1)] = (char)lVar1 + '0';
-  for (local_8 = (int)(short)(width + -1); 0 < local_8; local_8 = local_8 + -1) {
+  for (local_8 = (long)(short)(width + -1); 0 < local_8; local_8 = local_8 + -1) {
     value = _ldiv(value,10);
     if (value == 0) {
       buf[local_8 + -1] = local_a;
@@ -837,7 +835,7 @@ void print_char_attributes(BT_CHARACTER *ch)
   print_string("\nLk: ");
   print_number((uint)ch->wLk,2);
   print_string("  HP:");
-  print_number((int)ch->nHp_max,4);
+  print_number((long)ch->nHp_max,4);
   return;
 }
 
@@ -861,7 +859,7 @@ void print_number(long num,short width)
 short roll_dice(short count,short sides,short bonus)
 
 {
-  int divisor;
+  long divisor;
   uint uVar1;
   long lVar2;
   short sVar3;
@@ -877,7 +875,7 @@ short roll_dice(short count,short sides,short bonus)
     sides = 199;
   }
   for (i = 0; i < sides; i = i + 1) {
-    divisor = (int)count;
+    divisor = (long)count;
                     /* long Random(void)   [XBIOS $11] */
     uVar1 = xbios(Random);
     lVar2 = _lrem(uVar1 & 0x7fff,divisor);
@@ -1401,7 +1399,7 @@ short choose_spell_class(void)
   char cVar6;
   short sVar2;
   ushort uVar7;
-  int iVar8;
+  long iVar8;
   bool bVar9;
   char local_1a;
   char acStack_10 [4];
@@ -1464,25 +1462,25 @@ short choose_spell_class(void)
       local_8 = 0;
       if ((local_6 & 2) != 0) {
         print_string("\nConjurer");
-        iVar8 = (int)(short)local_8;
+        iVar8 = (long)(short)local_8;
         local_8 = local_8 + 1;
         acStack_10[iVar8] = 'C';
       }
       if ((local_6 & 4) != 0) {
         print_string("\nMagician");
-        iVar8 = (int)(short)local_8;
+        iVar8 = (long)(short)local_8;
         local_8 = local_8 + 1;
         acStack_10[iVar8] = 'M';
       }
       if ((local_6 & 1) != 0) {
         print_string("\nSorcerer");
-        iVar8 = (int)(short)local_8;
+        iVar8 = (long)(short)local_8;
         local_8 = local_8 + 1;
         acStack_10[iVar8] = 'S';
       }
       if ((local_6 & 8) != 0) {
         print_string("\nWizard");
-        iVar8 = (int)(short)local_8;
+        iVar8 = (long)(short)local_8;
         local_8 = local_8 + 1;
         acStack_10[iVar8] = 'W';
       }
@@ -1518,14 +1516,14 @@ short choose_spell_class(void)
       }
     }
     clear_input_flag();
-    local_6 = (ushort)g_abSpells_thru_level[(int)(short)(local_1a + -1) + (g_magic_class / 3) * 7];
+    local_6 = (ushort)g_abSpells_thru_level[(long)(short)(local_1a + -1) + (g_magic_class / 3) * 7];
     sVar2 = prompt_cancel_only(local_6,print_spell_name_padded,0,(ushort)g_magic_class,0);
     g_spell_index = (BT_SPELL)sVar2;
     clear_requester();
     if (g_spell_index != ~SPELL_C_MAFL) {
       uVar7 = (ushort)g_spell_index;
       g_spell_index = g_spell_index + g_class_spell_base[(short)(ushort)g_magic_class] * '\x16';
-      g_bSpell_level_req = g_spell_menu_level[(int)(short)uVar7 + (g_magic_class / 3) * 0x16] + 1;
+      g_bSpell_level_req = g_spell_menu_level[(long)(short)uVar7 + (g_magic_class / 3) * 0x16] + 1;
       return 1;
     }
   }
@@ -2059,7 +2057,7 @@ void bard_play_tune_combat(void)
           refresh_all_cast_rows();
         }
       }
-      if ((int)g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]]
+      if ((long)g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]]
                .dwEffect_timer < 0x15) {
         music_restore_vibrato();
       }
@@ -2306,7 +2304,7 @@ void close_panel(BT_PANEL panel)
 
 /* ---- add_experience  00012FF8 ---- */
 
-void add_experience(ushort party_slot,int amount)
+void add_experience(ushort party_slot,long amount)
 
 {
   uint *puVar1;
@@ -2377,7 +2375,7 @@ void play_you_sample(void)
     }
     mouse_visibility(FALSE);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    xbios(Ikbdws,0,local_a);
+    xbios(Ikbdws,(short)0,(char *)local_a);
     do {
       sVar1 = g_frame_tick;
     } while (sVar1 == 4);
@@ -2398,7 +2396,7 @@ void play_you_sample(void)
       sVar1 = g_frame_tick;
     } while (sVar1 != 1);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    xbios(Ikbdws,0,local_c);
+    xbios(Ikbdws,(short)0,(char *)local_c);
     mouse_visibility(TRUE);
     if (g_cLight_turns != 0) {
       show_panel(PANEL_LIGHT);

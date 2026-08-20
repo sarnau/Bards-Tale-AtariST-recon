@@ -50,7 +50,7 @@ void draw_panel(BT_PANEL panel,short frame)
   ushort height;
   
   puVar2 = g_panel_desc[(short)panel].pPapFrames[frame];
-  puVar1 = (ushort *)((int)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
+  puVar1 = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
   height = g_panel_desc[(short)panel].nHeight;
   for (i = 0; i < height; i = i + 1) {
     *puVar1 = *puVar2;
@@ -62,8 +62,8 @@ void draw_panel(BT_PANEL panel,short frame)
     puVar1[6] = puVar2[6];
     puVar1[7] = puVar2[7];
     *(byte *)(puVar1 + 8) = *(byte *)(puVar2 + 8);
-    *(byte *)(puVar1 + 9) = *(byte *)((int)puVar2 + 0x11);
-    puVar3 = (byte *)((int)puVar2 + 0x13);
+    *(byte *)(puVar1 + 9) = *(byte *)((long)puVar2 + 0x11);
+    puVar3 = (byte *)((long)puVar2 + 0x13);
     *(byte *)(puVar1 + 10) = *(byte *)(puVar2 + 9);
     puVar2 = puVar2 + 10;
     *(byte *)(puVar1 + 0xb) = *puVar3;
@@ -338,7 +338,7 @@ long read_system_timer(void)
   g_pSuper_ssp = (void *)gemdos(Super,(void *)0x0);
   lVar1 = *g_pHz200;
                     /* long Super(void *stack)   [GEMDOS $20] */
-  gemdos(Super,g_pSuper_ssp);
+  gemdos(Super,(void *)g_pSuper_ssp);
   return lVar1;
 }
 
@@ -365,13 +365,13 @@ short timer_expired(void)
 
 {
   short result;
-  int timer;
+  long timer;
   
                     /* long Super(void *stack)   [GEMDOS $20] */
   g_pSuper_ssp = (void *)gemdos(Super,(void *)0x0);
   timer = *g_pHz200;
                     /* long Super(void *stack)   [GEMDOS $20] */
-  gemdos(Super,g_pSuper_ssp);
+  gemdos(Super,(void *)g_pSuper_ssp);
   if (timer < g_next_poll_tick) {
     result = 0;
   }
@@ -389,7 +389,7 @@ void install_critical_handler(void)
 
 {
                     /* void * Setexc(short number, void *vec)   [BIOS $05] */
-  (*(void **)0x00020170L) = bios(Setexc,0x101,(void *)0x2015a);
+  p_00020170 = bios(Setexc,(short)0x101,(void *)critical_error_handler);
   return;
 }
 
@@ -436,26 +436,26 @@ void load_icons_and_cursor(void)
   g_nMax_drive = sVar1 + -1;
   conterm = 2;
                     /* long Super(void *stack)   [GEMDOS $20] */
-  gemdos(Super,g_pSuper_ssp);
+  gemdos(Super,(void *)g_pSuper_ssp);
   gem_init();
   install_critical_handler();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar2 = gemdos(Fopen,"icons",0);
+  lVar2 = gemdos(Fopen,(char *)"icons",(short)0);
   open_compressed_file((short)lVar2);
   huffman_decompress(g_icons_data,0x1cfc);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,(short)lVar2);
+  gemdos(Fclose,(short)(short)lVar2);
   load_font();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar2 = gemdos(Fopen,"curs",0);
+  lVar2 = gemdos(Fopen,(char *)"curs",(short)0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar3 = gemdos(Fread,(short)lVar2,0x172,&g_mform_arrow_up);
+    lVar3 = gemdos(Fread,(short)(short)lVar2,(long)0x172,(void *)&g_mform_arrow_up);
     if (-1 < lVar3) break;
     BVar4 = disk_error_retry();
   } while (BVar4 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,(short)lVar2);
+  gemdos(Fclose,(short)(short)lVar2);
   linea_init();
   g_pCur_font = &g_game_font;
   (linea_regs.pLa_vars)->pFbase = (short *)g_game_font.pDat_table;
@@ -477,8 +477,8 @@ void load_icons_and_cursor(void)
                     /* void * Physbase(void)   [XBIOS $02] */
   g_screen_base = xbios(Physbase);
   g_pControlp_data = g_pHeap_next;
-  g_pPanel_icons = (byte *)((int)g_pHeap_next + 0x1d00);
-  g_pHeap_next = (void *)((int)g_pHeap_next + 0x53b0);
+  g_pPanel_icons = (byte *)((long)g_pHeap_next + 0x1d00);
+  g_pHeap_next = (void *)((long)g_pHeap_next + 0x53b0);
   i = 0;
   do {
     bbyte = 0;

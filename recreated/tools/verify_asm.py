@@ -19,23 +19,28 @@ import gen_c
 AS, LD, OC = "m68k-elf-as", "m68k-elf-ld", "m68k-elf-objcopy"
 
 
-def routines(path):
-    """Split a generated .s back into (name, address, [lines])."""
+def routines(path, known):
+    """Split a generated .s back into (name, address, [lines]).
+
+    Only the database's own names start a routine.  A p_0002017E label marks a
+    word inside one that the program patches while it runs, and .L labels are
+    local, so neither begins anything.
+    """
     out, cur = [], None
     for line in path.read_text().splitlines():
         m = re.match(r"^(\w+):$", line)
-        if m:
+        if m and m.group(1) in known:
             cur = [m.group(1), None, []]
             out.append(cur)
             continue
         if cur is None:
             continue
-        m = re.match(r"^\t(.*?)\s*\| ([0-9A-F]{8})  ", line)
+        m = re.match(r"^\t(.*?)\s*\| ([0-9A-F]{8})[ ]{1,2}", line)
         if m:
             if cur[1] is None:
                 cur[1] = int(m.group(2), 16)
             cur[2].append((int(m.group(2), 16), m.group(1).strip(), line))
-        elif re.match(r"^\.L[0-9A-F]{8}:$", line):
+        elif re.match(r"^(?:\.L|p_)[0-9A-F]{8}:$", line):
             cur[2].append((None, line, line))
     return [r for r in out if r[1] is not None]
 
@@ -46,7 +51,7 @@ def decode(blob, at):
         f = pathlib.Path(d) / "b.bin"
         f.write_bytes(blob)
         out = subprocess.run(["m68k-elf-objdump", "-D", "-b", "binary", "-m", "m68k",
-                              "--adjust-vma=0x%x" % at, str(f)],
+                              "-M", "m68000", "--adjust-vma=0x%x" % at, str(f)],
                              capture_output=True, text=True).stdout
     ins = []
     for line in out.splitlines():
@@ -104,7 +109,7 @@ def main():
     total = bad = 0
     alt = []
     for path in sorted((ROOT / "src").glob("*.s")):
-        for name, addr, body in routines(path):
+        for name, addr, body in routines(path, set(names)):
             # ld gives .text a four-byte alignment, so start from the boundary
             # below the routine and drop the padding again afterwards.
             pad = addr & 3
@@ -125,6 +130,12 @@ def main():
                 defs = []
                 for u in sorted(used & set(names)):
                     defs += ["--defsym", "%s=0x%x" % (u, names[u])]
+                # a routine can branch into the next one -- _ldiv_p jumps into
+                # _ldiv -- and this assembles one routine at a time, so the
+                # label lands outside.  Its name carries the address.
+                here = set(re.findall(r"^(\.L[0-9A-F]{8}):", asm, re.M))
+                for u in sorted(set(re.findall(r"\.L[0-9A-F]{8}", asm)) - here):
+                    defs += ["--defsym", "%s=0x%s" % (u, u[2:])]
                 cmd = [LD, "-Ttext=0x%x" % (addr - pad), "-e", "0x%x" % addr,
                        "--oformat=elf32-m68k", "-o", str(d / "a.elf"),
                        str(d / "a.o")] + defs

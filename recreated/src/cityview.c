@@ -24,8 +24,8 @@
 void draw_view_quad2(short shape,short slot,short x_off)
 
 {
-  int iVar1;
-  int iVar2;
+  long iVar1;
+  long iVar2;
   short sStack_14;
   short sStack_12;
   short sStack_10;
@@ -35,13 +35,13 @@ void draw_view_quad2(short shape,short slot,short x_off)
   short sStack_8;
   short sStack_6;
   
-  iVar2 = (int)(short)(shape + -1);
-  iVar1 = (int)slot;
+  iVar2 = (long)(short)(shape + -1);
+  iVar1 = (long)slot;
   sStack_14 = g_city_thru_src[iVar1 * 4 + iVar2].nX1;
   sStack_12 = g_city_thru_src[iVar1 * 4 + iVar2].nY1;
   sStack_10 = g_city_thru_src[iVar1 * 4 + iVar2].nX2;
   sStack_e = g_city_thru_src[iVar1 * 4 + iVar2].nY2;
-  iVar1 = (int)slot;
+  iVar1 = (long)slot;
   sStack_c = g_city_thru_dst[iVar1].nX1 + x_off;
   sStack_a = g_city_thru_dst[iVar1].nY1;
   sStack_8 = g_city_thru_dst[iVar1].nX2 + x_off;
@@ -71,17 +71,17 @@ void draw_view_quad2(short shape,short slot,short x_off)
 void draw_view_quad(short shape,short slot,short x_off)
 
 {
-  int sl;
-  int shp;
+  long sl;
+  long shp;
   short sStack_14 [8];
   
-  shp = (int)(short)(shape + -1);
-  sl = (int)slot;
+  shp = (long)(short)(shape + -1);
+  sl = (long)slot;
   sStack_14[0] = g_city_tile_src[sl * 4 + shp].nX1;
   sStack_14[1] = g_city_tile_src[sl * 4 + shp].nY1;
   sStack_14[2] = g_city_tile_src[sl * 4 + shp].nX2;
   sStack_14[3] = g_city_tile_src[sl * 4 + shp].nY2;
-  sl = (int)slot;
+  sl = (long)slot;
   sStack_14[4] = g_city_tile_dst[sl].nX1 + x_off;
   sStack_14[5] = g_city_tile_dst[sl].nY1;
   sStack_14[6] = g_city_tile_dst[sl].nX2 + x_off;
@@ -110,8 +110,8 @@ void draw_view_quad(short shape,short slot,short x_off)
 void draw_view_edge(short shape,short slot)
 
 {
-  int iVar1;
-  int iVar2;
+  long iVar1;
+  long iVar2;
   short sStack_14;
   short sStack_12;
   short sStack_10;
@@ -121,13 +121,13 @@ void draw_view_edge(short shape,short slot)
   short sStack_8;
   short sStack_6;
   
-  iVar2 = (int)(short)(shape + -1);
-  iVar1 = (int)slot;
+  iVar2 = (long)(short)(shape + -1);
+  iVar1 = (long)slot;
   sStack_14 = g_city_ahead_src[iVar1 * 4 + iVar2].nX1;
   sStack_12 = g_city_ahead_src[iVar1 * 4 + iVar2].nY1;
   sStack_10 = g_city_ahead_src[iVar1 * 4 + iVar2].nX2;
   sStack_e = g_city_ahead_src[iVar1 * 4 + iVar2].nY2;
-  iVar1 = (int)slot;
+  iVar1 = (long)slot;
   sStack_c = g_city_ahead_dst[iVar1].nX1;
   sStack_a = g_city_ahead_dst[iVar1].nY1;
   sStack_8 = g_city_ahead_dst[iVar1].nX2;
@@ -180,7 +180,7 @@ void set_default_dungeon_palette(void)
   g_dungeon_palette[7] = 0x530;
   g_dungeon_palette[8] = 0x533;
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  xbios(Setcolor,6,g_sky_colour);
+  xbios(Setcolor,(short)6,(short)g_sky_colour);
   return;
 }
 
@@ -326,7 +326,7 @@ void build_city_view(void)
 void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)
 
 {
-  int iVar1;
+  long iVar1;
   ulong uVar2;
   short local_a;
   short local_8;
@@ -335,14 +335,14 @@ void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)
   local_a = 0;
   local_8 = 0;
   for (i = 0; i < 5; i = i + 1) {
-    iVar1 = g_city_col + (int)side_dx + (int)local_a;
-    uVar2 = _ulmul((int)local_8 + side_dy + g_city_row,0x1e);
+    iVar1 = g_city_col + (long)side_dx + (long)local_a;
+    uVar2 = _ulmul((long)local_8 + side_dy + g_city_row,0x1e);
     g_city_view[i].bLeft = g_city_map[iVar1 + uVar2] & 7;
     iVar1 = g_city_col + local_a;
     uVar2 = _ulmul(local_8 + g_city_row,0x1e);
     g_city_view[i].bCentre = g_city_map[iVar1 + uVar2];
     iVar1 = g_city_col - side_dx;
-    uVar2 = _ulmul((int)local_8 + (g_city_row - side_dy),0x1e);
+    uVar2 = _ulmul((long)local_8 + (g_city_row - side_dy),0x1e);
     g_city_view[i].bRight = g_city_map[local_a + iVar1 + uVar2] & 7;
     local_8 = fwd_dy + local_8;
     local_a = fwd_dx + local_a;
@@ -559,13 +559,13 @@ void load_citypics(void)
 {
   short sVar1;
   short sVar2;
-  int count;
+  long count;
   short i;
   
   count = 0;
   g_view_mfdb.pFd_addr = g_pView_buf;
   for (i = 0; i < 13; i = i + 1) {
-    g_city_tile_mfdb[i].pFd_addr = (void *)((int)g_pHeap_base + count);
+    g_city_tile_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
     sVar2 = (short)(g_city_tile_src[i * 4 + 3].nX2 + 0x10) / 0x10;
     g_city_tile_mfdb[i].nFd_wdwidth = sVar2;
     g_city_tile_mfdb[i].nFd_w = sVar2 << 4;
@@ -579,7 +579,7 @@ void load_citypics(void)
     g_city_tile_mfdb[i].nFd_r3 = 0;
   }
   for (i = 0; i < 9; i = i + 1) {
-    g_city_thru_mfdb[i].pFd_addr = (void *)((int)g_pHeap_base + count);
+    g_city_thru_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
     sVar2 = (short)(g_city_thru_src[i * 4 + 3].nX2 + 0x10) / 0x10;
     g_city_thru_mfdb[i].nFd_wdwidth = sVar2;
     g_city_thru_mfdb[i].nFd_w = sVar2 << 4;
@@ -593,7 +593,7 @@ void load_citypics(void)
     g_city_thru_mfdb[i].nFd_r3 = 0;
   }
   for (i = 0; i < 9; i = i + 1) {
-    g_city_ahead_mfdb[i].pFd_addr = (void *)((int)g_pHeap_base + count);
+    g_city_ahead_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
     sVar2 = (short)(g_city_ahead_src[i * 4 + 3].nX2 + 0x10) / 0x10;
     g_city_ahead_mfdb[i].nFd_wdwidth = sVar2;
     g_city_ahead_mfdb[i].nFd_w = sVar2 << 4;
@@ -610,7 +610,7 @@ void load_citypics(void)
   open_compressed_file(i);
   huffman_decompress(g_pHeap_base,count);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,i);
+  gemdos(Fclose,(short)i);
   return;
 }
 
@@ -638,7 +638,7 @@ void play_chant_sample(void)
     g_pDigi_sample = g_pChant_data;
     mouse_visibility(FALSE);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    xbios(Ikbdws,0,local_a);
+    xbios(Ikbdws,(short)0,(char *)local_a);
     do {
       sVar1 = g_frame_tick;
     } while (sVar1 == 4);
@@ -659,7 +659,7 @@ void play_chant_sample(void)
       sVar1 = g_frame_tick;
     } while (sVar1 != 1);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    xbios(Ikbdws,0,local_c);
+    xbios(Ikbdws,(short)0,(char *)local_c);
     mouse_visibility(TRUE);
   }
   return;

@@ -28,19 +28,19 @@ void load_bpics(BT_BPIC2 pic)
   
   local_6 = open_file_with_disk_prompt("BPICS",1);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  gemdos(Fseek,(int)(short)(pic << 2),local_6,0);
+  gemdos(Fseek,(long)(long)(short)(pic << 2),(short)local_6,(short)0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = gemdos(Fread,local_6,4,&local_a);
+    lVar1 = gemdos(Fread,(short)local_6,(long)4,(void *)&local_a);
     if (-1 < lVar1) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  gemdos(Fseek,local_a,local_6,0);
+  gemdos(Fseek,(long)local_a,(short)local_6,(short)0);
   g_view_flag = FALSE;
   draw_city_scene(local_6);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,local_6);
+  gemdos(Fclose,(short)local_6);
   return;
 }
 
@@ -74,7 +74,7 @@ void draw_city_scene(short handle)
   short colors [10];
   
   pSVar2 = g_scene_buf;
-  puVar3 = (uint *)((int)g_screen_base + 0x968);
+  puVar3 = (uint *)((long)g_screen_base + 0x968);
   load_citytree(handle);
   huffman_decompress(colors,20);
   huffman_decompress(g_scene_buf,0x1340);
@@ -114,7 +114,7 @@ void draw_city_scene(short handle)
   g_dungeon_palette[8] = colors[8];
   g_sky_colour = colors[9];
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  xbios(Setcolor,6,colors[9]);
+  xbios(Setcolor,(short)6,(short)colors[9]);
   g_view_flag = TRUE;
   return;
 }
@@ -155,7 +155,7 @@ void draw_icon_row(void)
   while( true ) {
     huffman_decompress(&local_6,2);
     if (local_6 < 1) break;
-    huffman_decompress(dest,(int)local_6);
+    huffman_decompress(dest,(long)local_6);
     g_anim_base[sVar1] = dest;
     dest = dest + (local_6 / 2) * 2;
     sVar1 = sVar1 + 1;
@@ -205,18 +205,18 @@ void step_icon_anim(void)
       *psVar4 = *psVar4 + 1;
       if (sVar1 == *psVar6) {
         ppvVar5 = g_anim_pos + i;
-        *ppvVar5 = (void *)((int)*ppvVar5 + 2);
+        *ppvVar5 = (void *)((long)*ppvVar5 + 2);
         for (psVar6 = *ppvVar5; 0 < *psVar6; psVar6 = psVar6 + 3) {
-          pbVar2 = (byte *)((int)*psVar6 + (int)pvVar3);
+          pbVar2 = (byte *)((long)*psVar6 + (long)pvVar3);
           *pbVar2 = *(byte *)(psVar6 + 1) ^ *pbVar2;
-          pbVar2[2] = *(byte *)((int)psVar6 + 3) ^ pbVar2[2];
+          pbVar2[2] = *(byte *)((long)psVar6 + 3) ^ pbVar2[2];
           pbVar2[4] = *(byte *)(psVar6 + 2) ^ pbVar2[4];
-          pbVar2[6] = *(byte *)((int)psVar6 + 5) ^ pbVar2[6];
+          pbVar2[6] = *(byte *)((long)psVar6 + 5) ^ pbVar2[6];
         }
         g_anim_pos[i] = psVar6;
         g_anim_frames[i] = 0;
         ppvVar5 = g_anim_pos + i;
-        *ppvVar5 = (void *)((int)*ppvVar5 + 2);
+        *ppvVar5 = (void *)((long)*ppvVar5 + 2);
         if (*(short *)*ppvVar5 < 0) {
           g_anim_pos[i] = g_anim_base[i];
         }
@@ -316,7 +316,7 @@ short prompt_cancel_only(short count,void *printer,short a,short b,short a1)
   long lVar1;
   BT_INPUT BVar2;
   ushort uVar3;
-  int divisor;
+  long divisor;
   ushort uVar4;
   short in_stack_ffffffec;
   short in_stack_ffffffee;
@@ -332,7 +332,7 @@ short prompt_cancel_only(short count,void *printer,short a,short b,short a1)
     mouse_visibility(FALSE);
     clear_requester_body();
     divisor = count + -0xb;
-    lVar1 = _lmul((int)g_list_sel,1000);
+    lVar1 = _lmul((long)g_list_sel,1000);
     lVar1 = _ldiv(lVar1,divisor);
     wind_set(g_gem_window,WF_VSLIDE,(short)lVar1,in_stack_ffffffec,in_stack_ffffffee,
              in_stack_fffffff0);
@@ -396,7 +396,7 @@ short prompt_cancel_only(short count,void *printer,short a,short b,short a1)
     else {
       uVar3 = 0;
       uVar4 = 1000;
-      lVar1 = _lmul((int)g_wind_msg_arg,(int)(short)(count + -0xb));
+      lVar1 = _lmul((long)g_wind_msg_arg,(long)(short)(count + -0xb));
       lVar1 = _ldiv(lVar1,CONCAT22(uVar3,uVar4));
       g_list_sel = (short)lVar1;
     }
@@ -622,7 +622,7 @@ short speed_slider_dialog(void)
         }
       }
       else {
-        g_scroll_speed = 9 - (char)((int)g_wind_msg_arg / 0x6f);
+        g_scroll_speed = 9 - (char)((long)g_wind_msg_arg / 0x6f);
       }
       if (g_scroll_speed == 0xff) {
         g_scroll_speed = 0;
@@ -637,7 +637,7 @@ short speed_slider_dialog(void)
       if ((-1 < in_stack_ffffffe6) &&
          ((in_stack_ffffffe6 < 6 &&
           (local_16 = (BT_INPUT)
-                      "CPBAD?NUT***LO"[(int)in_stack_ffffffe6 + (short)in_stack_ffffffe8 * 6],
+                      "CPBAD?NUT***LO"[(long)in_stack_ffffffe6 + (short)in_stack_ffffffe8 * 6],
           local_16 == 0x2a)))) {
         local_16 = INPUT_WIND_MSG;
       }
@@ -680,7 +680,7 @@ void draw_status_strip(void)
   uint *puVar4;
   
   puVar3 = g_pControlp_data;
-  puVar4 = (uint *)((int)g_screen_base + 0x5330);
+  puVar4 = (uint *)((long)g_screen_base + 0x5330);
   mouse_visibility(FALSE);
   for (sVar2 = 0; sVar2 < 58; sVar2 = sVar2 + 1) {
     for (sVar1 = 0; sVar1 < 0x20; sVar1 = sVar1 + 1) {
@@ -714,10 +714,10 @@ LAB_0001f434:
     delay_ticks(3);
     while( true ) {
                     /* long Bconstat(short dev)   [BIOS $01] */
-      lVar1 = bios(Bconstat,2);
+      lVar1 = bios(Bconstat,(short)2);
       if (lVar1 == 0) break;
                     /* long Bconin(short dev)   [BIOS $02] */
-      lVar1 = bios(Bconin,2);
+      lVar1 = bios(Bconin,(short)2);
       sVar2 = (short)lVar1;
       if ((sVar2 == L'>') || (sVar2 == L'.')) {
         if (g_scroll_speed == 0) {

@@ -74,12 +74,12 @@ void sound_driver_tick(void)
             }
             else {
               uVar5 = (g_snd_channels[ch].pInstrument)->nOctave_shift +
-                      (short)((uint)(int)(short)(uVar7 & 0x3f) / 0xc);
+                      (short)((uint)(long)(short)(uVar7 & 0x3f) / 0xc);
               if ((short)uVar5 < 0) {
                 uVar5 = 0;
               }
               g_snd_channels[ch].nBase_period =
-                   g_anNote_periods[(short)((uint)(int)(short)(uVar7 & 0x3f) % 0xc)] >>
+                   g_anNote_periods[(short)((uint)(long)(short)(uVar7 & 0x3f) % 0xc)] >>
                    (uVar5 & 0x3f);
               sVar4 = 1;
             }
@@ -179,15 +179,15 @@ void load_instruments(void)
   BOOL16 BVar3;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar1 = gemdos(Fopen,"instrums",2);
+  lVar1 = gemdos(Fopen,(char *)"instrums",(short)2);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar2 = gemdos(Fread,(short)lVar1,0x58,g_instruments);
+    lVar2 = gemdos(Fread,(short)(short)lVar1,(long)0x58,(void *)g_instruments);
     if (-1 < lVar2) break;
     BVar3 = disk_error_retry();
   } while (BVar3 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,(short)lVar1);
+  gemdos(Fclose,(short)(short)lVar1);
   return;
 }
 

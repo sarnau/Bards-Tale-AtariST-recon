@@ -13,7 +13,7 @@ void write_char_record(ushort handle,short index,byte *buf)
 {
   long lVar1;
   BOOL16 BVar2;
-  int iVar3;
+  long iVar3;
   uint local_14;
   byte *local_e;
   byte *local_a;
@@ -41,12 +41,12 @@ void write_char_record(ushort handle,short index,byte *buf)
   }
   if (g_fTamper_detected == FALSE) {
     iVar3 = (uint)handle << 0x10;
-    lVar1 = _lmul((int)index,100);
+    lVar1 = _lmul((long)index,100);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-    gemdos(Fseek,lVar1,(short)((uint)iVar3 >> 0x10),(short)iVar3);
+    gemdos(Fseek,(long)lVar1,(short)(short)((uint)iVar3 >> 0x10),(short)(short)iVar3);
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      lVar1 = gemdos(Fwrite,handle,100,g_record_buf);
+      lVar1 = gemdos(Fwrite,(short)handle,(long)100,(void *)g_record_buf);
       if (-1 < lVar1) {
         return;
       }
@@ -70,7 +70,7 @@ void read_char_record(short handle,short index,byte *buf)
   BOOL16 BVar6;
   short handle_00;
   short mode;
-  int local_18;
+  long local_18;
   uint local_14;
   byte *local_e;
   byte *local_a;
@@ -78,12 +78,12 @@ void read_char_record(short handle,short index,byte *buf)
   
   mode = 0;
   handle_00 = handle;
-  lVar5 = _lmul((int)index,100);
+  lVar5 = _lmul((long)index,100);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  gemdos(Fseek,lVar5,handle_00,mode);
+  gemdos(Fseek,(long)lVar5,(short)handle_00,(short)mode);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar5 = gemdos(Fread,handle,100,g_record_buf);
+    lVar5 = gemdos(Fread,(short)handle,(long)100,(void *)g_record_buf);
     if (-1 < lVar5) break;
     BVar6 = disk_error_retry();
   } while (BVar6 == FALSE);
@@ -191,7 +191,7 @@ short chest_encounter(void)
   BOOL16 BVar7;
   short extraout_D0w;
   uint uVar3;
-  int iVar4;
+  long iVar4;
   ushort uVar8;
   ushort uVar9;
   short local_8;
@@ -252,7 +252,7 @@ LAB_0001fc26:
                 g_damage_total = 0;
               }
               else {
-                g_damage_total = (int)g_damage_total >> 1;
+                g_damage_total = (long)g_damage_total >> 1;
               }
             }
             apply_status_effect((ushort)g_current_actor);

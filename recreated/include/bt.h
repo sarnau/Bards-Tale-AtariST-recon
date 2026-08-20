@@ -11,10 +11,15 @@
 #ifndef BT_H
 #define BT_H
 
+/* The original toolchain had a 16-bit int, and the program is built that way
+   here too -- the trap stubs take a word for the call number, and a variadic
+   call has to promote to sixteen bits for that to work.  So the decompiler's
+   32-bit `int` and `uint` become long and unsigned long, and nothing in the
+   sources relies on the width of a bare int. */
 typedef unsigned char  byte;
 typedef unsigned char  undefined;
 typedef unsigned short ushort;
-typedef unsigned int   uint;
+typedef unsigned long  uint;
 typedef unsigned long  ulong;
 typedef byte           BOOL8;
 typedef short          BOOL16;
@@ -36,7 +41,7 @@ typedef short          bool;
 #define CONCAT22(a, b)   ((uint)(((uint)(ushort)(a) << 16) | (ushort)(b)))
 #define CONCAT31(a, b)   ((uint)(((uint)(a) << 8) | (byte)(b)))
 #define CONCAT44(a, b)   ((unsigned long long)(((unsigned long long)(uint)(a) << 32) | (uint)(b)))
-typedef uint int3;
+typedef uint int3;    /* the decompiler's name for the top three bytes of a long */
 #define SUB41(x, n)      ((byte)((uint)(x) >> ((n) * 8)))
 #define SUB42(x, n)      ((ushort)((uint)(x) >> ((n) * 8)))
 #define SUB84(x, n)      ((uint)((unsigned long long)(x) >> ((n) * 8)))
@@ -1208,10 +1213,10 @@ struct FONT_HDR {
 };
 
 struct HOTSPOT {
-    /* +0x00 */ int                  nX1;            
-    /* +0x04 */ int                  nY1;            
-    /* +0x08 */ int                  nX2;            
-    /* +0x0c */ int                  nY2;            
+    /* +0x00 */ long                 nX1;            
+    /* +0x04 */ long                 nY1;            
+    /* +0x08 */ long                 nX2;            
+    /* +0x0c */ long                 nY2;            
     /* +0x10 */ short                nPad;           
     /* +0x12 */ BT_INPUT             nCode;          
 };
@@ -1520,6 +1525,15 @@ struct VDI_RECT {
 #define MFP_TBCR                   (*(byte volatile *)0x00FFFA1BL)
 #define MFP_TBDR                   (*(byte volatile *)0x00FFFA21L)
 
+/* Words inside an instruction that the program writes into while
+   it runs: the chained interrupt and critical-error vectors. */
+
+extern void *p_00020170;
+extern void *p_0002017E;
+extern void *p_00020488;
+extern void *p_00020492;
+extern void *p_0002060A;
+
 /* Every global the program defines. */
 
 extern const short g_scroll_step[4];
@@ -1637,7 +1651,7 @@ extern byte g_summon_expired;
 extern signed char g_eff_disbelieve;
 extern byte g_bAntimagic;
 extern bool g_fCombat_active;
-extern int g_combat_picture;
+extern long g_combat_picture;
 extern byte g_caster_slot;
 extern uint g_damage_total;
 extern byte g_attacker_group;
@@ -2067,7 +2081,7 @@ void scroll_delay(short units);          /* 00012E96 */
 short wrap_maze_coord(short coord);      /* 00012EAE */
 short input_number(void);                /* 00012EDC */
 void close_panel(BT_PANEL panel);        /* 00012F72 */
-void add_experience(ushort party_slot, int amount); /* 00012FF8 */
+void add_experience(ushort party_slot, long amount); /* 00012FF8 */
 void add_gold(ushort party_slot, long amount); /* 00013040 */
 void play_you_sample(void);              /* 00013088 */
 short combat_round(void);                /* 000131CA */
@@ -2100,7 +2114,7 @@ short find_last_active_member(void);     /* 00016EA4 */
 ushort find_item_of_class(ushort a, ushort b); /* 00016F0C */
 short msg_spell_fizzles(void);           /* 00016F82 */
 BOOL16 deduct_spell_points(void);        /* 00017006 */
-int resolve_hit_check(void);             /* 00017098 */
+long resolve_hit_check(void);            /* 00017098 */
 short roll_monster_initiative(ushort monster); /* 00017134 */
 short find_equipped_item_of_power(short party_slot, ushort power); /* 00017184 */
 void apply_poison_damage(void);          /* 00017226 */
@@ -2142,12 +2156,12 @@ short spell_summon_special(void);        /* 0001894C */
 short spell_apport_arcane(void);         /* 00018D58 */
 void print_padded_number(short a1, byte a2); /* 000190F0 */
 short resolve_melee_attack(ushort a1);   /* 00019140 */
-int find_item_slot(short party_slot, BT_ITEM item); /* 00019544 */
+long find_item_slot(short party_slot, BT_ITEM item); /* 00019544 */
 void refresh_all_cast_rows(void);        /* 000195D6 */
 void prompt_name_input(void);            /* 00019624 */
 short strlen(char * s);                  /* 0001965E */
 void print_item_list(short party_slot);  /* 00019680 */
-int restore_level_xp(ushort party_slot); /* 000196AA */
+long restore_level_xp(ushort party_slot); /* 000196AA */
 BOOL16 check_xp_threshold(ushort packed, uint * exp); /* 000197F4 */
 BOOL16 has_enough_xp(uint * exp);        /* 0001981A */
 short regen_spell_points_tick(void);     /* 00019836 */
@@ -2203,7 +2217,7 @@ void save_party_roster(BT_DIRENT * entry); /* 0001C2DE */
 void check_duplicate_name(BT_DIRENT * a1); /* 0001C398 */
 void load_party_roster(BT_DIRENT * entry); /* 0001C416 */
 void load_member_from_disk(char * name, ushort party_slot); /* 0001C552 */
-int memcmp(char * a, char * b, int n);   /* 0001C70E */
+long memcmp(char * a, char * b, long n); /* 0001C70E */
 void delete_member_from_disk(void);      /* 0001C748 */
 void update_cast_class_label(short party_slot); /* 0001C8E4 */
 BOOL16 disk_error_retry(void);           /* 0001C95A */

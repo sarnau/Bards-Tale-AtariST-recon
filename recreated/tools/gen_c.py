@@ -19,7 +19,7 @@ guessed at: the interrupt and blitter module at 0x2015A, and the digitised-sound
 driver at 0x2A958.  Their parameters arrive in registers, so giving them C
 prototypes with stack arguments would be wrong.
 """
-import re, struct, pathlib, collections, sys
+import re, struct, pathlib, collections, bisect, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gas
 
@@ -30,6 +30,10 @@ CACHE, ACACHE = ROOT / ".cache", ROOT / ".cache_asm"
 SRC, INC = ROOT / "src", ROOT / "include"
 
 TEXT_BASE, FILE_HDR = 0x10000, 0x1C
+SYMBOL_NAMES, PATCHED_SLOTS, SYMBOL_STARTS = {}, set(), []
+
+PROGRAM_LO, PROGRAM_HI = 0x10000, 0x3C2EA   # text, data and bss together
+
 LIB_START = 0x2AD30                      # crys_if: the toolchain's own code
 
 # One name in the database covers two different objects: a scalar tick counter
@@ -56,7 +60,8 @@ MODULES = [
     (0x25e3c, "dungeon.c",  "the dungeon: movement, the view and the specials"),
     (0x2a348, "sound.c",    "the sound driver and the instruments"),
     (0x2a958, "digi.s",     "the digitised-sound output loop"),
-    (LIB_START, None,       "the toolchain's own library -- not recreated"),
+    (LIB_START, "library.s", "the toolchain's library: AES and VDI bindings, the trap"
+                             " stubs, the long math"),
 ]
 
 
@@ -121,16 +126,20 @@ def relocated():
     if off == 0:
         return bytes(d)
     at = FILE_HDR + off
-    while True:
-        v = struct.unpack_from(">I", d, at)[0]
-        struct.pack_into(">I", d, at, (v + TEXT_BASE) & 0xFFFFFFFF)
-        if pos >= len(d):
-            break
+    fix = lambda a: struct.pack_into(">I", d, a,
+                                     (struct.unpack_from(">I", d, a)[0] + TEXT_BASE)
+                                     & 0xFFFFFFFF)
+    fix(at)
+    while pos < len(d):
         b = d[pos]
         pos += 1
         if b == 0:
             break
-        at += 254 if b == 1 else b
+        if b == 1:                       # skip 254 bytes and fix nothing
+            at += 254
+            continue
+        at += b
+        fix(at)
     return bytes(d)
 
 
@@ -149,7 +158,7 @@ TYPEMAP = {
     "TerminatedCString": "char", "code": "void",
     "int8_t": "signed char", "uint8_t": "byte",
     "int16_t": "short", "uint16_t": "ushort",
-    "int32_t": "int", "uint32_t": "uint",
+    "int32_t": "long", "uint32_t": "uint", "int": "long",
 }
 
 
@@ -176,7 +185,7 @@ def c_type(t):
     return (t + " " + stars).strip(), arr
 
 
-ENUM_SIZE = {1: "byte", 2: "short", 4: "int"}
+ENUM_SIZE = {1: "byte", 2: "short", 4: "long"}
 
 
 def recovered_types():
@@ -254,10 +263,15 @@ def header():
 #ifndef BT_H
 #define BT_H
 
+/* The original toolchain had a 16-bit int, and the program is built that way
+   here too -- the trap stubs take a word for the call number, and a variadic
+   call has to promote to sixteen bits for that to work.  So the decompiler's
+   32-bit `int` and `uint` become long and unsigned long, and nothing in the
+   sources relies on the width of a bare int. */
 typedef unsigned char  byte;
 typedef unsigned char  undefined;
 typedef unsigned short ushort;
-typedef unsigned int   uint;
+typedef unsigned long  uint;
 typedef unsigned long  ulong;
 typedef byte           BOOL8;
 typedef short          BOOL16;
@@ -279,7 +293,7 @@ typedef short          bool;
 #define CONCAT22(a, b)   ((uint)(((uint)(ushort)(a) << 16) | (ushort)(b)))
 #define CONCAT31(a, b)   ((uint)(((uint)(a) << 8) | (byte)(b)))
 #define CONCAT44(a, b)   ((unsigned long long)(((unsigned long long)(uint)(a) << 32) | (uint)(b)))
-typedef uint int3;
+typedef uint int3;    /* the decompiler's name for the top three bytes of a long */
 #define SUB41(x, n)      ((byte)((uint)(x) >> ((n) * 8)))
 #define SUB42(x, n)      ((ushort)((uint)(x) >> ((n) * 8)))
 #define SUB84(x, n)      ((uint)((unsigned long long)(x) >> ((n) * 8)))
@@ -345,6 +359,8 @@ def clean_sig(sig, name):
     for k, v in UNDEF.items():
         sig = re.sub(r"\b%s\b" % k, v, sig)
     sig = re.sub(r"\bcode\b", "void", sig)
+    sig = re.sub(r"\bunsigned int\b", "unsigned long", sig)
+    sig = re.sub(r"\bint\b", "long", sig)
     return SIG_OVERRIDE.get(name, sig) + ";"
 
 
@@ -467,13 +483,153 @@ def put_strings_back(text, data):
     return re.sub(r"\b(_?s_[\w]*?_)([0-9a-fA-F]{8})\b(\s*=(?!=))?", one, text)
 
 
+TRAP_CALL = re.compile(
+    r"/\* [\w ]*?\*?\s*\w+\((?P<params>[^)]*)\)\s+\[(?:GEMDOS|BIOS|XBIOS) \$[0-9A-F]+\] \*/"
+    r"(?P<between>(?:\s*\n)*\s*(?:\w+ = )?)"
+    r"(?P<call>(?:gemdos|bios|xbios)\()", re.S)
+
+
+def split_args(text, start):
+    """The argument list of a call whose opening paren is at `start`."""
+    depth, cur, args = 0, "", []
+    i = start
+    while i < len(text):
+        c = text[i]
+        if c in "([":
+            depth += 1
+            if depth == 1:
+                i += 1
+                continue
+        elif c in ")]":
+            depth -= 1
+            if depth == 0:
+                args.append(cur)
+                return args, i
+        if c == "," and depth == 1:
+            args.append(cur)
+            cur = ""
+        else:
+            cur += c
+        i += 1
+    return None, start
+
+
+def widen_trap_calls(text):
+    """Give the trap calls their argument widths back.
+
+    gemdos, bios and xbios are variadic, so the compiler has only the argument
+    it is given to go on: with a 16-bit int, `gemdos(Fread, h, 0x58, buf)`
+    pushes two bytes where the OS reads four, and every argument after it lands
+    in the wrong place.  Fread then reads 5,767,173 bytes into nowhere.
+
+    The database already knows the shape of each call -- it is in the comment
+    the decompiler puts above it -- so each argument is cast to what the OS
+    declares.  Nothing else can be inferred from the decompiled source: the
+    literal 0x58 does not say whether it is a word or a long.
+    """
+    out, at = [], 0
+    for m in TRAP_CALL.finditer(text):
+        params = [p.strip() for p in m.group("params").split(",") if p.strip()]
+        if params == ["void"]:
+            params = []
+        types = [re.sub(r"\s*\b\w+$", "", p).strip() for p in params]
+        args, end = split_args(text, m.end("call") - 1)
+        if args is None:
+            continue
+        fixed = [args[0]]
+        for i, a in enumerate(args[1:]):
+            fixed.append("(%s)%s" % (types[i], a.strip())
+                         if i < len(types) and types[i] else a)
+        out.append(text[at:m.end("call")])
+        out.append(",".join(fixed) + ")")
+        at = end + 1
+    out.append(text[at:])
+    return "".join(out)
+
+
+def address_literals(text, names, slots):
+    """An address written as a number is a place this build does not have.
+
+    The decompiler prints `(void *)0x2015a` for a pointer to
+    critical_error_handler, and `pvRam00020170` for the word inside it that
+    install_critical_handler stores the old vector into.  Both have to become
+    the symbol, or the program installs a handler at whatever the original
+    address happens to hold here.
+    """
+    def one(mo):
+        v = int(mo.group(1), 16)
+        if v in slots:
+            return "p_%08X" % v
+        return names.get(v, mo.group(0))
+
+    text = re.sub(r"\bpvRam([0-9a-fA-F]{8})\b",
+                  lambda m: "p_%08X" % int(m.group(1), 16)
+                  if int(m.group(1), 16) in slots else m.group(0), text)
+    text = re.sub(r"\(void \*\)0x([0-9a-fA-F]{4,8})\b", one, text)
+    return text
+
+
+FAKE_PUSH = re.compile(
+    r"^\s*\*\((?:uint|unsigned long) \*\)\(\(?(?:long\))?\w+ \+ -\d+\)"
+    r" = 0x[0-9a-fA-F]{5,8};\s*$")
+
+
+def fix_code_addresses(text, names):
+    """Addresses that appear as numbers in the middle of the code.
+
+    Two kinds.  Where the compiler's switch defeated the decompiler it renders
+    each `jsr` as a store of the return address into a made-up stack frame --
+    `*(uint *)(puVar7 + -8) = 0x23a64;` -- and then calls the function anyway.
+    The store is not in the original, it writes outside the local it aims at,
+    and nothing ever reads it back, so it goes.
+
+    The rest are real: advance_level builds pointers into g_characters by
+    arithmetic on its address, and that address has to be the symbol's.
+    """
+    out, in_comment, dropped, fixed = [], False, 0, 0
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if not in_comment and FAKE_PUSH.match(line):
+            dropped += 1
+            continue
+        body = line
+        if not in_comment and stripped.endswith(";"):
+            def one(mo):
+                v = int(mo.group(1), 16)
+                if not (PROGRAM_LO <= v < PROGRAM_HI):
+                    return mo.group(0)
+                i = bisect.bisect_right(SYMBOL_STARTS, v) - 1
+                if i < 0:
+                    return mo.group(0)
+                base = SYMBOL_STARTS[i]
+                off = v - base
+                return ("((long)&%s + %d)" % (names[base], off) if off
+                        else "(long)&%s" % names[base])
+            body, n = re.subn(r"\b0x([0-9a-fA-F]{5,8})\b", one, line)
+            fixed += n
+        # track comment state after the substitution
+        if "/*" in stripped and "*/" not in stripped:
+            in_comment = True
+        elif "*/" in stripped:
+            in_comment = False
+        out.append(body)
+    return "\n".join(out)
+
+
 def transform(raw, jts, data):
     text = WARN.sub("", raw).strip("\n")
     text, _ = rewrite_switch(text, jts, data)
     for k, v in UNDEF.items():
         text = re.sub(r"\b%s\b" % k, v, text)
+    # the decompiler's int is 32 bits; here int is 16, so say long
+    text = re.sub(r"\bunsigned int\b", "unsigned long", text)
+    text = re.sub(r"\bint\b(?!\s*\d)", "long", text)
+    text = re.sub(r"\blong3\b", "int3", text)
     text = re.sub(r"\bcode \*", "void *", text)
     text = put_strings_back(text, data)
+    text = widen_trap_calls(text)
+    text = address_literals(text, SYMBOL_NAMES, PATCHED_SLOTS)
+    text = fix_code_addresses(text, SYMBOL_NAMES)
     text = re.sub(r"\bg_anim_frame(?=\s*\[|\s*\+)", "g_anim_frames", text)
     text = re.sub(r"\b_(g_\w+)\b", r"\1", text)
     # A call through something the database only types as void *.  The cast
@@ -524,9 +680,16 @@ def transform(raw, jts, data):
                     "     routine finds already in a register or on the stack. */\n"
                     + decls + "\n" + body)
         if slots:
+            # The routine walks its own frame by address, writing a few bytes
+            # either side of the slot the decompiler named.  A single byte would
+            # be written past, so each one gets room around it and the address
+            # taken points into the middle.
             body = ("  /* Stack slots the routine reaches by address rather than by\n"
-                    "     name; the switch above left the frame open. */\n"
-                    + "".join("  byte %s;\n" % v for v in slots) + "\n" + body)
+                    "     name; the switch above left the frame open.  Each is given\n"
+                    "     room either side, because the code writes around it. */\n"
+                    + "".join("  byte %s[64];\n" % v for v in slots) + "\n" + body)
+            for v in slots:
+                body = body.replace("&" + v, "(%s + 32)" % v)
         text = head + sep + body
     return text + "\n"
 
@@ -551,37 +714,128 @@ def asm_module(items, title, note, funcs, gl):
     for a, n, _, _, _ in gl:
         names.setdefault(a, n)
 
+    # One pass over the whole module first: a routine here can branch into the
+    # middle of the next one -- _ldiv_p jumps into _ldiv -- so the labels have
+    # to be module-wide, not per routine.
+    listing = {}
+    for addr, name, sig in items:
+        rows = []
+        for line in (ACACHE / ("%08x.s" % addr)).read_text().splitlines():
+            if ": " in line:
+                at, ins = line.split(": ", 1)
+                rows.append((int(at, 16), ins.strip()))
+        listing[addr] = rows
+    # a routine that continues past the jump it ends with -- see
+    # extents.claimed_gaps -- gets the rest of itself back here
+    import gapcode, extents
+    claimed = extents.claimed_gaps()
+    image = relocated()
+    import gapcode
+
+    # An address the program stores into that lands in the middle of one of
+    # those tails is a patched operand, and it needs a name of its own.
+    marks = extents.patched_slots()
+
+    # Four of the Line-A entry points are a single 0xA00x opcode and an rts,
+    # which the decompiler never disassembled, so the database has the symbol
+    # and no instructions.  Emitted as nothing, a call to one lands in whatever
+    # follows: clear_requester's linea_fill_rect went straight into _ldiv_p.
+    ends = sorted({a for a, _, _ in funcs} | {a for a, _, _, _, _ in gl})
+    for addr in list(listing):
+        if listing[addr]:
+            continue
+        nxt = next((a for a in ends if a > addr), addr + 4)
+        listing[addr] = [(a, i) for a, i, _ in
+                         gapcode.listing(image, addr, nxt, lambda v: None)]
+
+    tails = {}
+    for addr in listing:
+        if addr in claimed:
+            lo, hi = claimed[addr]
+            tails[addr] = gapcode.listing(image, lo, hi, lambda v: None, marks=marks)
+
+    own = {a for rows in listing.values() for a, _ in rows}
+    local = {}
+    for rows in listing.values():
+        for _, ins in rows:
+            for t in re.findall(r"\b0x([0-9a-fA-F]{8})\b", ins):
+                t = int(t, 16)
+                if t in own and t not in names:
+                    local[t] = ".L%08X" % t
+
     out = ["| The Bard's Tale (Atari ST) -- %s" % title,
            "|",
            "| GENERATED by tools/gen_c.py from the program's own instructions.",
            "| %s" % note,
            "|",
            "\t.text", ""]
-    for addr, name, sig in items:
-        lines = []
-        for line in (ACACHE / ("%08x.s" % addr)).read_text().splitlines():
-            if ": " in line:
-                at, ins = line.split(": ", 1)
-                lines.append((int(at, 16), ins.strip()))
-        own = {a for a, _ in lines}
-        local = {}
-        for a, ins in lines:
-            for t in re.findall(r"\b0x([0-9a-fA-F]{8})\b", ins):
-                t = int(t, 16)
-                if t in own and t != addr:
-                    local[t] = ".L%08X" % t
-        labels = dict(local)
-        for a, n in names.items():
-            if a:                        # 0 is the vector table, not a name
-                labels.setdefault(a, n)
+    for start, (lo, hi) in claimed.items():
+        if start in listing:
+            local.setdefault(lo, ".L%08X" % lo)
+            for m in marks:
+                if lo <= m < hi:
+                    local.setdefault(m, ".L%08X" % m)
+    table = dict(local)
+    for a, n in names.items():
+        if a:                        # 0 is the vector table, not a name
+            table.setdefault(a, n)
+    starts = sorted(k for k in table if PROGRAM_LO <= k < PROGRAM_HI)
 
+    def labels(addr):
+        """The name for an address, or the nearest name and an offset.
+
+        Only inside the program's own space.  A hardware register or a vector
+        has to match exactly, or a constant like the 0x2500 that goes into the
+        status register would come back as some symbol plus a large number.
+        """
+        if addr in table:
+            return table[addr]
+        if not (PROGRAM_LO <= addr < PROGRAM_HI):
+            return None
+        i = bisect.bisect_right(starts, addr) - 1
+        if i < 0:
+            return None
+        return "%s+%d" % (table[starts[i]], addr - starts[i])
+
+    for addr, name, sig in items:
+        lines = listing[addr]
         out.append("\t.globl\t%s" % name)
         out.append("| %s" % sig)
         out.append("%s:" % name)
-        for a, ins in lines:
+        for i, (a, ins) in enumerate(lines):
             if a in local:
                 out.append("%s:" % local[a])
-            out.append("\t%-38s| %08X  %s" % (gas.convert(ins, labels), a, ins))
+            end = lines[i + 1][0] if i + 1 < len(lines) else claimed.get(addr, (a + 2,))[0]
+            inside = sorted(m for m in marks if a < m < end)
+            if inside:
+                # the program writes into this instruction while it runs, so the
+                # word it writes into has to have a name of its own
+                words = read_at(image, a, end - a)
+                for k in range(0, len(words), 2):
+                    at = a + k
+                    if at in inside:
+                        out.append("\t.globl\tp_%08X" % at)
+                        out.append("p_%08X:" % at)
+                    out.append("\t.short\t0x%04x\t\t| %08X  %s"
+                               % (struct.unpack_from(">H", words, k)[0], at,
+                                  ins if k == 0 else "(patched at run time)"))
+                continue
+            out.append("\t%-38s| %08X  %s" % (gas.convert(ins, labels, a), a, ins))
+        for a, ins, label in tails.get(addr, ()):
+            label = label or (".L%08X" % a if a == claimed.get(addr, (0, 0))[0] else None)
+            if label:
+                out.append("%s:" % label)
+            if ins is None:
+                continue
+            def _name(m):
+                n = labels(int(m.group(2), 16))
+                if not n:
+                    return m.group(0)
+                # an absolute operand needs its size spelled out, or GNU as
+                # picks the short form and the instruction shrinks
+                return n if m.group(0).startswith("#") else n + ":l"
+            ins = re.sub(r"#?(?<![\w.])(0x)?([0-9a-f]{4,8})\b", _name, ins)
+            out.append("\t%-38s| %08X  (continues)" % (ins, a))
         out.append("")
     return "\n".join(out) + "\n"
 
@@ -600,6 +854,15 @@ def jump_tables(gl):
 
 
 def main():
+    global SYMBOL_NAMES, PATCHED_SLOTS
+    import extents
+    PATCHED_SLOTS = extents.patched_slots()
+    global SYMBOL_STARTS
+    SYMBOL_NAMES = {a: n for a, n, _ in load_functions()}
+    for a, n, _, _, _ in load_globals():
+        SYMBOL_NAMES.setdefault(a, RENAME[a][1] if a in RENAME else n)
+    SYMBOL_STARTS = sorted(SYMBOL_NAMES)
+
     SRC.mkdir(exist_ok=True)
     INC.mkdir(exist_ok=True)
     funcs, gl = load_functions(), load_globals()
@@ -612,6 +875,10 @@ def main():
     h.append("\n/* Fixed addresses: the 68000 vector table and the ST's hardware.\n"
              "   These are places, not objects, so they are macros. */\n")
     h += fixed
+    if PATCHED_SLOTS:
+        h.append("\n/* Words inside an instruction that the program writes into while\n"
+                 "   it runs: the chained interrupt and critical-error vectors. */\n")
+        h += ["extern void *p_%08X;" % a for a in sorted(PATCHED_SLOTS)]
     h.append("\n/* Every global the program defines. */\n")
     h += externs
     h.append("\n/* The program's own routines. */\n")
@@ -639,7 +906,9 @@ def main():
         if name.endswith(".s"):
             (SRC / name).write_text(asm_module(items, note,
                 "Written in assembly in the original: the arguments arrive in "
-                "registers and\n| several of these end in rte.", funcs, gl))
+                "registers and\n| several of these end in rte.  The library is here "
+                "because the program cannot\n| run without it, not because it was "
+                "reconstructed: these are its own instructions.", funcs, gl))
         else:
             out = ["/* The Bard's Tale (Atari ST) -- %s\n *\n"
                    " * GENERATED by tools/gen_c.py from the Ghidra database.\n"
@@ -653,8 +922,7 @@ def main():
 
     for name, n in counts.items():
         print("  %-14s %3d functions" % (name, n))
-    print("  %-14s %3d functions declared, not recreated"
-          % ("(library)", sum(1 for a, _, _ in funcs if a >= LIB_START)))
+
 
 
 if __name__ == "__main__":

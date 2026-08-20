@@ -1,7 +1,8 @@
 # The Bard's Tale (Atari ST) -- reconstructed sources.
 #
 #   make            compile every C module and assemble every .s, for a 68000
-#   make link       link the lot into bt.elf
+#   make link       link it and wrap it in a GEMDOS PRG -> BARD.PRG
+#   make run        build the PRG and start it in hatari
 #   make verify     check the assembly against the program, instruction by instruction
 #   make generate   rebuild src/ and include/ from the Ghidra database
 #   make clean
@@ -21,7 +22,7 @@ LD       = $(CROSS)ld
 # a GEMDOS call returns a long that goes straight into a pointer, a pointer gets
 # compared against a short.  Those conversions are the program's own, so they
 # are allowed through rather than papered over.
-CFLAGS   = -m68000 -std=gnu89 -ffreestanding -fno-builtin -Iinclude \
+CFLAGS   = -m68000 -mshort -std=gnu89 -ffreestanding -fno-builtin -Iinclude \
            -Wno-int-conversion -Wno-incompatible-pointer-types \
            -Wno-discarded-qualifiers -Wno-pointer-to-int-cast -w
 ASFLAGS  = -m68000
@@ -32,7 +33,7 @@ SSRC    := $(wildcard src/*.s)
 OBJ     := $(patsubst src/%.c,$(OBJDIR)/%.o,$(CSRC)) \
            $(patsubst src/%.s,$(OBJDIR)/%.o,$(SSRC))
 
-.PHONY: all link verify generate clean
+.PHONY: all link run verify generate clean
 
 all: $(OBJ)
 	@echo "$(words $(CSRC)) C modules and $(words $(SSRC)) assembly modules built for 68000."
@@ -46,17 +47,37 @@ $(OBJDIR)/%.o: src/%.s | $(OBJDIR)
 $(OBJDIR):
 	@mkdir -p $(OBJDIR)
 
-# Every global and every library routine is defined at the address the original
-# has it -- see tools/linkflags.py for why.  There are 600 of them, so they go
-# in a file rather than on the command line.
-link: $(OBJ) $(OBJDIR)/defsym
-	@$(LD) -Ttext=0x10000 -e _start --oformat=elf32-m68k -o bt.elf \
+# Link into the three segments a GEMDOS PRG has, then wrap it in one.  The only
+# --defsym left is for fixed places: the 68000 vector table, the ST's system
+# variables, the MFP and the sound chip.  Everything else is built here.
+BARD.PRG: $(OBJ) bt.ld $(OBJDIR)/defsym
+	@$(LD) -T bt.ld --defsym BASE=0 --emit-relocs -o $(OBJDIR)/bt.elf \
 	      $(OBJ) @$(OBJDIR)/defsym \
-	      $(shell $(CC) -m68000 -print-libgcc-file-name)
-	@$(CROSS)size bt.elf
+	      $(shell $(CC) -m68000 -mshort -print-libgcc-file-name)
+	@python3 tools/mkprg.py $(OBJDIR)/bt.elf $@
+
+link: BARD.PRG
 
 $(OBJDIR)/defsym: tools/linkflags.py | $(OBJDIR)
 	@python3 tools/linkflags.py > $@
+
+# Run it.  Needs hatari; the drive is built from the extracted disks with the
+# reconstruction standing in for the game's own BARD.PRG.
+DRIVE = $(OBJDIR)/drive
+TOS  ?= /opt/homebrew/Cellar/hatari/2.6.1/Hatari.app/Contents/Resources/tos.img
+
+$(DRIVE): BARD.PRG
+	@mkdir -p $(DRIVE)
+	@cp ../extracted/disk_a/[A-Z]* ../extracted/disk_b/[A-Z]* $(DRIVE)/ 2>/dev/null || true
+	@rm -f $(DRIVE)/BARD_unpacked.PRG $(DRIVE)/DESKTOP.INF
+	@cp $(DRIVE)/STRTLST $(DRIVE)/NMLST
+	@cp $(DRIVE)/STRTATT $(DRIVE)/NMATT
+	@cp $(DRIVE)/STRTITEM $(DRIVE)/ITEMS
+	@cp BARD.PRG $(DRIVE)/BARD.PRG
+
+run: $(DRIVE)
+	hatari --tos $(TOS) --machine st --monitor rgb --tos-res low \
+	       --harddrive $(DRIVE) --auto 'C:\BARD.PRG'
 
 verify:
 	@python3 tools/verify_asm.py
@@ -65,4 +86,4 @@ generate:
 	@python3 tools/gen_c.py
 
 clean:
-	@rm -rf $(OBJDIR) bt.elf tools/__pycache__
+	@rm -rf $(OBJDIR) BARD.PRG tools/__pycache__

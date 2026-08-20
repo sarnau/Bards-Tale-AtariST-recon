@@ -51,11 +51,10 @@ BOOL16 disk_error_retry(void)
     return BVar1;
   }
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-  xbios(Ikbdws,0,local_8);
+  xbios(Ikbdws,(short)0,(char *)local_8);
   clear_screen();
                     /* void Cconws(char *str)   [GEMDOS $09] */
-  gemdos(Cconws,
-         "\n\n\n\n\n\n\rThere was a disk error.\n\rPlease press reset to reboot the disk.\n\r");
+  gemdos(Cconws,(char *)"\n\n\n\n\n\n\rThere was a disk error.\n\rPlease press reset to reboot the disk.\n\r");
   do {
   } while( true );
 }
@@ -103,7 +102,7 @@ BT_INPUT wait_for_input(void)
 
 {
   char cVar1;
-  int iVar2;
+  long iVar2;
   short sVar4;
   uint uVar3;
   BT_INPUT BVar5;
@@ -255,10 +254,10 @@ LAB_0001ce7a:
       }
 LAB_0001cecc:
                     /* long Bconstat(short dev)   [BIOS $01] */
-      keyCode = bios(Bconstat,2);
+      keyCode = bios(Bconstat,(short)2);
       if (keyCode != 0) {
                     /* long Bconin(short dev)   [BIOS $02] */
-        keyCode = bios(Bconin,2);
+        keyCode = bios(Bconin,(short)2);
         asciiKey = (BT_INPUT)keyCode;
         if (asciiKey == INPUT_NONE) {
           asciiKey = (BT_INPUT)((uint)keyCode >> 0x10) | 0x1000;
@@ -383,7 +382,7 @@ void apply_time_of_day_color(void)
 {
   g_sky_colour = g_hour_colour[(short)(ushort)g_hour];
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  xbios(Setcolor,6,g_sky_colour);
+  xbios(Setcolor,(short)6,(short)g_sky_colour);
   return;
 }
 
@@ -400,15 +399,15 @@ void apply_time_of_day_color(void)
 BT_INPUT find_menu_hotspot(HOTSPOT **list,short x,short y)
 
 {
-  int i;
+  long i;
   
   i = 0;
   while( true ) {
     if (list[i] == (HOTSPOT *)0x0) {
       return INPUT_NONE;
     }
-    if ((((list[i]->nX1 <= (int)x) && ((int)x <= list[i]->nX2)) &&
-        (list[i]->nY1 <= (int)(short)(y + 2))) && ((int)(short)(y + 2) <= list[i]->nY2)) break;
+    if ((((list[i]->nX1 <= (long)x) && ((long)x <= list[i]->nX2)) &&
+        (list[i]->nY1 <= (long)(short)(y + 2))) && ((long)(short)(y + 2) <= list[i]->nY2)) break;
     i = i + 1;
   }
   return list[i]->nCode;
@@ -424,7 +423,7 @@ void restore_saved_palette(void)
   
   for (local_6 = 0; local_6 < 0x10; local_6 = local_6 + 1) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-    xbios(Setcolor,local_6,g_palette_saved[local_6]);
+    xbios(Setcolor,(short)local_6,(short)g_palette_saved[local_6]);
   }
   return;
 }
@@ -538,7 +537,7 @@ void calc_initiative(short party_slot)
 {
   ushort uVar1;
   uint local_14;
-  int i;
+  long i;
   uint local_8;
   
   local_8 = 10;
@@ -547,7 +546,7 @@ void calc_initiative(short party_slot)
   }
   if (party_slot == 0) {
     if (g_characters[(short)(ushort)g_party_slot_to_char[0]].race == RACE_HUMAN) {
-      local_8 = (int)g_characters[(short)(ushort)g_party_slot_to_char[0]].nAc;
+      local_8 = (long)g_characters[(short)(ushort)g_party_slot_to_char[0]].nAc;
     }
     else {
       local_14 = (uint)g_characters[(short)(ushort)g_party_slot_to_char[0]].race;
@@ -605,7 +604,7 @@ void refresh_cast_list(void)
         strcpy(sp + 0x10,"LO");
       }
       else {
-        format_number((int)g_characters[(short)(ushort)g_party_slot_to_char[i]].nAc,sp + 0x10,2,0);
+        format_number((long)g_characters[(short)(ushort)g_party_slot_to_char[i]].nAc,sp + 0x10,2,0);
       }
       if ((BVar1 & ST_DEAD) == 0) {
         if ((BVar1 & ST_STONED) != 0) {
@@ -632,7 +631,7 @@ void refresh_cast_list(void)
           uVar2 = 0xf501;
           goto LAB_0001d7c2;
         }
-        format_number((int)g_characters[(short)(ushort)g_party_slot_to_char[i]].nHp_max,sp + 19,4,0)
+        format_number((long)g_characters[(short)(ushort)g_party_slot_to_char[i]].nHp_max,sp + 19,4,0)
         ;
       }
       else {
@@ -640,7 +639,7 @@ void refresh_cast_list(void)
 LAB_0001d7c2:
         strcpy(sp + 19,(char *)CONCAT22(2,uVar2));
       }
-      format_number((int)g_characters[(short)(ushort)g_party_slot_to_char[i]].nHp,
+      format_number((long)g_characters[(short)(ushort)g_party_slot_to_char[i]].nHp,
                     g_text_elements[(short)(ushort)g_party_slot_to_char[i] + 1].pText,4,0);
       format_number((uint)g_characters[(short)(ushort)g_party_slot_to_char[i]].wSp,sp + 0x1d,4,0);
     }
@@ -695,7 +694,7 @@ void set_cast_row_color(short slot1)
   
   a = (uint)g_party_slot_to_char[(short)(slot1 + -1)];
   uVar1 = _ulmul(a,100);
-  if ((*(ushort *)((int)g_characters[0].pItems + (uVar1 - 0x24)) & 1) == 0) {
+  if ((*(ushort *)((long)g_characters[0].pItems + (uVar1 - 0x24)) & 1) == 0) {
     uVar1 = _ulmul(a,0x14);
     (&g_text_elements[8].bFg)[uVar1] = 0xf;
     uVar1 = _ulmul(a,0x14);
@@ -788,7 +787,7 @@ void fade_palette_to(short *pal,short delay)
   
   for (i = 0; i < 0x10; i = i + 1) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-    sVar3 = xbios(Setcolor,i,-1);
+    sVar3 = xbios(Setcolor,(short)i,(short)-1);
     g_palette_saved[i] = sVar3;
   }
   for (i = 0; i < 8; i = i + 1) {
@@ -1167,7 +1166,7 @@ void move_status_to_back(BT_STATUS mask)
   
   uVar4 = 1;
   do {
-    if (5 < (int)uVar4) {
+    if (5 < (long)uVar4) {
       return;
     }
     uVar3 = uVar4;
@@ -1175,7 +1174,7 @@ void move_status_to_back(BT_STATUS mask)
       do {
         uVar2 = uVar3;
         uVar3 = uVar2 + 1;
-        if (6 < (int)uVar3) goto LAB_0001e666;
+        if (6 < (long)uVar3) goto LAB_0001e666;
       } while ((mask & g_characters[(short)(ushort)g_party_slot_to_char[uVar2 + 1]].status) != 0);
       bVar1 = g_party_slot_to_char[uVar4];
       g_party_slot_to_char[uVar4] = g_party_slot_to_char[uVar2 + 1];

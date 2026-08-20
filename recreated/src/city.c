@@ -66,7 +66,7 @@ short city_main_loop(void)
   huffman_decompress(g_city_map,900);
   huffman_decompress(g_city_map2,900);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,sVar4);
+  gemdos(Fclose,(short)sVar4);
   restore_mouse_form();
   clear_requester();
   g_view_flag = FALSE;
@@ -122,7 +122,7 @@ LAB_000217ea:
     else if (g_city_facing == 3) {
       sStack_8 = (*(ushort *)((char *)&g_city_col + 2)) + -1;
     }
-    if (g_city_map[(int)sStack_8 + sStack_6 * 0x1e] == 0) {
+    if (g_city_map[(long)sStack_8 + sStack_6 * 0x1e] == 0) {
       redraw_all_city_views();
       if ((sStack_6 == 0x1b) && (sStack_8 == 0x19)) {
         g_city_row = 0x16;
@@ -133,7 +133,7 @@ LAB_000217ea:
       }
       goto LAB_00021878;
     }
-    if ((g_city_map[(int)sStack_8 + sStack_6 * 0x1e] & 7) == 0) {
+    if ((g_city_map[(long)sStack_8 + sStack_6 * 0x1e] & 7) == 0) {
       redraw_all_city_views();
     }
     sVar4 = city_building_dispatch(sStack_6,sStack_8);
@@ -303,7 +303,7 @@ short city_building_dispatch(short a1,short a2)
   ushort uVar5;
   BT_PANEL local_8;
   
-  bVar1 = g_city_map[(int)a2 + a1 * 30];
+  bVar1 = g_city_map[(long)a2 + a1 * 30];
   if (((short)(char)bVar1 & 0xf8U) == 0) {
                     /* long Random(void)   [XBIOS $11] */
     uVar2 = xbios(Random);
@@ -380,7 +380,7 @@ LAB_00021e92:
                        message
                        for them shipped in the retail binary. */
     print_string("\n\nI don\'t know. code == ");
-    print_number((int)(uint)bVar1 >> 3,2);
+    print_number((long)(uint)bVar1 >> 3,2);
     goto LAB_00021e92;
   case 0xc:
                     /* code 12 -- the guardian statue. */
@@ -548,14 +548,14 @@ LAB_00021efe:
               if (local_c < local_a) {
                 clear_requester();
                 if (g_characters[(short)(ushort)g_party_slot_to_char[(short)uVar3]].dwGold <
-                    (uint)(int)(short)(char)g_tavern_rows[local_c]) {
+                    (uint)(long)(short)(char)g_tavern_rows[local_c]) {
                   uVar7 = 2;
                   uVar8 = 0xcdd8;
                   goto LAB_00022208;
                 }
                 g_characters[(short)(ushort)g_party_slot_to_char[(short)uVar3]].dwGold =
                      g_characters[(short)(ushort)g_party_slot_to_char[(short)uVar3]].dwGold -
-                     (int)(short)(char)g_tavern_rows[local_c];
+                     (long)(short)(char)g_tavern_rows[local_c];
                 if (local_c == 3) {
                     /* drink 3, 'F' -- Foul spirits.  "You don't feel too well."  No effect timer
                        and no song refill: the gold is simply gone. */
@@ -597,7 +597,7 @@ LAB_00021efe:
                        dwEffect_timer + 10;
                   if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)uVar3]].cls ==
                        CLASS_BARD) &&
-                     (0x14 < (int)g_characters[(short)(ushort)g_party_slot_to_char[(short)uVar3]].
+                     (0x14 < (long)g_characters[(short)(ushort)g_party_slot_to_char[(short)uVar3]].
                                   dwEffect_timer)) {
                     print_string("\nYou\'ve had a few too many.");
                     print_string("  Hope it doesn\'t affect your playing.");
@@ -655,24 +655,24 @@ LAB_00022210:
                        700 or more falls back to hint 3, the same as 400 to 499 -- so tipping more
                        than 699 buys nothing extra, and hint 5 is reachable only with a tip between
                        600 and 699. */
-    if ((int)uVar1 < 200) {
+    if ((long)uVar1 < 200) {
       local_c = 0;
     }
-    else if ((int)uVar1 < 300) {
+    else if ((long)uVar1 < 300) {
       local_c = 1;
     }
-    else if ((int)uVar1 < 400) {
+    else if ((long)uVar1 < 400) {
       local_c = 2;
     }
-    else if ((int)uVar1 < 500) {
+    else if ((long)uVar1 < 500) {
 LAB_0002247e:
       local_c = 3;
     }
-    else if ((int)uVar1 < 600) {
+    else if ((long)uVar1 < 600) {
       local_c = 4;
     }
     else {
-      if (699 < (int)uVar1) goto LAB_0002247e;
+      if (699 < (long)uVar1) goto LAB_0002247e;
       local_c = 5;
     }
     clear_requester();
@@ -1161,7 +1161,7 @@ short buy_item(short party_slot)
   BOOL16 BVar3;
   char acStackY_8084 [32748];
   ushort uVar4;
-  int i;
+  long i;
   short local_86;
   char acStack_84 [128];
   
@@ -1292,7 +1292,7 @@ short guardian_statue(short a1,short a2)
                        It masks the city cell down to its low three bits, which strips the
                        BT_BUILDING code and leaves the tile flags -- so the statue is gone from the
                        map for good, and build_city_view redraws without it.  Returns 1: move in. */
-  g_city_map[(int)a2 + a1 * 0x1e] = g_city_map[(int)a2 + a1 * 0x1e] & 7;
+  g_city_map[(long)a2 + a1 * 0x1e] = g_city_map[(long)a2 + a1 * 0x1e] & 7;
   build_city_view();
   clear_requester();
   set_default_dungeon_palette();
@@ -1477,9 +1477,9 @@ LAB_000230c6:
     if (local_8 == 0) {
       if (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].wLevel ==
           g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].wLevel_base) {
-        local_e = _lmul((int)g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].
+        local_e = _lmul((long)g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].
                              nHp_max -
-                        (int)g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].nHp,
+                        (long)g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].nHp,
                         10);
         if (local_e == 0) {
           print_string(" does not require any healing.");
@@ -1502,7 +1502,7 @@ LAB_000230c6:
         print_string(" has been drained of life force. It will cost ");
         local_e = (uint)g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].wLevel;
         if (local_e < 0xd) {
-          local_e = _lmul_p((int)g_temple_rate,(long *)&local_e);
+          local_e = _lmul_p((long)g_temple_rate,(long *)&local_e);
         }
         else {
           local_e = (uint)(short)(g_temple_rate * 0xd);
@@ -1527,7 +1527,7 @@ LAB_000230c6:
       print_string(" is in bad shape, indeed. It will cost ");
       local_e = (uint)g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].wLevel;
       if (local_e < 0xd) {
-        local_e = _lmul_p((int)g_temple_price[local_8],(long *)&local_e);
+        local_e = _lmul_p((long)g_temple_price[local_8],(long *)&local_e);
       }
       else {
         local_e = (uint)(short)(g_temple_price[local_8] * 0xd);
@@ -1738,8 +1738,9 @@ short review_board(void)
 
 {
   /* Stack slots the routine reaches by address rather than by
-     name; the switch above left the frame open. */
-  byte stack0xffffffe2;
+     name; the switch above left the frame open.  Each is given
+     room either side, because the code writes around it. */
+  byte stack0xffffffe2[64];
 
   byte bVar1;
   ushort uVar2;
@@ -1758,29 +1759,23 @@ short review_board(void)
   BT_INPUT local_6;
   byte *puVar8;
   
-  puVar7 = &stack0xffffffe2;
+  puVar7 = (stack0xffffffe2 + 32);
 LAB_00023a44:
   if (g_fNight != false) goto LAB_00023a66;
   *(ushort *)(puVar7 + -2) = 0x38;
-  *(uint *)(puVar7 + -6) = 0x23a56;
   load_bpics(*(BT_BPIC2 *)(puVar7 + -2));
   puVar8 = puVar7 + -4;
   *(char **)(puVar7 + -4) = "Review board";
-  *(uint *)(puVar7 + -8) = 0x23a64;
   draw_picture_by_name(*(char **)(puVar7 + -4));
 LAB_00023a64:
   puVar7 = puVar8 + 4;
 LAB_00023a66:
-  *(uint *)(puVar7 + -4) = 0x23a6c;
   clear_requester();
   if (g_fNight != false) {
     *(char **)(puVar7 + -4) = "The review Board is closed for the evening. The guild ";
-    *(uint *)(puVar7 + -8) = 0x23a80;
     print_string(*(char **)(puVar7 + -4));
     *(char **)(puVar7 + -4) = "leaders will meet with you in the morning.\n\n";
-    *(uint *)(puVar7 + -8) = 0x23a8e;
     print_string(*(char **)(puVar7 + -4));
-    *(uint *)(puVar7 + -4) = 0x23a96;
     prompt_exit();
 review_cmd_exit:
                     /* case 'E', INPUT_MENU_12   -- review_cmd_exit
@@ -1789,15 +1784,12 @@ review_cmd_exit:
     return 0;
   }
   *(char **)(puVar7 + -4) = "Wouldst thou like to be reviewed for:\n\nAdvancement\n";
-  *(uint *)(puVar7 + -8) = 0x23aa8;
   print_string(*(char **)(puVar7 + -4));
   *(char **)(puVar7 + -4) = "Spell Acquiring\nClass Change";
-  *(uint *)(puVar7 + -8) = 0x23ab6;
   print_string(*(char **)(puVar7 + -4));
   local_e = (ushort)g_text_row;
   g_text_row = 10;
   *(char **)(puVar7 + -4) = "~\n     (EXIT)   ";
-  *(uint *)(puVar7 + -8) = 0x23ad8;
   print_string(*(char **)(puVar7 + -4));
   do {
     while( true ) {
@@ -1814,23 +1806,18 @@ review_cmd_exit:
                        table at all; they are handled earlier and open a member's sheet. */
       *(ushort *)(puVar7 + -2) = local_e;
       *(ushort *)(puVar7 + -4) = local_e - 2;
-      *(uint *)(puVar7 + -8) = 0x23aec;
       set_valid_choices(*(ushort *)(puVar7 + -4),*(ushort *)(puVar7 + -2));
       *(ushort *)(puVar7 + -2) = 0xb;
       *(ushort *)(puVar7 + -4) = 0xb;
-      *(uint *)(puVar7 + -8) = 0x23afc;
       set_valid_choices(*(ushort *)(puVar7 + -4),*(ushort *)(puVar7 + -2));
       g_fMember_prompt = 1;
-      *(uint *)(puVar7 + -4) = 0x23b0c;
       local_6 = wait_for_input();
       g_fMember_prompt = 0;
-      *(uint *)(puVar7 + -4) = 0x23b1c;
       clear_valid_choices();
       if (((short)local_6 < 0x31) || (0x36 < (short)local_6)) break;
       if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(local_6 - 0x30)]].status &
           ST_EMPTY) == 0) {
         *(BT_INPUT *)(puVar7 + -2) = local_6 - 0x30;
-        *(uint *)(puVar7 + -6) = 0x23b64;
         view_character(*(short *)(puVar7 + -2));
         goto LAB_00023a44;
       }
@@ -1851,17 +1838,13 @@ review_cmd_exit:
                     /* case 0x3, 'C'   -- review_cmd_change_class
                        menu line 3 or 'C' -- Class Change.  "Which mage seeks to change his class?"
                         */
-      *(uint *)(puVar7 + -4) = 0x23db6;
       clear_requester();
       *(char **)(puVar7 + -4) = "Which mage seeks to change his class?";
-      *(uint *)(puVar7 + -8) = 0x23dc2;
       print_string(*(char **)(puVar7 + -4));
-      *(uint *)(puVar7 + -4) = 0x23dca;
       sStack_8 = prompt_cancel();
       if (sStack_8 == 0) goto LAB_00023a66;
       *(ushort *)(puVar7 + -2) = 1;
       *(short *)(puVar7 + -4) = sStack_8;
-      *(uint *)(puVar7 + -8) = 0x23de0;
       uStack_10 = msg_not_a_spellcaster(*(short *)(puVar7 + -4),*(short *)(puVar7 + -2));
       if (uStack_10 == 0xffff) goto LAB_00023a66;
       if ((short)uStack_10 < 3) {
@@ -1869,13 +1852,10 @@ review_cmd_exit:
              "\nThou must know at least 3 spell levels in your present art first.";
         goto LAB_00023c0e;
       }
-      *(uint *)(puVar7 + -4) = 0x23e06;
       clear_requester();
       *(short *)(puVar7 + -2) = sStack_8;
-      *(uint *)(puVar7 + -6) = 0x23e10;
       pick_party_member(*(short *)(puVar7 + -2));
       *(ushort *)(puVar7 + -2) = 10;
-      *(uint *)(puVar7 + -6) = 0x23e1c;
       print_char(*(short *)(puVar7 + -2));
       uStack_10 = 0;
       uStack_a = 0;
@@ -1885,7 +1865,6 @@ review_cmd_exit:
         abStack_1a[0] = 0x43;
         uStack_a = 1;
         *(char **)(puVar7 + -4) = "\nConjurer";
-        *(uint *)(puVar7 + -8) = 0x23e76;
         print_string(*(char **)(puVar7 + -4));
       }
       uVar2 = uStack_10;
@@ -1894,7 +1873,6 @@ review_cmd_exit:
         abStack_1a[(short)uVar2] = 0x4d;
         uStack_a = uStack_a | 2;
         *(char **)(puVar7 + -4) = "\nMagician";
-        *(uint *)(puVar7 + -8) = 0x23eba;
         print_string(*(char **)(puVar7 + -4));
       }
       uVar2 = uStack_10;
@@ -1903,7 +1881,6 @@ review_cmd_exit:
         abStack_1a[(short)uVar2] = 0x53;
         uStack_a = uStack_a | 4;
         *(char **)(puVar7 + -4) = "\nSorcerer";
-        *(uint *)(puVar7 + -8) = 0x23efe;
         print_string(*(char **)(puVar7 + -4));
       }
       uVar2 = uStack_10;
@@ -1913,7 +1890,6 @@ review_cmd_exit:
         abStack_1a[(short)uVar2] = 0x57;
         uStack_a = uStack_a | 8;
         *(char **)(puVar7 + -4) = "\nWizard";
-        *(uint *)(puVar7 + -8) = 0x23f4a;
         print_string(*(char **)(puVar7 + -4));
       }
       if (uStack_10 != 0) goto LAB_00023f5c;
@@ -1924,40 +1900,30 @@ review_cmd_exit:
                     /* case 0x1, 'A'   -- review_cmd_advance
                        menu line 1 or 'A' -- Advancement.  "The Guild leaders prepare to weigh thy
                        merits."  Picks a member, then restore_level_xp. */
-      *(uint *)(puVar7 + -4) = 0x241c8;
       clear_requester();
       *(char **)(puVar7 + -4) =
            "The Guild leaders prepare to weigh thy merits.\n\nWho shall be reviewed?";
-      *(uint *)(puVar7 + -8) = 0x241d4;
       print_string(*(char **)(puVar7 + -4));
-      *(uint *)(puVar7 + -4) = 0x241dc;
       sStack_8 = prompt_cancel();
       if (sStack_8 == 0) goto LAB_00023a66;
-      *(uint *)(puVar7 + -4) = 0x241ea;
       clear_requester();
       *(char **)(puVar7 + -4) = "The guild leaders deem that ";
-      *(uint *)(puVar7 + -8) = 0x241f6;
       print_string(*(char **)(puVar7 + -4));
       *(short *)(puVar7 + -2) = sStack_8;
-      *(uint *)(puVar7 + -6) = 0x24202;
       pick_party_member(*(short *)(puVar7 + -2));
       *(short *)(puVar7 + -2) = sStack_8;
-      *(uint *)(puVar7 + -6) = 0x2420e;
       restore_level_xp(*(ushort *)(puVar7 + -2));
       uStack_16 = g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].dwExperience;
       if (g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].dwExperience < g_number_acc) {
         *(char **)(puVar7 + -4) = " still needth ";
-        *(uint *)(puVar7 + -8) = 0x24248;
         print_string(*(char **)(puVar7 + -4));
         *(ushort *)(puVar7 + -2) = 0;
         *(uint *)(puVar7 + -6) = g_number_acc - uStack_16;
-        *(uint *)(puVar7 + -10) = 0x2425e;
         print_number(*(long *)(puVar7 + -6),*(short *)(puVar7 + -2));
         *(char **)(puVar7 + -4) = " experience points prior to advancement...\n";
         goto LAB_00023c0e;
       }
       *(char **)(puVar7 + -4) = " hath earned a level of advancement...";
-      *(uint *)(puVar7 + -8) = 0x24276;
       print_string(*(char **)(puVar7 + -4));
       bVar1 = g_party_slot_to_char[sStack_8];
       puVar6 = &g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].wLevel;
@@ -1965,10 +1931,9 @@ review_cmd_exit:
       g_characters[(short)(ushort)bVar1].wLevel_base = *puVar6;
       *(BT_CLASS *)(puVar7 + -2) = g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].cls;
       *(ushort *)(puVar7 + -4) = 0;
-      bVar1 = g_gate_facing[(short)(ushort)g_class_row[*(int *)(puVar7 + -4)] + 10];
+      bVar1 = g_gate_facing[(short)(ushort)g_class_row[*(long *)(puVar7 + -4)] + 10];
       *(ushort *)(puVar7 + -2) = 0x11;
                     /* long Random(void)   [XBIOS $11] */
-      *(uint *)(puVar7 + -6) = 0x242f6;
       lVar3 = xbios(*(XBIOS_FN *)(puVar7 + -2));
       sStack_12 = g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].wCn - 0xe;
       if (sStack_12 < 0) {
@@ -1981,13 +1946,11 @@ review_cmd_exit:
            uStack_10 + g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].nHp;
       *(ushort *)(puVar7 + -2) = 0;
       *(short *)(puVar7 + -4) = sStack_8;
-      *(uint *)(puVar7 + -8) = 0x24382;
       sVar4 = msg_not_a_spellcaster(*(short *)(puVar7 + -4),*(short *)(puVar7 + -2));
       if (sVar4 == -1) {
         if (g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].cls == CLASS_ROGUE) {
           *(ushort *)(puVar7 + -2) = 0x11;
                     /* long Random(void)   [XBIOS $11] */
-          *(uint *)(puVar7 + -6) = 0x2444c;
           lVar3 = xbios(*(XBIOS_FN *)(puVar7 + -2));
           sStack_12 = g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].wDx - 0xe;
           if (sStack_12 < 0) {
@@ -2005,7 +1968,6 @@ LAB_000244ee:
         else if (g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].cls == CLASS_HUNTER) {
           *(ushort *)(puVar7 + -2) = 0x11;
                     /* long Random(void)   [XBIOS $11] */
-          *(uint *)(puVar7 + -6) = 0x24524;
           lVar3 = xbios(*(XBIOS_FN *)(puVar7 + -2));
           sStack_12 = g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].wDx - 0xe;
           if (sStack_12 < 0) {
@@ -2033,7 +1995,6 @@ LAB_000244ee:
       else {
         *(ushort *)(puVar7 + -2) = 0x11;
                     /* long Random(void)   [XBIOS $11] */
-        *(uint *)(puVar7 + -6) = 0x24396;
         lVar3 = xbios(*(XBIOS_FN *)(puVar7 + -2));
         sStack_12 = g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].wIq - 0xe;
         if (sStack_12 < 0) {
@@ -2046,11 +2007,8 @@ LAB_000244ee:
              uStack_10 + g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].wSp_max;
       }
       *(short *)(puVar7 + -2) = sStack_8;
-      *(uint *)(puVar7 + -6) = 0x246b0;
       advance_level(*(ushort *)(puVar7 + -2));
-      *(uint *)(puVar7 + -4) = 0x246b8;
       redraw_status_area();
-      *(uint *)(puVar7 + -4) = 0x246be;
       prompt_continue();
       goto LAB_00023a66;
     }
@@ -2058,19 +2016,14 @@ LAB_000244ee:
 LAB_00023f5c:
   *(ushort *)(puVar7 + -2) = local_e + uStack_10 + -1;
   *(ushort *)(puVar7 + -4) = local_e;
-  *(uint *)(puVar7 + -8) = 0x23f72;
   set_valid_choices(*(ushort *)(puVar7 + -4),*(ushort *)(puVar7 + -2));
   g_text_row = 10;
   *(char **)(puVar7 + -4) = "~\n     (EXIT)   ";
-  *(uint *)(puVar7 + -8) = 0x23f88;
   print_string(*(char **)(puVar7 + -4));
   *(ushort *)(puVar7 + -2) = 0xb;
   *(ushort *)(puVar7 + -4) = 0xb;
-  *(uint *)(puVar7 + -8) = 0x23f98;
   set_valid_choices(*(ushort *)(puVar7 + -4),*(ushort *)(puVar7 + -2));
-  *(uint *)(puVar7 + -4) = 0x23fa0;
   local_6 = wait_for_input();
-  *(uint *)(puVar7 + -4) = 0x23faa;
   clear_valid_choices();
   if ((local_6 == 0x45) || (local_6 == INPUT_MENU_12)) goto LAB_00023a66;
   if (((short)(local_e + 0x10e) <= (short)local_6) &&
@@ -2102,16 +2055,12 @@ LAB_00024046:
     g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].wLevel_base = 1;
     g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].dwExperience = 0;
     *(short *)(puVar7 + -2) = sStack_8;
-    *(uint *)(puVar7 + -6) = 0x2419c;
     update_cast_class_label(*(short *)(puVar7 + -2));
-    *(uint *)(puVar7 + -4) = 0x241a4;
     redraw_status_area();
-    *(uint *)(puVar7 + -4) = 0x241aa;
     clear_requester();
     g_text_row = 5;
     puVar8 = puVar7 + -4;
     *(char **)(puVar7 + -4) = "\n        Done!";
-    *(uint *)(puVar7 + -8) = 0x241be;
     print_string(*(char **)(puVar7 + -4));
     goto LAB_00023a64;
   }
@@ -2121,19 +2070,14 @@ review_cmd_learn_spells:
                        menu line 2 or 'S' -- Spell Acquiring.  "Who seeks knowledge of the mystic
                        arts?"  Quotes the next spell level's price from g_spell_level_cost and takes
                        the gold if the player agrees. */
-  *(uint *)(puVar7 + -4) = 0x23bc2;
   clear_requester();
   *(char **)(puVar7 + -4) = "Who seeks knowledge of the mystic arts?\n\n";
-  *(uint *)(puVar7 + -8) = 0x23bce;
   print_string(*(char **)(puVar7 + -4));
-  *(uint *)(puVar7 + -4) = 0x23bd6;
   sStack_8 = prompt_cancel();
   if (sStack_8 == 0) goto LAB_00023a66;
-  *(uint *)(puVar7 + -4) = 0x23be4;
   clear_requester();
   *(ushort *)(puVar7 + -2) = 1;
   *(short *)(puVar7 + -4) = sStack_8;
-  *(uint *)(puVar7 + -8) = 0x23bf2;
   uStack_10 = msg_not_a_spellcaster(*(short *)(puVar7 + -4),*(short *)(puVar7 + -2));
   if (uStack_10 == 0xffff) goto LAB_00023a66;
   if ((short)uStack_10 < 7) {
@@ -2143,50 +2087,38 @@ review_cmd_learn_spells:
       goto LAB_00023c0e;
     }
     *(BT_CLASS *)(puVar7 + -2) = g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].cls;
-    *(uint *)(puVar7 + -6) = 0x23c68;
     print_class_name(*(BT_CLASS *)(puVar7 + -2));
     *(char **)(puVar7 + -4) = " spell level ";
-    *(uint *)(puVar7 + -8) = 0x23c76;
     print_string(*(char **)(puVar7 + -4));
     *(ushort *)(puVar7 + -2) = 0;
-    *(int *)(puVar7 + -6) = (short)uStack_10 + 1;
-    *(uint *)(puVar7 + -10) = 0x23c8a;
+    *(long *)(puVar7 + -6) = (short)uStack_10 + 1;
     print_number(*(long *)(puVar7 + -6),*(short *)(puVar7 + -2));
     *(char **)(puVar7 + -4) = " will cost thee ";
-    *(uint *)(puVar7 + -8) = 0x23c98;
     print_string(*(char **)(puVar7 + -4));
     *(ushort *)(puVar7 + -2) = 0;
     uStack_c = g_spell_level_cost[(short)(uStack_10 + 1)];
-    *(int *)(puVar7 + -6) = (int)g_spell_level_cost[(short)(uStack_10 + 1)];
-    *(uint *)(puVar7 + -10) = 0x23cbe;
+    *(long *)(puVar7 + -6) = (long)g_spell_level_cost[(short)(uStack_10 + 1)];
     print_number(*(long *)(puVar7 + -6),*(short *)(puVar7 + -2));
     *(char **)(puVar7 + -4) = " in gold. ";
-    *(uint *)(puVar7 + -8) = 0x23ccc;
     print_string(*(char **)(puVar7 + -4));
     if (g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].dwGold < (uint)uStack_c) {
       *(char **)(puVar7 + -4) = "\n\nThe spell Sages refuse to teach you until you can pay!";
       goto LAB_00023c0e;
     }
     *(char **)(puVar7 + -4) = "Will you pay?\n\nYes\nNo";
-    *(uint *)(puVar7 + -8) = 0x23d08;
     print_string(*(char **)(puVar7 + -4));
     while( true ) {
       *(ushort *)(puVar7 + -2) = (ushort)g_text_row;
       *(ushort *)(puVar7 + -4) = g_text_row - 1;
-      *(uint *)(puVar7 + -8) = 0x23d28;
       set_valid_choices(*(ushort *)(puVar7 + -4),*(ushort *)(puVar7 + -2));
-      *(uint *)(puVar7 + -4) = 0x23d30;
       local_6 = wait_for_input();
-      *(uint *)(puVar7 + -4) = 0x23d3a;
       clear_valid_choices();
       if ((local_6 == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == local_6)) break;
       if ((local_6 == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == local_6)) {
-        *(uint *)(puVar7 + -4) = 0x23d78;
         clear_requester();
         g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].dwGold =
              g_characters[(short)(ushort)g_party_slot_to_char[sStack_8]].dwGold - (uint)uStack_c;
         *(short *)(puVar7 + -2) = sStack_8;
-        *(uint *)(puVar7 + -6) = 0x23da4;
         learn_next_spell_level(*(short *)(puVar7 + -2));
         *(char **)(puVar7 + -4) = "\n\nThe Spell Sages have taught you the lore.\n";
         goto LAB_00023c0e;
@@ -2197,7 +2129,6 @@ review_cmd_learn_spells:
   *(char **)(puVar7 + -4) = "\n\nThou art at highest level of spell ability!";
 LAB_00023c0e:
   puVar8 = puVar7 + -4;
-  *(uint *)(puVar7 + -8) = 0x23c14;
   print_line_delay(*(char **)(puVar7 + -4));
   goto LAB_00023a64;
 }
@@ -2215,36 +2146,36 @@ void advance_level(ushort a1)
   ushort uVar5;
   ushort local_34;
   char acStack_32 [6];
-  int aiStack_2c [10];
+  long aiStack_2c [10];
   
   bVar4 = g_characters[(short)(ushort)g_party_slot_to_char[a1]].wSt_base < 0x12;
   if (bVar4) {
-    aiStack_2c[0] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374b0;
-    aiStack_2c[1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374ba;
+    aiStack_2c[0] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 6);
+    aiStack_2c[1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 16);
     acStack_32[0] = '\0';
   }
   local_34 = (ushort)bVar4;
   if (g_characters[(short)(ushort)g_party_slot_to_char[a1]].wIq_base < 0x12) {
-    aiStack_2c[(short)local_34 * 2] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374b2;
-    aiStack_2c[(short)local_34 * 2 + 1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374bc;
+    aiStack_2c[(short)local_34 * 2] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 8);
+    aiStack_2c[(short)local_34 * 2 + 1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 18);
     acStack_32[(short)local_34] = '\x01';
     local_34 = local_34 + 1;
   }
   if (g_characters[(short)(ushort)g_party_slot_to_char[a1]].wDx_base < 0x12) {
-    aiStack_2c[(short)local_34 * 2] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374b4;
-    aiStack_2c[(short)local_34 * 2 + 1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374be;
+    aiStack_2c[(short)local_34 * 2] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 10);
+    aiStack_2c[(short)local_34 * 2 + 1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 20);
     acStack_32[(short)local_34] = '\x02';
     local_34 = local_34 + 1;
   }
   if (g_characters[(short)(ushort)g_party_slot_to_char[a1]].wCn_base < 0x12) {
-    aiStack_2c[(short)local_34 * 2] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374b6;
-    aiStack_2c[(short)local_34 * 2 + 1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374c0;
+    aiStack_2c[(short)local_34 * 2] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 12);
+    aiStack_2c[(short)local_34 * 2 + 1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 22);
     acStack_32[(short)local_34] = '\x03';
     local_34 = local_34 + 1;
   }
   if (g_characters[(short)(ushort)g_party_slot_to_char[a1]].wLk_base < 0x12) {
-    aiStack_2c[(short)local_34 * 2] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374b8;
-    aiStack_2c[(short)local_34 * 2 + 1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + 0x374c2;
+    aiStack_2c[(short)local_34 * 2] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 14);
+    aiStack_2c[(short)local_34 * 2 + 1] = (short)(ushort)g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 24);
     acStack_32[(short)local_34] = '\x04';
     local_34 = local_34 + 1;
   }

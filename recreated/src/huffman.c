@@ -21,7 +21,7 @@ void open_compressed_file(short fhandle)
   g_res.nFhandle = fhandle;
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = gemdos(Fread,g_res.nFhandle,g_res.nRead_size,g_res.pBuf_start);
+    lVar1 = gemdos(Fread,(short)g_res.nFhandle,(long)g_res.nRead_size,(void *)g_res.pBuf_start);
     if (-1 < lVar1) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
@@ -48,7 +48,7 @@ void load_citytree(short a1)
     g_res.nFhandle = open_file_with_disk_prompt("citytree",1);
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      lVar1 = gemdos(Fread,g_res.nFhandle,g_res.nRead_size,g_res.pBuf_start);
+      lVar1 = gemdos(Fread,(short)g_res.nFhandle,(long)g_res.nRead_size,(void *)g_res.pBuf_start);
       if (-1 < lVar1) break;
       BVar2 = disk_error_retry();
     } while (BVar2 == FALSE);
@@ -57,7 +57,7 @@ void load_citytree(short a1)
     g_res.pBit_pos = g_res.pBuf_start + 8;
     build_huffman_tree(&g_huff_root);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-    gemdos(Fclose,g_res.nFhandle);
+    gemdos(Fclose,(short)g_res.nFhandle);
     g_fHuff_active = true;
   }
   g_res.pBit_pos = g_res.pBuf_end;
@@ -76,7 +76,7 @@ short huffman_decompress(void *dest,long count)
   BOOL16 BVar3;
   byte bVar4;
   byte bVar5;
-  int iVar6;
+  long iVar6;
   byte *pbVar7;
   HUFF_NODE *pHVar8;
   
@@ -96,7 +96,7 @@ short huffman_decompress(void *dest,long count)
       if (pbVar7 == pbVar1) {
         do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-          lVar2 = gemdos(Fread,g_res.nFhandle,g_res.nRead_size,g_res.pBuf_start);
+          lVar2 = gemdos(Fread,(short)g_res.nFhandle,(long)g_res.nRead_size,(void *)g_res.pBuf_start);
           if (-1 < lVar2) break;
           BVar3 = disk_error_retry();
         } while (BVar3 == FALSE);
@@ -119,7 +119,7 @@ short huffman_decompress(void *dest,long count)
     }
     *(char *)dest = (char)pHVar8->nValue;
     iVar6 = iVar6 + 1;
-    dest = (void *)((int)dest + 1);
+    dest = (void *)((long)dest + 1);
   } while( true );
 }
 
@@ -178,7 +178,7 @@ BOOL16 huffman_read_bit(void)
   if (g_res.pBit_pos == g_res.pBuf_end) {
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      lVar2 = gemdos(Fread,g_res.nFhandle,g_res.nRead_size,g_res.pBuf_start);
+      lVar2 = gemdos(Fread,(short)g_res.nFhandle,(long)g_res.nRead_size,(void *)g_res.pBuf_start);
       if (-1 < lVar2) break;
       BVar3 = disk_error_retry();
     } while (BVar3 == FALSE);
@@ -244,8 +244,8 @@ HUFF_NODE * huffman_alloc_node(void)
   if (g_huff_node_count < 0x300) {
     g_huff_node_count = g_huff_node_count + 1;
     uVar2 = _ulmul(a,10);
-    pHVar1 = (HUFF_NODE *)((int)&g_huff_nodes[0].pLeft + uVar2);
-    *(uint *)((int)&g_huff_nodes[0].pRight + uVar2) = 0;
+    pHVar1 = (HUFF_NODE *)((long)&g_huff_nodes[0].pLeft + uVar2);
+    *(uint *)((long)&g_huff_nodes[0].pRight + uVar2) = 0;
     pHVar1->pLeft = (void *)0x0;
   }
   else {
