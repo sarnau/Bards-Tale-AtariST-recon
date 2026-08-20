@@ -1,3 +1,5 @@
 .cache/
 .cache_asm/
 __pycache__/
+obj/
+bt.elf

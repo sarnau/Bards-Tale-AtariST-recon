@@ -108,7 +108,8 @@ The C is the decompiler's, tidied rather than rewritten. It is faithful about
 what the program does and casual about types — a GEMDOS call returns a `long`
 that goes straight into a pointer, a pointer gets compared against a `short` —
 and those conversions are the program's own, so they are allowed through rather
-than papered over. Local names are still `sVar1` and `uVar3` where nobody has
+than papered over -- there are 79 warnings across 21,000 lines, all of that
+kind. Local names are still `sVar1` and `uVar3` where nobody has
 been through and named them; the plate comments, the globals and the function
 names are the work of the analysis and are worth more than the local names.
 
