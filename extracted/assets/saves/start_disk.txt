@@ -1,0 +1,87 @@
+STRTLST -> NMLST, the character directory
+30 records of 17 bytes, 7 used
+
+  # name             slot  type
+  0 BRIAN THE FIST      0  character
+  1 SAMSON              1  character
+  2 EL CID              2  character
+  3 MARKUS              3  character
+  4 MERLIN              4  character
+  5 OMAR                5  character
+  6 A TEAM              6  party
+
+
+STRTATT -> NMATT, the character records
+2048 bytes, 20 records of 100
+
+BRIAN THE FIST   Human Paladin   level 2   ok
+    ST 12  IQ  9  DX 14  CN 10  LK  6   AC 3
+    HP 30/30   SP 0/0   XP 2030   gold 0
+    Chain Mail[e], Helm[e], Gauntlets[e], Tower Shield[e], Halbard[e]
+    checksum 1122, verified
+
+SAMSON           Dwarf Warrior   level 2   ok
+    ST 12  IQ  9  DX 14  CN 10  LK  6   AC 3
+    HP 28/28   SP 0/0   XP 2030   gold 0
+    Broadsword[e], Chain Mail[e], Helm[e], Gauntlets[e], Tower Shield[e]
+    checksum 1115, verified
+
+EL CID           Elf Bard   level 2   ok
+    ST 12  IQ  9  DX 14  CN 10  LK  6   AC 3
+    HP 20/20   SP 0/0   XP 2030   gold 0
+    songs 2
+    War Axe[e], Chain Mail[e], Helm[e], Leather Glvs.[e], Tower Shield[e], Fire Horn[e]
+    checksum 1263, verified
+
+MARKUS           Hobbit Rogue   level 2   ok
+    ST  9  IQ 10  DX 17  CN  6  LK  6   AC 4
+    HP 24/24   SP 0/0   XP 2030   gold 0
+    Mace[e], Buckler[e], Leather Armor[e], Leather Glvs.[e], Lamp, Lamp
+    checksum 966, verified
+
+MERLIN           Gnome Conjurer   level 2   ok
+    ST 10  IQ 17  DX  7  CN  9  LK 12   AC 9
+    HP 16/16   SP 20/20   XP 2030   gold 0
+    spell levels 0 1 0 0
+    Dagger[e], Robes[e]
+    checksum 730, verified
+
+OMAR             Elf Magician   level 2   ok
+    ST 11  IQ 16  DX 11  CN  8  LK 11   AC 9
+    HP 20/20   SP 14/14   XP 2030   gold 0
+    spell levels 0 0 1 0
+    Staff[e], Robes[e]
+    checksum 730, verified
+
+A TEAM           party: BRIAN THE FIST, SAMSON, EL CID, MARKUS, MERLIN, OMAR
+
+
+STRTITEM -> ITEMS, Garth's stock
+448 bytes: 128 counts, a key byte of $FF, and 319 bytes of stack the writer spills past it
+key verified
+
+    1  Torch                    unlimited
+    2  Lamp                     unlimited
+    3  Broadsword               unlimited
+    4  Short Sword              unlimited
+    5  Dagger                   unlimited
+    6  War Axe                  unlimited
+    7  Halbard                  unlimited
+    8  Mace                     unlimited
+    9  Staff                    unlimited
+   10  Buckler                  unlimited
+   11  Tower Shield             unlimited
+   12  Leather Armor            unlimited
+   13  Chain Mail               unlimited
+   14  Scale Armor              unlimited
+   15  Plate Armor              unlimited
+   16  Robes                    unlimited
+   17  Helm                     unlimited
+   18  Leather Glvs.            unlimited
+   19  Gauntlets                unlimited
+   20  Mandolin                 unlimited
+   21  Harp                     unlimited
+   22  Flute                    unlimited
+
+  ids 1 to 22, every one unlimited.  Entry 0 is set to $FF too,
+  but it is ITEMID_NONE and nothing can ever reach it.

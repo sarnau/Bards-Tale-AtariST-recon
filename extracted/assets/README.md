@@ -8,6 +8,7 @@ maps — here to study the formats, not to redistribute.
     python3 ../tools/extract_music.py
     python3 ../tools/extract_sounds.py
     python3 ../tools/extract_ui.py
+    python3 ../tools/extract_saves.py
 
 Everything runs from the files already in this repo and needs only Python 3 —
 `bt_image.py` writes PNG with nothing but `zlib`, and `bt_gif.py` writes animated
@@ -52,6 +53,7 @@ offset with no header at all.
 | `controlp.png` | the command bar, 256×58 |
 | `icons/`, `icons_sheet.png` | the five status panels, 17 frames in all |
 | `font.png` | the game's own 8×8 proportional font, ADE 32–255 |
+| `saves/start_disk.txt` | the six starting characters, their party and Garth's stock |
 | `*_sheet.png` | contact sheets: every piece of a set on one labelled image |
 
 ## The pictures animate
@@ -231,16 +233,60 @@ and a glyph is the slice of the form between its own offset and the next one, so
 the characters are proportional and not the fixed 8×8 they look like. `$80` to
 `$9F` are undefined; `$A0` up is the Atari extended set.
 
-## What is left
+## The starting character disk
 
-| file | state |
-|---|---|
-| `STRTLST`, `STRTATT`, `STRTITEM` | not game data. None of those names appears in `BARD.PRG`; `AUTO/MAKEDISK.PRG` references `strtlst`, so they seed a fresh character disk. `STRTLST` is 30 records of 17 bytes, the same shape as `NMLST`, and holds the pre-made starting party |
+`STRTLST`, `STRTATT` and `STRTITEM` are not game data — none of those names appears
+in `BARD.PRG`. `AUTO/MAKEDISK.PRG` writes them onto a freshly formatted character
+disk under the names the game does use, so they are the *initial* contents of the
+three save files, in exactly the formats the game reads.
 
-The `BPICS` animations are a separate mechanism from the panel icons in `ICONS`:
-`draw_icon_row` reads them from the end of each `BPICS` entry as a run of
-length-prefixed blocks, which is why a `BPICS` picture is followed by more data than
-its 112×88 image needs.
+| seed | becomes | holds |
+|---|---|---|
+| `STRTLST` | `NMLST` | the character directory |
+| `STRTATT` | `NMATT` | the character records |
+| `STRTITEM` | `ITEMS` | Garth's stock |
+
+`NMLST` is 30 `BT_DIRENT` of 17 bytes — `char name[15]`, `byte bSlot`, `byte type`
+(0 free, 1 character, 2 party). `bSlot` is the record number in `NMATT`.
+
+`NMATT` is 100-byte records seeked at `bSlot * 100`, and what a record holds depends
+on the directory type. A **party** record is six 16-byte directory entries for slots
+1 to 6, in the clear. A **character** record is obfuscated:
+
+    plain[i] = raw[i] ^ (i * 3) ^ index ^ c0 ^ c1 ^ c2 ^ c3
+
+for the 96 bytes of `BT_CHARACTER` up to `dwEffect_timer`, where `c0..c3` are the
+four bytes that follow — a big-endian sum of the 96 plaintext bytes. A sum that does
+not match sets `g_fTamper_detected`, which the game never reports but which makes
+encounters fire on every tick and quietly stops characters saving. All six records
+here verify.
+
+The checksum sits exactly where `dwEffect_timer` would, which is why
+`adventurers_guild_menu` clears every character's effect timer on the way in.
+
+`ITEMS` is 128 counts, one per item id, then a key byte:
+`plain[i] = raw[i] ^ key ^ i`, and the key is the XOR of all 128 plaintext bytes.
+`0xFF` is unlimited. The index is the item id itself — `garths_shoppe` takes
+`sell_item`'s return value straight into `g_saved_items` — so Garth starts with ids
+1 to 22 unlimited, Torch through Flute, and entry 0 is `ITEMID_NONE` and unreachable.
+
+`STRTITEM` is 448 bytes rather than 129, and the extra 319 are a shipped bug: the
+write path in `adventurers_guild_menu` passes `0x140` to `Fwrite` for a one-byte
+stack variable, so it writes 320 bytes of stack past it every time it saves. The
+reader only ever takes the first byte, so nothing ever notices.
+
+## Nothing left
+
+Every file on both disks is now accounted for: pictures, tiles, cursors, font,
+control bar, panel icons, city and maze maps, instruments and scores, the two
+digitised samples, and the three starting-disk seeds. What remains on the disks is
+`BARD.PRG` and `AUTO/MAKEDISK.PRG`, which are code, and `DESKTOP.INF`, which is
+TOS's.
+
+One thing worth keeping straight: the `BPICS` animations are a separate mechanism
+from the panel icons in `ICONS`. `draw_icon_row` reads them from the end of each
+`BPICS` entry as a run of length-prefixed blocks, which is why a `BPICS` picture is
+followed by more data than its 112×88 image needs.
 
 ## Still a transcription
 
