@@ -28,8 +28,42 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 BG, FLOOR, SOLID, DOOR, SECRET, GRID = 0, 1, 2, 3, 4, 5
 SPECIAL, STAIRS, TRAP, STREET = 6, 7, 8, 9
+DARK, TELEPORT, DAMAGE, GOOD, TEXT, LABEL = 10, 11, 12, 13, 14, 15
 
-MAZE_KEY = [(SOLID, "WALL"), (DOOR, "DOOR"), (SECRET, "SECRET DOOR"),
+# The square's byte is a bit field, not a code -- BT_MAZE_CELL.
+MC_STAIRS_MASK, MC_SPECIAL, MC_DARKNESS = 3, 4, 8
+MC_TRAP, MC_FEATURE_LOW, MC_FEATURE_HIGH, MC_ENCOUNTER = 16, 32, 64, 128
+
+# 22 columns need 22 distinct single characters; 0-9 then A-L
+COORD = "0123456789ABCDEFGHIJKL"
+
+# Ten lists of (row, col) pairs live at 0x400 + offset, with their payload at
+# 0x410 + offset.  find_maze_trigger walks them; dungeon_move decides what each
+# one means.
+TRIGGERS = [
+    (0x20, 8,  "S", SPECIAL,  "SPECIAL - RUNS A SCRIPTED SQUARE"),
+    (0x40, 16, "A", DAMAGE,   "ANTI-MAGIC - CANCELS LEVITATION AND COMPASS"),
+    (0x60, 8,  "P", TELEPORT, "TELEPORT - SENDS THE PARTY ELSEWHERE"),
+    (0x80, 8,  "X", TELEPORT, "SPINNER - TURNS THE PARTY AT RANDOM"),
+    (0x90, 8,  "K", DARK,     "SMOKE - CUTS THE LIGHT TO ONE SQUARE"),
+    (0xA0, 16, "D", DAMAGE,   "DAMAGE - HURTS BY DUNGEON LEVEL"),
+    (0xC0, 8,  "R", GOOD,     "REGENERATION - RESTORES SPELL POINTS"),
+    (0xD0, 8,  "N", TELEPORT, "NO MOVE - APPORT AND STEPPING FORWARD FAIL"),
+    (0xE0, 8,  "M", TEXT,     "MESSAGE - PRINTS A STORED LINE"),
+    (0xF0, 8,  "E", TRAP,     "FIXED ENCOUNTER - A SET MONSTER GROUP"),
+]
+
+# Darkness covers whole regions -- on some levels two cells in three -- so it is
+# drawn as a darker floor rather than a letter, which would swamp the map.
+CELL_FLAGS = [
+    (MC_ENCOUNTER,    "E", TRAP,    "ENCOUNTER"),
+    (MC_TRAP,         "T", TRAP,    "TRAP"),
+    (MC_FEATURE_HIGH, "U", STAIRS,  "CEILING OPENING - ASCEND"),
+    (MC_FEATURE_LOW,  "W", STAIRS,  "PIT - DESCEND"),
+    (MC_SPECIAL,      "S", SPECIAL, "SPECIAL SQUARE"),
+]
+
+_UNUSED_MAZE_KEY = [(SOLID, "WALL"), (DOOR, "DOOR"), (SECRET, "SECRET DOOR"),
             (SPECIAL, "SCRIPTED SQUARE"), (STAIRS, "STAIRS"), (TRAP, "TRAP"),
             (FLOOR, "FLOOR")]
 
@@ -37,65 +71,97 @@ CITY_KEY = [(SOLID, "WALL"), (FLOOR, "STREET"), (STAIRS, "TOWER, TEMPLE"),
             (DOOR, "SHOP, GUILD, TAVERN"), (SECRET, "GATE"),
             (SPECIAL, "STATUE"), (TRAP, "OTHER")]
 
-PALETTE = [(18, 18, 24),        # 0 background
-           (46, 46, 58),        # 1 floor
-           (225, 225, 235),     # 2 solid wall
-           (90, 200, 110),      # 3 door
-           (235, 200, 70),      # 4 secret door
-           (32, 32, 42),        # 5 grid
-           (225, 90, 90),       # 6 special square
-           (110, 170, 240),     # 7 stairs
-           (200, 120, 220),     # 8 trap
-           (70, 70, 88)]        # 9 street
+PALETTE = [(18, 18, 24),        # 0  background
+           (46, 46, 58),        # 1  floor
+           (225, 225, 235),     # 2  solid wall
+           (90, 200, 110),      # 3  door
+           (235, 200, 70),      # 4  secret door
+           (32, 32, 42),        # 5  grid
+           (235, 110, 105),     # 6  special
+           (110, 170, 240),     # 7  stairs
+           (205, 120, 225),     # 8  trap / encounter
+           (70, 70, 88),        # 9  street
+           (140, 140, 165),     # 10 darkness / smoke
+           (110, 215, 220),     # 11 teleport, spinner, no-move
+           (240, 150, 70),      # 12 damage / anti-magic
+           (120, 225, 150),     # 13 regeneration
+           (225, 215, 130),     # 14 message
+           (105, 105, 130)]     # 15 coordinate labels
 
 
 LEGEND_ROWS = 4          # rows of two entries, plus a title line
 
 
+ENTRY_W = 0                     # filled in per map by legend_width
+
+
+def legend_width(key, title, pad=8):
+    """Wide enough for the longest entry and for the title."""
+    longest = max(T.text_width(label) for _, label in key)
+    return max(T.text_width(title), longest + T.H + 5) + pad * 2
+
+
 def legend_height(key, pad=8):
-    rows = (len(key) + 1) // 2
-    return pad + T.H + pad // 2 + rows * (T.H + 4) + pad
+    return pad + T.H + pad // 2 + len(key) * (T.H + 4) + pad
 
 
 def draw_legend(buf, w, y, key, title, pad=8):
-    """A title and a two-column key, drawn under the map."""
+    """A title and a one-entry-per-row key, drawn under the map."""
     I.hline(buf, w, 0, w - 1, y - pad // 2, GRID)
     T.draw_text(buf, w, pad, y, title, SOLID)
     y += T.H + pad // 2
-    col_w = (w - pad * 2) // 2
     for i, (colour, label) in enumerate(key):
-        cx = pad + (i % 2) * col_w
-        cy = y + (i // 2) * (T.H + 4)
-        I.fill(buf, w, cx, cy, cx + T.H - 1, cy + T.H - 1, colour)
-        I.hline(buf, w, cx, cx + T.H - 1, cy, GRID)
-        I.hline(buf, w, cx, cx + T.H - 1, cy + T.H - 1, GRID)
-        I.vline(buf, w, cx, cy, cy + T.H - 1, GRID)
-        I.vline(buf, w, cx + T.H - 1, cy, cy + T.H - 1, GRID)
-        T.draw_text(buf, w, cx + T.H + 5, cy, label, SOLID)
+        cy = y + i * (T.H + 4)
+        I.fill(buf, w, pad, cy, pad + T.H - 1, cy + T.H - 1, colour)
+        I.hline(buf, w, pad, pad + T.H - 1, cy, GRID)
+        I.hline(buf, w, pad, pad + T.H - 1, cy + T.H - 1, GRID)
+        I.vline(buf, w, pad, cy, cy + T.H - 1, GRID)
+        I.vline(buf, w, pad + T.H - 1, cy, cy + T.H - 1, GRID)
+        T.draw_text(buf, w, pad + T.H + 5, cy, label, SOLID)
 
 
-def maze_png(path, walls, cells, cell=16, title=""):
+def triggers(block):
+    """Every trigger square on this level -> {(row, col): [(letter, colour), ...]}."""
+    found = {}
+    for off, count, letter, colour, _ in TRIGGERS:
+        for i in range(count):
+            r = block[0x400 + off + i * 2]
+            c = block[0x401 + off + i * 2]
+            if r == 0xFF or r >= 22 or c >= 22:
+                continue
+            found.setdefault((r, c), []).append((letter, colour))
+    return found
+
+
+def maze_png(path, block, cell=18, title=""):
+    walls, cells = block[:0x200], block[0x200:0x400]
+    trig = triggers(block)
     n = 22
-    w = n * cell + 1
-    map_h = n * cell + 1
-    h = map_h + legend_height(MAZE_KEY)
+    pad = 14                                   # room for the coordinate labels
+    key = maze_key()
+    w = max(pad + n * cell + 1, legend_width(key, title))
+    map_h = pad + n * cell + 1
+    h = map_h + legend_height(key)
     buf = I.blank(w, h, BG)
 
     for r in range(n):
         for c in range(n):
-            x0, y0 = c * cell, r * cell
-            I.fill(buf, w, x0 + 1, y0 + 1, x0 + cell - 1, y0 + cell - 1, FLOOR)
-
+            x0, y0 = pad + c * cell, pad + r * cell
             v = cells[r * n + c]
-            if v:
-                code = v & 0x3F
-                if code in (2, 3):          # dungeon_move's stair codes
-                    mark = STAIRS
-                elif code == 1:
-                    mark = TRAP
-                else:
-                    mark = SPECIAL
-                I.fill(buf, w, x0 + 5, y0 + 5, x0 + cell - 5, y0 + cell - 5, mark)
+            I.fill(buf, w, x0 + 1, y0 + 1, x0 + cell - 1, y0 + cell - 1,
+                   BG if (v & MC_DARKNESS) else FLOOR)
+            mark = None
+            if v & MC_STAIRS_MASK:
+                mark = ("%d" % (v & MC_STAIRS_MASK), STAIRS)
+            for bit, letter, colour, _ in CELL_FLAGS:
+                if v & bit:
+                    mark = (letter, colour)
+                    break
+            if (r, c) in trig:
+                mark = trig[(r, c)][0]
+            if mark:
+                T.draw_text(buf, w, x0 + (cell - T.W) // 2 + 1,
+                            y0 + (cell - T.H) // 2 + 1, mark[0], mark[1])
 
     def draw(kind, x0, y0, x1, y1):
         if kind == 0:
@@ -109,15 +175,30 @@ def maze_png(path, walls, cells, cell=16, title=""):
     for r in range(n):
         for c in range(n):
             b = walls[r * n + c]
-            x0, y0 = c * cell, r * cell
+            x0, y0 = pad + c * cell, pad + r * cell
             x1, y1 = x0 + cell, y0 + cell
-            draw((b >> 0) & 3, x0, y0, x1, y0)      # north
+            draw((b >> 0) & 3, x0, y0, x1, y0)      # north, towards row + 1
             draw((b >> 2) & 3, x0, y1, x1, y1)      # south
             draw((b >> 4) & 3, x1, y0, x1, y1)      # east
             draw((b >> 6) & 3, x0, y0, x0, y1)      # west
 
-    draw_legend(buf, w, map_h + 8, MAZE_KEY, title)
+    for i in range(n):
+        ch = COORD[i]
+        T.draw_text(buf, w, pad + i * cell + (cell - T.W) // 2, 3, ch, LABEL)
+        T.draw_text(buf, w, 2, pad + i * cell + (cell - T.H) // 2, ch, LABEL)
+
+    draw_legend(buf, w, map_h + 8, key, title)
     I.write_png(path, w, h, bytes(buf), PALETTE)
+
+
+def maze_key():
+    key = [(SOLID, "WALL"), (DOOR, "DOOR"), (SECRET, "SECRET DOOR"),
+           (STAIRS, "STAIRS 1-3, U UP, W PIT")]
+    key += [(colour, "%s %s" % (letter, name))
+            for _, _, letter, colour, name in TRIGGERS]
+    key += [(TRAP, "T TRAP"), (TRAP, "E ENCOUNTER"),
+            (STAIRS, "U CEILING, W PIT"), (BG, "DARK FLOOR - DARKNESS")]
+    return key
 
 
 def city_png(path, plan, cell=16):
@@ -130,7 +211,8 @@ def city_png(path, plan, cell=16):
     between the two.
     """
     n = 30
-    w = n * cell + 1
+    title = "SKARA BRAE - 30 BY 30"
+    w = max(n * cell + 1, legend_width(CITY_KEY, title))
     map_h = n * cell + 1
     h = map_h + legend_height(CITY_KEY)
     buf = I.blank(w, h, BG)
@@ -172,7 +254,7 @@ def city_png(path, plan, cell=16):
             if blocked(r, c + 1):
                 I.vline(buf, w, x1, y0, y1, SOLID)
 
-    draw_legend(buf, w, map_h + 8, CITY_KEY, "SKARA BRAE - 30 BY 30")
+    draw_legend(buf, w, map_h + 8, CITY_KEY, title)
     I.write_png(path, w, h, bytes(buf), PALETTE)
 
 
@@ -199,7 +281,7 @@ def main():
                 break
             name.append(ch & 0x7F)
         tag = name.decode("latin1").strip().replace(" ", "_").lower() or "level"
-        maze_png(dst / ("%02d_%s.png" % (n, tag)), b[:0x200], b[0x200:0x400],
+        maze_png(dst / ("%02d_%s.png" % (n, tag)), b,
                  title="LEVS BLOCK %d - %s - DUNGEON LEVEL %d"
                        % (n, name.decode("latin1").strip().upper() or "?", b[0x410]))
     print("  LEVS       %d levels" % len(offs))

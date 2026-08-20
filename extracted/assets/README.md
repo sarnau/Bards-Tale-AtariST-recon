@@ -68,40 +68,52 @@ out purple.
 
 ## Maps
 
-Every map carries its own legend, so the colours do not have to be looked up here.
-The dungeon levels are titled with their LEVS block number, the picture name
-stored in the block, and the dungeon level.
+Every map carries its own legend and coordinate labels, so nothing has to be
+looked up here. Dungeon levels are titled with their LEVS block number, the
+picture name stored in the block, and the dungeon level.
 
-Skara Brae is drawn the same way as a dungeon level rather than as coloured
-blocks, because it is the same kind of thing: `sample_city_view` treats a square
-of zero as open street and anything else as solid, so the walls on the city map
-are the boundaries between the two. The markers are the `BT_BUILDING` code in the
-top five bits, which only matters once the party walks into the square.
+### What a square holds
 
-The legend font is my own, not the game's. `FONT.BIN` is a GEM 8x8 strike and
-could be used instead, but the legends belong to these tools rather than to the
-game.
+The contents byte is a **bit field**, `BT_MAZE_CELL`, not a code:
 
-## Completeness
+    bits 0-1  stairs        bit 4  trap
+    bit 2     special       bit 5  pit, descend
+    bit 3     darkness      bit 6  ceiling opening, ascend
+                            bit 7  fixed encounter
 
-The tile extraction is exact, and the totals are the check:
+Darkness is drawn as a darker floor rather than a letter because it covers whole
+regions — two cells in three on the upper Tower levels — and lettering it would
+bury the map.
 
-    CITYPICS   31 tiles, 88,728 of 88,728 bytes
-    DPICS1/2/3 18 blocks each, 22,464 of 22,464 (the other 20 are the palette)
+### Trigger squares
 
-Both files are accounted for byte for byte, because the sizes are not guessed --
-they are computed from the same rectangle tables the game reads at load time,
-`g_city_tile_src`, `g_city_thru_src` and `g_city_ahead_src` for the city, and
-`g_side_wall_src`, `g_feature_src` and `g_ahead_wall_src` with their `_dx`
-companions for the dungeons.
+Most of what makes a level interesting is not in the contents byte at all. Ten
+lists of `(row, column)` pairs live at `0x400 + offset` in the block, with their
+payload at `0x410 + offset`; `find_maze_trigger` walks them and `dungeon_move`
+decides what each list means:
 
-Only 18 of the dungeon set's 27 descriptors own pixels. `load_dungeon_pics`
-allocates for the first 4 of `g_pic_mfdb`, all 6 of `g_pic_mfdb2` and the first 8
-of `g_pic_mfdb3`; the remaining nine point back at those. The four side-wall
-blocks are the four depths of the centre column, and the side columns draw the
-same pixels into a different rectangle.
+| offset | count | square |
+|---|---|---|
+| 0x20 | 8 | special — the code runs a scripted square |
+| 0x40 | 16 | anti-magic — cancels levitation and the compass |
+| 0x60 | 8 | teleport — destination in the payload |
+| 0x80 | 8 | spinner |
+| 0x90 | 8 | smoke — cuts the light to one square |
+| 0xA0 | 16 | damage by dungeon level |
+| 0xC0 | 8 | spell point regeneration |
+| 0xD0 | 8 | no move — apport and stepping forward fail |
+| 0xE0 | 8 | message |
+| 0xF0 | 8 | fixed encounter — monster type and count in the payload |
 
-The dungeon body also begins 2,520 bytes in, after the backdrop.
+### The walls are complete
+
+Each wall is stored twice, once on each side. That is checkable, and it checks
+out: across a level, the north bits of row *r* equal the south bits of row *r+1*
+in every one of 462 cases, and the same for east against west. Nothing is being
+dropped in the drawing.
+
+There is no outer boundary because the maze wraps — `dungeon_cmd_forward` takes
+row 22 to 0 and row -1 to 21.
 
 ## Still a transcription
 
