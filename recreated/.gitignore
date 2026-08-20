@@ -4,3 +4,4 @@ BARD.PRG
 __pycache__/
 bt.elf
 obj/
+shots/

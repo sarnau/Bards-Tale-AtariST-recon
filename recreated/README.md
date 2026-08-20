@@ -5,6 +5,7 @@ The whole program, back in source form, and it runs.
     make            compile every C module and assemble every .s, for a 68000
     make link       link it and wrap it in a GEMDOS PRG -> BARD.PRG
     make run        build the PRG and start it in hatari
+    make play       drive it from a key script and photograph each step
     make verify     check the assembly against the program, instruction by instruction
     make generate   rebuild src/ and include/ from the Ghidra database
 
@@ -13,6 +14,27 @@ Needs `m68k-elf-gcc` and `m68k-elf-binutils`, and `hatari` to run it.
 Nothing in `src/` or `include/` was typed by hand — `tools/gen_c.py` and
 `tools/gen_data.py` produce all of it from the Ghidra database and the binary,
 and re-running them reproduces exactly what is committed.
+
+## Running it
+
+Two things about the machine matter, and both took a while to find:
+
+**TOS 1.04, not EmuTOS.** EmuTOS's Line-A is not complete enough for this game.
+It boots and reaches the guild, but every string comes out as solid blocks and
+the pictures as black rectangles, because the game draws all its text and fills
+through Line-A rather than the VDI. With a real TOS 1.04 ROM everything renders.
+
+**One floppy drive, not two.** The game sets `g_nMax_drive` from `_nflops`, and
+with two drives it prefixes its data filenames with `B:` -- and then the
+media-change poke it makes before every open (`Rwabs(0, NULL, 2, 0, dev)`)
+invalidates the handle it already has open on that drive, so `load_bpics` opens
+BPICS, `load_citytree` reopens the same handle number, and the next read fails
+with EIHNDL. The original does this too; it is not a fault in the
+reconstruction. With one drive the test is `g_nMax_drive != 0`, the prefix is
+skipped, and everything comes off the current drive.
+
+So: `--tos TOS104US.ROM --machine st --tos-res low --harddrive <dir> --drive-b off`,
+with both disks' files in one directory. That is what `make run` does.
 
 ## It runs
 
@@ -44,6 +66,8 @@ image to match.
 | `tools/gas.py` | Ghidra's Motorola listing to GNU as syntax |
 | `tools/mkprg.py` | ELF to GEMDOS PRG, with the relocation and symbol tables |
 | `tools/verify_asm.py` | assembles the `.s` and compares it with the program |
+| `tools/play.py` | drives the game from a list of keys and photographs each step |
+| `tools/mkdisk.py` | builds an Atari floppy image, if you want a real disk rather than the emulator's hard drive |
 
 ## Modules
 
@@ -184,6 +208,14 @@ where nobody has been through and named them; the plate comments, the globals an
 the function names are the work of the analysis and are worth more than the local
 names.
 
-Nor has anything past the Adventurer's Guild been played. The guild screen is
+Nor has anything past the Adventurer's Guild been played *by me*. The guild is
 reached and drawn correctly and matches the original pixel for pixel, but combat,
 the dungeons and the city have only been read, not played.
+
+`make run` opens the game in hatari with a real keyboard and mouse, which is the
+way to find out. `tools/play.py` was an attempt to do it from a script, by
+breaking on the program's own Bconstat and Bconin traps and putting the answer
+in D0; it delivers keys and takes its screenshots, but the keys do not reach the
+game, and I have not got to the bottom of why. The mouse side -- the character
+list takes no keys at all, only the INPUT_MENU codes a click produces -- is
+wired up on the same principle and equally unproven.

@@ -64,7 +64,8 @@ $(OBJDIR)/defsym: tools/linkflags.py | $(OBJDIR)
 # Run it.  Needs hatari; the drive is built from the extracted disks with the
 # reconstruction standing in for the game's own BARD.PRG.
 DRIVE = $(OBJDIR)/drive
-TOS  ?= /opt/homebrew/Cellar/hatari/2.6.1/Hatari.app/Contents/Resources/tos.img
+# A real TOS, not EmuTOS: EmuTOS's Line-A cannot draw this game's text.
+TOS  ?= $(HOME)/Desktop/TOS104US.ROM
 
 $(DRIVE): BARD.PRG
 	@mkdir -p $(DRIVE)
@@ -75,9 +76,16 @@ $(DRIVE): BARD.PRG
 	@cp $(DRIVE)/STRTITEM $(DRIVE)/ITEMS
 	@cp BARD.PRG $(DRIVE)/BARD.PRG
 
+# --drive-b off leaves one floppy drive, which is what makes the game read its
+# data off the current drive instead of prefixing every name with B:.
 run: $(DRIVE)
 	hatari --tos $(TOS) --machine st --monitor rgb --tos-res low \
-	       --harddrive $(DRIVE) --auto 'C:\BARD.PRG'
+	       --harddrive $(DRIVE) --drive-b off --auto 'C:\BARD.PRG'
+
+# make play KEYS="C 1 1 T E S T RETURN E"
+KEYS ?= C 1 1 T E S T RETURN E
+play: $(DRIVE)
+	@DRIVE=$(DRIVE) TOS=$(TOS) python3 tools/play.py BARD.PRG shots $(KEYS)
 
 verify:
 	@python3 tools/verify_asm.py
