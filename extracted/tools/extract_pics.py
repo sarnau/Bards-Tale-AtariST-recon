@@ -68,15 +68,16 @@ def bpics(out):
 
 
 def citypics(out):
-    """13 tiles then 9 'thru' tiles, laid out back to back.
+    """13 tiles, then 9 'thru' and 9 'ahead', laid out back to back.
 
     load_citypics sizes each from the fourth rectangle of its group:
     wdwidth = (x2 + 16) / 16 words, height = y2 + 1, so a tile is
     wdwidth * 8 * height bytes.
     """
     blob, _ = H.decompress((A / "CITYPICS").read_bytes())
-    tile = R.rects(R.G_CITY_TILE_SRC, 52)[3::4]
-    thru = R.rects(R.G_CITY_THRU_SRC, 36)[3::4]
+    tile  = R.rects(R.G_CITY_TILE_SRC, 52)[3::4]
+    thru  = R.rects(R.G_CITY_THRU_SRC, 36)[3::4]
+    ahead = R.rects(R.G_CITY_AHEAD_SRC, 36)[3::4]
     dst = out / "citypics"
     dst.mkdir(exist_ok=True)
     # CITYPICS carries no palette of its own: the tiles are drawn into the view
@@ -86,7 +87,7 @@ def citypics(out):
                        [0x310, 0x643, 0x420, 0x666, 0x443,
                         0x554, 0x221, 0x530, 0x533, 0x005])
     pos, n = 0, 0
-    for group, rs in (("tile", tile), ("thru", thru)):
+    for group, rs in (("tile", tile), ("thru", thru), ("ahead", ahead)):
         for i, (_, _, x2, y2) in enumerate(rs):
             wd = (x2 + 16) // 16
             h = y2 + 1
@@ -104,10 +105,14 @@ def dpics(out):
     Widths come from the source rectangle plus its door-to-wall offset,
     (dx + x2 + 15) / 16 words; heights are y2 + 1.
     """
-    side = R.rects(R.G_SIDE_WALL_SRC, 11)
-    dx = R.shorts(R.G_SIDE_WALL_DX, 11)
-    ahead = R.rects(R.G_AHEAD_WALL_SRC, 10)
-    feat = R.rects(R.G_FEATURE_SRC, 6)
+    # Only 18 of the 27 descriptors own pixels; the rest alias them.
+    # g_pic_mfdb allocates for i < 4, g_pic_mfdb2 for all 6, g_pic_mfdb3 for i < 8.
+    side     = R.rects(R.G_SIDE_WALL_SRC, 11)[:4]
+    side_dx  = R.shorts(R.G_SIDE_WALL_DX, 11)[:4]
+    feat     = R.rects(R.G_FEATURE_SRC, 6)
+    feat_dx  = R.shorts(R.G_FEATURE_DX, 6)
+    ahead    = R.rects(R.G_AHEAD_WALL_SRC, 10)[:8]
+    ahead_dx = R.shorts(R.G_AHEAD_WALL_DX, 10)[:8]
     base = base_palette()
     for name in ("DPICS1", "DPICS2", "DPICS3"):
         blob, _ = H.decompress((A / name).read_bytes())
@@ -116,10 +121,10 @@ def dpics(out):
         dst.mkdir(exist_ok=True)
         pos = 2520                      # the backdrop comes first
         n = 0
-        for tag, rs, offs in (("side", side[:4], dx), ("ahead", ahead[:6], None),
-                              ("feat", feat, None)):
+        for tag, rs, offs in (("side", side, side_dx), ("feat", feat, feat_dx),
+                              ("ahead", ahead, ahead_dx)):
             for i, (_, _, x2, y2) in enumerate(rs):
-                wd = ((offs[i] if offs else 0) + x2 + 15) // 16
+                wd = (offs[i] + x2 + 15) // 16
                 h = y2 + 1
                 size = wd * 8 * h
                 if pos + size > len(blob):

@@ -76,16 +76,30 @@ On the city map each colour is a group of `BT_BUILDING` codes: blue the towers a
 temples, green the shops and guilds, white the gates, red the statues and
 oddities, grey open street.
 
-## Incomplete
+## Completeness
 
-The tile extraction is partial, and the numbers say so: `CITYPICS` accounts for
-58,008 of its 88,728 bytes and each `DPICS` file for 19,512 of 22,484. The blocks
-that come out are correct — their sizes are computed from the same rectangle
-tables the game uses at load time — but there are more groups in those files than
-the two I have walked. The rest needs the remaining source-rectangle tables read
-out of the program the same way.
+The tile extraction is exact, and the totals are the check:
 
-The MIDI is a transcription. It carries pitch and duration; it does not carry the
-envelope, the vibrato or the noise channel, which is most of what the ST actually
-sounds like. `music.txt` has the raw events and the instrument parameters if you
-want the real thing.
+    CITYPICS   31 tiles, 88,728 of 88,728 bytes
+    DPICS1/2/3 18 blocks each, 22,464 of 22,464 (the other 20 are the palette)
+
+Both files are accounted for byte for byte, because the sizes are not guessed --
+they are computed from the same rectangle tables the game reads at load time,
+`g_city_tile_src`, `g_city_thru_src` and `g_city_ahead_src` for the city, and
+`g_side_wall_src`, `g_feature_src` and `g_ahead_wall_src` with their `_dx`
+companions for the dungeons.
+
+Only 18 of the dungeon set's 27 descriptors own pixels. `load_dungeon_pics`
+allocates for the first 4 of `g_pic_mfdb`, all 6 of `g_pic_mfdb2` and the first 8
+of `g_pic_mfdb3`; the remaining nine point back at those. The four side-wall
+blocks are the four depths of the centre column, and the side columns draw the
+same pixels into a different rectangle.
+
+The dungeon body also begins 2,520 bytes in, after the backdrop.
+
+## Still a transcription
+
+The MIDI carries pitch and duration; it does not carry the envelope, the vibrato
+or the noise channel, which is most of what the ST actually sounds like.
+`music/music.txt` has the raw events and the instrument parameters for anyone who
+wants to do it properly.
