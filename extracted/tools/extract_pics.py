@@ -16,6 +16,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 A, B = ROOT / "disk_a", ROOT / "disk_b"
 
 
+RASTER_PALETTE = 0x2F12A        # short[10]; the VBL puts [0] and [1] into HW 4 and 5
+
+
 def base_palette():
     """The interface palette, from BARDSCR -- the frame the game keeps on screen.
 
@@ -24,7 +27,12 @@ def base_palette():
     the interface put there, so the pictures have to be rendered against it.
     """
     blob, _ = H.decompress((A / "BARDSCR").read_bytes())
-    return list(struct.unpack(">16H", blob[2:34]))
+    pal = list(struct.unpack(">16H", blob[2:34]))
+    # vbl_isr rewrites registers 4 and 5 every frame from g_raster_palette, and the
+    # dungeon tiles use them, so BARDSCR's values for those two are never on screen.
+    raster = R.shorts(RASTER_PALETTE, 2)
+    pal[4], pal[5] = raster[0] & 0xFFFF, raster[1] & 0xFFFF
+    return pal
 
 
 def save(path, w, h, blob, pal_words, offset=0, sheet=None, label=""):
@@ -109,19 +117,26 @@ def bpics(out):
     dst.mkdir(exist_ok=True)
     base = base_palette()
     sheet = []
+    animated = 0
     for i, off in enumerate(offs):
         br = H.BitReader(d, off * 8)
-        blob = bytearray()
-        for _ in range(20 + 0x1340):
-            n = root
-            while n.left is not None:
-                n = n.right if br.bit() else n.left
-            blob.append(n.value)
-        pal = I.hw_palette(base, struct.unpack(">10H", bytes(blob[:20])))
-        save(dst / ("bpic_%02d.png" % i), 112, 88, bytes(blob), pal, 20,
+
+        def take(n, br=br):
+            out_ = bytearray()
+            for _ in range(n):
+                node = root
+                while node.left is not None:
+                    node = node.right if br.bit() else node.left
+                out_.append(node.value)
+            return bytes(out_)
+
+        blob = take(20 + 0x1340)
+        pal = I.hw_palette(base, struct.unpack(">10H", blob[:20]))
+        save(dst / ("bpic_%02d.png" % i), 112, 88, blob, pal, 20,
              sheet, "%02d" % i)
+        animated += 1 if animations(out, i, blob, pal, read_anim_blocks(take)) else 0
     write_sheet(out / "bpics_sheet.png", "BPICS - 63 PICTURES, 112 BY 88", sheet, 8)
-    print("  BPICS      63 pictures, 112x88")
+    print("  BPICS      63 pictures, 112x88; %d carry animation" % animated)
 
 
 def citypics(out):
@@ -194,6 +209,85 @@ def dpics(out):
         write_sheet(out / ("%s_sheet.png" % name.lower()),
                     "%s - %d BLOCKS" % (name, n), sheet, 6)
         print("  %-10s %d blocks, %d of %d bytes used" % (name, n, pos, len(blob)))
+
+
+SCREEN_STRIDE = 160             # bytes per screen line in ST low resolution
+VIEW_ORIGIN   = 0x968           # where draw_city_scene blits the 112x88 picture
+
+
+def read_anim_blocks(take):
+    """The length-prefixed run that draw_icon_row reads after the image."""
+    blocks = []
+    while True:
+        n = struct.unpack(">h", take(2))[0]
+        if n < 1:
+            return blocks
+        blocks.append(take(n))
+        if len(blocks) > 32:                 # a guard, not a format limit
+            return blocks
+
+
+def apply_frames(block, screen):
+    """Walk one animation, yielding the screen after each frame.
+
+    step_icon_anim reads a delay word, then triples of (offset, word, word) until
+    the offset is not positive.  The two words are four bytes, XOR-ed into the
+    screen at +0, +2, +4 and +6 -- the four bitplanes of one 16-pixel group.
+    """
+    i = 0
+    words = struct.unpack(">%dh" % (len(block) // 2), block[:len(block) // 2 * 2])
+    while i < len(words):
+        delay = words[i]
+        i += 1
+        while i + 2 < len(words) and words[i] > 0:
+            off = words[i] & 0xFFFF
+            a, b = words[i + 1] & 0xFFFF, words[i + 2] & 0xFFFF
+            for k, byte in ((0, a >> 8), (2, a & 0xFF), (4, b >> 8), (6, b & 0xFF)):
+                if 0 <= off + k < len(screen):
+                    screen[off + k] ^= byte
+            i += 3
+        i += 1                               # the terminator
+        yield delay, bytes(screen)
+        if i < len(words) and words[i] < 0:
+            return
+
+
+def animations(out, pic, blob, pal, blocks):
+    """Render each animation as a strip: the picture, then every frame."""
+    if not blocks:
+        return 0
+    dst = out / "bpics_anim"
+    dst.mkdir(exist_ok=True)
+    made = 0
+    for bi, block in enumerate(blocks):
+        screen = bytearray(VIEW_ORIGIN + 88 * SCREEN_STRIDE + 64)
+        for row in range(88):
+            src = 20 + row * 56
+            dstoff = VIEW_ORIGIN + row * SCREEN_STRIDE
+            screen[dstoff:dstoff + 56] = blob[src:src + 56]
+
+        frames = [bytes(screen)]
+        for _, snap in apply_frames(block, screen):
+            frames.append(snap)
+            if len(frames) > 12:
+                break
+        if len(frames) < 2:
+            continue
+
+        items = []
+        for fi, snap in enumerate(frames):
+            rows = bytearray()
+            for row in range(88):
+                o = VIEW_ORIGIN + row * SCREEN_STRIDE
+                rows += snap[o:o + 56]
+            items.append(("%d" % fi, 112, 88,
+                          I.planar_to_indices(bytes(rows), 112, 88, 4, 0),
+                          I.st_palette(pal)))
+        write_sheet(dst / ("bpic_%02d_anim%d.png" % (pic, bi)),
+                    "BPIC %02d ANIMATION %d - %d FRAMES" % (pic, bi, len(items)),
+                    items, 6)
+        made += 1
+    return made
 
 
 def cursors(out):

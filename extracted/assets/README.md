@@ -38,6 +38,7 @@ offset with no header at all.
 |---|---|
 | `cover.png`, `bardscr.png` | full 320×200 screens, 16-colour palette |
 | `bpics/` | 63 portraits and scenes, 112×88, 10 colours |
+| `bpics_anim/` | the animation frames — 49 of the 63 move |
 | `citypics/` | 22 city view tiles |
 | `dpics1/`, `dpics2/`, `dpics3/` | the three dungeon tilesets |
 | `city_map.png` | Skara Brae, 30×30, one cell per square |
@@ -46,6 +47,23 @@ offset with no header at all.
 | `sounds/` | the two digitised samples as WAV |
 | `cursors/` | the five mouse forms, hot spot marked |
 | `*_sheet.png` | contact sheets: every piece of a set on one labelled image |
+
+## The pictures animate
+
+49 of the 63 `BPICS` entries carry animation, appended after the image and read by
+`draw_icon_row` as a run of length-prefixed blocks. `step_icon_anim` plays them.
+
+A block is a frame-delay word, then triples of *(screen offset, word, word)* until
+the offset stops being positive, then a word that ends the animation when negative
+and otherwise starts the next frame. The two words are four bytes, XOR-ed into the
+screen at +0, +2, +4 and +6 — the four bitplanes of one 16-pixel group. So a frame
+is a list of 16-pixel groups to flip, which is why a whole animation fits in a few
+hundred bytes.
+
+The offsets are screen addresses, not picture ones: the picture is blitted at
+`0x968` with a 160-byte stride, and the deltas land inside that window. The
+extractor rebuilds that layout, applies each frame in turn and writes the result as
+a strip.
 
 ## Palettes
 
@@ -61,7 +79,10 @@ is why the pictures use indices 0, 2, 3 and 15 without supplying them -- and why
 they never use 4 or 5, the two `g_raster_palette` rewrites every frame.
 
 So a picture can only be rendered against the interface palette, which these tools
-take from `BARDSCR`, the frame the game keeps on screen. Rendering the ten words
+take from `BARDSCR`, the frame the game keeps on screen — with registers 4 and 5
+replaced from `g_raster_palette`, because `vbl_isr` rewrites those two every frame
+and `BARDSCR`'s values for them are never what is on screen. The dungeon tiles use
+all sixteen registers, so for them the difference is visible. Rendering the ten words
 as registers 0 to 9 is wrong and looks it: skin comes out magenta and steel comes
 out purple.
 
