@@ -10,7 +10,7 @@ Usage:  extract_pics.py [outdir]
 """
 import sys, struct, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import bt_huffman as H, bt_image as I, bt_res as R, bt_text as T
+import bt_huffman as H, bt_image as I, bt_gif as G, bt_res as R, bt_text as T
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 A, B = ROOT / "disk_a", ROOT / "disk_b"
@@ -252,8 +252,18 @@ def apply_frames(block, screen):
             return
 
 
+ANIM_TICK_MS = 140              # step_icon_anim runs on one call in seven, at VBL rate
+
+
 def animations(out, pic, blob, pal, blocks):
-    """Render each animation as a strip: the picture, then every frame."""
+    """Write each animation as a looping GIF, timed the way the game plays it.
+
+    step_icon_anim holds a frame for `delay` of its own ticks before applying the
+    next set of deltas, and rewinds to the start when the word after a frame is
+    negative -- so the whole sequence is one loop and a GIF is the honest shape
+    for it.  Its ticks are one call in seven of a caller that runs at frame rate,
+    hence ANIM_TICK_MS.
+    """
     if not blocks:
         return 0
     dst = out / "bpics_anim"
@@ -266,26 +276,27 @@ def animations(out, pic, blob, pal, blocks):
             dstoff = VIEW_ORIGIN + row * SCREEN_STRIDE
             screen[dstoff:dstoff + 56] = blob[src:src + 56]
 
-        frames = [bytes(screen)]
-        for _, snap in apply_frames(block, screen):
-            frames.append(snap)
-            if len(frames) > 12:
+        frames = [(1, bytes(screen))]
+        for delay, snap in apply_frames(block, screen):
+            frames.append((max(1, delay), snap))
+            if len(frames) > 64:             # a guard, not a format limit
                 break
         if len(frames) < 2:
             continue
 
-        items = []
-        for fi, snap in enumerate(frames):
+        # The first entry is the picture before any delta; the delay that belongs
+        # to it is the one the last frame waits out before the sequence rewinds.
+        delays = [d for d, _ in frames[1:]] + [frames[-1][0]]
+        gif = []
+        for (_, snap), delay in zip(frames, delays):
             rows = bytearray()
             for row in range(88):
                 o = VIEW_ORIGIN + row * SCREEN_STRIDE
                 rows += snap[o:o + 56]
-            items.append(("%d" % fi, 112, 88,
-                          I.planar_to_indices(bytes(rows), 112, 88, 4, 0),
-                          I.st_palette(pal)))
-        write_sheet(dst / ("bpic_%02d_anim%d.png" % (pic, bi)),
-                    "BPIC %02d ANIMATION %d - %d FRAMES" % (pic, bi, len(items)),
-                    items, 6)
+            gif.append((max(2, delay * ANIM_TICK_MS // 10),
+                        I.planar_to_indices(bytes(rows), 112, 88, 4, 0)))
+        G.write_gif(dst / ("bpic_%02d_anim%d.gif" % (pic, bi)),
+                    112, 88, gif, I.st_palette(pal), scale=2)
         made += 1
     return made
 

@@ -6,9 +6,12 @@ maps — here to study the formats, not to redistribute.
     python3 ../tools/extract_pics.py
     python3 ../tools/extract_maps.py
     python3 ../tools/extract_music.py
+    python3 ../tools/extract_sounds.py
+    python3 ../tools/extract_ui.py
 
 Everything runs from the files already in this repo and needs only Python 3 —
-`bt_image.py` writes PNG with nothing but `zlib`.
+`bt_image.py` writes PNG with nothing but `zlib`, and `bt_gif.py` writes animated
+GIF with no dependencies at all.
 
 ## Compression
 
@@ -38,7 +41,7 @@ offset with no header at all.
 |---|---|
 | `cover.png`, `bardscr.png` | full 320×200 screens, 16-colour palette |
 | `bpics/` | 63 portraits and scenes, 112×88, 10 colours |
-| `bpics_anim/` | the animation frames — 49 of the 63 move |
+| `bpics_anim/` | looping GIFs of the 49 pictures that move, at the game's own timing |
 | `citypics/` | 22 city view tiles |
 | `dpics1/`, `dpics2/`, `dpics3/` | the three dungeon tilesets |
 | `city_map.png` | Skara Brae, 30×30, one cell per square |
@@ -46,6 +49,9 @@ offset with no header at all.
 | `music/` | the instruments, all 48 scores, and 12 MIDI files |
 | `sounds/` | the two digitised samples as WAV |
 | `cursors/` | the five mouse forms, hot spot marked |
+| `controlp.png` | the command bar, 256×58 |
+| `icons/`, `icons_sheet.png` | the five status panels, 17 frames in all |
+| `font.png` | the game's own 8×8 proportional font, ADE 32–255 |
 | `*_sheet.png` | contact sheets: every piece of a set on one labelled image |
 
 ## The pictures animate
@@ -62,8 +68,13 @@ hundred bytes.
 
 The offsets are screen addresses, not picture ones: the picture is blitted at
 `0x968` with a 160-byte stride, and the deltas land inside that window. The
-extractor rebuilds that layout, applies each frame in turn and writes the result as
-a strip.
+extractor rebuilds that layout and applies each frame in turn.
+
+Because the sequence rewinds to its own start, the natural shape for it is a
+looping GIF rather than a strip, and that is what comes out. The timing is the
+game's: `step_icon_anim` holds a frame for the block's delay word in ticks of its
+own, and it runs on one call in seven of a caller at frame rate, so a tick is
+about 140 ms.
 
 ## Palettes
 
@@ -165,21 +176,71 @@ is whatever the instruction timing gives. `digi_output_byte` is about 228 cycles
 wait states that this does not model, so the true rates are somewhat lower; pass
 `--rate-you` or `--rate-chant` to override.
 
-## What is left
+## The interface files
 
-Four files on disk A are still undecoded, and one group belongs to another
-program entirely.
+None of the three says how wide it is. The drawing code does, and in each case the
+width it implies multiplies back out to the exact file length, which is the check.
+
+### CONTROLP — the command bar
+
+`draw_status_strip` copies 58 rows of 0x20 longwords to screen offset `0x5330`,
+stepping 8 longwords further each row to make up the 160-byte line. 128 bytes a row
+is 256 pixels across four planes, and 128 × 58 is `0x1D00` exactly.
+
+The `0x20` that `main` reads first is a straight sixteen-register palette — the game
+then decompresses the bitmap over the top of it, so it throws it away and draws the
+bar in whatever palette is already up. It agrees with `BARDSCR` everywhere except
+registers 4 and 5, the two `vbl_isr` rewrites every frame.
+
+### ICONS — the five status panels
+
+Not one picture: five animated panel icons, whose offsets are in the frame tables
+at `0x2F09A` and up and whose heights are in `g_panel_desc`.
+
+| panel | frames | rows | bytes each |
+|---|---|---|---|
+| light | 4 | 25 | 500 |
+| levitation | 4 | 21 | 420 |
+| detect | 4 | 15 | 300 |
+| compass | 4 | 27 | 540 |
+| armor | 1 | 19 | 380 |
+
+That totals 7,420, the decompressed size, with nothing over.
+
+Every row is 20 bytes and every icon is **40 pixels wide**, which is not the
+obvious reading of 20 bytes. `draw_panel` copies the first eight words whole — two
+16-pixel groups, 32 pixels — and then moves the last four bytes one at a time into
+the *high* byte of each plane of a third group, leaving the low bytes alone. So the
+third group carries only its left eight pixels. Reading the 20 bytes as 32 pixels
+instead clips the right-hand edge off every icon.
+
+### FONT.BIN — the game's own font
+
+A GEM font, but not laid out the way a stock one is. `load_font` reads it in three
+goes:
+
+    Fread(0x58,  &g_game_font)     header
+    Fread(0x580, g_font_data)      the form      <- data first
+    Fread(0x1c0, g_font_offsets)   the offsets   <- offsets last
+
+88 + 1408 + 448 is 1,944, the file size. Reading it the usual way round — offsets
+where a stock GEM font keeps them — is what shears the glyphs.
+
+The form is 176 bytes by 8 rows, the offset table is 224 shorts for ADE 32 to 255,
+and a glyph is the slice of the form between its own offset and the next one, so
+the characters are proportional and not the fixed 8×8 they look like. `$80` to
+`$9F` are undefined; `$A0` up is the Atari extended set.
+
+## What is left
 
 | file | state |
 |---|---|
-| `CONTROLP` | decompresses cleanly to 7,456 bytes — a 0x20 header and a 0x1D00 bitmap, per `main` — but I have not found its width, so it is not rendered yet |
-| `ICONS` | decompresses cleanly to 7,420 bytes into `g_icons_data`; same problem |
-| `FONT.BIN` | a GEM monospaced 8x8 strike, 224 characters, form 176 bytes wide. The header parses; the offset table does not sit where a stock GEM font puts it, so the glyphs come out sheared |
 | `STRTLST`, `STRTATT`, `STRTITEM` | not game data. None of those names appears in `BARD.PRG`; `AUTO/MAKEDISK.PRG` references `strtlst`, so they seed a fresh character disk. `STRTLST` is 30 records of 17 bytes, the same shape as `NMLST`, and holds the pre-made starting party |
 
-The animated panel icons are not in `ICONS` at all: `draw_icon_row` reads them from
-the end of each `BPICS` entry as a run of length-prefixed blocks, which is why a
-`BPICS` picture is followed by more data than its 112x88 image needs.
+The `BPICS` animations are a separate mechanism from the panel icons in `ICONS`:
+`draw_icon_row` reads them from the end of each `BPICS` entry as a run of
+length-prefixed blocks, which is why a `BPICS` picture is followed by more data than
+its 112×88 image needs.
 
 ## Still a transcription
 
