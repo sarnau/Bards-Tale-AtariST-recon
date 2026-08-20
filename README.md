@@ -68,8 +68,11 @@ for the full annotated listing.
    back out of the poisoned vector. A debugger must own `$24` to single-step,
    and doing so silently corrupts the key instead of failing visibly.
 4. **`move.w sr,d1` folded into the key stream** for all 88,552 words — the
-   interrupt mask, supervisor bit and condition codes must all be exact. TOS
-   runs at IPL 3; booting an emulator at IPL 7 chain-corrupts every second word.
+   interrupt mask, supervisor bit and condition codes must all be exact. What
+   is mixed in is `$2300 | X<<4 | N<<3 | Z<<2`: the supervisor bit and IPL from
+   the stub itself, N and Z left by the `move.w (a1)+,d0` that read the word,
+   and X from the previous `roxr.w #1,d3`. TOS runs at IPL 3; booting an
+   emulator at IPL 7 chain-corrupts every second word.
 5. **Self-integrity.** The second CRC pass hashes the stub's own key table
    *after* self-modification, so patching one byte changes the key.
 
@@ -85,6 +88,15 @@ MSB-first non-reflected CRC-16 with a runtime-variable polynomial:
   begins at byte 196. Result `$02CC`.
 * **Pass 2** — seed `$2A9F`, poly `$02CC`, over the stub's 289-word key table.
   Result **`$BE80`**, the key for the chained XOR depack.
+
+The mixer is fed the disk data *as the FDC returns it*, which is a trap of its
+own. `diskA_track79_trackimage.bin` is a READ TRACK dump: a WD1772 does not
+resynchronise on the `$A1` marks when reading a whole track, so the image holds
+`$14` where the first `$A1` of every mark belongs and runs to zeros after
+sector `$F7`'s marks. It is good for the layout and nothing else. Sector 9 in
+particular has to be taken from sector `$F7`'s data — `$F7` starts 90 bytes
+earlier and reads straight through it. Use the track image's sector 9 instead
+and pass 1 yields `$5E6C`, which depacks to noise.
 
 ## A second protection layer, in the game itself
 
@@ -356,7 +368,16 @@ disk, and are kept here so the symbol map can be regenerated rather than trusted
 Needs Python 3 and `capstone` (for the disassembly scripts only).
 
     python3 extracted/tools/unpack.py extracted /tmp/BARD_unpacked.PRG
+    python3 extracted/tools/unprotect.py /tmp/BARD_unpacked.PRG
 
-Runs from a clean clone — the protection sectors are read from
-`extracted/protection_track/`, so no flux image is required. Reproduces
-`BARD_unpacked.PRG` byte for byte.
+Both run from a clean clone — the protection sectors are read from
+`extracted/protection_track/`, so no flux image is required — and both
+reproduce `BARD_unpacked.PRG` byte for byte.
+
+`unpack.py` runs the stub for real under the 68000 emulator in `m68k.py`.
+`unprotect.py` emulates nothing: the self-decryption, the disk check, the key
+mixer and the chained XOR are each written out in Python, so it doubles as the
+commentary on the listing in
+[`extracted/protection_track/check_routine.txt`](extracted/protection_track/check_routine.txt).
+They share no code and agree byte for byte, so the key is genuinely derived
+from the disk rather than remembered from a debugger session.

@@ -1,16 +1,30 @@
-THE BARD'S TALE (Atari ST, Electronic Arts) - copy-protection check routine
-===========================================================================
+THE BARD'S TALE (Atari ST, Electronic Arts) - copy protection, end to end
+=========================================================================
 Location : inside the packer stub appended to BARD.PRG, at the end of the
            DATA segment (file offset 0x2B42C, run address <bss_base>-0x216).
            Addresses below are for a load at TPA 0x010100.
            The stub decrypts itself, checks the disk, depacks the game and
            then erases itself, so this code never exists on disk in clear.
 
+Everything below is reproduced by extracted/tools/unprotect.py, which takes
+BARD.PRG and the track-79 sector dumps and rebuilds BARD_unpacked.PRG
+byte for byte - including deriving the decryption key from the disk data
+rather than reading it out of a debugger.
+
 --- entry -----------------------------------------------------------------
 010100  movea.l 4(a7),a0        ; basepage
 010104  bra.b   $10108
 010108  movea.l $18(a0),a0      ; p_bbase
 01010c  jmp     -$216(a0)       ; -> stub
+
+These first 20 bytes overwrite the game's own entry code.  The stub keeps the
+originals and puts them back at $3B650, so nothing is lost:
+
+    2A6F 0004    movea.l 4(a7),a5        ; the game's real entry
+    226D 0018    movea.l $18(a5),a1
+    D3ED 001C    adda.l  $1C(a5),a1
+    2009         move.l  a1,d0
+    D3F9 00023A1C  adda.l $23A1C,a1
 
 --- stage 1: self-decrypt + anti-debug -------------------------------------
 03B510  movea.l a7,a0
@@ -30,6 +44,11 @@ Location : inside the packer stub appended to BARD.PRG, at the end of the
                                 ; the CPU already prefetched the old value
                                 ; ($01DA), so pass 1 branches FORWARD to
                                 ; $3B70E; later passes use the patched -6.
+                                ; Note the key pointer runs 82 bytes behind the
+                                ; target pointer, so from the 42nd word on the
+                                ; loop is decrypting with key words it has
+                                ; already rewritten - the stream cannot be
+                                ; unwound from the file alone, only replayed.
 03B536  move.w  d6,sr
 03B538  movea.l 4(a6),a6        ; basepage
 03B53C  movea.l $18(a6),a5      ; a5 = BSS = 9*512 byte sector buffer
@@ -114,28 +133,175 @@ Location : inside the packer stub appended to BARD.PRG, at the end of the
 03B708  clr.l   -(a7)
 03B70A  trap    #1              ; Pterm0
 
---- success path: decrypt + depack -----------------------------------------
+--- success path, part 1: build the key material ---------------------------
 03B5D8  lea     $1000(a5),a0    ; copy sector 9 (the "HLS DUPLICATION" sector)
 03B5DC  lea     $200(a5),a1     ;   over sector 2's slot
-03B5E0  move.w  #$7F,d0
+03B5E0  move.w  #$7F,d0         ;   128 longwords
 03B5E4  move.l  (a0)+,(a1)+
 03B5E6  dbra    d0,$3B5E4
 03B5EA  bsr     $3B502          ; Super(0)
-...
-03B5FC  ; CRC/LFSR mixer over the 4608-byte track-79 buffer, seeded from
-03B5F6..03B64E ; $147A(a1); the result in d3 becomes the decryption key
-...
-03B670  move.w  (a1)+,d0
-03B672  move.w  sr,d1           ; *** ANTI-EMULATOR ***  the status register
-03B674  eor.w   d1,d0           ; (interrupt mask + supervisor bit + condition
-03B676  eor.w   d3,d0           ; codes) is mixed into the key stream, so the
-03B678  eor.w   d0,(a1)         ; program only decrypts correctly at IPL 3 in
-03B67A  roxr.w  #1,d3           ; supervisor mode with exact 68000 flag
-03B67C  dbra    d2,$3B670       ; semantics.  Chained: word[i+1] ^= word[i] ^
-03B680  dbra    d4,$3B670       ; sr ^ d3, over $159E7+1 words.
+03B5EE  move.l  d0,-(a7)        ; keep the old SSP
+
+At this point the first 1682 bytes of the buffer - the only part the key
+depends on - hold:
+
+    a5+$000 .. $1FF   sector $F7 as the FDC returns it (CRC error and all)
+    a5+$200 .. $3FF   sector 9, just copied in over sector 2
+    a5+$400 .. $5FF   sector $F5
+    a5+$600 .. $691   the first 146 bytes of sector $F6
+
+The truncation matters: sector $F6 crosses the index, and its data goes
+unstable from byte 196 on.  The key is taken from the part that reads back
+the same way every time, and from nothing else.
+
+--- success path, part 2: the key ------------------------------------------
+03B5F0  lea     $FFFFEBAC.L,a1  ; +$1478 and +$147A wrap 32-bit to $24 and $26,
+                                ; i.e. the poisoned TRACE vector.  A debugger
+                                ; that owns $24 in order to single-step does
+                                ; not break the stub, it silently changes the
+                                ; key - the program then depacks to garbage
+                                ; and crashes somewhere else entirely.
+03B5F6  movea.l a5,a0
+03B5F8  move.w  #$349,d5        ; 841 words = 1682 bytes
+03B5FC  move.w  $1478(a1),d0    ; seed      = $6E1B
+03B600  subq.w  #1,d5
+03B602  move.w  (a0)+,d1        ; <- outer loop
+03B604  moveq   #$F,d4
+03B606  moveq   #0,d2           ; <- inner loop: d2 is cleared for EVERY bit
+03B608  lsl.w   #1,d1           ;    data bit -> X
+03B60A  roxr.w  #1,d2           ;    X -> bit 15 of d2 (and X back to 0)
+03B60C  eor.w   d2,d0
+03B60E  lsl.w   #1,d0
+03B610  bcc.b   $3B618
+03B612  move.w  $147A(a1),d3    ; polynomial = $2A9F
+03B616  eor.w   d3,d0
+03B618  dbra    d4,$3B606
+03B61C  dbra    d5,$3B602       ; pass 1 result: $02CC
+
+03B620  lea     $3B4E2(pc),a0   ; pass 2 runs over the stub itself
+03B624  move.w  $3B724(pc),d5   ; $0121 = 289 words = $3B4E2..$3B723, i.e. the
+                                ; key table and all the code above, exactly up
+                                ; to but not including this count word
+03B628  move.w  d0,$147A(a1)    ; pass 1's result becomes the new polynomial
+03B62C  move.w  d3,d0           ; seed = the old polynomial, $2A9F
+03B62E  subq.w  #1,d5
+03B630  ... identical mixer ...
+03B64A  dbra    d5,$3B630
+03B64E  move.w  d0,d3           ; *** THE KEY: $BE80 ***
+
+Pass 2 hashes the stub after stage 1 and stage 2 have rewritten it, so the
+key depends on the self-modification having run exactly once, on a CPU with
+a prefetch queue.  Change one byte of the stub, or let a debugger's trace
+handler touch $24, and the key changes instead of the check failing.
+
+--- success path, part 3: the decryption -----------------------------------
+03B650  lea     $3B4EE(pc),a0   ; put the game's own 20 entry bytes back
+03B654  movea.l 8(a6),a1        ; p_tbase
+03B658  moveq   #9,d1
+03B65A  move.w  (a0)+,(a1)+
+03B65C  dbra    d1,$3B65A       ; a1 now stands at p_tbase+20
+
+03B660  move.l  #$159E7,d2      ; 88551 - the low word drives the inner dbra
+03B666  move.l  d2,d4
+03B668  swap    d4              ;   and the high word the outer one
+03B66A  andi.b  #0,ccr          ; X = 0 to start
+03B66E  bra.b   $3B67C
+03B670  move.w  (a1)+,d0        ; the word already in clear
+03B672  move.w  sr,d1           ; *** ANTI-EMULATOR ***
+03B674  eor.w   d1,d0
+03B676  eor.w   d3,d0
+03B678  eor.w   d0,(a1)         ; ... decrypts the NEXT word
+03B67A  roxr.w  #1,d3           ; and the key turns over through X
+03B67C  dbra    d2,$3B670
+03B680  dbra    d4,$3B670       ; 88552 words = $159E8*2 bytes
+
+The chain is  plain[i+1] = cipher[i+1] ^ plain[i] ^ sr ^ d3 , starting from
+the 20 bytes just restored, so the whole data segment hangs off those.
+
+What goes into d1 is the flags the `move.w (a1)+,d0` left behind: N and Z
+taken from the plaintext word, X from the previous roxr, on top of the
+supervisor bit and interrupt mask in the high byte - $2300 here, since the
+stub raised IPL 3 and is running in supervisor mode.  So the key stream is
+a function of the CPU state, not just of the data:
+
+    d1 = $2300 | X<<4 | N<<3 | Z<<2
+
+Every one of those bits has to be right for 88552 consecutive words.  An
+emulator that boots at IPL 7, or one that gets ROXR's X semantics wrong, or
+any attempt to run the stub in user mode, corrupts the stream from the first
+word that trips the difference and never recovers.
+
 03B684  move.l  (a7)+,d0
 03B686  bsr     $3B504          ; Super(old)
-03B68A  ; fix up basepage: dlen -= $7C06, bbase -= $7C06, blen = $88CA
-03B6A2  ; apply the 8363-entry GEMDOS relocation table left at the new bbase
-03B6CE  ; copy the wipe loop onto the stack, erase stub + reloc table,
-03B6EA  jmp (a7)  -> jumps to the unpacked program entry at p_tbase
+
+--- success path, part 4: hand over to the game ----------------------------
+03B68A  move.l  #$7C06,d5
+03B690  sub.l   d5,$14(a6)      ; p_dlen  $10230 -> $862A   (66096 -> 34346)
+03B694  sub.l   d5,$18(a6)      ; p_bbase moves down with it
+03B698  move.l  #$88CA,d0
+03B69E  move.l  d0,$1C(a6)      ; p_blen = 35018, what the game really wants
+
+The packed image is longer than the program: the last $7C06 bytes of the
+data segment were only ever the relocation table plus slack, and the fixed-up
+basepage hands the game a data segment that ends where its real data ends.
+
+03B6A2  movea.l 8(a6),a0        ; a0 = p_tbase
+03B6A6  movea.l $18(a6),a1      ; a1 = the relocation table, at the new bbase
+03B6AA  move.l  a0,d0
+03B6AC  adda.l  (a1)+,a0        ; first longword = offset of the first fixup
+03B6AE  cmpa.l  d0,a0
+03B6B0  beq.b   $3B6CE          ; a zero longword = nothing to relocate
+03B6B2  moveq   #0,d1
+03B6B4  add.l   d0,(a0)         ; fix
+03B6B6  move.b  (a1)+,d1
+03B6B8  cmp.w   #2,d1
+03B6BC  bcs.b   $3B6C2          ; 0 or 1 are special
+03B6BE  adda.w  d1,a0           ; 2..255: step that far and fix again
+03B6C0  bra.b   $3B6B4
+03B6C2  cmp.w   #0,d1
+03B6C6  beq.b   $3B6CE          ; 0 ends the table
+03B6C8  adda.w  #254,a0         ; 1 steps 254 bytes and fixes NOTHING
+03B6CC  bra.b   $3B6B6
+
+The standard GEMDOS walk, and worth spelling out because it is easy to get
+wrong: on a 1 byte the pointer advances 254 bytes without applying a fixup.
+The table holds 8363 fixups in 8483 bytes.
+
+03B6CE  lea     $3B6FA(pc),a1   ; copy the wipe loop below onto the stack -
+03B6D2  movea.l a7,a2           ;   it has to outlive the memory it erases
+03B6D4  moveq   #6,d1
+03B6D6  move.w  -(a1),-(a7)     ; 7 words, backwards: $3B6EC..$3B6F9
+03B6D8  dbra    d1,$3B6D6
+03B6DC  add.l   #$1208,d5       ; $7C06 + 4608 = $8E0E bytes ...
+03B6E2  lsr.l   #2,d5           ;   = 9091 longwords: the leftover packed data,
+                                ;   the sector buffer, the stub and the
+                                ;   relocation table
+03B6E4  movea.l d0,a0           ; a0 = p_tbase = where the game starts
+03B6E6  movea.l $18(a6),a1
+03B6EA  jmp     (a7)            ; -> the copy on the stack
+
+03B6EC  clr.l   (a1)+           ; (running from the stack)
+03B6EE  dbra    d5,$3B6EC
+03B6F2  movea.l a2,a7
+03B6F4  movem.l (a7)+,d0-d7/a1-a6
+03B6F8  jmp     (a0)            ; the game, with no trace of the stub left
+
+--- reproducing it ---------------------------------------------------------
+extracted/tools/unprotect.py does all of the above in Python and writes a
+file identical to disk_a/BARD_unpacked.PRG:
+
+    stub decrypted at 3B510
+    track mixer 02CC, key BE80
+    wrote ...: text 111606, data 34346, bss 35018
+
+One thing has to be got right first.  diskA_track79_trackimage.bin is a READ
+TRACK dump, and a WD1772 reading a whole track does not resynchronise on the
+$A1 marks: the image carries $14 where the first $A1 of every mark belongs,
+and after sector $F7's marks it loses the bit stream and runs to zeros.  It
+is good for the layout and nothing else.  Sector data has to come from real
+READ SECTOR results - and sector 9 needs none, because it lies inside sector
+$F7: $F7's data field starts 90 bytes before sector 9's, so reading $F7 reads
+straight through it.  Sector 9 is therefore $F7's dump from byte 90 on,
+padded with the $F7 filler byte the rest of the track uses.  Feed the key
+mixer the track-image version of sector 9 instead and it produces $5E6C,
+which depacks to noise.
