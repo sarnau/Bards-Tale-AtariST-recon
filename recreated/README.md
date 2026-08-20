@@ -208,14 +208,42 @@ where nobody has been through and named them; the plate comments, the globals an
 the function names are the work of the analysis and are worth more than the local
 names.
 
-Nor has anything past the Adventurer's Guild been played *by me*. The guild is
-reached and drawn correctly and matches the original pixel for pixel, but combat,
-the dungeons and the city have only been read, not played.
+## Driving it from a script
 
-`make run` opens the game in hatari with a real keyboard and mouse, which is the
-way to find out. `tools/play.py` was an attempt to do it from a script, by
-breaking on the program's own Bconstat and Bconin traps and putting the answer
-in D0; it delivers keys and takes its screenshots, but the keys do not reach the
-game, and I have not got to the bottom of why. The mouse side -- the character
-list takes no keys at all, only the INPUT_MENU codes a click produces -- is
-wired up on the same principle and equally unproven.
+`tools/play.py` plays the game from a list of keys and photographs each step,
+without patching the program or touching the emulator's keyboard.
+
+**Keys work.** Pressing A at the guild opens the character list, with the roster
+read off the disk -- Brian the Fist, Samson, El Cid, Markus, Merlin, Omar and the
+A Team party. That exercises the input path, the menu dispatch, the AES window
+and the list drawing, all in reconstructed code.
+
+Getting there needed four things that are worth writing down, because none of
+them is obvious and each cost a run to find:
+
+- `n` in hatari's debugger does not step synchronously. It arms an internal
+  breakpoint and returns to emulation, so the rest of a command file runs
+  *before* the step -- writing D0 too early, where the call then overwrites it.
+- A `:once` breakpoint re-enters the debugger once consumed, with no command
+  file left to read, and blocks on stdin. A standing supply of `c` on stdin
+  fixes it.
+- The two BIOS calls come back through the same instruction in the stub, so
+  arming the next stop while sitting on it matches again immediately, on the
+  call that has already finished.
+- **Bconin blocks.** Telling Bconstat a key is waiting makes the program call
+  Bconin, and TOS then waits for a key that is never coming -- the emulator sits
+  inside TOS and nothing downstream is reached. So Bconin is not called at all:
+  execution stops on the jsr and resumes at the instruction after it, with the
+  key already in D0.
+
+**Clicks do not work yet.** The list windows take no keys -- prompt_cancel_only
+accepts only the INPUT_MENU codes a click produces -- so poll_mouse_buttons is
+stopped at its return, the pointer put on the row from the rectangles in
+g_hotspot_recs, and the answer replaced with MOUSE_LEFT_DOWN. The stop happens
+and the values go in, but the row is not selected, and a little later the program
+exits to the desktop. I have not found out why.
+
+So nothing past the guild has been played. The guild is reached, drawn correctly,
+matches the original pixel for pixel, and responds to input; combat, the dungeons
+and the city have been read but not played. `make run` opens the game with a real
+keyboard and mouse, which is still the quickest way to find out.
