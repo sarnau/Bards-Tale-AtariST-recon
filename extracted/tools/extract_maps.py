@@ -22,12 +22,20 @@ Usage:  extract_maps.py [outdir]
 """
 import sys, struct, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import bt_huffman as H, bt_image as I
+import bt_huffman as H, bt_image as I, bt_text as T
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 BG, FLOOR, SOLID, DOOR, SECRET, GRID = 0, 1, 2, 3, 4, 5
 SPECIAL, STAIRS, TRAP, STREET = 6, 7, 8, 9
+
+MAZE_KEY = [(SOLID, "WALL"), (DOOR, "DOOR"), (SECRET, "SECRET DOOR"),
+            (SPECIAL, "SCRIPTED SQUARE"), (STAIRS, "STAIRS"), (TRAP, "TRAP"),
+            (FLOOR, "FLOOR")]
+
+CITY_KEY = [(SOLID, "WALL"), (FLOOR, "STREET"), (STAIRS, "TOWER, TEMPLE"),
+            (DOOR, "SHOP, GUILD, TAVERN"), (SECRET, "GATE"),
+            (SPECIAL, "STATUE"), (TRAP, "OTHER")]
 
 PALETTE = [(18, 18, 24),        # 0 background
            (46, 46, 58),        # 1 floor
@@ -41,9 +49,36 @@ PALETTE = [(18, 18, 24),        # 0 background
            (70, 70, 88)]        # 9 street
 
 
-def maze_png(path, walls, cells, cell=16):
+LEGEND_ROWS = 4          # rows of two entries, plus a title line
+
+
+def legend_height(key, pad=8):
+    rows = (len(key) + 1) // 2
+    return pad + T.H + pad // 2 + rows * (T.H + 4) + pad
+
+
+def draw_legend(buf, w, y, key, title, pad=8):
+    """A title and a two-column key, drawn under the map."""
+    I.hline(buf, w, 0, w - 1, y - pad // 2, GRID)
+    T.draw_text(buf, w, pad, y, title, SOLID)
+    y += T.H + pad // 2
+    col_w = (w - pad * 2) // 2
+    for i, (colour, label) in enumerate(key):
+        cx = pad + (i % 2) * col_w
+        cy = y + (i // 2) * (T.H + 4)
+        I.fill(buf, w, cx, cy, cx + T.H - 1, cy + T.H - 1, colour)
+        I.hline(buf, w, cx, cx + T.H - 1, cy, GRID)
+        I.hline(buf, w, cx, cx + T.H - 1, cy + T.H - 1, GRID)
+        I.vline(buf, w, cx, cy, cy + T.H - 1, GRID)
+        I.vline(buf, w, cx + T.H - 1, cy, cy + T.H - 1, GRID)
+        T.draw_text(buf, w, cx + T.H + 5, cy, label, SOLID)
+
+
+def maze_png(path, walls, cells, cell=16, title=""):
     n = 22
-    w = h = n * cell + 1
+    w = n * cell + 1
+    map_h = n * cell + 1
+    h = map_h + legend_height(MAZE_KEY)
     buf = I.blank(w, h, BG)
 
     for r in range(n):
@@ -81,26 +116,63 @@ def maze_png(path, walls, cells, cell=16):
             draw((b >> 4) & 3, x1, y0, x1, y1)      # east
             draw((b >> 6) & 3, x0, y0, x0, y1)      # west
 
+    draw_legend(buf, w, map_h + 8, MAZE_KEY, title)
     I.write_png(path, w, h, bytes(buf), PALETTE)
 
 
-def city_png(path, plan, cell=14):
+def city_png(path, plan, cell=16):
+    """Skara Brae, drawn the same way as a maze level.
+
+    sample_city_view settles what a square is.  The low three bits are the wall
+    tile the view draws on that side, and the top five are the BT_BUILDING code
+    behind it, which only matters once you walk into it.  A square of zero is open
+    street; anything else stops the party, so the walls here are the boundaries
+    between the two.
+    """
     n = 30
-    w = h = n * cell + 1
+    w = n * cell + 1
+    map_h = n * cell + 1
+    h = map_h + legend_height(CITY_KEY)
     buf = I.blank(w, h, BG)
-    # one colour band per building code, so the same kind of building matches
-    band = {0x01: 6, 0x02: 3, 0x03: 4, 0x04: 7, 0x05: 8,
-            0x0C: 6, 0x0D: 2, 0x0E: 4, 0x0F: 8, 0x10: 3,
-            0x11: 3, 0x12: 7, 0x13: 7, 0x14: 7, 0x15: 2}
+
+    def blocked(r, c):
+        if not (0 <= r < n and 0 <= c < n):
+            return True                    # the edge of the map is a wall
+        return plan[r * n + c] != 0
+
+    # one colour per group of building codes, matching the maze markers
+    band = {0x01: SPECIAL, 0x02: DOOR,   0x03: DOOR,    0x04: STAIRS, 0x05: TRAP,
+            0x0C: SPECIAL, 0x0D: SECRET, 0x0E: STAIRS,  0x0F: TRAP,   0x10: DOOR,
+            0x11: DOOR,    0x12: STAIRS, 0x13: STAIRS,  0x14: STAIRS, 0x15: SECRET}
+
     for r in range(n):
         for c in range(n):
-            v = plan[r * n + c] >> 3
+            v = plan[r * n + c]
             x0, y0 = c * cell, r * cell
             I.fill(buf, w, x0 + 1, y0 + 1, x0 + cell - 1, y0 + cell - 1,
-                   STREET if v == 0 else band.get(v, SPECIAL))
-    for i in range(n + 1):
-        I.hline(buf, w, 0, w - 1, min(i * cell, h - 1), GRID)
-        I.vline(buf, w, min(i * cell, w - 1), 0, h - 1, GRID)
+                   BG if v else FLOOR)
+            code = v >> 3
+            if code:
+                I.fill(buf, w, x0 + 5, y0 + 5, x0 + cell - 5, y0 + cell - 5,
+                       band.get(code, SPECIAL))
+
+    # a wall wherever open street meets something solid
+    for r in range(n):
+        for c in range(n):
+            if blocked(r, c):
+                continue
+            x0, y0 = c * cell, r * cell
+            x1, y1 = x0 + cell, y0 + cell
+            if blocked(r - 1, c):
+                I.hline(buf, w, x0, x1, y0, SOLID)
+            if blocked(r + 1, c):
+                I.hline(buf, w, x0, x1, y1, SOLID)
+            if blocked(r, c - 1):
+                I.vline(buf, w, x0, y0, y1, SOLID)
+            if blocked(r, c + 1):
+                I.vline(buf, w, x1, y0, y1, SOLID)
+
+    draw_legend(buf, w, map_h + 8, CITY_KEY, "SKARA BRAE - 30 BY 30")
     I.write_png(path, w, h, bytes(buf), PALETTE)
 
 
@@ -127,7 +199,9 @@ def main():
                 break
             name.append(ch & 0x7F)
         tag = name.decode("latin1").strip().replace(" ", "_").lower() or "level"
-        maze_png(dst / ("%02d_%s.png" % (n, tag)), b[:0x200], b[0x200:0x400])
+        maze_png(dst / ("%02d_%s.png" % (n, tag)), b[:0x200], b[0x200:0x400],
+                 title="LEVS BLOCK %d - %s - DUNGEON LEVEL %d"
+                       % (n, name.decode("latin1").strip().upper() or "?", b[0x410]))
     print("  LEVS       %d levels" % len(offs))
 
 

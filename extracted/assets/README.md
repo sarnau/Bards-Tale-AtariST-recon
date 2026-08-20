@@ -66,15 +66,21 @@ out purple.
 `apply_time_of_day_color` last set, so they are rendered here against
 `set_default_dungeon_palette` -- the daylight colours.
 
-## Map colours
+## Maps
 
-    white   solid wall          red     a scripted square
-    green   door                blue    stairs
-    yellow  secret door         violet  a trap square
+Every map carries its own legend, so the colours do not have to be looked up here.
+The dungeon levels are titled with their LEVS block number, the picture name
+stored in the block, and the dungeon level.
 
-On the city map each colour is a group of `BT_BUILDING` codes: blue the towers and
-temples, green the shops and guilds, white the gates, red the statues and
-oddities, grey open street.
+Skara Brae is drawn the same way as a dungeon level rather than as coloured
+blocks, because it is the same kind of thing: `sample_city_view` treats a square
+of zero as open street and anything else as solid, so the walls on the city map
+are the boundaries between the two. The markers are the `BT_BUILDING` code in the
+top five bits, which only matters once the party walks into the square.
+
+The legend font is my own, not the game's. `FONT.BIN` is a GEM 8x8 strike and
+could be used instead, but the legends belong to these tools rather than to the
+game.
 
 ## Completeness
 
