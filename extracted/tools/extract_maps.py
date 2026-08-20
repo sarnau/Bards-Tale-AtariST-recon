@@ -34,8 +34,28 @@ DARK, TELEPORT, DAMAGE, GOOD, TEXT, LABEL = 10, 11, 12, 13, 14, 15
 MC_STAIRS_MASK, MC_SPECIAL, MC_DARKNESS = 3, 4, 8
 MC_TRAP, MC_FEATURE_LOW, MC_FEATURE_HIGH, MC_ENCOUNTER = 16, 32, 64, 128
 
-# 22 columns need 22 distinct single characters; 0-9 then A-L
-COORD = "0123456789ABCDEFGHIJKL"
+# One character per row and column, for grids up to 36 wide
+COORD = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+# What stands on a city square, by BT_BUILDING code, drawn the same way the maze
+# levels mark their features.
+BUILDINGS = {
+    0x01: ("X", TELEPORT, "X LEAVE THE CITY"),
+    0x02: ("V", DOOR,     "V TAVERN"),
+    0x03: ("G", DOOR,     "G GARTHS EQUIPMENT SHOPPE"),
+    0x04: ("T", GOOD,     "T TEMPLE"),
+    0x05: ("R", GOOD,     "R REVIEW BOARD"),
+    0x0C: ("S", SPECIAL,  "S GUARDIAN STATUE"),
+    0x0D: ("I", SECRET,   "I IRON GATE"),
+    0x0E: ("M", SPECIAL,  "M MAD GODS TEMPLE"),
+    0x0F: ("W", STAIRS,   "W SEWER ENTRANCE"),
+    0x10: ("C", TEXT,     "C TITLE AND CREDITS"),
+    0x11: ("E", GOOD,     "E ROSCOES ENERGY EMPORIUM"),
+    0x12: ("K", STAIRS,   "K KYLEARANS TOWER"),
+    0x13: ("H", STAIRS,   "H HARKYNS CASTLE"),
+    0x14: ("N", STAIRS,   "N MANGARS TOWER"),
+    0x15: ("D", DARK,     "D CITY GATE, ALWAYS SHUT"),
+}
 
 # Ten lists of (row, col) pairs live at 0x400 + offset, with their payload at
 # 0x410 + offset.  find_maze_trigger walks them; dungeon_move decides what each
@@ -201,49 +221,57 @@ def maze_key():
     return key
 
 
-def city_png(path, plan, cell=16):
-    """Skara Brae, drawn the same way as a maze level.
+def city_key():
+    key = [(SOLID, "WALL"), (FLOOR, "STREET")]
+    seen = []
+    for _, (letter, colour, label) in sorted(BUILDINGS.items()):
+        if label not in seen:
+            key.append((colour, label))
+            seen.append(label)
+    key.append((SPECIAL, "? UNUSED BUILDING CODE"))
+    return key
 
-    sample_city_view settles what a square is.  The low three bits are the wall
-    tile the view draws on that side, and the top five are the BT_BUILDING code
-    behind it, which only matters once you walk into it.  A square of zero is open
-    street; anything else stops the party, so the walls here are the boundaries
-    between the two.
+
+def city_png(path, plan, cell=18):
+    """Skara Brae, drawn to the same conventions as a maze level.
+
+    sample_city_view settles what a square is: the low three bits pick the wall
+    tile the view draws, and the top five are the BT_BUILDING code behind it,
+    which only matters once the party walks in.  A square of zero is open street
+    and anything else stops them, so the walls here are the boundary between the
+    two rather than a per-side value as they are underground.
     """
     n = 30
+    pad = 14
     title = "SKARA BRAE - 30 BY 30"
-    w = max(n * cell + 1, legend_width(CITY_KEY, title))
-    map_h = n * cell + 1
-    h = map_h + legend_height(CITY_KEY)
+    key = city_key()
+    w = max(pad + n * cell + 1, legend_width(key, title))
+    map_h = pad + n * cell + 1
+    h = map_h + legend_height(key)
     buf = I.blank(w, h, BG)
 
     def blocked(r, c):
         if not (0 <= r < n and 0 <= c < n):
-            return True                    # the edge of the map is a wall
+            return True                        # the edge of the map is a wall
         return plan[r * n + c] != 0
-
-    # one colour per group of building codes, matching the maze markers
-    band = {0x01: SPECIAL, 0x02: DOOR,   0x03: DOOR,    0x04: STAIRS, 0x05: TRAP,
-            0x0C: SPECIAL, 0x0D: SECRET, 0x0E: STAIRS,  0x0F: TRAP,   0x10: DOOR,
-            0x11: DOOR,    0x12: STAIRS, 0x13: STAIRS,  0x14: STAIRS, 0x15: SECRET}
 
     for r in range(n):
         for c in range(n):
             v = plan[r * n + c]
-            x0, y0 = c * cell, r * cell
+            x0, y0 = pad + c * cell, pad + r * cell
             I.fill(buf, w, x0 + 1, y0 + 1, x0 + cell - 1, y0 + cell - 1,
                    BG if v else FLOOR)
             code = v >> 3
             if code:
-                I.fill(buf, w, x0 + 5, y0 + 5, x0 + cell - 5, y0 + cell - 5,
-                       band.get(code, SPECIAL))
+                letter, colour, _ = BUILDINGS.get(code, ("?", SPECIAL, ""))
+                T.draw_text(buf, w, x0 + (cell - T.W) // 2 + 1,
+                            y0 + (cell - T.H) // 2 + 1, letter, colour)
 
-    # a wall wherever open street meets something solid
     for r in range(n):
         for c in range(n):
             if blocked(r, c):
                 continue
-            x0, y0 = c * cell, r * cell
+            x0, y0 = pad + c * cell, pad + r * cell
             x1, y1 = x0 + cell, y0 + cell
             if blocked(r - 1, c):
                 I.hline(buf, w, x0, x1, y0, SOLID)
@@ -254,7 +282,11 @@ def city_png(path, plan, cell=16):
             if blocked(r, c + 1):
                 I.vline(buf, w, x1, y0, y1, SOLID)
 
-    draw_legend(buf, w, map_h + 8, CITY_KEY, title)
+    for i in range(n):
+        T.draw_text(buf, w, pad + i * cell + (cell - T.W) // 2, 3, COORD[i], LABEL)
+        T.draw_text(buf, w, 2, pad + i * cell + (cell - T.H) // 2, COORD[i], LABEL)
+
+    draw_legend(buf, w, map_h + 8, key, title)
     I.write_png(path, w, h, bytes(buf), PALETTE)
 
 
