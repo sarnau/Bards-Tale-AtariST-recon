@@ -44,6 +44,8 @@ offset with no header at all.
 | `levels/` | the 16 maze levels, walls and doors drawn |
 | `music/` | the instruments, all 48 scores, and 12 MIDI files |
 | `sounds/` | the two digitised samples as WAV |
+| `cursors/` | the five mouse forms, hot spot marked |
+| `*_sheet.png` | contact sheets: every piece of a set on one labelled image |
 
 ## Palettes
 
@@ -141,6 +143,22 @@ is whatever the instruction timing gives. `digi_output_byte` is about 228 cycles
 19-iteration one, which at 8 MHz is roughly 30 kHz and 13 kHz. PSG accesses carry
 wait states that this does not model, so the true rates are somewhat lower; pass
 `--rate-you` or `--rate-chant` to override.
+
+## What is left
+
+Four files on disk A are still undecoded, and one group belongs to another
+program entirely.
+
+| file | state |
+|---|---|
+| `CONTROLP` | decompresses cleanly to 7,456 bytes — a 0x20 header and a 0x1D00 bitmap, per `main` — but I have not found its width, so it is not rendered yet |
+| `ICONS` | decompresses cleanly to 7,420 bytes into `g_icons_data`; same problem |
+| `FONT.BIN` | a GEM monospaced 8x8 strike, 224 characters, form 176 bytes wide. The header parses; the offset table does not sit where a stock GEM font puts it, so the glyphs come out sheared |
+| `STRTLST`, `STRTATT`, `STRTITEM` | not game data. None of those names appears in `BARD.PRG`; `AUTO/MAKEDISK.PRG` references `strtlst`, so they seed a fresh character disk. `STRTLST` is 30 records of 17 bytes, the same shape as `NMLST`, and holds the pre-made starting party |
+
+The animated panel icons are not in `ICONS` at all: `draw_icon_row` reads them from
+the end of each `BPICS` entry as a run of length-prefixed blocks, which is why a
+`BPICS` picture is followed by more data than its 112x88 image needs.
 
 ## Still a transcription
 

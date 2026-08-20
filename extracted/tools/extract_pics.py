@@ -10,7 +10,7 @@ Usage:  extract_pics.py [outdir]
 """
 import sys, struct, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import bt_huffman as H, bt_image as I, bt_res as R
+import bt_huffman as H, bt_image as I, bt_res as R, bt_text as T
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 A, B = ROOT / "disk_a", ROOT / "disk_b"
@@ -27,9 +27,63 @@ def base_palette():
     return list(struct.unpack(">16H", blob[2:34]))
 
 
-def save(path, w, h, blob, pal_words, offset=0):
+def save(path, w, h, blob, pal_words, offset=0, sheet=None, label=""):
     idx = I.planar_to_indices(blob, w, h, 4, offset)
     I.write_png(path, w, h, idx, I.st_palette(pal_words))
+    if sheet is not None:
+        sheet.append((label, w, h, idx, I.st_palette(pal_words)))
+
+
+# ------------------------------------------------------------- contact sheets
+
+SHEET_BG, SHEET_INK = 0, 1          # indices into the sheet's own palette
+
+
+def write_sheet(path, title, items, per_row=8, pad=8):
+    """One image showing every piece, labelled.
+
+    The pieces have different palettes, so the sheet is written as RGB rather
+    than paletted -- each pixel is resolved through its own picture's colours
+    before it goes in.
+    """
+    if not items:
+        return
+    # a column has to hold the widest picture *and* the longest label
+    cw = max(max(w for _, w, _, _, _ in items),
+             max(T.text_width(label) for label, _, _, _, _ in items))
+    cols = min(per_row, len(items))
+    rows = [items[i:i + cols] for i in range(0, len(items), cols)]
+    row_h = [max(h for _, _, h, _, _ in r) + T.H + 3 for r in rows]
+    W = pad + cols * (cw + pad)
+    Hh = pad + T.H + pad + sum(rh + pad for rh in row_h)
+
+    px = bytearray([24, 24, 30] * (W * Hh))
+
+    def put(x, y, rgb):
+        if 0 <= x < W and 0 <= y < Hh:
+            o = (y * W + x) * 3
+            px[o:o + 3] = bytes(rgb)
+
+    class Mono:
+        """draw_text writes indices; catch them and paint a colour instead."""
+        def __init__(self, colour):
+            self.colour = colour
+        def __setitem__(self, i, _v):
+            put(i % W, i // W, self.colour)
+
+    T.draw_text(Mono((235, 235, 245)), W, pad, pad, title, 1)
+
+    y0 = pad + T.H + pad
+    for ri, row in enumerate(rows):
+        for ci, (label, w, h, idx, pal) in enumerate(row):
+            cx = pad + ci * (cw + pad)
+            for y in range(h):
+                for x in range(w):
+                    put(cx + x, y0 + y, pal[idx[y * w + x]])
+            T.draw_text(Mono((150, 150, 175)), W, cx, y0 + h + 2, label, 1)
+        y0 += row_h[ri] + pad
+
+    I.write_png_rgb(path, W, Hh, bytes(px))
 
 
 def full_screens(out):
@@ -54,6 +108,7 @@ def bpics(out):
     dst = out / "bpics"
     dst.mkdir(exist_ok=True)
     base = base_palette()
+    sheet = []
     for i, off in enumerate(offs):
         br = H.BitReader(d, off * 8)
         blob = bytearray()
@@ -63,7 +118,9 @@ def bpics(out):
                 n = n.right if br.bit() else n.left
             blob.append(n.value)
         pal = I.hw_palette(base, struct.unpack(">10H", bytes(blob[:20])))
-        save(dst / ("bpic_%02d.png" % i), 112, 88, bytes(blob), pal, 20)
+        save(dst / ("bpic_%02d.png" % i), 112, 88, bytes(blob), pal, 20,
+             sheet, "%02d" % i)
+    write_sheet(out / "bpics_sheet.png", "BPICS - 63 PICTURES, 112 BY 88", sheet, 8)
     print("  BPICS      63 pictures, 112x88")
 
 
@@ -86,16 +143,17 @@ def citypics(out):
     pal = I.hw_palette(base_palette(),
                        [0x310, 0x643, 0x420, 0x666, 0x443,
                         0x554, 0x221, 0x530, 0x533, 0x005])
-    pos, n = 0, 0
+    pos, n, sheet = 0, 0, []
     for group, rs in (("tile", tile), ("thru", thru), ("ahead", ahead)):
         for i, (_, _, x2, y2) in enumerate(rs):
             wd = (x2 + 16) // 16
             h = y2 + 1
             size = wd * 8 * h
             save(dst / ("%s_%02d.png" % (group, i)), wd * 16, h,
-                 blob[pos:pos + size], pal)
+                 blob[pos:pos + size], pal, 0, sheet, "%s %02d" % (group, i))
             pos += size
             n += 1
+    write_sheet(out / "citypics_sheet.png", "CITYPICS - %d TILES" % n, sheet, 6)
     print("  CITYPICS   %d tiles, %d of %d bytes used" % (n, pos, len(blob)))
 
 
@@ -120,7 +178,7 @@ def dpics(out):
         dst = out / name.lower()
         dst.mkdir(exist_ok=True)
         pos = 2520                      # the backdrop comes first
-        n = 0
+        n, sheet = 0, []
         for tag, rs, offs in (("side", side, side_dx), ("feat", feat, feat_dx),
                               ("ahead", ahead, ahead_dx)):
             for i, (_, _, x2, y2) in enumerate(rs):
@@ -130,10 +188,47 @@ def dpics(out):
                 if pos + size > len(blob):
                     break
                 save(dst / ("%s_%d.png" % (tag, i)), wd * 16, h,
-                     blob[pos:pos + size], pal)
+                     blob[pos:pos + size], pal, 0, sheet, "%s %d" % (tag, i))
                 pos += size
                 n += 1
+        write_sheet(out / ("%s_sheet.png" % name.lower()),
+                    "%s - %d BLOCKS" % (name, n), sheet, 6)
         print("  %-10s %d blocks, %d of %d bytes used" % (name, n, pos, len(blob)))
+
+
+def cursors(out):
+    """CURS is five MFORMs read straight into g_mform_arrow_up -- 0x172 bytes.
+
+    An MFORM is xhot, yhot, planes, fg, bg, then 16 words of mask and 16 of data:
+    a set data bit draws the foreground, a set mask bit alone the background, and
+    neither leaves the screen showing through.
+    """
+    raw = (A / "CURS").read_bytes()
+    names = ["ARROW UP", "ARROW DOWN", "ARROW LEFT", "ARROW RIGHT", "HAND"]
+    sheet = []
+    dst = out / "cursors"
+    dst.mkdir(exist_ok=True)
+    pal = [(24, 24, 30), (235, 235, 245), (20, 20, 26), (120, 120, 150)]
+    for i in range(len(raw) // 74):
+        xh, yh = struct.unpack_from(">2h", raw, i * 74)
+        mask = struct.unpack_from(">16H", raw, i * 74 + 10)
+        data = struct.unpack_from(">16H", raw, i * 74 + 42)
+        idx = bytearray(16 * 16)
+        for y in range(16):
+            for x in range(16):
+                bit = 15 - x
+                d = (data[y] >> bit) & 1
+                m = (mask[y] >> bit) & 1
+                idx[y * 16 + x] = 1 if d else (2 if m else 0)
+        idx[yh * 16 + xh] = 3 if 0 <= xh < 16 and 0 <= yh < 16 else idx[yh * 16 + xh]
+        I.write_png(dst / ("curs_%d.png" % i), 16, 16, bytes(idx),
+                    [(24, 24, 30), (235, 235, 245), (20, 20, 26), (200, 90, 90)])
+        sheet.append(("%d %s" % (i, names[i] if i < len(names) else ""), 16, 16,
+                      bytes(idx), [(24, 24, 30), (235, 235, 245), (20, 20, 26),
+                                   (200, 90, 90)]))
+    write_sheet(out / "cursors_sheet.png",
+                "CURS - %d MOUSE FORMS, HOT SPOT IN RED" % len(sheet), sheet, 5)
+    print("  CURS       %d mouse forms, 16x16" % len(sheet))
 
 
 def main():
@@ -144,6 +239,7 @@ def main():
     bpics(out)
     citypics(out)
     dpics(out)
+    cursors(out)
 
 
 if __name__ == "__main__":
