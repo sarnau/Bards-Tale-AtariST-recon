@@ -115,6 +115,59 @@ def bios_calls(syms):
     return hits[0], hits[1]
 
 
+def symbol_file_original(path):
+    """The same addresses, worked out for the original program instead.
+
+    Its listings are the ones cached from the database, and its addresses are
+    absolute with the text base already in them, so they come back out again --
+    hatari adds the runtime base itself.
+    """
+    import re as _re
+    root = ROOT.parent / "extracted" / "symbols"
+    cache = ROOT / ".cache_asm"
+    fn = {}
+    for line in (root / "functions.txt").read_text().splitlines():
+        f = line.split(None, 2)
+        if len(f) == 3 and len(f[0]) == 8:
+            try:
+                fn[f[1]] = int(f[0], 16)
+            except ValueError:
+                pass
+    gl = {}
+    for line in (root / "globals.txt").read_text().splitlines():
+        f = line.split()
+        if len(f) >= 2 and len(f[0]) == 8:
+            try:
+                gl.setdefault(f[1], int(f[0], 16))
+            except ValueError:
+                pass
+
+    def rows(addr):
+        out = []
+        for line in (cache / ("%08x.s" % addr)).read_text().splitlines():
+            if ": " in line:
+                at, ins = line.split(": ", 1)
+                out.append((int(at, 16), ins.strip()))
+        return out
+
+    calls = [a + 6 for a, ins in rows(fn["wait_for_input"])
+             if ins.startswith("jsr") and "%08x" % fn["bios"] in ins.replace("0x", "")]
+    if len(calls) < 2:
+        calls = [a + 6 for a, ins in rows(fn["wait_for_input"])
+                 if ins.startswith("jsr") and ("%x" % fn["bios"]) in ins]
+    statret, inret = calls[0], calls[1]
+    pollret = [a for a, ins in rows(fn["poll_mouse_buttons"]) if ins == "rts"][0]
+
+    base = 0x10000
+    out = ["%08x T statstore" % (statret + 2 - base),
+           "%08x T incall" % (inret - 6 - base),
+           "%08x T inret" % (inret - base),
+           "%08x T pollret" % (pollret - base)]
+    for n in ("g_nMouse_x", "g_nMouse_y"):
+        out.append("%08x D %s" % (gl[n] - base, n))
+    path.write_text("\n".join(out) + "\n")
+
+
 def symbol_file(path):
     """An nm-format file with the addresses hatari cannot name itself."""
     syms = nm()
@@ -141,7 +194,10 @@ def build(keys, shots):
     if CMD.exists():
         shutil.rmtree(CMD)
     CMD.mkdir(parents=True)
-    symbol_file(CMD / "syms.txt")
+    if os.environ.get("ORIGINAL"):
+        symbol_file_original(CMD / "syms.txt")
+    else:
+        symbol_file(CMD / "syms.txt")
 
     # Two stops per key, at the two instructions in wait_for_input that keep a
     # BIOS result: the Bconstat poll is told a key is waiting, and the Bconin

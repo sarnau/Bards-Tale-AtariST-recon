@@ -236,14 +236,27 @@ them is obvious and each cost a run to find:
   execution stops on the jsr and resumes at the instruction after it, with the
   key already in D0.
 
-**Clicks do not work yet.** The list windows take no keys -- prompt_cancel_only
-accepts only the INPUT_MENU codes a click produces -- so poll_mouse_buttons is
-stopped at its return, the pointer put on the row from the rectangles in
-g_hotspot_recs, and the answer replaced with MOUSE_LEFT_DOWN. The stop happens
-and the values go in, but the row is not selected, and a little later the program
-exits to the desktop. I have not found out why.
+**Clicks work too.** The list windows take no keys -- prompt_cancel_only accepts
+only the INPUT_MENU codes a click produces -- so poll_mouse_buttons is stopped at
+its return, the pointer put on the row from the rectangles in g_hotspot_recs, and
+the answer replaced with MOUSE_LEFT_DOWN. The rows are x 173..292, y 17..24 for
+the first and eight pixels apart after that, and find_menu_hotspot biases y by
+two.
 
-So nothing past the guild has been played. The guild is reached, drawn correctly,
-matches the original pixel for pixel, and responds to input; combat, the dungeons
-and the city have been read but not played. `make run` opens the game with a real
-keyboard and mouse, which is still the quickest way to find out.
+## It plays
+
+    make play KEYS="A click:6 E UP LEFT UP"
+
+A picks Add member, the click takes the A Team off the roster, E enters the city.
+What follows is the game: the six characters come off the character file with
+their armour class, hit points and classes; Skara Brae draws; the arrows walk and
+turn; and wandering monsters interrupt with their picture and the Fight-or-Run
+prompt. The original, driven through the same harness, does the same things.
+
+A caught-mid-frame screenshot of the city view looks like torn horizontal bands.
+That is the capture landing between the tile blits, not a fault: the stop is on a
+BIOS return, which can fall anywhere in the drawing.
+
+What has not been done is playing it *properly* -- a dungeon cleared, a fight won,
+a character levelled. The parts of the program those exercise have been read but
+not put through their paces.
