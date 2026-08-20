@@ -43,6 +43,7 @@ offset with no header at all.
 | `city_map.png` | Skara Brae, 30×30, one cell per square |
 | `levels/` | the 16 maze levels, walls and doors drawn |
 | `music/` | the instruments, all 48 scores, and 12 MIDI files |
+| `sounds/` | the two digitised samples as WAV |
 
 ## Palettes
 
@@ -114,6 +115,32 @@ dropped in the drawing.
 
 There is no outer boundary because the maze wraps — `dungeon_cmd_forward` takes
 row 22 to 0 and row -1 to 21.
+
+## The digitised samples
+
+`YOU` and `STCHANT` are Huffman-coded like everything else, to 16,383 and 27,000
+bytes. The ST has no sample hardware, so `digi_output_byte` plays them through the
+YM2149's three volume registers: a byte indexes three 256-entry tables of 4-bit
+volumes, the tones are silenced first, and what reaches the speaker is the three
+channels summed.
+
+The byte is not a sample value, and that is worth checking rather than assuming:
+
+    mean |delta| / range    raw bytes        0.249
+                            through the DAC  0.043
+                            shuffled bytes   0.337
+
+Played as PCM the bytes are almost as jagged as shuffling them. Reconstructed as
+`amp(vol_a) + amp(vol_b) + amp(vol_c)` with the YM2149's logarithmic volume curve
+they are six times smoother and nothing like noise, so that is the reconstruction
+the extractor writes.
+
+The rates are estimates. Neither player uses a timer — both busy-loop, so the rate
+is whatever the instruction timing gives. `digi_output_byte` is about 228 cycles,
+`play_you_sample` adds a near-empty inner loop and `play_chant_sample` a
+19-iteration one, which at 8 MHz is roughly 30 kHz and 13 kHz. PSG accesses carry
+wait states that this does not model, so the true rates are somewhat lower; pass
+`--rate-you` or `--rate-chant` to override.
 
 ## Still a transcription
 
