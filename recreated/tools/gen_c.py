@@ -99,7 +99,12 @@ MODULES = [
 # Modules that keep their tables beside their code instead of in data.s, so
 # their whole address range is one file and verify_region.py can check it
 # against the program in one piece.
-OWNS_ITS_DATA = {"isr.s", "digi.s"}
+OWNS_ITS_DATA = {"start.s", "isr.s", "digi.s", "library.s"}
+
+
+def text_end():
+    """Where the text segment stops, and so where the last module does."""
+    return TEXT_BASE + struct.unpack_from(">I", PRG.read_bytes(), 2)[0]
 
 
 def load_functions():
@@ -3319,6 +3324,7 @@ def main():
 
     # where each module stops, which is where the next one starts
     module_end = {MODULES[i][1]: MODULES[i + 1][0] for i in range(len(MODULES) - 1)}
+    module_end.setdefault(MODULES[-1][1], text_end())
     module_start = {m[1]: m[0] for m in MODULES}
 
     counts = {}

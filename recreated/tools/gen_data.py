@@ -246,7 +246,8 @@ def main():
 
     # the modules that carry their own data own their whole range, so none of
     # it is emitted here as well
-    owned = [(0x2015A, 0x214BE), (0x2A950, 0x2AD30)]
+    owned = [(0x10000, 0x10054), (0x2015A, 0x214BE),
+             (0x2A950, 0x2AD30), (0x2AD30, 0x2B3F6)]
     holes = [(a, b) for a, b in holes
              if not any(lo <= a and b <= hi for lo, hi in owned)]
 
