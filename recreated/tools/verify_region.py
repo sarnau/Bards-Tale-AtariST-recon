@@ -19,7 +19,8 @@ import gen_c
 AS, LD, NM, OC = "m68k-elf-as", "m68k-elf-ld", "m68k-elf-nm", "m68k-elf-objcopy"
 
 # module -> (first address, one past the last)
-REGIONS = {"isr.s": (0x2015A, 0x214BE)}
+REGIONS = {"isr.s": (0x2015A, 0x214BE),
+           "digi.s": (0x2A950, 0x2AD30)}
 
 
 def main():

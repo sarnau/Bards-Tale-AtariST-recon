@@ -244,6 +244,12 @@ def main():
     holes = [(a, b) for a, b in holes
              if not any(lo <= a and b <= hi for lo, hi in OWNED)]
 
+    # the modules that carry their own data own their whole range, so none of
+    # it is emitted here as well
+    owned = [(0x2015A, 0x214BE), (0x2A950, 0x2AD30)]
+    holes = [(a, b) for a, b in holes
+             if not any(lo <= a and b <= hi for lo, hi in owned)]
+
     em.out.append("")
     em.out.append("| %d bytes of data lying between the functions, in %d runs."
                   % (sum(b - a for a, b in holes), len(holes)))
