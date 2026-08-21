@@ -119,6 +119,18 @@ def load_functions():
     return out
 
 
+# Addresses the code works on that the database has no symbol for.  Without a
+# name the decompiler writes the address as a constant -- *(char *)0x0002BDFEL
+# -- and the relinked program never relocates it, so the store lands wherever
+# that address happens to be now.
+EXTRA_GLOBALS = [
+    # clr.w at 000139EA and 00016478, and read nowhere in the program: a word
+    # the game clears and never looks at.  Harmless in the original; in the
+    # recreation the same store was going through an absolute address.
+    (0x2BDFE, "g_unread_word", "short", 2, ""),
+]
+
+
 def load_globals():
     out = []
     pat = re.compile(r"([0-9a-f]{8})\s+(\S+)\s+(.+?)\s+(\d+)\s+(\S*)\s*$")
@@ -129,7 +141,9 @@ def load_globals():
         if m:
             out.append((int(m.group(1), 16), m.group(2), m.group(3).strip(),
                         int(m.group(4)), m.group(5)))
-    return out
+    have = {a for a, _, _, _, _ in out}
+    out += [g for g in EXTRA_GLOBALS if g[0] not in have]
+    return sorted(out)
 
 
 def module_of(addr):
@@ -2403,6 +2417,7 @@ def fixups(text):
     text = decimal_coordinates(drop_trailing_return(drop_redundant_casts(
         drop_dead_extraout(trim_wind_set(long_operators(strip_casts(use_trap_macros(text))))))))
     # last of all, so the fixups above still match the decompiler's own spelling
+    text = text.replace("(*(char *)0x0002BDFEL) = 0;", "g_unread_word = 0;")
     return clean_monsters_attack_party(bool_locals(text))
 
 

@@ -279,7 +279,7 @@ LAB_000134a4:
         }
         else {
 LAB_000139ea:
-          (*(char *)0x0002BDFEL) = 0;
+          g_unread_word = 0;
         }
       }
       for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group = g_attacker_group + 1) {
@@ -1636,7 +1636,7 @@ LAB_0001644c:
     g_party_action[local_8] = 8;
   }
 LAB_00016478:
-  (*(char *)0x0002BDFEL) = 0;
+  g_unread_word = 0;
   local_8 = local_8 + 1;
   goto LAB_00015c88;
 }

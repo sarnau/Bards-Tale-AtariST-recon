@@ -1642,6 +1642,7 @@ extern const char *g_race_name_ptrs[7];
 extern const byte g_class_spell_base[4];
 extern char *g_apPanel_turns[5];
 extern const char g_race_name_strings;
+extern short g_unread_word;
 extern BOOL8 g_bPhase_door;
 extern byte g_apport_offset[8];
 extern char g_empty_string[4];
