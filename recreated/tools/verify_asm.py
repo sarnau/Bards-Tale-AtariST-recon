@@ -159,8 +159,9 @@ def main():
             # reading them back is the only comparison that stays meaningful.
             # the next symbol can sit past a little padding, so read the
             # original only as far as the routine actually goes
-            da = normalise(decode(got, addr))
-            db = normalise(decode(want, addr)[:len(decode(got, addr))])
+            ra = decode(got, addr)
+            rb = decode(want, addr)[:len(ra)]
+            da, db = normalise(ra), normalise(rb)
             if da == db:
                 continue
             real = []
@@ -168,7 +169,11 @@ def main():
                 if x == y:
                     continue
                 if equivalent(x, y):
-                    alt.append((name, i, x, y))
+                    at = ra[i][0]
+                    end = ra[i + 1][0] if i + 1 < len(ra) else addr + len(got)
+                    o = at - addr
+                    alt.append((name, at, want[o:o + end - at],
+                                got[o:o + end - at], y, x))
                 else:
                     real.append((i, x, y))
             if real:
@@ -180,11 +185,20 @@ def main():
 
     if alt:
         print("\n%d instructions assemble to a different encoding of the same "
-              "instruction." % len(alt))
-        print("GNU as always picks the immediate-operand form; the original "
-              "assembler did not:")
-        for name, at, a, b in alt:
-            print("  %-24s #%-4d %-28s in the original %s" % (name, at, a, b))
+              "instruction.\n" % len(alt))
+        print("Whenever the source is an immediate and the destination is a data")
+        print("register the 68000 can encode the instruction two ways: the general")
+        print("one, with the immediate reached through addressing mode 7/4, or the")
+        print("dedicated ORI/CMPI/ADDI.  They are the same length, set the same")
+        print("flags and take the same time.  The original's assembler chose the")
+        print("general form; GNU as always chooses the dedicated one, and offers no")
+        print("mnemonic, syntax or flag that asks for the other.  Only the opcode")
+        print("word differs -- the immediate that follows it is identical.\n")
+        print("  %-22s %-9s %-18s %-22s %-18s %s"
+              % ("routine", "address", "in the program", "", "as assembled", ""))
+        for name, at, ob, gb, o_txt, g_txt in alt:
+            print("  %-22s %08X  %-18s %-22s %-18s %s"
+                  % (name, at, ob.hex(" "), o_txt, gb.hex(" "), g_txt))
     print("\n%d of %d routines match the program instruction for instruction%s"
           % (total - bad, total,
              ", the %d above aside." % len(alt) if alt else "."))
