@@ -857,15 +857,14 @@ DISK_NAMES = {0: "DISK_PROGRAM", 1: "DISK_PICTURE", 2: "DISK_CHARACTER"}
 # set and cleared together, and are tested on the same line.
 GLOBAL_BOOL16 = ("g_fList_window", "g_fSlider_dialog")
 
-# Globals the database types by width rather than by meaning.  The original
-# touches all three with move.b and clr.b, which is what BOOL8 is here.
+# Globals the database types by width rather than by meaning.  Both of these are
+# set to 1 and cleared to 0 and never read as a number; the original touches them
+# with move.b and clr.b, which is what BOOL8 is here.
 #
-# The first two are set to 1 and cleared to 0 and never read as a number.
-# g_fPlural is read the same way -- print_string and the picture title tst.b it
-# to choose between the halves of `^one^many^` -- but several callers set it
-# with "count - 1" rather than a plain 1, so what it holds when true is any
-# non-zero byte.  It is still a flag; it is just not a canonical one.
-GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt", "g_fPlural")
+# g_fPlural is deliberately not in this list.  It is tested for zero, but several
+# callers set it with "count - 1" rather than a plain 1, so it holds a number and
+# not a flag value.  It stays a char.
+GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 
 # Globals the database types as raw storage where the program uses a record.
 # g_input_buffer is where input_string collects a typed line, and the guild then

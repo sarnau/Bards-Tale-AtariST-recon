@@ -1673,7 +1673,7 @@ extern byte g_text_col;
 extern byte g_text_row;
 extern byte g_nArmor_bonus;
 extern byte g_eff_song_ac;
-extern BOOL8 g_fPlural;
+extern byte g_fPlural;
 extern byte g_close_call;
 extern byte g_spell_variant;
 extern signed char g_eff_fear;

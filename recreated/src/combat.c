@@ -1922,7 +1922,7 @@ void print_actor_name(void)
   }
   else {
     print_string("a ");
-    g_fPlural = FALSE;
+    g_fPlural = 0;
     print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[g_current_actor & 0x7f] - 1)]);
   }
 }
@@ -3471,7 +3471,7 @@ short spell_summon_special(void)
         g_group_summoned[(short)local_12] = 1;
       }
       print_string(" and a ");
-      g_fPlural = FALSE;
+      g_fPlural = 0;
       print_string(g_monster_name_ptrs[(ushort)(bVar2 - 1)]);
       print_string(" appears!\n\n");
       refresh_after_message();
@@ -3663,11 +3663,11 @@ short resolve_melee_attack(ushort a1)
         g_spell_index = g_summon_monster_id[g_random_target + 0x1e];
       }
       g_caster_slot = g_attacker_group | 0x80;
-      g_fPlural = FALSE;
+      g_fPlural = 0;
       if (g_spell_index < SPELL_ITEM_SUMMON_THOR) {
         if ((g_characters[g_party_slot_to_char[g_current_actor]].
              status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) {
-          g_fPlural = FALSE;
+          g_fPlural = 0;
           return 0;
         }
         print_string(g_monster_name_ptrs
@@ -3754,7 +3754,7 @@ LAB_00019382:
         return 0;
       }
       print_string("A ");
-      g_fPlural = FALSE;
+      g_fPlural = 0;
       goto LAB_00019382;
     }
     local_c = local_c + 1;
