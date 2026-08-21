@@ -217,8 +217,6 @@ d_000238A6:			| 000238A6
 	.byte	0x58,0x4f,0x4e,0x5e,0x4e,0x75	| XON^Nu
 
 | The data segment: 34346 bytes, laid out as the original has it.
-
-jt_view_character:			| 0002B3F6  SWITCH_16BIT_VAL[10][60]
 	.byte	0x00,0x43	| .C
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x44	| .D
@@ -239,8 +237,6 @@ jt_view_character:			| 0002B3F6  SWITCH_16BIT_VAL[10][60]
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x43	| .C
 	.long	0		| a jump table's target, and nothing reads it now
-
-jt_apply_status_effect:			| 0002B432  dword[8][32]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
@@ -249,8 +245,6 @@ jt_apply_status_effect:			| 0002B432  dword[8][32]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
-
-jt_adventurers_guild_menu:			| 0002B452  SWITCH_16BIT_VAL[25][150]
 	.byte	0x00,0x31	| .1
 	.long	d_0001AA32
 	.byte	0x00,0x32	| .2
@@ -301,20 +295,14 @@ jt_adventurers_guild_menu:			| 0002B452  SWITCH_16BIT_VAL[25][150]
 	.long	d_0001AA7E
 	.byte	0x00,0x31	| .1
 	.long	0		| a jump table's target, and nothing reads it now
-
-jt_list_scroll:			| 0002B4E8  pointer[4][16]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
-
-jt_speed_slider_dialog:			| 0002B4F8  dword[4][16]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
-
-jt_city_main_loop:			| 0002B508  SWITCH_16BIT_VAL[26][156]
 	.byte	0x00,0x31	| .1
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x32	| .2
@@ -367,9 +355,6 @@ jt_city_main_loop:			| 0002B508  SWITCH_16BIT_VAL[26][156]
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x31	| .1
 	.long	0		| a jump table's target, and nothing reads it now
-
-	.globl	jt_city_building_dispatch
-jt_city_building_dispatch:			| 0002B5A4  dword[21][84]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
@@ -391,8 +376,6 @@ jt_city_building_dispatch:			| 0002B5A4  dword[21][84]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
-
-jt_get_tavern_name:			| 0002B5F8  dword[19][76]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
@@ -412,9 +395,6 @@ jt_get_tavern_name:			| 0002B5F8  dword[19][76]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
-
-	.globl	jt_garths_shoppe
-jt_garths_shoppe:			| 0002B644  SWITCH_16BIT_VAL[15][90]
 	.byte	0x00,0x31	| .1
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x32	| .2
@@ -445,8 +425,6 @@ jt_garths_shoppe:			| 0002B644  SWITCH_16BIT_VAL[15][90]
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x31	| .1
 	.long	0		| a jump table's target, and nothing reads it now
-
-jt_get_temple_name:			| 0002B69E  SWITCH_16BIT_VAL[6][36]
 	.byte	0x00,0x04	| ..
 	.long	d_0002387E
 	.byte	0x00,0x0b	| ..
@@ -459,8 +437,6 @@ jt_get_temple_name:			| 0002B69E  SWITCH_16BIT_VAL[6][36]
 	.long	d_0002389E
 	.byte	0x00,0x04	| ..
 	.long	d_000238A6
-
-jt_review_board:			| 0002B6C2  SWITCH_16BIT_VAL[9][54]
 	.byte	0x00,0x01	| ..
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x02	| ..
@@ -479,9 +455,6 @@ jt_review_board:			| 0002B6C2  SWITCH_16BIT_VAL[9][54]
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x01	| ..
 	.long	0		| a jump table's target, and nothing reads it now
-
-	.globl	jt_dungeon_loop
-jt_dungeon_loop:			| 0002B6F8  SWITCH_16BIT_VAL[28][168]
 	.byte	0x00,0x31	| .1
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x32	| .2
@@ -538,17 +511,12 @@ jt_dungeon_loop:			| 0002B6F8  SWITCH_16BIT_VAL[28][168]
 	.long	0		| a jump table's target, and nothing reads it now
 	.byte	0x00,0x31	| .1
 	.long	0		| a jump table's target, and nothing reads it now
-
-jt_load_dungeon_pics:			| 0002B7A0  dword[6][24]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
-
-	.globl	jt_spidergod_statue_special
-jt_spidergod_statue_special:			| 0002B7B8  pointer[49][196]
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now
 	.long	0		| a jump table's target, and nothing reads it now

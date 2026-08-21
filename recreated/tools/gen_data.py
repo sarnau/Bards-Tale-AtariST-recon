@@ -90,11 +90,17 @@ def named_elsewhere():
     not need to see it.  Read from the sources rather than from the database,
     so a global that stops being used stops being exported.
     """
-    text = "\n".join(p.read_text() for p in sorted(SRC.glob("*.c")))
+    text = ""
+    for f in sorted(SRC.glob("*.c")):
+        body = re.sub(r"/\*.*?\*/", " ", f.read_text(), flags=re.S)
+        text += "\n" + re.sub(r"//[^\n]*", " ", body)
     for n in ("isr.s", "digi.s", "library.s", "start.s"):
         f = SRC / n
         if f.exists():
-            text += "\n" + f.read_text()
+            # `|` starts a comment in gas, and these files carry the original
+            # instruction after one; a name mentioned there is not a use
+            text += "\n" + "\n".join(l.partition("|")[0] for l in
+                                      f.read_text().splitlines())
     return set(re.findall(r"\b[A-Za-z_]\w*\b", text))
 
 
@@ -103,9 +109,12 @@ def prune_dead_labels(lines):
 
     A d_XXXXXXXX label exists so a pointer somewhere can be written as a symbol
     rather than as a number.  Where the C side now carries the string as a
-    literal, nothing points at it and the name is noise.  Only the name goes:
-    the bytes stay exactly where they are, so nothing that reaches data by an
-    offset from a neighbour can notice.
+    literal, nothing points at it and the name is noise.  A jt_ label names a
+    jump table the original dispatched a switch through, and the C has real
+    switch statements now, so nothing indexes one either.
+
+    Only the name goes: the bytes stay exactly where they are, so nothing that
+    reaches data by an offset from a neighbour can notice.
     """
     used = set()
     for line in lines:
@@ -116,7 +125,7 @@ def prune_dead_labels(lines):
 
     out, gone = [], 0
     for line in lines:
-        m = re.match(r"^(d_[0-9A-F]{8}):", line)
+        m = re.match(r"^(d_[0-9A-F]{8}|jt_\w+):", line)
         if not m or m.group(1) in used:
             out.append(line)
             continue

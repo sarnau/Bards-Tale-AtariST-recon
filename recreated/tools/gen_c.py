@@ -439,6 +439,12 @@ def globals_decls(gl, funcs):
     for addr, name, typ, size, mut in gl:
         if name in fn_names or widest[name][0] != addr or widest[name][3] != size:
             continue
+        # A jt_ table is how the original dispatched a switch: the code loaded
+        # the value, searched the table and jumped.  Those switches are written
+        # as switch statements here, so nothing indexes a table any more --
+        # declaring one would name a symbol data.s no longer defines.
+        if name.startswith("jt_"):
+            continue
         base, arr = c_type(typ)
         vol = "volatile " if mut == "volatile" else ""
         con = "const " if mut == "const" else ""
