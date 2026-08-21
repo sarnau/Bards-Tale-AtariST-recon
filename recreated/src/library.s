@@ -336,7 +336,7 @@ vro_cpyfm:
 vdi:
 	move.l	#g_group_keys+4,vdi_pblock:l   | 0002B1FE  move.l #0x3c152,(0x00035ac8).l
 	move.l	#vdi_pblock,%d1                | 0002B208  move.l #0x35ac8,D1
-	move.l	#0x73,%d0                      | 0002B20E  move.l #0x73,D0
+	move.l	#.Lq0002B20E,%d0               | 0002B20E  move.l #0x73,D0
 	trap	#0x2                             | 0002B214  trap #0x2
 	rts                                   | 0002B216  rts
 
@@ -635,4 +635,8 @@ vdi_set_src_mfdb:
 vdi_set_dst_mfdb:
 	move.l	0x4(%sp),vdi_dst_mfdb:l        | 0002B3EC  move.l (0x4,SP),(0x0003c164).l
 	rts                                   | 0002B3F4  rts
+
+| The immediates below are set here, after their use, so that GNU as
+| cannot shorten the move.l that carries them into a moveq.
+	.set	.Lq0002B20E,0x73
 

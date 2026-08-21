@@ -109,6 +109,11 @@ def main():
     total = bad = 0
     alt = []
     for path in sorted((ROOT / "src").glob("*.s")):
+        # the immediates a routine reaches through a symbol are set at the end
+        # of its file, deliberately after the use; a routine assembled on its
+        # own has to carry them along
+        sets = [l for l in path.read_text().splitlines()
+                if l.startswith("\t.set\t.Lq")]
         for name, addr, body in routines(path, set(names)):
             # ld gives .text a four-byte alignment, so start from the boundary
             # below the routine and drop the padding again afterwards.
@@ -116,7 +121,7 @@ def main():
             src = ["\t.text"] + (["\t.byte " + ",".join(["0"] * pad)] if pad else [])
             for at, ins, _ in body:
                 src.append(ins if at is None else "\t" + ins)
-            asm = "\n".join(src) + "\n"
+            asm = "\n".join(src + sets) + "\n"
             want = gen_c.read_at(data, addr, ends[addr] - addr)
 
             with tempfile.TemporaryDirectory() as d:

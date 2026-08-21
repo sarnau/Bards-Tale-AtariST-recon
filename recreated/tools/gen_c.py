@@ -2891,6 +2891,25 @@ ASM_NOTES = {
 }
 
 
+# GNU as turns `move.l #imm,%dn` into moveq whenever the immediate fits in a
+# signed byte.  Where the original used the long form the instruction has to
+# stay six bytes, or everything after it moves.  gas cannot shrink what it has
+# not seen yet, so the immediate goes through a symbol set at the end of the
+# file -- still a move.l, still the program's own operand.
+SHRINKABLE = re.compile(r"^(move\.l\t#)(-?(?:0x[0-9a-fA-F]+|\d+))(,%d\d)$")
+
+
+def keep_long_move(text, addr, forced):
+    m = SHRINKABLE.match(text)
+    if not m:
+        return text
+    if not -128 <= int(m.group(2), 0) <= 127:
+        return text                      # gas has no shorter form to pick
+    name = ".Lq%08X" % addr
+    forced[name] = m.group(2)
+    return m.group(1) + name + m.group(3)
+
+
 def asm_module(items, title, note, funcs, gl):
     """Emit the hand-written routines as assembly rather than guessing at C.
 
@@ -2903,6 +2922,7 @@ def asm_module(items, title, note, funcs, gl):
     number, and every line carries its original address in the margin together
     with the listing it came from, so it can be checked against the binary.
     """
+    forced = {}
     names = {a: n for a, n, _ in funcs}
     for a, n, _, _, _ in gl:
         names.setdefault(a, n)
@@ -3015,7 +3035,9 @@ def asm_module(items, title, note, funcs, gl):
                                % (struct.unpack_from(">H", words, k)[0], at,
                                   ins if k == 0 else "(patched at run time)"))
                 continue
-            out.append("\t%-38s| %08X  %s" % (gas.convert(ins, labels, a), a, ins))
+            out.append("\t%-38s| %08X  %s"
+                       % (keep_long_move(gas.convert(ins, labels, a), a, forced),
+                          a, ins))
         for a, ins, label in tails.get(addr, ()):
             label = label or (".L%08X" % a if a == claimed.get(addr, (0, 0))[0] else None)
             if label:
@@ -3031,6 +3053,12 @@ def asm_module(items, title, note, funcs, gl):
                 return n if m.group(0).startswith("#") else n + ":l"
             ins = re.sub(r"#?(?<![\w.])(0x)?([0-9a-f]{4,8})\b", _name, ins)
             out.append("\t%-38s| %08X  (continues)" % (ins, a))
+        out.append("")
+    if forced:
+        out.append("| The immediates below are set here, after their use, so that GNU as")
+        out.append("| cannot shorten the move.l that carries them into a moveq.")
+        for name in sorted(forced):
+            out.append("\t.set\t%s,%s" % (name, forced[name]))
         out.append("")
     return "\n".join(out) + "\n"
 

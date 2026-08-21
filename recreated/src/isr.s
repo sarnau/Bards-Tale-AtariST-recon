@@ -48,7 +48,7 @@ smooth_scroll_text:
 	lsl.w	#0x1,%d5                        | 000201A8  lsl.w #0x1,D5w
 	movea.l	#g_scroll_step,%a5            | 000201AA  movea.l #0x20182,A5
 	move.w	0x0(%a5,%d5.w),%d4             | 000201B0  move.w (0x0,A5,D5w*0x1),D4w
-	move.l	#-0x1,%d7                      | 000201B4  move.l #-0x1,D7
+	move.l	#.Lq000201B4,%d7               | 000201B4  move.l #-0x1,D7
 	move.w	#0x8,%d6                       | 000201BA  move.w #0x8,D6w
 .L000201BE:
 	movea.l	%a2,%a0                       | 000201BE  movea.l A2,A0
@@ -367,4 +367,8 @@ vbl_isr:
 .L0002060A:
 	.short	0x0000                         | 0002060A  (continues)
 	.short	0x0000                         | 0002060C  (continues)
+
+| The immediates below are set here, after their use, so that GNU as
+| cannot shorten the move.l that carries them into a moveq.
+	.set	.Lq000201B4,-0x1
 
