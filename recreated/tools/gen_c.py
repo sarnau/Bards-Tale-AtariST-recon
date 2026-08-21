@@ -873,6 +873,10 @@ GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 # name -> (declaration as recovered, declaration as meant, field the uses go
 # through -- None when only the declaration changes)
 GLOBAL_TYPE = {
+    # cmp.l and move.l, and four bytes of storage: the database says short[2]
+    # and the header dropped the array, so the recreation kept the low half of
+    # the last damage roll and compared the reroll against that.
+    "g_damage_seen": ("short g_damage_seen", "long g_damage_seen", None),
     "g_input_buffer": ("char g_input_buffer[18]", "BT_DIRENT g_input_buffer", "pName"),
     "g_summon_npc_ptrs": ("const void *g_summon_npc_ptrs[3]",
                           "const BT_SUMMON_NPC *g_summon_npc_ptrs[3]", None),
@@ -1568,6 +1572,147 @@ def slot_params(text):
     return text.replace("(short)party_slot", "party_slot")
 
 
+# The loop in monsters_attack_party shares one print_string call: every pass
+# ends by pushing "...\n\n" and branching back to that call's jsr rather than to
+# its push, so the argument is carried round the loop.  Ghidra cannot say that.
+# It made the pushed slot a variable (pcStack_c) and the stack pointer a pointer
+# into it (ppcVar5), so the recreation wrote the message *below* its own frame
+# on the arm that enters without pushing -- corruption, in the routine every
+# area-effect spell goes through.
+#
+# link.w A6,-0x4 settles what the frame really holds: two bytes of locals and
+# nothing else.  There is no pointer to recover; the message is a local.
+MONSTERS_ATTACK_PARTY = r"""short monsters_attack_party(void)
+
+{
+  BT_CHARACTER *pTarget;
+  char *pMsg;
+  BOOL8 fSingle;
+  byte nAnnounced;
+  byte nLastTarget;
+  
+  nAnnounced = 0;
+  nLastTarget = 0;
+  if (0x7f < g_caster_slot) {
+    /* a monster is casting, so the countdown runs on to 0xff and slot 0 is hit */
+    g_eff_all_foes = 0;
+    nLastTarget = 0xff;
+  }
+  if ((g_caster_slot < 0x80) && ((g_caster_slot != 0 || (0x7f < g_current_actor)))) {
+    goto announce_group;
+  }
+  g_attack_msg = 6;
+  pMsg = " at the party...\n\n";
+  do {
+    print_string(pMsg);
+    do {
+      g_damage_total = 0;
+      g_monster_special = MATK_NONE;
+      do {
+        g_damage_total = roll_dice(4,g_spell_param[(short)g_spell_index],0);
+      } while (g_damage_total == g_damage_seen);
+      g_damage_seen = g_damage_total;
+      if ((g_caster_slot < 0x80) && ((g_caster_slot != 0 || (0x7f < g_current_actor)))) {
+        print_string("One");
+      }
+      else {
+        /* the target is a party member; skip the ones that cannot be hurt */
+        pTarget = &g_characters[g_party_slot_to_char[g_attack_msg]];
+        if ((pTarget->status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto next_target;
+        pick_party_member(g_attack_msg);
+        g_current_actor = g_attack_msg;
+      }
+      print_string(" ");
+      if (resolve_hit_check() != 0) {
+        if (g_close_call == 0) {
+          pMsg = "repelled the spell!\n\n";
+          goto report;
+        }
+        g_damage_total = (long)g_damage_total >> 1;   /* a close call halves it */
+      }
+      print_string(g_damage_msg_ptrs[(g_spell_flags[(short)g_spell_index] >> 5) + 0xe]);
+      g_fPlural = (char)g_damage_total - 1;
+      print_number(g_damage_total,0);
+      print_string(" point^^s^ of damage");
+      if (apply_status_effect(g_current_actor) == 0) {
+        pMsg = ".\n\n";
+      }
+      else {
+        if (g_spell_blocked != false) {
+          return 0xff;
+        }
+        print_string(" killing ");
+        if ((g_current_actor != 0) && (g_current_actor < 0x80)) {
+          pMsg = "him!\n\n";
+        }
+        else if (g_pic_impersonal
+                 [(short)g_portrait_by_type[g_monster_group_type[g_current_actor & 0x7f]]] == 0) {
+          pMsg = "him!\n\n";
+        }
+        else {
+          pMsg = "it!\n\n";
+        }
+      }
+report:
+      print_string(pMsg);
+      restore_scroll_speed();
+next_target:
+      g_attack_msg = g_attack_msg - 1;
+    } while (g_attack_msg != nLastTarget);
+next_group:
+    do {
+      if (g_eff_all_foes == 0) {
+        refresh_after_message();
+        return 0;
+      }
+      g_current_actor = g_current_actor + 1;
+      if (g_current_actor == 0x84) {
+        if (nAnnounced == 0) {
+          redraw_status_area2();
+        }
+        g_eff_all_foes = 0;
+        refresh_after_message();
+        return 0;
+      }
+    } while (g_monster_group_count[g_current_actor & 0x7f] == 0);
+    if (nAnnounced != 0) {
+      print_string("and");
+    }
+announce_group:
+    g_attack_msg = g_monster_group_count[g_current_actor & 0x7f];
+    if (g_attack_msg == 0) {
+      if (g_eff_all_foes == 0) {
+        redraw_status_area2();
+        return 0;
+      }
+      goto next_group;
+    }
+    nAnnounced = nAnnounced + 1;
+    print_string(" at ");
+    fSingle = g_attack_msg < 2;
+    if (fSingle) {
+      print_string("a ");
+    }
+    else {
+      print_string("some ");
+    }
+    g_fPlural = !fSingle;
+    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[g_current_actor & 0x7f] - 1)]);
+    pMsg = "...\n\n";
+  } while( true );
+}"""
+
+
+def clean_monsters_attack_party(text):
+    """Rewrite the shared-call loop the decompiler turned into stack pointers."""
+    if "short monsters_attack_party(void)" not in text:
+        return text
+    out = re.sub(r"short monsters_attack_party\(void\)\n\n\{.*\n\}",
+                 lambda m: MONSTERS_ATTACK_PARTY, text, flags=re.S)
+    assert out != text, "monsters_attack_party: the anchor no longer matches"
+    return out
+
+
 def bool_locals(text):
     """The decompiler's bool locals, in the width a bool actually has.
 
@@ -2156,7 +2301,7 @@ def fixups(text):
     text = decimal_coordinates(drop_trailing_return(drop_redundant_casts(
         drop_dead_extraout(trim_wind_set(long_operators(strip_casts(use_trap_macros(text))))))))
     # last of all, so the fixups above still match the decompiler's own spelling
-    return bool_locals(text)
+    return clean_monsters_attack_party(bool_locals(text))
 
 
 

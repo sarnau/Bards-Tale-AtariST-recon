@@ -1732,7 +1732,7 @@ extern byte g_spell_caster_slot;
 extern BOOL8 g_fSp_regen_square;
 extern BOOL8 g_fApport_square;
 extern BOOL8 g_fDamage_square;
-extern short g_damage_seen;
+extern long g_damage_seen;
 extern uint g_number_acc;
 extern BOOL8 g_fTune_oneshot;
 extern short g_sky_colour;

@@ -2947,148 +2947,120 @@ short spell_damage_group(void)
 short monsters_attack_party(void)
 
 {
-  BOOL8 bVar1;
-  byte bVar2;
-  short sVar4;
-  long iVar3;
-  char **ppcVar5;
-  ushort *puVar6;
-  char *pcStack_c;
-  char local_8 [2];
-  byte local_6;
+  BT_CHARACTER *pTarget;
+  char *pMsg;
+  BOOL8 fSingle;
+  byte nAnnounced;
+  byte nLastTarget;
   
-  local_8[0] = '\0';
-  local_6 = 0;
-  if (g_caster_slot < 0x80) {
-    puVar6 = (ushort *)local_8;
-    if (g_caster_slot != 0) goto LAB_0001846e;
-    puVar6 = (ushort *)local_8;
-    if (0x7f < g_current_actor) goto LAB_0001846e;
+  nAnnounced = 0;
+  nLastTarget = 0;
+  if (0x7f < g_caster_slot) {
+    /* a monster is casting, so the countdown runs on to 0xff and slot 0 is hit */
+    g_eff_all_foes = 0;
+    nLastTarget = 0xff;
   }
-  else {
-    g_eff_all_foes = '\0';
-    local_6 = 0xff;
+  if ((g_caster_slot < 0x80) && ((g_caster_slot != 0 || (0x7f < g_current_actor)))) {
+    goto announce_group;
   }
   g_attack_msg = 6;
-  ppcVar5 = &pcStack_c;
-  pcStack_c = " at the party...\n\n";
+  pMsg = " at the party...\n\n";
   do {
-    print_string(*ppcVar5);
-    puVar6 = (ushort *)((long)ppcVar5 + 4);
+    print_string(pMsg);
     do {
       g_damage_total = 0;
       g_monster_special = MATK_NONE;
       do {
-        sVar4 = roll_dice(4,g_spell_param[(short)g_spell_index],
-                          0);
-        g_damage_total = (uint)sVar4;
+        g_damage_total = roll_dice(4,g_spell_param[(short)g_spell_index],0);
       } while (g_damage_total == g_damage_seen);
       g_damage_seen = g_damage_total;
       if ((g_caster_slot < 0x80) && ((g_caster_slot != 0 || (0x7f < g_current_actor)))) {
         print_string("One");
-LAB_000182a0:
-
-        print_string(" ");
-        *(ushort *)((long)ppcVar5 + 0) = 1;
-        iVar3 = resolve_hit_check();
-        if ((short)iVar3 == 0) {
-LAB_000182d0:
-
-          print_string(g_damage_msg_ptrs[(g_spell_flags[(short)g_spell_index] >> 5) + 0xe]);
-          g_fPlural = (char)g_damage_total - 1;
-          print_number(g_damage_total,0);
-          print_string(" point^^s^ of damage");
-          *(ushort *)((long)ppcVar5 + 0) = 0x8340;
-          sVar4 = apply_status_effect(g_current_actor);
-          if (sVar4 == 0) {
-            *ppcVar5 = ".\n\n";
-          }
-          else {
-            if (g_spell_blocked != false) {
-              return 0xff;
-            }
-            print_string(" killing ");
-            if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
-              if (g_pic_impersonal
-                  [(short)g_portrait_by_type
-                                  [g_monster_group_type[g_current_actor & 0x7f]]] ==
-                  0) {
-                *ppcVar5 = "him!\n\n";
-              }
-              else {
-                *ppcVar5 = "it!\n\n";
-              }
-            }
-            else {
-              *ppcVar5 = "him!\n\n";
-            }
-          }
-        }
-        else {
-          if (g_close_call != 0) {
-            g_damage_total = (long)g_damage_total >> 1;
-            goto LAB_000182d0;
-          }
-          *ppcVar5 = "repelled the spell!\n\n";
-        }
-        print_string(*ppcVar5);
-        *(ushort *)((long)ppcVar5 + 0) = 1;
-        restore_scroll_speed();
       }
-      else if ((g_characters[g_party_slot_to_char[g_attack_msg]].
-                status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
-        *(ushort *)((long)ppcVar5 + 0) = 0x8280;
+      else {
+        /* the target is a party member; skip the ones that cannot be hurt */
+        pTarget = &g_characters[g_party_slot_to_char[g_attack_msg]];
+        if ((pTarget->status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto next_target;
         pick_party_member(g_attack_msg);
         g_current_actor = g_attack_msg;
-        goto LAB_000182a0;
       }
+      print_string(" ");
+      if (resolve_hit_check() != 0) {
+        if (g_close_call == 0) {
+          pMsg = "repelled the spell!\n\n";
+          goto report;
+        }
+        g_damage_total = (long)g_damage_total >> 1;   /* a close call halves it */
+      }
+      print_string(g_damage_msg_ptrs[(g_spell_flags[(short)g_spell_index] >> 5) + 0xe]);
+      g_fPlural = (char)g_damage_total - 1;
+      print_number(g_damage_total,0);
+      print_string(" point^^s^ of damage");
+      if (apply_status_effect(g_current_actor) == 0) {
+        pMsg = ".\n\n";
+      }
+      else {
+        if (g_spell_blocked != false) {
+          return 0xff;
+        }
+        print_string(" killing ");
+        if ((g_current_actor != 0) && (g_current_actor < 0x80)) {
+          pMsg = "him!\n\n";
+        }
+        else if (g_pic_impersonal
+                 [(short)g_portrait_by_type[g_monster_group_type[g_current_actor & 0x7f]]] == 0) {
+          pMsg = "him!\n\n";
+        }
+        else {
+          pMsg = "it!\n\n";
+        }
+      }
+report:
+      print_string(pMsg);
+      restore_scroll_speed();
+next_target:
       g_attack_msg = g_attack_msg - 1;
-      bVar2 = g_attack_msg;
-    } while (g_attack_msg != local_6);
-LAB_00018400:
+    } while (g_attack_msg != nLastTarget);
+next_group:
     do {
-      g_attack_msg = bVar2;
-      if (g_eff_all_foes == '\0') {
-LAB_00018408:
+      if (g_eff_all_foes == 0) {
         refresh_after_message();
         return 0;
       }
       g_current_actor = g_current_actor + 1;
       if (g_current_actor == 0x84) {
-        if (local_8[0] == '\0') {
+        if (nAnnounced == 0) {
           redraw_status_area2();
         }
-        g_eff_all_foes = '\0';
-        goto LAB_00018408;
+        g_eff_all_foes = 0;
+        refresh_after_message();
+        return 0;
       }
-      bVar2 = g_attack_msg;
     } while (g_monster_group_count[g_current_actor & 0x7f] == 0);
-    if (local_8[0] != '\0') {
+    if (nAnnounced != 0) {
       print_string("and");
     }
-LAB_0001846e:
+announce_group:
     g_attack_msg = g_monster_group_count[g_current_actor & 0x7f];
     if (g_attack_msg == 0) {
-      bVar2 = 0;
-      if (g_eff_all_foes == '\0') {
+      if (g_eff_all_foes == 0) {
         redraw_status_area2();
         return 0;
       }
-      goto LAB_00018400;
+      goto next_group;
     }
-    local_8[0] = local_8[0] + '\x01';
+    nAnnounced = nAnnounced + 1;
     print_string(" at ");
-    bVar1 = g_attack_msg < 2;
-    if (bVar1) {
+    fSingle = g_attack_msg < 2;
+    if (fSingle) {
       print_string("a ");
     }
     else {
       print_string("some ");
     }
-    g_fPlural = !bVar1;
+    g_fPlural = !fSingle;
     print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[g_current_actor & 0x7f] - 1)]);
-    ppcVar5 = (char **)((long)puVar6 + -4);
-    *(char **)((long)puVar6 + -4) = "...\n\n";
+    pMsg = "...\n\n";
   } while( true );
 }
 
