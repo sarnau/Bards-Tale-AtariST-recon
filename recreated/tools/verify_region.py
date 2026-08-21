@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Assemble a whole module and compare it with the program, byte for byte.
+
+verify_asm.py checks one routine at a time and lines the two streams up by
+instruction, which is what lets it see past an encoding GNU as spells its own
+way.  This is the stricter question: does the file, code and data together,
+come out as the bytes that are in the program?  A module that carries its own
+data can be asked that, because every byte of its address range is in one file.
+
+The differences it is allowed to report are the encodings GNU as will not
+produce -- see ENCODINGS below and the table make verify prints.
+"""
+import re, sys, subprocess, tempfile, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_c
+
+AS, LD, NM, OC = "m68k-elf-as", "m68k-elf-ld", "m68k-elf-nm", "m68k-elf-objcopy"
+
+# module -> (first address, one past the last)
+REGIONS = {"isr.s": (0x2015A, 0x214BE)}
+
+
+def main():
+    image = gen_c.relocated()
+    names = {n: a for a, n, _ in gen_c.load_functions()}
+    names.update({n: a for a, n, _, _, _ in gen_c.load_globals()})
+
+    bad = 0
+    for mod, (lo, hi) in REGIONS.items():
+        want = image[lo - gen_c.TEXT_BASE + gen_c.FILE_HDR:
+                     hi - gen_c.TEXT_BASE + gen_c.FILE_HDR]
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            # ld aligns .text to four and pads with nop, so start from the
+            # boundary below the module and drop the padding again afterwards
+            pad = lo & 3
+            (d / "w.s").write_text(
+                "\t.text\n" + ("\t.byte\t%s\n" % ",".join(["0"] * pad) if pad else "")
+                + '\t.include "%s"\n' % (ROOT / "src" / mod))
+            if subprocess.call([AS, "-m68000", "-o", str(d / "a.o"),
+                                str(d / "w.s")]):
+                print("  %s: assembler error" % mod)
+                return 1
+            und = [l.split()[-1] for l in subprocess.run(
+                [NM, "-u", str(d / "a.o")], capture_output=True,
+                text=True).stdout.splitlines() if l.strip()]
+            defs = []
+            for u in und:
+                if u in names:
+                    defs += ["--defsym", "%s=0x%x" % (u, names[u])]
+                elif re.fullmatch(r"(?:\.L|p_|d_)([0-9A-F]{8})", u):
+                    defs += ["--defsym", "%s=0x%s" % (u, u.split("_")[-1][-8:])]
+                else:
+                    defs += ["--defsym", "%s=0" % u]
+            cmd = [LD, "-e", "0", "--section-start=.text=0x%x" % (lo - pad),
+                   "--oformat=elf32-m68k", "-o", str(d / "a.elf"),
+                   str(d / "a.o")] + defs
+            if subprocess.call(cmd, stderr=subprocess.DEVNULL):
+                print("  %s: link error" % mod)
+                return 1
+            subprocess.call([OC, "-O", "binary", "-j", ".text",
+                             str(d / "a.elf"), str(d / "a.bin")])
+            got = (d / "a.bin").read_bytes()[pad:]
+
+        print("  %-10s %08X..%08X  %d bytes in the program, %d assembled"
+              % (mod, lo, hi, len(want), len(got)))
+        if len(got) != len(want):
+            print("     LENGTHS DIFFER by %d" % (len(got) - len(want)))
+            bad += 1
+            continue
+        diff = [i for i in range(len(want)) if want[i] != got[i]]
+        runs = []
+        for i in diff:
+            if runs and i == runs[-1][1]:
+                runs[-1][1] = i + 1
+            else:
+                runs.append([i, i + 1])
+        print("     same length; %d byte%s differ, in %d place%s"
+              % (len(diff), "" if len(diff) == 1 else "s",
+                 len(runs), "" if len(runs) == 1 else "s"))
+        # Each difference has to be a single opcode word where the program uses
+        # the general instruction -- effective address 7/4, the low six bits
+        # 111100 -- and GNU as used the dedicated ORI/CMPI/ADDI, whose opcodes
+        # all start 0000.  Anything else is a real mistake, not a spelling.
+        for a, b in runs:
+            ow = int.from_bytes(want[a:a + 2], "big")
+            gw = int.from_bytes(got[a:a + 2], "big")
+            ok = (b - a == 2 and ow & 0x3F == 0x3C and gw & 0xF000 == 0)
+            print("       %08X  program %s  assembled %s   %s"
+                  % (lo + a, want[a:b].hex(" "), got[a:b].hex(" "),
+                     "immediate operand, as documented" if ok else "*** UNEXPECTED"))
+            if not ok:
+                bad += 1
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

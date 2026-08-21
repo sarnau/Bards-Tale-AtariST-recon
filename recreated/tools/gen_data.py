@@ -220,6 +220,12 @@ def main():
                "\t.data",
                "\t.balign\t2"]
 
+    # isr.s carries its own data, so the whole of that module's range is one
+    # file and can be checked against the program in one piece
+    OWNED = [(0x2015A, 0x214BE)]
+    holes = [(a, b) for a, b in holes
+             if not any(lo <= a and b <= hi for lo, hi in OWNED)]
+
     em.out.append("")
     em.out.append("| %d bytes of data lying between the functions, in %d runs."
                   % (sum(b - a for a, b in holes), len(holes)))

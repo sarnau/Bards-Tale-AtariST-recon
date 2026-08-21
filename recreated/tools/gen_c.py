@@ -174,6 +174,71 @@ def relocated():
     return bytes(d)
 
 
+def reloc_addrs():
+    """Which longwords the loader fixes up, as program addresses."""
+    d = PRG.read_bytes()
+    tlen, dlen, blen, slen = struct.unpack_from(">IIII", d, 2)
+    pos = FILE_HDR + tlen + dlen + slen
+    if pos + 4 > len(d):
+        return set()
+    off = struct.unpack_from(">I", d, pos)[0]
+    pos += 4
+    if off == 0:
+        return set()
+    at, out = off, {off + TEXT_BASE}
+    while pos < len(d):
+        b = d[pos]
+        pos += 1
+        if b == 0:
+            break
+        if b == 1:
+            at += 254
+            continue
+        at += b
+        out.add(at + TEXT_BASE)
+    return out
+
+
+def data_tail(image, lo, hi, names, sites):
+    """The module's own data, emitted where the module is.
+
+    A routine written in assembly keeps its tables beside it rather than in
+    data.s, so the whole address range belongs to one file and can be checked
+    against the program in one piece.
+    """
+    out, addr, pend = [], lo, []
+
+    def flush():
+        while pend:
+            chunk, rest = pend[:16], pend[16:]
+            out.append("\t.byte\t%s\t| %s"
+                       % (",".join("0x%02x" % b for b in chunk),
+                          "".join(chr(c) if 0x20 <= c < 0x7F else "." for c in chunk)))
+            pend[:] = rest
+
+    while addr < hi:
+        if addr in names:
+            flush()
+            out.append("")
+            out.append("\t.globl\t%s" % names[addr])
+            out.append("%s:\t\t\t| %08X" % (names[addr], addr))
+        if addr in sites and addr + 4 <= hi:
+            flush()
+            t = struct.unpack_from(">I", image, addr - TEXT_BASE + FILE_HDR)[0]
+            base = max((a for a in names if a <= t), default=None)
+            if base is None:
+                out.append("\t.long\t0x%08x" % t)
+            else:
+                out.append("\t.long\t%s%s" % (names[base],
+                                              " + %d" % (t - base) if t != base else ""))
+            addr += 4
+            continue
+        pend.append(image[addr - TEXT_BASE + FILE_HDR])
+        addr += 1
+    flush()
+    return out
+
+
 # --------------------------------------------------------------------------
 # types
 # --------------------------------------------------------------------------
@@ -2910,7 +2975,7 @@ def keep_long_move(text, addr, forced):
     return m.group(1) + name + m.group(3)
 
 
-def asm_module(items, title, note, funcs, gl):
+def asm_module(items, title, note, funcs, gl, stop=None):
     """Emit the hand-written routines as assembly rather than guessing at C.
 
     Their arguments arrive in registers and several of them end in rte, so a C
@@ -3010,7 +3075,19 @@ def asm_module(items, title, note, funcs, gl):
             return None
         return "%s+%d" % (table[starts[i]], addr - starts[i])
 
+    # a module that carries its own data has to account for every byte of its
+    # range, so the gaps between its routines are emitted here too
+    gl_names = {a: n for a, n, _, _, _ in gl} if gl else {}
+    sites = reloc_addrs() if stop is not None else set()
+    spans = extents.load()
+    covered = None                       # not `at`: the loops below reuse that
+
     for addr, name, sig in items:
+        if stop is not None and covered is not None and covered < addr:
+            out += data_tail(image, covered, addr, gl_names, sites)
+            out.append("")
+        covered = max(spans.get(name, (addr, addr))[1],
+                      claimed.get(addr, (0, 0))[1])
         lines = listing[addr]
         out.append("\t.globl\t%s" % name)
         for note in ASM_NOTES.get(name, ()):
@@ -3054,6 +3131,13 @@ def asm_module(items, title, note, funcs, gl):
             ins = re.sub(r"#?(?<![\w.])(0x)?([0-9a-f]{4,8})\b", _name, ins)
             out.append("\t%-38s| %08X  (continues)" % (ins, a))
         out.append("")
+    if stop is not None and covered is not None and covered < stop:
+        if True:
+            out.append("| The data this module's routines work on, kept beside them so the")
+            out.append("| whole of %08X..%08X is one file and can be checked in one piece."
+                       % (items[0][0], stop))
+            out += data_tail(image, covered, stop, gl_names, sites)
+            out.append("")
     if forced:
         out.append("| The immediates below are set here, after their use, so that GNU as")
         out.append("| cannot shorten the move.l that carries them into a moveq.")
@@ -3226,6 +3310,9 @@ def main():
         if m[1]:
             buckets[m[1]].append(f)
 
+    # where each module stops, which is where the next one starts
+    module_end = {MODULES[i][1]: MODULES[i + 1][0] for i in range(len(MODULES) - 1)}
+
     counts = {}
     for m in MODULES:
         name, note = m[1], m[2]
@@ -3239,7 +3326,8 @@ def main():
                 "Written in assembly in the original: the arguments arrive in "
                 "registers and\n| several of these end in rte.  The library is here "
                 "because the program cannot\n| run without it, not because it was "
-                "reconstructed: these are its own instructions.", funcs, gl))
+                "reconstructed: these are its own instructions.", funcs, gl,
+                stop=module_end.get(name) if name == "isr.s" else None))
         else:
             out = ["/* The Bard's Tale (Atari ST) -- %s\n *\n"
                    " * GENERATED by tools/gen_c.py from the Ghidra database.\n"
