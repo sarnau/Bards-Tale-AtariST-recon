@@ -82,6 +82,22 @@ def gutter(chunk):
     return "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in chunk)
 
 
+def named_elsewhere():
+    """Every identifier the rest of the program mentions.
+
+    A label here that nothing outside data.s names does not need to be global:
+    the references inside data.s resolve within the file, and the linker does
+    not need to see it.  Read from the sources rather than from the database,
+    so a global that stops being used stops being exported.
+    """
+    text = "\n".join(p.read_text() for p in sorted(SRC.glob("*.c")))
+    for n in ("isr.s", "digi.s", "library.s", "start.s"):
+        f = SRC / n
+        if f.exists():
+            text += "\n" + f.read_text()
+    return set(re.findall(r"\b[A-Za-z_]\w*\b", text))
+
+
 class Emitter:
     def __init__(self, image, names, is_func, relocs, sizes, spans=()):
         self.image, self.names, self.is_func = image, names, is_func
@@ -89,6 +105,7 @@ class Emitter:
         self.spans = list(spans)
         self.span_lo = [a for a, _ in self.spans]
         self.starts = sorted(names)
+        self.exported = named_elsewhere()
         self.out = []
         self.dead = self.resolved = 0
 
@@ -119,7 +136,8 @@ class Emitter:
         if not name:
             return
         self.out.append("")
-        self.out.append("\t.globl\t%s" % name)
+        if name in self.exported:
+            self.out.append("\t.globl\t%s" % name)
         # a global the C side retypes says so here too, rather than keeping the
         # raw shape the database inferred for its storage
         kind = self.sizes.get(addr, "")
