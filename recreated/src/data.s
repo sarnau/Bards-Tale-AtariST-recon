@@ -2895,8 +2895,8 @@ g_cLight_turns:			| 0002CD56  char
 g_bSee_secret_doors:			| 0002CD5A  byte
 	.byte	0x00,0x00	| ..
 
-	.globl	g_attack_msg
-g_attack_msg:			| 0002CD5C  byte
+	.globl	g_targets_left
+g_targets_left:			| 0002CD5C  byte
 	.byte	0x00,0x00	| ..
 
 	.globl	g_bDetect_level
@@ -2928,7 +2928,7 @@ g_fDamage_square:			| 0002CD6E  bool
 	.byte	0x00,0x00	| ..
 
 	.globl	g_damage_seen
-g_damage_seen:			| 0002CD70  short[2]
+g_damage_seen:			| 0002CD70  long, short[2] of storage
 	.byte	0x00,0x00,0x00,0x00	| ....
 
 	.globl	g_number_acc

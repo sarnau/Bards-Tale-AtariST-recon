@@ -2951,19 +2951,19 @@ short monsters_attack_party(void)
   char *pMsg;
   BOOL8 fSingle;
   byte nAnnounced;
-  byte nLastTarget;
+  byte nStopAt;
   
   nAnnounced = 0;
-  nLastTarget = 0;
+  nStopAt = 0;
   if (0x7f < g_caster_slot) {
     /* a monster is casting, so the countdown runs on to 0xff and slot 0 is hit */
     g_eff_all_foes = 0;
-    nLastTarget = 0xff;
+    nStopAt = 0xff;
   }
   if ((g_caster_slot < 0x80) && ((g_caster_slot != 0 || (0x7f < g_current_actor)))) {
     goto announce_group;
   }
-  g_attack_msg = 6;
+  g_targets_left = 6;
   pMsg = " at the party...\n\n";
   do {
     print_string(pMsg);
@@ -2979,10 +2979,10 @@ short monsters_attack_party(void)
       }
       else {
         /* the target is a party member; skip the ones that cannot be hurt */
-        pTarget = &g_characters[g_party_slot_to_char[g_attack_msg]];
+        pTarget = &g_characters[g_party_slot_to_char[g_targets_left]];
         if ((pTarget->status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto next_target;
-        pick_party_member(g_attack_msg);
-        g_current_actor = g_attack_msg;
+        pick_party_member(g_targets_left);
+        g_current_actor = g_targets_left;
       }
       print_string(" ");
       if (resolve_hit_check() != 0) {
@@ -3019,8 +3019,8 @@ report:
       print_string(pMsg);
       restore_scroll_speed();
 next_target:
-      g_attack_msg = g_attack_msg - 1;
-    } while (g_attack_msg != nLastTarget);
+      g_targets_left = g_targets_left - 1;
+    } while (g_targets_left != nStopAt);
 next_group:
     do {
       if (g_eff_all_foes == 0) {
@@ -3041,8 +3041,8 @@ next_group:
       print_string("and");
     }
 announce_group:
-    g_attack_msg = g_monster_group_count[g_current_actor & 0x7f];
-    if (g_attack_msg == 0) {
+    g_targets_left = g_monster_group_count[g_current_actor & 0x7f];
+    if (g_targets_left == 0) {
       if (g_eff_all_foes == 0) {
         redraw_status_area2();
         return 0;
@@ -3051,7 +3051,7 @@ announce_group:
     }
     nAnnounced = nAnnounced + 1;
     print_string(" at ");
-    fSingle = g_attack_msg < 2;
+    fSingle = g_targets_left < 2;
     if (fSingle) {
       print_string("a ");
     }

@@ -1724,7 +1724,7 @@ extern char g_cLevitation_turns;
 extern byte g_light_radius;
 extern char g_cLight_turns;
 extern byte g_bSee_secret_doors;
-extern byte g_attack_msg;
+extern byte g_targets_left;
 extern byte g_bDetect_level;
 extern char g_cDetect_turns;
 extern char g_cArmor_turns;
