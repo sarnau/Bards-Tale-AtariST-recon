@@ -185,6 +185,7 @@ TYPEMAP = {
     "int8_t": "signed char", "uint8_t": "byte",
     "int16_t": "short", "uint16_t": "ushort",
     "int32_t": "long", "uint32_t": "uint", "int": "long",
+    "bool": "BOOL8",
 }
 
 
@@ -301,7 +302,6 @@ typedef unsigned long  uint;
 typedef unsigned long  ulong;
 typedef byte           BOOL8;
 typedef short          BOOL16;
-typedef short          bool;
 #define FALSE 0
 #define TRUE  1
 #define false 0
@@ -859,7 +859,7 @@ GLOBAL_BOOL16 = ("g_fList_window", "g_fSlider_dialog")
 
 # Globals the database types by width rather than by meaning.  Both of these are
 # set to 1 and cleared to 0 and never read as a number; the original touches them
-# with move.b and clr.b, which is what bool is here.
+# with move.b and clr.b, which is what BOOL8 is here.
 GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 
 # Globals the database types as raw storage where the program uses a record.
@@ -1564,14 +1564,29 @@ def slot_params(text):
     return text.replace("(short)party_slot", "party_slot")
 
 
+def bool_locals(text):
+    """The decompiler's bool locals, in the width a bool actually has.
+
+    Run after the per-routine fixups, whose anchors quote the decompiler's own
+    "bool bVarN;" lines.
+    """
+    return re.sub(r"^(\s*)bool (\w+;)$", r"\1BOOL8 \2", text, flags=re.M)
+
+
 def bool_flags(text):
-    """Flags that are set and cleared and never counted are bool, not byte."""
+    """Flags that are set and cleared and never counted are BOOL8, not byte.
+
+    A bool is one byte wide in the database and in the program, which touches
+    every one of these with move.b, clr.b and tst.b.  BOOL8 is that byte; the
+    header used to typedef bool to short, which would have read and written a
+    neighbour along with the flag.
+    """
     for name in GLOBAL_BOOL16:
         text = re.sub(r"^(extern )short (%s;)$" % re.escape(name), r"\1BOOL16 \2", text, flags=re.M)
         text = re.sub(r"\b%s = 1;" % re.escape(name), "%s = TRUE;" % name, text)
         text = re.sub(r"\b%s = 0;" % re.escape(name), "%s = FALSE;" % name, text)
     for name in GLOBAL_BOOL:
-        text = re.sub(r"^(extern )byte (%s;)$" % re.escape(name), r"\1bool \2", text, flags=re.M)
+        text = re.sub(r"^(extern )byte (%s;)$" % re.escape(name), r"\1BOOL8 \2", text, flags=re.M)
         text = re.sub(r"\b%s = 1;" % re.escape(name), "%s = TRUE;" % name, text)
         text = re.sub(r"\b%s = 0;" % re.escape(name), "%s = FALSE;" % name, text)
     return text
@@ -2134,8 +2149,10 @@ def fixups(text):
             text = text.replace(was, now)
     if "short guarded_gate(short mirror_row" in text:
         text = re.sub(r"\blocal_6\b", "gate", text)   # the one slot, after renaming
-    return decimal_coordinates(drop_trailing_return(drop_redundant_casts(
+    text = decimal_coordinates(drop_trailing_return(drop_redundant_casts(
         drop_dead_extraout(trim_wind_set(long_operators(strip_casts(use_trap_macros(text))))))))
+    # last of all, so the fixups above still match the decompiler's own spelling
+    return bool_locals(text)
 
 
 

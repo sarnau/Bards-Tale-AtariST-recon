@@ -449,7 +449,7 @@ void update_mouse_shape(short x,short y,short exploring)
   short sVar1;
   BT_INPUT BVar2;
   BT_CURSOR BVar3;
-  bool bVar4;
+  BOOL8 bVar4;
   
   BVar3 = CURSOR_ARROW;
   BVar2 = find_menu_hotspot(g_hotspots,x,y);

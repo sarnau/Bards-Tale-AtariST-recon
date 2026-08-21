@@ -379,7 +379,7 @@ void load_party_roster(BT_DIRENT *entry)
 void load_member_from_disk(char *name,short party_slot)
 
 {
-  bool bVar1;
+  BOOL8 bVar1;
   long iVar2;
   short sVar4;
   long lVar3;

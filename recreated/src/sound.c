@@ -13,7 +13,7 @@ void sound_driver_tick(void)
 {
   byte *pbVar1;
   SND_CHANNEL *pSVar2;
-  bool bVar3;
+  BOOL8 bVar3;
   short sVar4;
   ushort uVar5;
   byte bVar6;

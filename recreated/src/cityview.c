@@ -358,7 +358,7 @@ void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)
 void redraw_city_view(BT_WALK_STEP step)
 
 {
-  bool bVar1;
+  BOOL8 bVar1;
   ushort uVar2;
   BOOL16 BVar3;
   BT_WALK_STEP slot;

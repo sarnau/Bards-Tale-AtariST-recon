@@ -977,7 +977,7 @@ void roll_attributes_for_race(BT_RACE race)
   char *pcVar4;
   char *pcVar5;
   byte *pbVar6;
-  bool bVar7;
+  BOOL8 bVar7;
   char local_6;
   
   pcVar3 = g_monster_name_ptrs[(short)(race - RACE_ELF)];
@@ -1647,8 +1647,8 @@ LAB_00016478:
 BOOL16 prompt_member_number(short a1)
 
 {
-  bool bVar1;
-  bool bVar2;
+  BOOL8 bVar1;
+  BOOL8 bVar2;
   short sVar3;
   byte bVar4;
   short width;
@@ -2046,7 +2046,7 @@ BOOL16 deduct_spell_points(void)
 
 {
   short sVar1;
-  bool bVar2;
+  BOOL8 bVar2;
   ushort local_6;
   
   local_6 = g_spell_cost[(short)g_spell_index];
@@ -2151,7 +2151,7 @@ short find_equipped_item_of_power(short party_slot,ushort power)
 void apply_poison_damage(void)
 
 {
-  bool bVar1;
+  BOOL8 bVar1;
   short local_8;
   
   bVar1 = false;
@@ -2776,7 +2776,7 @@ short report_attack_damage(void)
 
 {
   char *pcMsg;
-  bool bVar1;
+  BOOL8 bVar1;
   long iVar2;
   short sVar3;
   char **ppcVar4;
@@ -2947,7 +2947,7 @@ short spell_damage_group(void)
 short monsters_attack_party(void)
 
 {
-  bool bVar1;
+  BOOL8 bVar1;
   byte bVar2;
   short sVar4;
   long iVar3;
@@ -3493,7 +3493,7 @@ short spell_summon_special(void)
 short spell_apport_arcane(void)
 
 {
-  bool bVar1;
+  BOOL8 bVar1;
   ushort a1;
   BT_INPUT BVar2;
   short sVar3;
@@ -4301,7 +4301,7 @@ BOOL16 resolve_monster_attack(void)
 
 {
   byte bVar1;
-  bool bVar2;
+  BOOL8 bVar2;
   long lVar3;
   long lVar4;
   short sVar5;

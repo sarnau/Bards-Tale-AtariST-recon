@@ -1002,7 +1002,7 @@ void give_item_to(short item_index,ushort from_slot)
 BOOL16 add_item_to_inventory(short party_slot,BT_ITEM item)
 
 {
-  bool bVar1;
+  BOOL8 bVar1;
   
   bVar1 = g_characters[g_party_slot_to_char[party_slot]].pItems[7] == 0;
   if (bVar1) {
@@ -1323,7 +1323,7 @@ BOOL16 prompt_spell_code(void)
 BOOL16 lookup_spell_by_code(void)
 
 {
-  bool bVar1;
+  BOOL8 bVar1;
   byte *pbVar2;
   byte bVar3;
   byte *pbVar4;
@@ -1374,7 +1374,7 @@ short choose_spell_class(void)
   char cVar6;
   ushort uVar7;
   long iVar8;
-  bool bVar9;
+  BOOL8 bVar9;
   char local_1a;
   char acStack_10 [4];
   BT_INPUT local_c;

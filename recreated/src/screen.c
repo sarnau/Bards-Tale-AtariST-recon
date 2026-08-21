@@ -108,7 +108,7 @@ BT_INPUT wait_for_input(void)
   long keyCode;
   ushort uVar6;
   BT_MOUSE_EVENT BVar7;
-  bool bVar8;
+  BOOL8 bVar8;
   ushort uVar10;
   short local_10;
   short local_e;
@@ -451,7 +451,7 @@ void mouse_visibility(BOOL16 show)
 
 {
   short sVar1;
-  bool bVar2;
+  BOOL8 bVar2;
   
   do {
     sVar1 = g_frame_tick;

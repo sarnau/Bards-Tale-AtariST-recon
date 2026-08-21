@@ -473,9 +473,9 @@ LAB_00026626:
 void detect_nearby_features(short a1,short a2)
 
 {
-  bool bVar1;
-  bool bVar2;
-  bool bVar3;
+  BOOL8 bVar1;
+  BOOL8 bVar2;
+  BOOL8 bVar3;
   BT_MAZE_CELL BVar4;
   short local_a;
   short local_8;

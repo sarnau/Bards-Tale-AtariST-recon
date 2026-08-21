@@ -2061,7 +2061,7 @@ void advance_level(ushort a1)
 {
   uint uVar1;
   short sVar3;
-  bool bVar4;
+  BOOL8 bVar4;
   ushort local_34;
   char acStack_32 [6];
   long aiStack_2c [10];
