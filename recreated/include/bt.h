@@ -1887,7 +1887,7 @@ extern byte g_iron_gate_facing[4];
 extern char *g_apszCredits[9];
 extern MFDB g_view_mfdb;
 extern VDI_RECT g_city_thru_dst[9];
-extern VDI_RECT g_city_thru_src[36];
+extern VDI_RECT g_city_thru_src[9][4];
 extern VDI_RECT g_city_tile_dst[13];
 extern VDI_RECT g_city_tile_src[52];
 extern VDI_RECT g_city_ahead_dst[9];

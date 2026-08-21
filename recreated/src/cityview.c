@@ -37,10 +37,10 @@ void draw_view_quad2(short shape,short slot,short x_off)
   
   iVar2 = (long)(short)(shape + -1);
   iVar1 = (long)slot;
-  sStack_14 = g_city_thru_src[iVar1 * 4 + iVar2].nX1;
-  sStack_12 = g_city_thru_src[iVar1 * 4 + iVar2].nY1;
-  sStack_10 = g_city_thru_src[iVar1 * 4 + iVar2].nX2;
-  sStack_e = g_city_thru_src[iVar1 * 4 + iVar2].nY2;
+  sStack_14 = g_city_thru_src[iVar1][iVar2].nX1;
+  sStack_12 = g_city_thru_src[iVar1][iVar2].nY1;
+  sStack_10 = g_city_thru_src[iVar1][iVar2].nX2;
+  sStack_e = g_city_thru_src[iVar1][iVar2].nY2;
   iVar1 = (long)slot;
   sStack_c = g_city_thru_dst[iVar1].nX1 + x_off;
   sStack_a = g_city_thru_dst[iVar1].nY1;
@@ -562,10 +562,10 @@ void load_citypics(void)
   }
   for (i = 0; i < 9; i = i + 1) {
     g_city_thru_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
-    sVar2 = (short)(g_city_thru_src[i * 4 + 3].nX2 + 0x10) / 0x10;
+    sVar2 = (short)(g_city_thru_src[i][3].nX2 + 0x10) / 0x10;
     g_city_thru_mfdb[i].nFd_wdwidth = sVar2;
     g_city_thru_mfdb[i].nFd_w = sVar2 << 4;
-    sVar1 = g_city_thru_src[i * 4 + 3].nY2 + 1;
+    sVar1 = g_city_thru_src[i][3].nY2 + 1;
     g_city_thru_mfdb[i].nFd_h = sVar1;
     count = (short)(sVar2 * 8 * sVar1) + count;
     g_city_thru_mfdb[i].nFd_nplanes = 4;

@@ -883,6 +883,9 @@ GLOBAL_TYPE = {
     # can never be true, and gcc deletes the arm that reveals the doppelganger
     # along with the "DOPPLEGANGER   " it writes over the character's row.
     "g_eff_disbelieve": ("signed char g_eff_disbelieve", "byte g_eff_disbelieve", None),
+    # nine sets of four, which is how every use indexes it
+    "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
+                        "VDI_RECT g_city_thru_src[9][4]", None),
     # cmp.l and move.l, and four bytes of storage: the database says short[2]
     # and the header dropped the array, so the recreation kept the low half of
     # the last damage roll and compared the reroll against that.
@@ -1948,6 +1951,12 @@ CITY_SQUARE_FNS = CITY_ACTION_FNS + ("iron_gate",)
 
 CITY_INDEX = re.compile(r"\b(g_city_map2?)\[(?:\(long\))?(\w+) \+ (\w+) \* (?:0x1e|30)\]")
 
+# The database types the through-view source rectangles VDI_RECT[9][4]: nine
+# sets of four, one set per distance down the street.  Every use works the
+# offset out as the set times four plus the corner, so say so.
+THRU_INDEX = re.compile(
+    r"\bg_city_thru_src\[(?:\(long\))?([\w()]+) \* 4 \+ ([\w()]+)\]")
+
 
 def city_map_2d(text):
     """Index the two city planes by row and column.
@@ -1955,7 +1964,8 @@ def city_map_2d(text):
     Every routine works the offset out as column plus row times thirty, which is
     the one shape this has to recognise -- doing it here rather than by matching
     whole statements keeps it working when the variables get renamed."""
-    return CITY_INDEX.sub(lambda m: "%s[%s][%s]" % (m.group(1), m.group(3), m.group(2)), text)
+    text = CITY_INDEX.sub(lambda m: "%s[%s][%s]" % (m.group(1), m.group(3), m.group(2)), text)
+    return THRU_INDEX.sub(lambda m: "g_city_thru_src[%s][%s]" % (m.group(1), m.group(2)), text)
 
 
 # the subscript itself contains a subscript -- g_party_slot_to_char[slot] -- so
