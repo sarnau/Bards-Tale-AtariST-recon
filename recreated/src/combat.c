@@ -33,6 +33,8 @@
 short combat_round(void)
 
 {
+  char *pcMsg2;
+  char *pcMsg;
   BT_TUNE2 tune;
   short sVar3;
   long lVar1;
@@ -41,7 +43,6 @@ short combat_round(void)
   long iVar2;
   BT_INPUT BVar6;
   ushort uVar7;
-  ushort uVar8;
   short local_c;
   ushort local_a;
   short i;
@@ -64,23 +65,23 @@ short combat_round(void)
     for (g_init_step = -1; g_init_step != '\0'; g_init_step = g_init_step + -1) {
       for (g_spell_caster_slot = 0; g_spell_caster_slot < 7;
           g_spell_caster_slot = g_spell_caster_slot + 1) {
-        if ((g_party_init[(short)(ushort)g_spell_caster_slot] != g_init_step) ||
-           ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+        if ((g_party_init[g_spell_caster_slot] != g_init_step) ||
+           ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].
              status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) {
-          if (g_party_init[(short)(ushort)g_spell_caster_slot] == g_init_step) {
-            g_party_init[(short)(ushort)g_spell_caster_slot] = 0;
+          if (g_party_init[g_spell_caster_slot] == g_init_step) {
+            g_party_init[g_spell_caster_slot] = 0;
           }
           goto LAB_000139ea;
         }
-        g_party_init[(short)(ushort)g_spell_caster_slot] = 0;
+        g_party_init[g_spell_caster_slot] = 0;
         if (g_spell_caster_slot != 0) {
-          if (g_party_action[(short)(ushort)g_spell_caster_slot] == ACT_USE_ITEM) {
-            g_spell_index = g_party_spell[(short)(ushort)g_spell_caster_slot];
-            g_current_actor = g_party_target[(short)(ushort)g_spell_caster_slot];
+          if (g_party_action[g_spell_caster_slot] == ACT_USE_ITEM) {
+            g_spell_index = g_party_spell[g_spell_caster_slot];
+            g_current_actor = g_party_target[g_spell_caster_slot];
             g_caster_slot = g_spell_caster_slot;
-            maybe_break_item((ushort)g_party_item_slot[(short)(ushort)g_spell_caster_slot]);
+            maybe_break_item(g_party_item_slot[g_spell_caster_slot]);
 LAB_00013470:
-            pick_party_member((ushort)g_spell_caster_slot);
+            pick_party_member(g_spell_caster_slot);
             if (g_spell_index == ~SPELL_C_MAFL) {
               play_you_sample();
               print_line_delay(" uses an item with no effect...\n\n");
@@ -90,12 +91,12 @@ LAB_00013470:
                  (SPELL_ITEM_SUMMON_MONGO_WAND < g_spell_index)) {
                 if ((g_spell_index == SPELL_ITEM_LIGHT_TORCH) ||
                    (g_spell_index == SPELL_ITEM_LIGHT_LAMP)) {
-                  uVar7 = 0xbe33;
+                  pcMsg = " makes a light";
                 }
                 else {
-                  uVar7 = 0xbe42;
+                  pcMsg = " casts a spell";
                 }
-                print_string((char *)CONCAT22(2,uVar7));
+                print_string(pcMsg);
                 dispatch_spell();
               }
               else {
@@ -109,32 +110,32 @@ LAB_00013cdc:
             }
           }
           else {
-            if (g_party_action[(short)(ushort)g_spell_caster_slot] != ACT_BARD_SONG) {
-              if (g_party_action[(short)(ushort)g_spell_caster_slot] == ACT_CAST) {
-                g_spell_index = g_party_cast_spell[(short)(ushort)g_spell_caster_slot];
-                g_current_actor = g_party_spell[(short)(ushort)g_spell_caster_slot];
+            if (g_party_action[g_spell_caster_slot] != ACT_BARD_SONG) {
+              if (g_party_action[g_spell_caster_slot] == ACT_CAST) {
+                g_spell_index = g_party_cast_spell[g_spell_caster_slot];
+                g_current_actor = g_party_spell[g_spell_caster_slot];
                 g_caster_slot = g_spell_caster_slot;
-                pick_party_member((ushort)g_spell_caster_slot);
+                pick_party_member(g_spell_caster_slot);
                 if ((SPELL_W_GRSU < g_spell_index) && (g_spell_index < SPELL_ITEM_LIGHT_TORCH))
                 goto LAB_000134d0;
                 msg_spell_fizzles();
                 goto LAB_00013cdc;
               }
-              if (g_party_action[(short)(ushort)g_spell_caster_slot] == ACT_ATTACK_FOES) {
-                g_random_target = g_party_spell[(short)(ushort)g_spell_caster_slot];
+              if (g_party_action[g_spell_caster_slot] == ACT_ATTACK_FOES) {
+                g_random_target = g_party_spell[g_spell_caster_slot];
               }
               else {
-                if (g_party_action[(short)(ushort)g_spell_caster_slot] != 8) goto LAB_000139ea;
+                if (g_party_action[g_spell_caster_slot] != 8) goto LAB_000139ea;
                 if ((g_characters
-                     [(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+                     [g_party_slot_to_char[g_spell_caster_slot]].
                      status & ST_INSANE) == 0) {
                   uVar4 = g_characters
-                          [(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+                          [g_party_slot_to_char[g_spell_caster_slot]].
                           wIsHostile;
                 }
                 else {
                     /* long Random(void)   [XBIOS $11] */
-                  lVar1 = xbios(Random);
+                  lVar1 = Random();
                   uVar4 = (ushort)lVar1 & 1;
                 }
                 if (uVar4 == 0) {
@@ -147,9 +148,9 @@ LAB_00013cdc:
               }
               g_current_actor = g_random_target;
               if ((g_random_target == 0) &&
-                 ((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & 0x4000) == 0)) {
-                g_characters[(short)(ushort)g_party_slot_to_char[0]].status =
-                     g_characters[(short)(ushort)g_party_slot_to_char[0]].status | 0x8000;
+                 ((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0)) {
+                g_characters[g_party_slot_to_char[0]].status =
+                     g_characters[g_party_slot_to_char[0]].status | 0x8000;
               }
               goto LAB_000136dc;
             }
@@ -161,10 +162,10 @@ LAB_00013538:
           }
           goto LAB_000134a4;
         }
-        if (((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & 0x4000) == 0) ||
+        if (((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0) ||
            (g_summon_expired == 0)) {
           sVar3 = roll_dice(3,1,0);
-          uVar4 = g_characters[(short)(ushort)g_party_slot_to_char[0]].pItems[(short)(sVar3 + -1)];
+          uVar4 = g_characters[g_party_slot_to_char[0]].pItems[(short)(sVar3 + -1)];
           if (uVar4 == 0xff) goto LAB_000139ea;
           if (uVar4 != 0) {
             if ((short)uVar4 < 0x4f) {
@@ -175,56 +176,53 @@ LAB_00013538:
             }
             g_caster_slot = 0;
             g_current_actor = 0x80;
-            if ((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & 0x8000) != 0) {
+            if ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0) {
               sVar3 = pick_random_party_target();
               g_current_actor = (byte)sVar3;
             }
             goto LAB_00013470;
           }
           g_current_actor = 0x80;
-          if ((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & 0x8000) != 0) {
+          if ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0) {
             sVar3 = pick_random_party_target();
             g_current_actor = (byte)sVar3;
           }
 LAB_000136dc:
           if (g_current_actor < 0x80) {
-            if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].
+            if ((g_characters[g_party_slot_to_char[g_current_actor]].
                  status & (ST_PARALYSED|ST_STONED|ST_DEAD)) == 0) {
 LAB_0001373e:
-              pick_party_member((ushort)g_spell_caster_slot);
+              pick_party_member(g_spell_caster_slot);
               if (g_spell_caster_slot == 0) {
                 g_random_target =
-                     g_race_attack_msg[g_characters[(short)(ushort)g_party_slot_to_char[0]].race] <<
+                     g_race_attack_msg[g_characters[g_party_slot_to_char[0]].race] <<
                      1;
                     /* long Random(void)   [XBIOS $11] */
-                lVar1 = xbios(Random);
+                lVar1 = Random();
                 g_random_target = ((byte)lVar1 & 1) + g_random_target;
                 uVar7 = (ushort)
-                        ((uint)g_apszMelee_verbs[(short)(ushort)g_random_target] >> 0x10);
-                uVar8 = SUB42(g_apszMelee_verbs[(short)(ushort)g_random_target],0);
+                        ((uint)g_apszMelee_verbs[g_random_target] >> 0x10);
               }
               else {
-                uVar4 = find_item_of_class(1,(ushort)g_current_actor);
+                uVar4 = find_item_of_class(1,g_current_actor);
                 if (uVar4 == 0) {
-                  uVar7 = 2;
-                  uVar8 = 0xbe5c;
+                  pcMsg2 = " swings at ";
                 }
                 else {
-                  uVar7 = 2;
-                  uVar8 = 0xbe51;
+                  pcMsg2 = " chops at ";
                 }
               }
-              print_string((char *)CONCAT22(uVar7,uVar8));
+              print_string(pcMsg2);
               print_actor_name();
               BVar5 = cast_spell();
               if (BVar5 != FALSE) {
                 print_string(", and hits ");
                 if (g_characters
-                    [(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+                    [g_party_slot_to_char[g_spell_caster_slot]].
                     wPossessed_flag != 0) {
                   print_number((short)g_characters
-                                      [(short)(ushort)g_party_slot_to_char
-                                                      [(short)(ushort)g_spell_caster_slot]].
+                                      [g_party_slot_to_char
+                                                      [g_spell_caster_slot]].
                                       wPossessed_flag + 1,0);
                   print_string(" times ");
                 }
@@ -233,33 +231,33 @@ LAB_0001373e:
                 g_fPlural = 1 < (long)g_damage_total;
                 print_string(" point^^s^ of damage");
                 g_random_target = g_current_actor;
-                sVar3 = apply_status_effect((ushort)g_current_actor);
+                sVar3 = apply_status_effect(g_current_actor);
                 if ((sVar3 == 0) && (g_monster_special == MATK_NONE)) {
-                  uVar7 = 0xbeba;
+                  pcMsg = ".\n\n";
                 }
                 else {
                   if (g_spell_blocked != false) {
                     return 0xff;
                   }
-                  print_string(g_apszAttack_effects[(short)(ushort)g_monster_special]);
+                  print_string(g_apszAttack_effects[(short)g_monster_special]);
                   if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
                     if (g_pic_impersonal
-                        [(short)(ushort)g_portrait_by_type
-                                        [(short)(ushort)g_monster_group_type
+                        [(short)g_portrait_by_type
+                                        [g_monster_group_type
                                                         [(short)(g_current_actor & 0x7f)]]] == 0) {
-                      uVar7 = 0xbeb4;
+                      pcMsg = "it!\n\n";
                     }
                     else {
-                      uVar7 = 0xbead;
+                      pcMsg = "him!\n\n";
                     }
                   }
                   else {
-                    uVar7 = 0xbea6;
+                    pcMsg = "him!\n\n";
                   }
                 }
-                print_string((char *)CONCAT22(2,uVar7));
+                print_string(pcMsg);
                 if (g_current_actor < 0x80) {
-                  refresh_cast_row((ushort)g_current_actor);
+                  refresh_cast_row(g_current_actor);
                 }
                 sVar3 = find_last_able_member();
                 if (sVar3 == 0) {
@@ -274,7 +272,7 @@ LAB_0001373e:
           }
           else {
             g_random_target = g_current_actor & 0x7f;
-            if (g_monster_group_count[(short)(ushort)g_random_target] != 0) goto LAB_0001373e;
+            if (g_monster_group_count[g_random_target] != 0) goto LAB_0001373e;
           }
 LAB_000134a4:
           g_spell_caster_slot = g_spell_caster_slot - 1;
@@ -285,10 +283,10 @@ LAB_000139ea:
         }
       }
       for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group = g_attacker_group + 1) {
-        if ((g_monster_group_count[(short)(ushort)g_attacker_group] != 0) &&
-           (g_group_blind[(short)(ushort)g_attacker_group] == 0)) {
-          (*(uint *)((char *)&g_monster_group_type + 4)) = g_monster_init + (short)(ushort)g_attacker_group * 100;
-          for (local_a = 0; local_a < g_monster_group_count[(short)(ushort)g_attacker_group];
+        if ((g_monster_group_count[g_attacker_group] != 0) &&
+           (g_group_blind[g_attacker_group] == 0)) {
+          (*(uint *)((char *)&g_monster_group_type + 4)) = g_monster_init + g_attacker_group * 100;
+          for (local_a = 0; local_a < g_monster_group_count[g_attacker_group];
               local_a = local_a + 1) {
             if (*(char *)((long)(short)local_a + (*(uint *)((char *)&g_monster_group_type + 4))) == g_init_step) {
               resolve_melee_attack(local_a);
@@ -311,7 +309,7 @@ LAB_000139ea:
       return 0xff;
     }
     if (((g_fSummon_acts != 0) &&
-        ((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & 0x4000) != 0)) &&
+        ((g_characters[g_party_slot_to_char[0]].status & 0x4000) != 0)) &&
        (g_summon_expired == 0)) {
       g_caster_slot = 1;
       g_current_actor = 0x80;
@@ -339,7 +337,7 @@ LAB_000139ea:
       clear_requester();
       print_string("Do you wish to continue?\n\nYes\nNo");
       do {
-        set_valid_choices(g_text_row - 1,(ushort)g_text_row);
+        set_valid_choices(g_text_row - 1,g_text_row);
         BVar6 = wait_for_input();
         clear_valid_choices();
         if ((BVar6 == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == BVar6))
@@ -359,12 +357,12 @@ LAB_00013c3a:
   reset_combat_state();
   clear_requester();
   g_scripted_fight = 0;
-  if (g_characters[(short)(ushort)g_party_slot_to_char[0]].race == RACE_HUMAN) {
-    g_characters[(short)(ushort)g_party_slot_to_char[0]].status =
-         g_characters[(short)(ushort)g_party_slot_to_char[0]].status | ST_EMPTY;
+  if (g_characters[g_party_slot_to_char[0]].race == RACE_HUMAN) {
+    g_characters[g_party_slot_to_char[0]].status =
+         g_characters[g_party_slot_to_char[0]].status | ST_EMPTY;
   }
   if ((g_song_was_playing != 0) && (g_song_bard_slot != 0)) {
-    start_bard_song(tune,(ushort)g_song_arg);
+    start_bard_song(tune,g_song_arg);
   }
   redraw_status_area();
   for (i = 0; i < 4; i = i + 1) {
@@ -433,7 +431,6 @@ void reset_combat_state(void)
   g_eff_disbelieve = 0;
   g_fCombat_active = false;
   g_spell_blocked = false;
-  return;
 }
 
 
@@ -462,18 +459,17 @@ short apply_status_effect(ushort target)
 {
   byte bVar1;
   ushort uVar2;
-  short sVar3;
   ushort local_6;
   
   if ((target & 0x80) == 0) {
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[target]].status & ST_EMPTY) == 0) {
-      if ((g_characters[(short)(ushort)g_party_slot_to_char[target]].status & ST_DEAD) == 0) {
-        if ((g_characters[(short)(ushort)g_party_slot_to_char[target]].status & ST_STONED) != 0)
+    if ((g_characters[g_party_slot_to_char[target]].status & ST_EMPTY) == 0) {
+      if ((g_characters[g_party_slot_to_char[target]].status & ST_DEAD) == 0) {
+        if ((g_characters[g_party_slot_to_char[target]].status & ST_STONED) != 0)
         goto LAB_0001459c;
-        if ((long)g_damage_total < (long)g_characters[(short)(ushort)g_party_slot_to_char[target]].nHp
+        if ((long)g_damage_total < (long)g_characters[g_party_slot_to_char[target]].nHp
            ) {
-          g_characters[(short)(ushort)g_party_slot_to_char[target]].nHp =
-               g_characters[(short)(ushort)g_party_slot_to_char[target]].nHp - (*(ushort *)((char *)&g_damage_total + 2));
+          g_characters[g_party_slot_to_char[target]].nHp =
+               g_characters[g_party_slot_to_char[target]].nHp - (ushort)g_damage_total;
           goto LAB_000140f6;
         }
 switchD_00014112_caseD_7:
@@ -481,13 +477,12 @@ switchD_00014112_caseD_7:
                        check_bard_interrupted.  Ordinary damage arrives here too when it is at least
                        the target's remaining hit points, so dying of a sword and dying of a death
                        spell are the same few lines. */
-        g_characters[(short)(ushort)g_party_slot_to_char[target]].nHp = 0;
-        g_characters[(short)(ushort)g_party_slot_to_char[target]].wIsHostile = 0;
-        g_characters[(short)(ushort)g_party_slot_to_char[target]].status =
-             g_characters[(short)(ushort)g_party_slot_to_char[target]].status | ST_DEAD;
+        g_characters[g_party_slot_to_char[target]].nHp = 0;
+        g_characters[g_party_slot_to_char[target]].wIsHostile = 0;
+        g_characters[g_party_slot_to_char[target]].status =
+             g_characters[g_party_slot_to_char[target]].status | ST_DEAD;
         check_bard_interrupted();
-        sVar3 = find_last_active_member();
-        g_random_target = (byte)sVar3;
+        g_random_target = (byte)find_last_active_member();
       }
       else {
         if (g_monster_special != MATK_POSSESS) goto LAB_0001459c;
@@ -498,53 +493,53 @@ LAB_000140f6:
           return 0;
         case 1:
                     /* MATK_POISON -- sets ST_POISONED. */
-          g_characters[(short)(ushort)g_party_slot_to_char[target]].status =
-               g_characters[(short)(ushort)g_party_slot_to_char[target]].status | ST_POISONED;
+          g_characters[g_party_slot_to_char[target]].status =
+               g_characters[g_party_slot_to_char[target]].status | ST_POISONED;
           break;
         case 2:
                     /* MATK_DRAIN -- one level, then restore_level_xp and set_experience_from_acc to
                        put the experience back in step with it.  Refused on slot 0 and on a level 1
                        character, so the level never reaches zero. */
           if ((target != 0) &&
-             (g_characters[(short)(ushort)g_party_slot_to_char[target]].wLevel != 1)) {
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wLevel =
-                 g_characters[(short)(ushort)g_party_slot_to_char[target]].wLevel - 1;
+             (g_characters[g_party_slot_to_char[target]].wLevel != 1)) {
+            g_characters[g_party_slot_to_char[target]].wLevel =
+                 g_characters[g_party_slot_to_char[target]].wLevel - 1;
             restore_level_xp(target);
             set_experience_from_acc(target);
           }
           goto LAB_0001459c;
         case 3:
                     /* MATK_INSANE -- sets ST_INSANE. */
-          g_characters[(short)(ushort)g_party_slot_to_char[target]].status =
-               g_characters[(short)(ushort)g_party_slot_to_char[target]].status | ST_INSANE;
+          g_characters[g_party_slot_to_char[target]].status =
+               g_characters[g_party_slot_to_char[target]].status | ST_INSANE;
           break;
         case 4:
                     /* MATK_AGE -- copies all five attributes into their _base backups and sets
                        every one to 1, then sets ST_OLD.  It runs only when ST_OLD is not already
                        set, which is what stops a second hit from overwriting the backups with the
                        ruined values. */
-          if ((g_characters[(short)(ushort)g_party_slot_to_char[target]].status & ST_OLD) == 0) {
+          if ((g_characters[g_party_slot_to_char[target]].status & ST_OLD) == 0) {
             if (target == 0) {
               g_monster_special = MATK_NONE;
               return 0;
             }
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wSt_base =
-                 g_characters[(short)(ushort)g_party_slot_to_char[target]].wSt;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wSt = 1;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wIq_base =
-                 g_characters[(short)(ushort)g_party_slot_to_char[target]].wIq;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wIq = 1;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wDx_base =
-                 g_characters[(short)(ushort)g_party_slot_to_char[target]].wDx;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wDx = 1;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wCn_base =
-                 g_characters[(short)(ushort)g_party_slot_to_char[target]].wCn;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wCn = 1;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wLk_base =
-                 g_characters[(short)(ushort)g_party_slot_to_char[target]].wLk;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wLk = 1;
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].status =
-                 g_characters[(short)(ushort)g_party_slot_to_char[target]].status | ST_OLD;
+            g_characters[g_party_slot_to_char[target]].wSt_base =
+                 g_characters[g_party_slot_to_char[target]].wSt;
+            g_characters[g_party_slot_to_char[target]].wSt = 1;
+            g_characters[g_party_slot_to_char[target]].wIq_base =
+                 g_characters[g_party_slot_to_char[target]].wIq;
+            g_characters[g_party_slot_to_char[target]].wIq = 1;
+            g_characters[g_party_slot_to_char[target]].wDx_base =
+                 g_characters[g_party_slot_to_char[target]].wDx;
+            g_characters[g_party_slot_to_char[target]].wDx = 1;
+            g_characters[g_party_slot_to_char[target]].wCn_base =
+                 g_characters[g_party_slot_to_char[target]].wCn;
+            g_characters[g_party_slot_to_char[target]].wCn = 1;
+            g_characters[g_party_slot_to_char[target]].wLk_base =
+                 g_characters[g_party_slot_to_char[target]].wLk;
+            g_characters[g_party_slot_to_char[target]].wLk = 1;
+            g_characters[g_party_slot_to_char[target]].status =
+                 g_characters[g_party_slot_to_char[target]].status | ST_OLD;
           }
           break;
         case 5:
@@ -552,30 +547,29 @@ LAB_000140f6:
                        dead character can be possessed back onto their feet.  When the caster is a
                        monster (bit 7 of g_caster_slot) it also sets wIsHostile, which is what makes
                        party_can_act refuse and takes the Run option away. */
-          g_characters[(short)(ushort)g_party_slot_to_char[target]].nHp = 100;
+          g_characters[g_party_slot_to_char[target]].nHp = 100;
           if ((g_caster_slot & 0x80) != 0) {
-            g_characters[(short)(ushort)g_party_slot_to_char[target]].wIsHostile = 1;
+            g_characters[g_party_slot_to_char[target]].wIsHostile = 1;
           }
-          g_characters[(short)(ushort)g_party_slot_to_char[target]].status =
-               g_characters[(short)(ushort)g_party_slot_to_char[target]].status | ST_POSSESSED;
-          g_characters[(short)(ushort)g_party_slot_to_char[target]].status =
-               g_characters[(short)(ushort)g_party_slot_to_char[target]].status & ~ST_DEAD;
+          g_characters[g_party_slot_to_char[target]].status =
+               g_characters[g_party_slot_to_char[target]].status | ST_POSSESSED;
+          g_characters[g_party_slot_to_char[target]].status =
+               g_characters[g_party_slot_to_char[target]].status & ~ST_DEAD;
           break;
         case 6:
                     /* MATK_STONE -- hit points to 0 and ST_STONED, with check_bard_interrupted in
                        case the victim was the one playing. */
-          g_characters[(short)(ushort)g_party_slot_to_char[target]].nHp = 0;
+          g_characters[g_party_slot_to_char[target]].nHp = 0;
           check_bard_interrupted();
-          g_characters[(short)(ushort)g_party_slot_to_char[target]].status =
-               g_characters[(short)(ushort)g_party_slot_to_char[target]].status | ST_STONED;
+          g_characters[g_party_slot_to_char[target]].status =
+               g_characters[g_party_slot_to_char[target]].status | ST_STONED;
           break;
         case 7:
           goto switchD_00014112_caseD_7;
         default:
           goto switchD_00014112_default;
         }
-        sVar3 = find_last_active_member();
-        g_random_target = (byte)sVar3;
+        g_random_target = (byte)find_last_active_member();
       }
       if (g_random_target == 0) {
         party_wiped_out();
@@ -633,76 +627,61 @@ switchD_00014112_default:
 
 /* ---- roll_spell_damage  000145A2 ---- */
 
-uint roll_spell_damage(void)
+short roll_spell_damage(void)
 
 {
   byte bVar1;
-  ushort uVar2;
-  uint in_D0;
   short sides;
-  short sVar5;
   uint uVar3;
-  uint uVar4;
   
   g_damage_total = 0;
-  uVar3 = CONCAT22((short)((uint)in_D0 >> 0x10),(ushort)g_spell_param[(short)(ushort)g_spell_index])
-          & 0xffff000f;
-  sides = (short)uVar3;
+  sides = g_spell_param[(short)g_spell_index] & 0xf;
   if (sides != 0) {
-    sVar5 = roll_dice(4,sides,0);
-    uVar3 = (uint)sVar5;
+    uVar3 = (uint)roll_dice(4,sides,0);
     g_damage_total = uVar3 + g_damage_total;
   }
-  uVar2 = (ushort)(uVar3 >> 0x10);
   if (sides != 0xf) {
-    g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].nHp =
-         (*(ushort *)((char *)&g_damage_total + 2)) +
-         g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].nHp;
-    uVar4 = 0;
-    uVar2 = 0;
-    if (g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].nHp <=
-        g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].nHp_max)
+    g_characters[g_party_slot_to_char[g_current_actor]].nHp =
+         (ushort)g_damage_total +
+         g_characters[g_party_slot_to_char[g_current_actor]].nHp;
+    if (g_characters[g_party_slot_to_char[g_current_actor]].nHp <=
+        g_characters[g_party_slot_to_char[g_current_actor]].nHp_max)
     goto LAB_000146a2;
   }
-  uVar4 = CONCAT22(uVar2,g_characters
-                         [(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].
-                         nHp_max);
-  g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].nHp =
-       g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].nHp_max;
+  g_characters[g_party_slot_to_char[g_current_actor]].nHp =
+       g_characters[g_party_slot_to_char[g_current_actor]].nHp_max;
 LAB_000146a2:
-  g_spell_variant = g_spell_flags[(short)(ushort)g_spell_index] & 0xe0;
+  g_spell_variant = g_spell_flags[(short)g_spell_index] & 0xe0;
   if (g_spell_variant == 0xc0) {
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status &
+    if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_POSSESSED) == 0) {
       return 0;
     }
-    g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status =
-         g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status &
+    g_characters[g_party_slot_to_char[g_current_actor]].status =
+         g_characters[g_party_slot_to_char[g_current_actor]].status &
          ~ST_POSSESSED;
   }
   else {
     if (g_spell_variant != 0xe0) {
-      uVar3 = CONCAT31((int3)((uint)uVar4 >> 8),g_spell_flags[(short)(ushort)g_spell_index]) &
-              0xffff00e0;
-      if ((short)uVar3 == 0x80) {
-        bVar1 = g_party_slot_to_char[(short)(ushort)g_current_actor];
-        g_characters[(short)(ushort)bVar1].status =
-             g_characters[(short)(ushort)bVar1].status & ~(ST_INSANE|ST_PARALYSED|ST_POISONED);
-        return (short)(ushort)bVar1 * 100;
+      if (g_spell_variant == 0x80) {
+        bVar1 = g_party_slot_to_char[g_current_actor];
+        g_characters[(short)bVar1].status =
+             g_characters[(short)bVar1].status & ~(ST_INSANE|ST_PARALYSED|ST_POISONED);
+        return (short)bVar1 * 100;
       }
-      return uVar3;
+      return g_spell_variant;
     }
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status &
+    if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_DEAD) == 0) {
       return 0;
     }
-    g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status =
-         g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status &
+    g_characters[g_party_slot_to_char[g_current_actor]].status =
+         g_characters[g_party_slot_to_char[g_current_actor]].status &
          ~ST_DEAD;
   }
-  g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].nHp = 1;
-  g_party_action[(short)(ushort)g_current_actor] = ACT_NONE;
-  g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].wIsHostile = 0;
+  g_characters[g_party_slot_to_char[g_current_actor]].nHp = 1;
+  g_party_action[g_current_actor] = ACT_NONE;
+  g_characters[g_party_slot_to_char[g_current_actor]].wIsHostile = 0;
   return 0;
 }
 
@@ -717,20 +696,20 @@ ushort pick_random_target(ushort mask)
   short local_6;
   
                     /* long Random(void)   [XBIOS $11] */
-  lVar1 = xbios(Random);
+  lVar1 = Random();
   local_8 = mask & (ushort)lVar1;
   if (local_8 == 7) {
     local_8 = 3;
   }
   local_6 = 7;
-  while (((((g_characters[(short)(ushort)g_party_slot_to_char[(short)local_8]].status & ST_EMPTY) !=
+  while (((((g_characters[g_party_slot_to_char[(short)local_8]].status & ST_EMPTY) !=
             0 || ((local_8 == 0 &&
-                  ((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & 0x8000) != 0))))
-          || (((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & 0x4000) != 0 &&
+                  ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0))))
+          || (((g_characters[g_party_slot_to_char[0]].status & 0x4000) != 0 &&
               (g_summon_expired != 0)))) ||
          (((*(char *)((long)vdi_ptsin + (short)local_8 + 0x100) != '\0' ||
-           ((g_characters[(short)(ushort)g_party_slot_to_char[(short)local_8]].status & ST_DEAD) !=
-            0)) || ((g_characters[(short)(ushort)g_party_slot_to_char[(short)local_8]].status &
+           ((g_characters[g_party_slot_to_char[(short)local_8]].status & ST_DEAD) !=
+            0)) || ((g_characters[g_party_slot_to_char[(short)local_8]].status &
                     ST_STONED) != 0))))) {
     local_6 = local_6 + -1;
     if (local_6 == 0) {
@@ -754,10 +733,10 @@ void monsters_advance(void)
   
   for (local_a = 3; 0 < local_a; local_a = local_a + -1) {
     if (g_monster_group_count[local_a] != 0) {
-      if (((g_monster_hd[(short)(ushort)g_monster_group_type[(short)(local_a + -1)]] & 0x1f) <=
-           (g_monster_hd[(short)(ushort)g_monster_group_type[local_a]] & 0x1f)) &&
-         (((g_monster_hd[(short)(ushort)g_monster_group_type[(short)(local_a + -1)]] & 0x1f) !=
-           (g_monster_hd[(short)(ushort)g_monster_group_type[local_a]] & 0x1f) ||
+      if (((g_monster_hd[g_monster_group_type[(short)(local_a + -1)]] & 0x1f) <=
+           (g_monster_hd[g_monster_group_type[local_a]] & 0x1f)) &&
+         (((g_monster_hd[g_monster_group_type[(short)(local_a + -1)]] & 0x1f) !=
+           (g_monster_hd[g_monster_group_type[local_a]] & 0x1f) ||
           (g_monster_group_count[(short)(local_a + -1)] <= g_monster_group_count[local_a])))) {
         memswap(g_monster_hp + local_a * 100,g_monster_hp + (short)(local_a + -1) * 100,99);
         memswap(g_monster_group_count + local_a,g_monster_group_count + (short)(local_a + -1),1);
@@ -765,15 +744,13 @@ void monsters_advance(void)
         memswap(g_group_summoned + local_a,g_group_summoned + (short)(local_a + -1),1);
         print_string("The ");
         g_fPlural = g_monster_group_count[(short)(local_a + -1)] - 1;
-        print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)(local_a + -1)] - 1)])
-        ;
+        print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)(local_a + -1)] - 1)]);
         print_string(" advance^s^^!");
         scroll_delay(5);
         print_string("\n\n");
       }
     }
   }
-  return;
 }
 
 
@@ -782,56 +759,56 @@ void monsters_advance(void)
 BOOL16 bard_play_tune_travel(void)
 
 {
+  char *pcMsg;
   byte bVar1;
   short sVar2;
   ushort uVar3;
-  ushort uVar4;
   byte local_8;
   
-  print_cast_list_entry((ushort)g_spell_caster_slot);
-  sVar2 = find_equipped_item_of_power((ushort)g_spell_caster_slot,5);
+  print_cast_list_entry(g_spell_caster_slot);
+  sVar2 = find_equipped_item_of_power(g_spell_caster_slot,5);
   if (sVar2 == 0) {
-    if (g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+    if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].
         wSongs_left == 0) {
-      uVar4 = 0xbf1c;
+      pcMsg = " lost his voice!\n\n";
       goto LAB_00014b80;
     }
-    g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+    g_characters[g_party_slot_to_char[g_spell_caster_slot]].
     wSongs_left = g_characters
-                  [(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+                  [g_party_slot_to_char[g_spell_caster_slot]].
                   wSongs_left - 1;
   }
-  uVar3 = find_instrument((ushort)g_spell_caster_slot);
+  uVar3 = find_instrument(g_spell_caster_slot);
   if ((char)uVar3 != '\0') {
     print_string(" plays a tune...\n\n");
-    bVar1 = g_party_spell[(short)(ushort)g_spell_caster_slot];
+    bVar1 = g_party_spell[g_spell_caster_slot];
     start_tune((ushort)bVar1,uVar3 & 0xff);
     if (bVar1 == 0) {
-      g_eff_song_spell = g_level_song_spell[(short)(ushort)g_dungeon_level] + g_eff_song_spell;
+      g_eff_song_spell = g_level_song_spell[g_dungeon_level] + g_eff_song_spell;
     }
     else if (bVar1 == 1) {
-      g_eff_song_misc = g_level_song_spell[(short)(ushort)g_dungeon_level] + g_eff_song_misc;
+      g_eff_song_misc = g_level_song_spell[g_dungeon_level] + g_eff_song_misc;
     }
     else if (bVar1 == 2) {
       for (local_8 = 0; local_8 < 4; local_8 = local_8 + 1) {
-        g_group_song_effect[(short)(ushort)local_8] =
-             g_level_song_spell[(short)(ushort)g_dungeon_level] +
-             g_group_song_effect[(short)(ushort)local_8];
+        g_group_song_effect[(short)local_8] =
+             g_level_song_spell[g_dungeon_level] +
+             g_group_song_effect[(short)local_8];
       }
     }
     else if (bVar1 == 3) {
       for (local_8 = 0; local_8 < 7; local_8 = local_8 + 1) {
-        if (((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)local_8]].status &
+        if (((g_characters[g_party_slot_to_char[(short)local_8]].status &
              (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
-           (g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)local_8]].nHp <
-            g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)local_8]].nHp_max)) {
-          g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)local_8]].nHp =
-               g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)local_8]].nHp + 1;
+           (g_characters[g_party_slot_to_char[(short)local_8]].nHp <
+            g_characters[g_party_slot_to_char[(short)local_8]].nHp_max)) {
+          g_characters[g_party_slot_to_char[(short)local_8]].nHp =
+               g_characters[g_party_slot_to_char[(short)local_8]].nHp + 1;
         }
       }
     }
     else if (bVar1 == 4) {
-      g_eff_party_ac = g_level_song_spell[(short)(ushort)g_dungeon_level] + g_eff_party_ac;
+      g_eff_party_ac = g_level_song_spell[g_dungeon_level] + g_eff_party_ac;
     }
     else if (bVar1 == 5) {
       g_eff_hit_bonus = g_eff_hit_bonus + '\x02';
@@ -839,9 +816,9 @@ BOOL16 bard_play_tune_travel(void)
     redraw_status_area();
     return TRUE;
   }
-  uVar4 = 0xbf2f;
+  pcMsg = " has no instrument to play.";
 LAB_00014b80:
-  print_string((char *)CONCAT22(2,uVar4));
+  print_string(pcMsg);
   return FALSE;
 }
 
@@ -872,31 +849,31 @@ void roll_combat_initiative(void)
   if (g_eff_blind == '\0') {
     local_a = 1;
     while (((short)local_a < 7 &&
-           ((g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].status & ST_EMPTY) ==
+           ((g_characters[g_party_slot_to_char[(short)local_a]].status & ST_EMPTY) ==
             0))) {
-      local_8 = g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].wBattles >> 9;
-      sVar2 = g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].wDx - 0xe;
+      local_8 = g_characters[g_party_slot_to_char[(short)local_a]].wBattles >> 9;
+      sVar2 = g_characters[g_party_slot_to_char[(short)local_a]].wDx - 0xe;
       if (0 < sVar2) {
         local_8 = sVar2 * 8 + local_8;
       }
                     /* long Random(void)   [XBIOS $11] */
-      lVar3 = xbios(Random);
-      local_6 = g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].wLevel >> 1;
-      if ((((g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].cls == CLASS_CONJURER
-            ) || (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].cls ==
+      lVar3 = Random();
+      local_6 = g_characters[g_party_slot_to_char[(short)local_a]].wLevel >> 1;
+      if ((((g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_CONJURER
+            ) || (g_characters[g_party_slot_to_char[(short)local_a]].cls ==
                   CLASS_MAGICIAN)) ||
-          (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].cls == CLASS_SORCERER))
-         || (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].cls == CLASS_WIZARD))
+          (g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_SORCERER))
+         || (g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_WIZARD))
       {
         local_6 = (short)local_6 >> 1;
 LAB_00014efc:
         local_6 = (short)local_6 >> 1;
       }
       else {
-        if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].cls == CLASS_ROGUE)
-           || (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].cls == CLASS_BARD))
+        if ((g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_ROGUE)
+           || (g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_BARD))
         goto LAB_00014efc;
-        if (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_a]].cls == CLASS_MONK) {
+        if (g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_MONK) {
           local_6 = local_6 << 1;
         }
       }
@@ -918,17 +895,17 @@ LAB_00014efc:
     g_eff_blind = '\0';
   }
   if (g_fSummon_acts == 0) {
-    uVar4 = g_characters[(short)(ushort)g_party_slot_to_char[0]].wSt;
+    uVar4 = g_characters[g_party_slot_to_char[0]].wSt;
                     /* long Random(void)   [XBIOS $11] */
-    lVar3 = xbios(Random);
+    lVar3 = Random();
     g_party_init[0] = ((byte)lVar3 & 0x1f) + ((byte)uVar4 & 0x1f) * '\x04';
   }
   for (local_a = 0; local_a <= g_group_count; local_a = local_a + 1) {
     if (g_monster_group_type[(short)local_a] != 0) {
-      bVar1 = g_monster_hd[(short)(ushort)g_monster_group_type[(short)local_a]];
+      bVar1 = g_monster_hd[g_monster_group_type[(short)local_a]];
       for (local_c = 0; local_c < g_monster_group_count[(short)local_a]; local_c = local_c + 1) {
                     /* long Random(void)   [XBIOS $11] */
-        lVar3 = xbios(Random);
+        lVar3 = Random();
         uVar4 = (bVar1 & 0x1f) * 4 + ((ushort)lVar3 & 0x1f);
         bStack_d = (byte)uVar4;
         if (0xff < uVar4) {
@@ -938,7 +915,6 @@ LAB_00014efc:
       }
     }
   }
-  return;
 }
 
 
@@ -954,13 +930,13 @@ short calc_hit_rating(short party_slot)
   ushort local_6;
   
   if (party_slot == 0) {
-    local_8 = g_characters[(short)(ushort)g_party_slot_to_char[0]].race >> 3;
+    local_8 = g_characters[g_party_slot_to_char[0]].race >> 3;
                     /* long Random(void)   [XBIOS $11] */
-    lVar1 = xbios(Random);
+    lVar1 = Random();
     local_6 = ((ushort)lVar1 & 7) + (byte)g_eff_hit_bonus + 1;
   }
   else {
-    local_8 = g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].wLevel >> 1;
+    local_8 = g_characters[g_party_slot_to_char[party_slot]].wLevel >> 1;
     if (0x12 < local_8) {
       local_8 = 0x12;
     }
@@ -968,8 +944,8 @@ short calc_hit_rating(short party_slot)
     if (sVar2 != 0) {
       local_8 = local_8 + 2;
     }
-    if (g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].cls == CLASS_PALADIN) {
-      local_6 = g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].wLevel >> 1;
+    if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_PALADIN) {
+      local_6 = g_characters[g_party_slot_to_char[party_slot]].wLevel >> 1;
       if (0xf < local_6) {
         local_6 = 0xf;
       }
@@ -977,11 +953,11 @@ short calc_hit_rating(short party_slot)
     }
     else {
       pbVar3 = g_class_hit_dice +
-               (short)(ushort)g_class_row
-                              [g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].cls];
+               g_class_row
+                              [g_characters[g_party_slot_to_char[party_slot]].cls];
     }
     local_8 = *pbVar3 + local_8;
-    local_6 = g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].wLk - 0xf;
+    local_6 = g_characters[g_party_slot_to_char[party_slot]].wLk - 0xf;
     if ((short)local_6 < 0) {
       local_6 = 0;
     }
@@ -1007,22 +983,22 @@ void roll_attributes_for_race(BT_RACE race)
   pcVar3 = g_monster_name_ptrs[(short)(race - RACE_ELF)];
   local_6 = '\0';
   sVar2 = 0;
-  pcVar4 = g_text_elements[(short)(ushort)g_party_slot_to_char[0] + 8].pText;
+  pcVar4 = g_cast_rows[g_party_slot_to_char[0]].pText;
   do {
     if (0x21 < sVar2) {
       *pcVar4 = '?';
       pcVar4[1] = '?';
       pbVar6 = g_race_attack_spell + (short)(race << 2);
       for (sVar2 = 0; sVar2 < 4; sVar2 = sVar2 + 1) {
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].pItems[sVar2] = (ushort)*pbVar6;
+        g_characters[g_party_slot_to_char[0]].pItems[sVar2] = (ushort)*pbVar6;
         pbVar6 = pbVar6 + 1;
       }
-      g_characters[(short)(ushort)g_party_slot_to_char[0]].wSt = (ushort)g_monster_hd[(short)race];
-      g_characters[(short)(ushort)g_party_slot_to_char[0]].race = race;
-      g_characters[(short)(ushort)g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
-      g_characters[(short)(ushort)g_party_slot_to_char[0]].nAc =
+      g_characters[g_party_slot_to_char[0]].wSt = g_monster_hd[(short)race];
+      g_characters[g_party_slot_to_char[0]].race = race;
+      g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
+      g_characters[g_party_slot_to_char[0]].nAc =
            10 - (g_monster_stats[(short)race] & 0x1f);
-      g_characters[(short)(ushort)g_party_slot_to_char[0]].status = 0;
+      g_characters[g_party_slot_to_char[0]].status = 0;
       return;
     }
     if (*pcVar3 == '\0') {
@@ -1062,22 +1038,22 @@ short check_special_slot(void)
   short local_8;
   short local_6;
   
-  if (((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
+  if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
      ((((g_summon_expired != 0 ||
-        (g_characters[(short)(ushort)g_party_slot_to_char[0]].nHp_max == 0)) ||
-       ((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & ST_DEAD) != 0)) ||
-      ((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & ST_STONED) != 0)))) {
+        (g_characters[g_party_slot_to_char[0]].nHp_max == 0)) ||
+       ((g_characters[g_party_slot_to_char[0]].status & ST_DEAD) != 0)) ||
+      ((g_characters[g_party_slot_to_char[0]].status & ST_STONED) != 0)))) {
     g_slot_protection[0] = 0;
     g_slot_attr_bonus[0] = 0;
     g_slot_weapon_bonus[0] = 0;
     g_summon_expired = 0;
-    g_characters[(short)(ushort)g_party_slot_to_char[0]].status = ST_EMPTY;
+    g_characters[g_party_slot_to_char[0]].status = ST_EMPTY;
   }
   for (local_6 = 1; local_6 < 7; local_6 = local_6 + 1) {
-    if (((g_characters[(short)(ushort)g_party_slot_to_char[local_6]].status &
+    if (((g_characters[g_party_slot_to_char[local_6]].status &
          (ST_PARALYSED|ST_STONED|ST_DEAD)) != 0) &&
-       (g_characters[(short)(ushort)g_party_slot_to_char[local_6]].wIsDoppleganger != 0)) {
-      g_characters[(short)(ushort)g_party_slot_to_char[local_6]].status = ST_EMPTY;
+       (g_characters[g_party_slot_to_char[local_6]].wIsDoppleganger != 0)) {
+      g_characters[g_party_slot_to_char[local_6]].status = ST_EMPTY;
     }
   }
   sVar1 = find_last_active_member();
@@ -1165,16 +1141,16 @@ void award_treasure_and_xp(void)
   local_e = 0;
   for (local_12 = 0; local_12 < 0x10; local_12 = local_12 + 1) {
     if ((g_kill_type[local_12] != 0) && (g_kill_count[local_12] != 0)) {
-      local_16 = (ushort)g_monster_xp[(short)(ushort)g_kill_type[local_12]];
+      local_16 = g_monster_xp[g_kill_type[local_12]];
       if (0xf < g_kill_type[local_12]) {
         local_16 = local_16 << 8;
       }
-      bVar1 = g_level_gold_mask[(short)(ushort)g_dungeon_level];
+      bVar1 = g_level_gold_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-      lVar3 = xbios(Random);
+      lVar3 = Random();
       for (local_14 = 1; local_14 <= g_kill_count[local_12]; local_14 = local_14 + 1) {
                     /* long Random(void)   [XBIOS $11] */
-        uVar4 = xbios(Random);
+        uVar4 = Random();
         if ((uVar4 & 7) == 0) {
           local_e = local_e + 1;
         }
@@ -1188,18 +1164,18 @@ void award_treasure_and_xp(void)
   clear_requester();
   sVar6 = find_last_active_member();
   print_string("Each character receives ");
-  lVar3 = _ldiv(local_c,(long)sVar6);
+  lVar3 = local_c / (long)sVar6;
   print_number(lVar3,0);
   print_string(" experience points for valor and battle knowledge, and ");
-  num = _ldiv(local_8,(long)sVar6);
+  num = local_8 / (long)sVar6;
   for (local_14 = 1; (short)local_14 < 7; local_14 = local_14 + 1) {
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)local_14]].status &
+    if ((g_characters[g_party_slot_to_char[(short)local_14]].status &
         (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
       add_experience(local_14,lVar3);
       add_gold(local_14,num);
-      if (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_14]].wBattles != 0xffff) {
-        g_characters[(short)(ushort)g_party_slot_to_char[(short)local_14]].wBattles =
-             g_characters[(short)(ushort)g_party_slot_to_char[(short)local_14]].wBattles + 1;
+      if (g_characters[g_party_slot_to_char[(short)local_14]].wBattles != 0xffff) {
+        g_characters[g_party_slot_to_char[(short)local_14]].wBattles =
+             g_characters[g_party_slot_to_char[(short)local_14]].wBattles + 1;
       }
     }
   }
@@ -1209,21 +1185,21 @@ void award_treasure_and_xp(void)
     if ((local_e == 0) && (3 < g_dungeon_level)) {
       local_e = 1;
     }
-    if (g_level_max_items[(short)(ushort)g_dungeon_level] < local_e) {
-      local_e = (ushort)g_level_max_items[(short)(ushort)g_dungeon_level];
+    if (g_level_max_items[g_dungeon_level] < local_e) {
+      local_e = g_level_max_items[g_dungeon_level];
     }
     for (; local_e != 0; local_e = local_e - 1) {
       scroll_delay(5);
-      bVar1 = g_level_type_base[(short)(ushort)g_dungeon_level];
-      bVar2 = g_level_type_mask[(short)(ushort)g_dungeon_level];
+      bVar1 = g_level_type_base[g_dungeon_level];
+      bVar2 = g_level_type_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-      lVar3 = xbios(Random);
+      lVar3 = Random();
       local_10 = (ushort)bVar1 + ((ushort)bVar2 & (ushort)lVar3);
       if (local_10 == ITEMID_NONE) {
         local_10 = ITEMID_TORCH;
       }
                     /* long Random(void)   [XBIOS $11] */
-      uVar4 = xbios(Random);
+      uVar4 = Random();
       if ((uVar4 & 7) == 7) {
         local_10 = local_10 | 0x4000;
       }
@@ -1231,7 +1207,7 @@ void award_treasure_and_xp(void)
         local_1a = pick_random_party_target();
       } while (local_1a == 0);
       local_12 = 1;
-      while (((g_characters[(short)(ushort)g_party_slot_to_char[local_1a]].status &
+      while (((g_characters[g_party_slot_to_char[local_1a]].status &
               (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
              (iVar5 = find_item_slot(local_1a,local_10), (short)iVar5 == 0))) {
         local_1a = local_1a + -1;
@@ -1259,7 +1235,6 @@ void award_treasure_and_xp(void)
   else {
     scroll_delay(10);
   }
-  return;
 }
 
 
@@ -1276,14 +1251,13 @@ void party_dissention(void)
   }
   if (local_6 < 4) {
                     /* long Random(void)   [XBIOS $11] */
-    uVar1 = xbios(Random);
+    uVar1 = Random();
     print_string(g_apszEncounter_intros[uVar1 & 3]);
     list_hostile_party_members();
   }
   else {
     print_string("\nThere is dissention in your ranks...\n\n");
   }
-  return;
 }
 
 
@@ -1321,17 +1295,17 @@ short party_can_act(void)
   short sVar1;
   short i;
   
-  if (((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
-     ((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & 0x8000) != 0)) {
+  if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
+     ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0)) {
 LAB_00015acc:
     sVar1 = 1;
   }
   else {
     for (i = 1; i < 7; i = i + 1) {
-      if (((g_characters[(short)(ushort)g_party_slot_to_char[i]].status &
+      if (((g_characters[g_party_slot_to_char[i]].status &
            (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
-         ((g_characters[(short)(ushort)g_party_slot_to_char[i]].wIsHostile != 0 ||
-          (g_characters[(short)(ushort)g_party_slot_to_char[i]].wIsDoppleganger != 0))))
+         ((g_characters[g_party_slot_to_char[i]].wIsHostile != 0 ||
+          (g_characters[g_party_slot_to_char[i]].wIsDoppleganger != 0))))
       goto LAB_00015acc;
     }
     sVar1 = 0;
@@ -1355,7 +1329,6 @@ void memswap(byte *a,byte *b,short n)
     b = b + 1;
     a = a + 1;
   }
-  return;
 }
 
 
@@ -1391,6 +1364,7 @@ void memswap(byte *a,byte *b,short n)
 void combat_choose_actions(void)
 
 {
+  char *pcMsg;
   short sVar3;
   long iVar1;
   BOOL16 BVar4;
@@ -1398,7 +1372,6 @@ void combat_choose_actions(void)
   uint uVar2;
   BT_COMBAT_ACTION BVar6;
   BT_COMBAT_ACTION *pBVar7;
-  ushort uVar8;
   short local_1a;
   char acStack_18 [8];
   ushort local_10;
@@ -1411,7 +1384,7 @@ void combat_choose_actions(void)
   g_combat_over = 0;
   if ((g_scripted_fight == 0) && (sVar3 = party_can_act(), sVar3 == 0)) {
     print_string("Will your stalwart band choose to\nFight or\nRun?");
-    set_valid_choices(g_text_row - 1,(ushort)g_text_row);
+    set_valid_choices(g_text_row - 1,g_text_row);
     do {
       local_6 = wait_for_input();
       if (local_6 == 0x52) break;
@@ -1426,9 +1399,9 @@ void combat_choose_actions(void)
     iVar1 = resolve_hit_check();
                     /* long Random(void)   [XBIOS $11] */
                     /* long Random(void)   [XBIOS $11] */
-    if ((((short)iVar1 != 0) || (uVar2 = xbios(Random), (uVar2 & 7) == 0)) ||
+    if ((((short)iVar1 != 0) || (uVar2 = Random(), (uVar2 & 7) == 0)) ||
        ((g_picture_set == PICSET_CITY &&
-        ((g_fNight == false && (uVar2 = xbios(Random), (uVar2 & 3) == 0)))))) {
+        ((g_fNight == false && (uVar2 = Random(), (uVar2 & 3) == 0)))))) {
       g_combat_over = 1;
       return;
     }
@@ -1445,13 +1418,13 @@ LAB_00015c92:
       *(byte *)((long)vdi_ptsin + local_8 + 0x100) = 0;
       clear_requester();
       local_a = 0;
-      if ((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status & ST_EMPTY) == 0) {
-        if ((((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status & ST_DEAD) != 0) ||
-            ((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status & ST_STONED) != 0))
-           || ((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status & ST_PARALYSED) !=
+      if ((g_characters[g_party_slot_to_char[local_8]].status & ST_EMPTY) == 0) {
+        if ((((g_characters[g_party_slot_to_char[local_8]].status & ST_DEAD) != 0) ||
+            ((g_characters[g_party_slot_to_char[local_8]].status & ST_STONED) != 0))
+           || ((g_characters[g_party_slot_to_char[local_8]].status & ST_PARALYSED) !=
                0)) goto LAB_0001644c;
-        if (((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status & ST_POSSESSED) == 0
-            ) && ((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status & ST_INSANE) ==
+        if (((g_characters[g_party_slot_to_char[local_8]].status & ST_POSSESSED) == 0
+            ) && ((g_characters[g_party_slot_to_char[local_8]].status & ST_INSANE) ==
                   0)) {
           pick_party_member(local_8);
           print_string(" has these options this battle round:\n\n");
@@ -1471,7 +1444,7 @@ LAB_00015c92:
           acStack_18[local_1a] = 'D';
           print_string("Defend\n");
           sVar3 = local_1a + 1;
-          if (g_characters[(short)(ushort)g_party_slot_to_char[local_8]].wSp != 0) {
+          if (g_characters[g_party_slot_to_char[local_8]].wSp != 0) {
             acStack_18[(short)(local_1a + 1)] = 'C';
             print_string("Cast a spell\n");
             local_a = local_a | 2;
@@ -1481,14 +1454,14 @@ LAB_00015c92:
           acStack_18[local_1a] = 'U';
           print_string("Use an item\n");
           sVar3 = local_1a + 1;
-          if (g_characters[(short)(ushort)g_party_slot_to_char[local_8]].cls == CLASS_ROGUE) {
+          if (g_characters[g_party_slot_to_char[local_8]].cls == CLASS_ROGUE) {
             acStack_18[(short)(local_1a + 1)] = 'H';
             print_string("Hide in shadows\n");
             local_a = local_a | 4;
             sVar3 = local_1a + 2;
           }
           local_1a = sVar3;
-          if ((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].cls == CLASS_BARD) &&
+          if ((g_characters[g_party_slot_to_char[local_8]].cls == CLASS_BARD) &&
              (sVar3 = find_instrument(local_8), sVar3 != 0)) {
             acStack_18[local_1a] = 'B';
             print_string("Bard song\n");
@@ -1497,11 +1470,11 @@ LAB_00015c92:
           }
           print_string("\nSelect an option.");
           do {
-            set_valid_choices(((ushort)g_text_row - local_1a) - 1,g_text_row - 2);
+            set_valid_choices((g_text_row - local_1a) - 1,g_text_row - 2);
             local_6 = wait_for_input();
             clear_valid_choices();
             if ((local_6 <= (ushort)(g_text_row + INPUT_ENCOUNTER)) &&
-               ((ushort)(((ushort)g_text_row - local_1a) + INPUT_ENCOUNTER_ALT) <= local_6)) {
+               ((ushort)((g_text_row - local_1a) + INPUT_ENCOUNTER_ALT) <= local_6)) {
               local_6 = (local_1a - ((g_text_row - 2) - (local_6 - INPUT_MENU_1))) + -1;
               local_6 = (BT_INPUT)acStack_18[(short)local_6];
             }
@@ -1522,25 +1495,25 @@ LAB_00015c92:
                     g_spell_caster_slot = (byte)local_8;
                     sVar3 = choose_spell_class();
                     if (sVar3 != 0) {
-                      if ((g_spell_flags[(short)(ushort)g_spell_index] & 8) == 0) {
-                        uVar8 = 0xc0f6;
+                      if ((g_spell_flags[(short)g_spell_index] & 8) == 0) {
+                        pcMsg = "\nNot a combat spell.";
                       }
                       else {
-                        if ((ushort)g_spell_cost[(short)(ushort)g_spell_index] <=
-                            g_characters[(short)(ushort)g_party_slot_to_char[local_8]].wSp) {
+                        if (g_spell_cost[(short)g_spell_index] <=
+                            g_characters[g_party_slot_to_char[local_8]].wSp) {
                           g_party_cast_spell[local_8] = g_spell_index;
-                          g_random_target = g_spell_flags[(short)(ushort)g_spell_index] & 7;
+                          g_random_target = g_spell_flags[(short)g_spell_index] & 7;
                           if (g_random_target < 4) {
                             clear_requester();
                             print_string("Use on:\n");
-                            uVar5 = (ushort)g_random_target;
+                            uVar5 = g_random_target;
                             goto LAB_00016336;
                           }
                           goto LAB_00016346;
                         }
-                        uVar8 = 0xc10b;
+                        pcMsg = "\nNot enough magic points.";
                       }
-                      print_string((char *)CONCAT22(2,uVar8));
+                      print_string(pcMsg);
                       scroll_delay(3);
                     }
                     goto LAB_00015c92;
@@ -1559,8 +1532,8 @@ LAB_00015c92:
                         sVar3 = find_equipped_item_of_power(local_8,6);
                     /* long Random(void)   [XBIOS $11] */
                         if ((sVar3 != 0) &&
-                           (uVar5 = g_characters[(short)(ushort)g_party_slot_to_char[local_8]].
-                                    wErraticChance, uVar2 = xbios(Random), uVar2 < uVar5))
+                           (uVar5 = g_characters[g_party_slot_to_char[local_8]].
+                                    wErraticChance, uVar2 = Random(), uVar2 < uVar5))
                         goto LAB_0001644c;
                         pBVar7 = (BT_COMBAT_ACTION *)((long)vdi_ptsin + local_8 + 0x100);
                         BVar6 = ACT_ATTACK_FOES;
@@ -1598,7 +1571,7 @@ LAB_00016346:
     clear_requester();
     print_string("Use these attack commands?\n\nYes\nNo");
     while( true ) {
-      set_valid_choices(g_text_row - 1,(ushort)g_text_row);
+      set_valid_choices(g_text_row - 1,g_text_row);
       local_6 = wait_for_input();
       clear_valid_choices();
       if ((local_6 == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == local_6)) break;
@@ -1626,7 +1599,7 @@ LAB_00016084:
     else {
       local_6 = local_6 - INPUT_PARTY_1;
     }
-    local_10 = g_characters[(short)(ushort)g_party_slot_to_char[local_8]].pItems[(short)local_6];
+    local_10 = g_characters[g_party_slot_to_char[local_8]].pItems[(short)local_6];
   } while (local_10 == 0);
   if ((local_10 & 0xff) == 0x29) {
     g_party_spell[local_8] = 0xff;
@@ -1646,11 +1619,11 @@ LAB_00016446:
   g_spell_index = g_power_spell_id[(short)local_c];
   g_party_spell[local_8] = g_spell_index;
   g_party_item_slot[local_8] = (byte)local_6;
-  g_random_target = g_spell_flags[(short)(ushort)g_spell_index] & 7;
+  g_random_target = g_spell_flags[(short)g_spell_index] & 7;
   if (3 < g_random_target) goto LAB_00016228;
   clear_requester();
   print_string("Use on:\n");
-  BVar4 = prompt_member_number((ushort)g_random_target);
+  BVar4 = prompt_member_number(g_random_target);
   if (BVar4 != FALSE) goto LAB_00016228;
   goto LAB_00015c92;
 LAB_00016228:
@@ -1659,7 +1632,7 @@ LAB_00016228:
 LAB_0001644a:
   *pBVar7 = BVar6;
 LAB_0001644c:
-  if (g_characters[(short)(ushort)g_party_slot_to_char[local_8]].wIsDoppleganger != 0) {
+  if (g_characters[g_party_slot_to_char[local_8]].wIsDoppleganger != 0) {
     g_party_action[local_8] = 8;
   }
 LAB_00016478:
@@ -1693,7 +1666,7 @@ BOOL16 prompt_member_number(short a1)
     width = 0;
     sVar3 = find_last_member();
     print_number((long)sVar3,width);
-    if (((g_characters[(short)(ushort)g_party_slot_to_char[0]].status & ST_EMPTY) == 0) && (a1 != 0)
+    if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) && (a1 != 0)
        ) {
       print_string(",S]");
       bVar2 = true;
@@ -1736,21 +1709,21 @@ BOOL16 prompt_member_number(short a1)
       set_valid_choices((ushort)bVar4,g_text_row - 1);
     }
   }
-  g_fMember_prompt = 1;
+  g_fMember_prompt = TRUE;
   local_6 = wait_for_input();
-  g_fMember_prompt = 0;
+  g_fMember_prompt = FALSE;
   clear_valid_choices();
   if ((((((short)local_6 < 0x31) || (0x36 < (short)local_6)) || (!bVar1)) ||
       (g_random_target = (byte)(local_6 - 0x30),
-      (g_characters[(short)(ushort)g_party_slot_to_char[(short)(local_6 - 0x30)]].status & ST_EMPTY)
+      (g_characters[g_party_slot_to_char[(short)(local_6 - 0x30)]].status & ST_EMPTY)
       != 0)) &&
      (((local_6 != INPUT_S || (!bVar2)) ||
       (g_random_target = 0,
-      (g_characters[(short)(ushort)g_party_slot_to_char[0]].status & ST_EMPTY) != 0)))) {
+      (g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) != 0)))) {
     if ((0x10d < (short)local_6) && ((short)local_6 < 0x11a)) {
       local_6 = local_6 - INPUT_MENU_1;
       for (local_c = 0; local_c < 4; local_c = local_c + 1) {
-        if (g_group_keys[(short)(ushort)local_c] == local_6) {
+        if (g_group_keys[(short)local_c] == local_6) {
           local_6 = local_c + 0x41;
           break;
         }
@@ -1790,25 +1763,25 @@ BOOL16 cast_spell(void)
   g_monster_special = MATK_NONE;
   local_8 = 0;
   if (g_current_actor < 0x80) {
-    local_e = g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].nAc;
+    local_e = g_characters[g_party_slot_to_char[g_current_actor]].nAc;
   }
   else {
-    local_e = (g_monster_stats[(short)(ushort)g_monster_group_type[g_current_actor & 0x7f]] & 0x1f)
-              - (ushort)g_actor_effect[g_current_actor & 0x7f];
+    local_e = (g_monster_stats[g_monster_group_type[g_current_actor & 0x7f]] & 0x1f)
+              - g_actor_effect[g_current_actor & 0x7f];
     if (local_e < 0) {
       local_e = 0;
     }
     local_e = 10 - local_e;
   }
-  sVar3 = g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].nAc;
+  sVar3 = g_characters[g_party_slot_to_char[g_spell_caster_slot]].nAc;
   if (g_spell_caster_slot != 0) {
-    local_a = g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+    local_a = g_characters[g_party_slot_to_char[g_spell_caster_slot]].
               wSt - 0xf;
     if (local_a < 0) {
       local_a = 0;
     }
     local_8 = local_a;
-    uVar2 = find_item_of_class(1,(ushort)g_spell_caster_slot);
+    uVar2 = find_item_of_class(1,g_spell_caster_slot);
     g_random_target = (byte)uVar2;
     if (g_random_target != 0) {
       g_monster_special = g_item_type_by_id[(short)(uVar2 & 0xff)] >> 4;
@@ -1816,11 +1789,11 @@ BOOL16 cast_spell(void)
     }
   }
   local_10 = (ushort)(byte)g_eff_fear +
-             ((sVar3 - (ushort)g_class_spell_cost
-                               [(short)(ushort)g_class_row
+             ((sVar3 - g_class_spell_cost
+                               [g_class_row
                                                [g_characters
-                                                [(short)(ushort)g_party_slot_to_char
-                                                                [(short)(ushort)g_spell_caster_slot]
+                                                [g_party_slot_to_char
+                                                                [g_spell_caster_slot]
                                                 ].cls]]) - (ushort)(byte)g_eff_song_misc);
   if (local_10 < 0xb) {
     if (local_10 < -10) {
@@ -1835,20 +1808,20 @@ BOOL16 cast_spell(void)
   }
   if (g_spell_caster_slot == 0) {
     g_monster_special =
-         (BT_MONSTER_ATTACK)(g_characters[(short)(ushort)g_party_slot_to_char[0]].wSt >> 5);
-    local_c = g_characters[(short)(ushort)g_party_slot_to_char[0]].wSt & 0x1f | 0x20;
+         (BT_MONSTER_ATTACK)(g_characters[g_party_slot_to_char[0]].wSt >> 5);
+    local_c = g_characters[g_party_slot_to_char[0]].wSt & 0x1f | 0x20;
   }
   else {
-    uVar2 = find_item_of_class(1,(ushort)g_spell_caster_slot);
+    uVar2 = find_item_of_class(1,g_spell_caster_slot);
     g_random_target = (byte)uVar2;
     if (g_random_target == 0) {
-      if (g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].cls
+      if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls
           != CLASS_MONK) {
         local_c = 0;
         goto LAB_00016b14;
       }
       local_c = g_characters
-                [(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].wLevel >>
+                [g_party_slot_to_char[g_spell_caster_slot]].wLevel >>
                 1;
       if (0x1f < local_c) {
         local_c = 0x1f;
@@ -1864,20 +1837,20 @@ LAB_00016b14:
   g_damage_total = 0;
   for (local_6 = 0;
       local_6 <=
-      g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
+      g_characters[g_party_slot_to_char[g_spell_caster_slot]].
       wPossessed_flag; local_6 = local_6 + 1) {
     sVar3 = roll_dice(g_dice_mask[(short)local_c >> 5] + 1,((byte)local_c & 0x1f) + 1,0);
     g_damage_total =
-         (long)(short)((ushort)g_slot_attr_bonus[(short)(ushort)g_spell_caster_slot] +
+         (long)(short)(g_slot_attr_bonus[g_spell_caster_slot] +
                      (ushort)(byte)g_eff_song_spell + local_8) + (long)sVar3 + g_damage_total;
-    sVar3 = roll_dice(8,(ushort)g_slot_weapon_bonus[(short)(ushort)g_spell_caster_slot],0);
+    sVar3 = roll_dice(8,g_slot_weapon_bonus[g_spell_caster_slot],0);
     g_damage_total = ((long)sVar3 + g_damage_total) - (uint)(byte)g_eff_fear;
   }
                     /* long Random(void)   [XBIOS $11] */
-  if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].cls ==
+  if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls ==
        CLASS_HUNTER) &&
-     (uVar2 = g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].
-              wCriticalChance, uVar1 = xbios(Random), (uVar1 & 0xff) < (uint)uVar2)) {
+     (uVar2 = g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+              wCriticalChance, uVar1 = Random(), (uVar1 & 0xff) < (uint)uVar2)) {
     g_monster_special = MATK_DEATH;
   }
   return TRUE;
@@ -1897,7 +1870,7 @@ short find_instrument(short party_slot)
     if (7 < sVar2) {
       return 0;
     }
-    uVar1 = g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].pItems[sVar2];
+    uVar1 = g_characters[g_party_slot_to_char[party_slot]].pItems[sVar2];
     if (((g_item_type_by_id[(short)(uVar1 & 0xff)] == ITEM_INSTRUMENT) && ((uVar1 & 0x8000) != 0))
        && ((uVar1 & 0x3000) == 0)) break;
     sVar2 = sVar2 + 1;
@@ -1936,7 +1909,6 @@ void pick_party_member(short a1)
 
 {
   print_cast_list_entry(a1);
-  return;
 }
 
 
@@ -1946,14 +1918,13 @@ void print_actor_name(void)
 
 {
   if (g_current_actor < 0x80) {
-    print_cast_list_entry((ushort)g_current_actor);
+    print_cast_list_entry(g_current_actor);
   }
   else {
     print_string("a ");
     g_fPlural = 0;
     print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[g_current_actor & 0x7f] - 1)]);
   }
-  return;
 }
 
 
@@ -1974,13 +1945,12 @@ void show_party_picture(void)
   else {
     g_fPlural = g_monster_group_count[0] - 1;
     draw_picture_by_name(g_monster_name_ptrs[(ushort)(g_monster_group_type[0] - 1)]);
-    pic = (BT_BPIC2)g_portrait_by_type[(short)(ushort)g_monster_group_type[0]];
+    pic = (BT_BPIC2)g_portrait_by_type[g_monster_group_type[0]];
     if (g_combat_picture != (short)pic) {
       load_bpics_wrapper(pic);
     }
     g_combat_picture = (long)(short)pic;
   }
-  return;
 }
 
 
@@ -1997,7 +1967,6 @@ void check_bard_interrupted(void)
     g_bard_song_save = (long)sVar1;
     g_song_was_playing = 0;
   }
-  return;
 }
 
 
@@ -2010,9 +1979,9 @@ short find_last_active_member(void)
   
   local_6 = 6;
   while ((local_6 != 0 &&
-         (((g_characters[(short)(ushort)g_party_slot_to_char[local_6]].status &
+         (((g_characters[g_party_slot_to_char[local_6]].status &
            (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
-          (g_characters[(short)(ushort)g_party_slot_to_char[local_6]].wIsDoppleganger != 0))))) {
+          (g_characters[g_party_slot_to_char[local_6]].wIsDoppleganger != 0))))) {
     local_6 = local_6 + -1;
   }
   g_random_target = (byte)local_6;
@@ -2035,7 +2004,7 @@ ushort find_item_of_class(ushort a,ushort b)
       return 0;
     }
     local_10 = (uint)b;
-    uVar1 = g_characters[(short)(ushort)g_party_slot_to_char[local_10]].pItems[sVar2];
+    uVar1 = g_characters[g_party_slot_to_char[local_10]].pItems[sVar2];
     if (((g_item_type_by_id[(short)(uVar1 & 0xff)] & 0xf) == a) && ((uVar1 & 0x8000) != 0)) break;
     sVar2 = sVar2 + 1;
   }
@@ -2048,7 +2017,6 @@ ushort find_item_of_class(ushort a,ushort b)
 short msg_spell_fizzles(void)
 
 {
-  short extraout_D0w;
   short sVar1;
   BOOL16 local_6;
   
@@ -2059,9 +2027,8 @@ short msg_spell_fizzles(void)
   }
   if ((local_6 == FALSE) || (g_bAntimagic != 0)) {
     print_string(" but it fizzles!\n\n");
-    refresh_cast_row((ushort)g_caster_slot);
-    restore_scroll_speed();
-    sVar1 = extraout_D0w;
+    refresh_cast_row(g_caster_slot);
+    sVar1 = restore_scroll_speed();
   }
   else {
     sVar1 = dispatch_spell();
@@ -2082,16 +2049,16 @@ BOOL16 deduct_spell_points(void)
   bool bVar2;
   ushort local_6;
   
-  local_6 = (ushort)g_spell_cost[(short)(ushort)g_spell_index];
-  sVar1 = find_equipped_item_of_power((ushort)g_caster_slot,4);
+  local_6 = g_spell_cost[(short)g_spell_index];
+  sVar1 = find_equipped_item_of_power(g_caster_slot,4);
   if (sVar1 != 0) {
     local_6 = (short)local_6 >> 1;
   }
   bVar2 = local_6 <=
-          g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_caster_slot]].wSp;
+          g_characters[g_party_slot_to_char[g_caster_slot]].wSp;
   if (bVar2) {
-    g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_caster_slot]].wSp =
-         g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_caster_slot]].wSp -
+    g_characters[g_party_slot_to_char[g_caster_slot]].wSp =
+         g_characters[g_party_slot_to_char[g_caster_slot]].wSp -
          local_6;
   }
   return (ushort)bVar2;
@@ -2100,34 +2067,29 @@ BOOL16 deduct_spell_points(void)
 
 /* ---- resolve_hit_check  00017098 ---- */
 
-long resolve_hit_check(void)
+short resolve_hit_check(void)
 
 {
-  ushort extraout_D0u;
-  ushort extraout_D0u_00;
-  ushort uVar1;
   short sVar3;
-  long iVar2;
+  short iVar2;
   short local_6;
   
   if (g_caster_slot < 0x80) {
-    local_6 = calc_hit_rating((ushort)g_caster_slot);
+    local_6 = calc_hit_rating(g_caster_slot);
     local_6 = local_6 + 2;
-    sVar3 = roll_monster_initiative((ushort)g_current_actor);
-    uVar1 = extraout_D0u;
+    sVar3 = roll_monster_initiative(g_current_actor);
   }
   else {
-    local_6 = roll_monster_initiative((ushort)g_caster_slot);
-    sVar3 = calc_hit_rating((ushort)g_current_actor);
+    local_6 = roll_monster_initiative(g_caster_slot);
+    sVar3 = calc_hit_rating(g_current_actor);
     sVar3 = sVar3 + 2;
-    uVar1 = extraout_D0u_00;
   }
   if (local_6 < sVar3) {
     g_close_call = (short)(sVar3 + -4) <= local_6;
     iVar2 = 1;
   }
   else {
-    iVar2 = (uint)uVar1 << 0x10;
+    iVar2 = 0;
   }
   return iVar2;
 }
@@ -2141,12 +2103,12 @@ short roll_monster_initiative(ushort monster)
   long lVar1;
   ushort local_6;
   
-  local_6 = (ushort)g_monster_group_type[(short)(monster & 0x7f)];
+  local_6 = g_monster_group_type[(short)(monster & 0x7f)];
   if (local_6 == 0) {
     local_6 = 0x20;
   }
                     /* long Random(void)   [XBIOS $11] */
-  lVar1 = xbios(Random);
+  lVar1 = Random();
   return ((ushort)lVar1 & 7) + ((short)local_6 >> 3);
 }
 
@@ -2172,11 +2134,11 @@ short find_equipped_item_of_power(short party_slot,ushort power)
   ushort uVar1;
   short local_6;
   
-  if ((g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
+  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
     for (local_6 = 0; local_6 < 8; local_6 = local_6 + 1) {
-      uVar1 = g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].pItems[local_6];
+      uVar1 = g_characters[g_party_slot_to_char[party_slot]].pItems[local_6];
       if (((uVar1 & 0x8000) != 0) && (g_item_power_by_id[(short)(uVar1 & 0xff)] == power)) {
-        return (ushort)g_item_power_by_id[(short)(uVar1 & 0xff)];
+        return g_item_power_by_id[(short)(uVar1 & 0xff)];
       }
     }
   }
@@ -2194,23 +2156,22 @@ void apply_poison_damage(void)
   
   bVar1 = false;
   for (local_8 = 0; local_8 < 8; local_8 = local_8 + 1) {
-    if (((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status & ST_EMPTY) == 0) &&
-       ((g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status & ST_POISONED) != 0)) {
-      g_characters[(short)(ushort)g_party_slot_to_char[local_8]].nHp =
-           g_characters[(short)(ushort)g_party_slot_to_char[local_8]].nHp -
-           (ushort)g_level_poison[(short)(ushort)g_dungeon_level];
+    if (((g_characters[g_party_slot_to_char[local_8]].status & ST_EMPTY) == 0) &&
+       ((g_characters[g_party_slot_to_char[local_8]].status & ST_POISONED) != 0)) {
+      g_characters[g_party_slot_to_char[local_8]].nHp =
+           g_characters[g_party_slot_to_char[local_8]].nHp -
+           g_level_poison[g_dungeon_level];
       bVar1 = true;
-      if (g_characters[(short)(ushort)g_party_slot_to_char[local_8]].nHp < 1) {
-        g_characters[(short)(ushort)g_party_slot_to_char[local_8]].nHp = 0;
-        g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status =
-             g_characters[(short)(ushort)g_party_slot_to_char[local_8]].status | ST_DEAD;
+      if (g_characters[g_party_slot_to_char[local_8]].nHp < 1) {
+        g_characters[g_party_slot_to_char[local_8]].nHp = 0;
+        g_characters[g_party_slot_to_char[local_8]].status =
+             g_characters[g_party_slot_to_char[local_8]].status | ST_DEAD;
       }
     }
   }
   if (bVar1) {
     redraw_screen();
   }
-  return;
 }
 
 
@@ -2231,19 +2192,18 @@ void spell_heal_restore(void)
 {
   short local_6;
   
-  if (g_spell_param[(short)(ushort)g_spell_index] < 0x80) {
+  if (g_spell_param[(short)g_spell_index] < 0x80) {
     roll_spell_damage();
   }
   else {
     for (local_6 = 0; local_6 < 7; local_6 = local_6 + 1) {
       g_current_actor = (byte)local_6;
-      if ((g_characters[(short)(ushort)g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
+      if ((g_characters[g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
         roll_spell_damage();
       }
     }
   }
   redraw_status_area2();
-  return;
 }
 
 
@@ -2252,7 +2212,6 @@ void spell_heal_restore(void)
 short party_disbelieves(void)
 
 {
-  long iVar1;
   ushort uVar2;
   ushort local_8;
   
@@ -2269,8 +2228,7 @@ short party_disbelieves(void)
        (g_eff_disbelieve == '\0')) {
       g_caster_slot = 1;
       g_current_actor = (byte)(local_8 | 0x80);
-      iVar1 = resolve_hit_check();
-      g_random_target = (byte)iVar1;
+      g_random_target = (byte)resolve_hit_check();
       if (g_random_target == 0) {
         g_monster_group_count[(short)local_8] = 1;
         g_monster_special = MATK_STONE;
@@ -2297,12 +2255,11 @@ short party_disbelieves(void)
 short spell_spellbind(void)
 
 {
+  char *pcMsg;
   byte bVar1;
   ushort uVar2;
   long iVar3;
   ushort uVar4;
-  short extraout_D0w;
-  ushort uVar5;
   short local_8;
   
   iVar3 = resolve_hit_check();
@@ -2310,33 +2267,32 @@ short spell_spellbind(void)
     uVar2 = g_current_actor & 0x7f;
     if ((g_monster_group_count[(short)uVar2] != 0) && (g_group_summoned[(short)uVar2] == 0)) {
       g_monster_group_count[(short)uVar2] = g_monster_group_count[(short)uVar2] - 1;
-      roll_attributes_for_race((ushort)g_monster_group_type[(short)uVar2]);
+      roll_attributes_for_race(g_monster_group_type[(short)uVar2]);
       local_8 = 0;
       while( true ) {
         if (99 < local_8) {
-          uVar4 = (ushort)g_party_slot_to_char[0];
+          uVar4 = g_party_slot_to_char[0];
           bVar1 = g_monster_hp[(long)local_8 + (short)uVar2 * 100];
-          g_characters[(short)(ushort)g_party_slot_to_char[0]].nHp_max = (ushort)bVar1;
+          g_characters[g_party_slot_to_char[0]].nHp_max = (ushort)bVar1;
           g_characters[(short)uVar4].nHp = (ushort)bVar1;
-          redraw_status_area2();
-          return extraout_D0w;
+          return redraw_status_area2();
         }
         if (g_monster_hp[(long)local_8 + (short)uVar2 * 100] != 0) break;
         local_8 = local_8 + 1;
       }
-      uVar4 = (ushort)g_party_slot_to_char[0];
+      uVar4 = g_party_slot_to_char[0];
       bVar1 = g_monster_hp[(long)local_8 + (short)uVar2 * 100];
-      g_characters[(short)(ushort)g_party_slot_to_char[0]].nHp_max = (ushort)bVar1;
+      g_characters[g_party_slot_to_char[0]].nHp_max = (ushort)bVar1;
       g_characters[(short)uVar4].nHp = (ushort)bVar1;
       redraw_status_area2();
       return 0;
     }
-    uVar5 = 0xc33c;
+    pcMsg = " but it had no effect!\n\n";
   }
   else {
-    uVar5 = 0xc323;
+    pcMsg = " but it had no effect!\n\n";
   }
-  print_string((char *)CONCAT22(2,uVar5));
+  print_string(pcMsg);
   restore_scroll_speed();
   return 0;
 }
@@ -2372,7 +2328,6 @@ void spell_phase_door(void)
     g_bPhase_door = true;
   }
   redraw_status_area2();
-  return;
 }
 
 
@@ -2389,21 +2344,19 @@ short spell_fear_curse(void)
 {
   uint uVar1;
   short sVar2;
-  short extraout_D0w;
   
   uVar1 = check_hit_with_retry();
   if ((short)uVar1 == 0) {
     if (g_caster_slot < 0x80) {
       g_monster_ac_mod[g_current_actor & 0x7f] =
-           g_fear_amount[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]] +
+           g_fear_amount[g_spell_param[(short)g_spell_index]] +
            g_monster_ac_mod[g_current_actor & 0x7f];
     }
     else {
-      g_eff_fear = g_fear_amount[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]] +
+      g_eff_fear = g_fear_amount[g_spell_param[(short)g_spell_index]] +
                    g_eff_fear;
     }
-    redraw_status_area2();
-    sVar2 = extraout_D0w;
+    sVar2 = redraw_status_area2();
   }
   else {
     print_string(" but it had no effect!\n\n");
@@ -2424,13 +2377,13 @@ short spell_fear_curse(void)
 void spell_scry_site(void)
 
 {
-  ushort uVar1;
+  char *pcMsg;
   
   clear_requester();
   print_string("You face ");
   if (g_picture_set == PICSET_CITY) {
     print_string(g_apszCompass_names[g_city_facing]);
-    uVar1 = 0xc3d8;
+    pcMsg = " and are in Skara Brae.";
   }
   else {
     print_string(g_apszCompass_names[(short)g_facing]);
@@ -2439,22 +2392,21 @@ void spell_scry_site(void)
     "  level^^s^"[0] = g_dungeon_number + 0x30;
     print_string("  level^^s^");
     if (*(char *)((long)g_maze_data + 0x415) == '\0') {
-      uVar1 = 0xc38d;
+      pcMsg = " below,\n";
     }
     else {
-      uVar1 = 0xc396;
+      pcMsg = " above,\n";
     }
-    print_string((char *)CONCAT22(2,uVar1));
+    print_string(pcMsg);
     g_fPlural = (char)g_party_row - 1;
     print_number((long)g_party_row,0);
     print_string(" square^^s^ north\n");
     g_fPlural = (char)g_party_col - 1;
     print_number((long)g_party_col,0);
-    uVar1 = 0xc3b2;
+    pcMsg = " square^^s^ east of the entry stairs.";
   }
-  print_and_wait_continue((char *)CONCAT22(2,uVar1));
+  print_and_wait_continue(pcMsg);
   clear_requester();
-  return;
 }
 
 
@@ -2478,9 +2430,8 @@ void spell_boost_character(void)
   else {
     pbVar1 = g_monster_hit_bonus + (g_current_actor & 0x7f);
   }
-  *pbVar1 = g_boost_amount[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]] + *pbVar1;
+  *pbVar1 = g_boost_amount[g_spell_param[(short)g_spell_index]] + *pbVar1;
   redraw_status_area2();
-  return;
 }
 
 
@@ -2498,18 +2449,17 @@ void start_levitation(void)
   byte bVar1;
   long lVar2;
   
-  if (g_levit_turns[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]] == 0xff) {
+  if (g_levit_turns[g_spell_param[(short)g_spell_index]] == 0xff) {
     g_cLevitation_turns = -1;
   }
   else {
-    bVar1 = g_levit_turns[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]];
+    bVar1 = g_levit_turns[g_spell_param[(short)g_spell_index]];
                     /* long Random(void)   [XBIOS $11] */
-    lVar2 = xbios(Random);
+    lVar2 = Random();
     g_cLevitation_turns = bVar1 + ((byte)lVar2 & 0xf) + 1;
   }
   show_panel(PANEL_LEVITATION);
   redraw_status_area2();
-  return;
 }
 
 
@@ -2524,11 +2474,10 @@ void start_levitation(void)
 void spell_weapon_enchant(void)
 
 {
-  g_slot_weapon_bonus[(short)(ushort)g_current_actor] =
-       g_spell_param[(short)(ushort)g_spell_index] +
-       g_slot_weapon_bonus[(short)(ushort)g_current_actor];
+  g_slot_weapon_bonus[g_current_actor] =
+       g_spell_param[(short)g_spell_index] +
+       g_slot_weapon_bonus[g_current_actor];
   redraw_status_area2();
-  return;
 }
 
 
@@ -2546,13 +2495,13 @@ void start_compass(void)
   long lVar2;
   BT_FACING facing;
   
-  bVar1 = g_spell_param[(short)(ushort)g_spell_index];
+  bVar1 = g_spell_param[(short)g_spell_index];
   if (bVar1 == 0xff) {
     g_cCompass_turns = -1;
   }
   else {
                     /* long Random(void)   [XBIOS $11] */
-    lVar2 = xbios(Random);
+    lVar2 = Random();
     g_cCompass_turns = bVar1 + ((byte)lVar2 & 0xf) + '\x01';
   }
   show_panel(PANEL_COMPASS);
@@ -2562,7 +2511,6 @@ void start_compass(void)
   }
   update_compass_panel(facing);
   redraw_status_area2();
-  return;
 }
 
 
@@ -2572,29 +2520,26 @@ void redraw_status_area(void)
 
 {
   redraw_cast_area();
-  return;
 }
 
 
 /* ---- redraw_status_area2  000179B0 ---- */
 
-void redraw_status_area2(void)
+short redraw_status_area2(void)
 
 {
   print_string("...\n\n");
-  refresh_after_message();
-  return;
+  return refresh_after_message();
 }
 
 
 /* ---- refresh_after_message  000179CC ---- */
 
-void refresh_after_message(void)
+short refresh_after_message(void)
 
 {
   redraw_status_area();
-  restore_scroll_speed();
-  return;
+  return restore_scroll_speed();
 }
 
 
@@ -2676,28 +2621,27 @@ void start_light(void)
 
 {
   byte bVar1;
-  ushort uVar3;
+  short param;
   long lVar2;
   
   if ((g_song_tune == TUNE_SEEKERS_BALLAD) && (g_song_active)) {
     stop_bard_song();
     g_cSong_turns = '\0';
   }
-  uVar3 = (ushort)g_spell_param[(short)(ushort)g_spell_index];
-  g_light_radius = g_gate_facing[(short)uVar3 + 0x14];
-  if (g_light_turns[(short)uVar3] == 0xff) {
+  param = g_spell_param[(short)g_spell_index];
+  g_light_radius = g_light_radius_by_spell[param];
+  if (g_light_turns[param] == 0xff) {
     g_cLight_turns = -1;
   }
   else {
-    bVar1 = g_light_turns[(short)uVar3];
+    bVar1 = g_light_turns[param];
                     /* long Random(void)   [XBIOS $11] */
-    lVar2 = xbios(Random);
+    lVar2 = Random();
     g_cLight_turns = bVar1 + ((byte)lVar2 & 0xf) + 1;
   }
-  g_bSee_secret_doors = g_light_detect[(short)uVar3];
+  g_bSee_secret_doors = g_light_detect[param];
   show_panel(PANEL_LIGHT);
   redraw_status_area2();
-  return;
 }
 
 
@@ -2716,13 +2660,12 @@ short spell_damage_undead_demon(void)
 {
   short sVar1;
   BT_RACE BVar2;
-  short extraout_D0w;
   short local_a;
   byte local_6;
   
   if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
     if (g_current_actor == 0) {
-      BVar2 = g_characters[(short)(ushort)g_party_slot_to_char[0]].race;
+      BVar2 = g_characters[g_party_slot_to_char[0]].race;
     }
     else {
       BVar2 = (BT_RACE)g_monster_group_type[g_current_actor & 0x7f];
@@ -2749,13 +2692,12 @@ short spell_damage_undead_demon(void)
       local_a = local_a + 1;
     }
     print_string(" but it fizzles!\n\n");
-    refresh_cast_row((ushort)g_caster_slot);
-    restore_scroll_speed();
-    sVar1 = extraout_D0w;
+    refresh_cast_row(g_caster_slot);
+    sVar1 = restore_scroll_speed();
   }
   else {
     print_string(" but it fizzles!\n\n");
-    refresh_cast_row((ushort)g_caster_slot);
+    refresh_cast_row(g_caster_slot);
     restore_scroll_speed();
 LAB_00017bae:
     sVar1 = 0;
@@ -2789,8 +2731,8 @@ short spell_damage_one_foe(void)
   else {
     g_damage_total = 0;
     g_monster_special = MATK_NONE;
-    uVar1 = g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_caster_slot]].wLevel;
-    for (local_8 = 1; local_8 <= g_spell_param[(short)(ushort)g_spell_index]; local_8 = local_8 + 1)
+    uVar1 = g_characters[g_party_slot_to_char[g_caster_slot]].wLevel;
+    for (local_8 = 1; local_8 <= g_spell_param[(short)g_spell_index]; local_8 = local_8 + 1)
     {
       sVar2 = roll_dice(4,uVar1 + 1,0);
       g_damage_total = (long)sVar2 + g_damage_total;
@@ -2818,7 +2760,7 @@ short spell_spectre_touch(void)
   
   g_damage_total = 0;
   g_monster_special = MATK_NONE;
-  sVar1 = roll_dice(4,g_spell_param[(short)(ushort)g_spell_index] + 1,0);
+  sVar1 = roll_dice(4,g_spell_param[(short)g_spell_index] + 1,0);
   g_damage_total = (long)sVar1 + g_damage_total;
   sVar1 = report_attack_damage();
   if (g_spell_blocked != false) {
@@ -2833,26 +2775,25 @@ short spell_spectre_touch(void)
 short report_attack_damage(void)
 
 {
+  char *pcMsg;
   bool bVar1;
   long iVar2;
   short sVar3;
-  short extraout_D0w;
   char **ppcVar4;
   uint uVar5;
-  ushort uVar6;
   byte local_8;
   
   if ((g_current_actor == 0) && (g_caster_slot < 0x80)) {
-    g_characters[(short)(ushort)g_party_slot_to_char[0]].status =
-         g_characters[(short)(ushort)g_party_slot_to_char[0]].status | 0x8000;
+    g_characters[g_party_slot_to_char[0]].status =
+         g_characters[g_party_slot_to_char[0]].status | 0x8000;
   }
   bVar1 = false;
   if (g_current_actor < 0x80) {
-    if (((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status &
+    if (((g_characters[g_party_slot_to_char[g_current_actor]].status &
          ST_STONED) != 0) ||
-       ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status &
+       ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_PARALYSED) != 0)) goto LAB_00017e48;
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status &
+    if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_DEAD) != 0) {
       if (g_monster_special != MATK_POSSESS) goto LAB_00017e48;
       bVar1 = true;
@@ -2869,7 +2810,7 @@ LAB_00017e48:
   iVar2 = resolve_hit_check();
   if ((short)iVar2 != 0) {
     if (g_close_call == 0) {
-      uVar6 = 0xc469;
+      pcMsg = " but it had no effect!\n\n";
       goto LAB_000180da;
     }
     g_damage_total = (long)g_damage_total >> 1;
@@ -2877,53 +2818,52 @@ LAB_00017e48:
   if (g_monster_special == MATK_NONE) {
     local_8 = 0;
     if (g_current_actor == 0) {
-      uVar5 = (uint)g_characters[(short)(ushort)g_party_slot_to_char[0]].race;
+      uVar5 = (uint)g_characters[g_party_slot_to_char[0]].race;
 LAB_00017f66:
-      local_8 = g_pic_impersonal[(short)(ushort)g_portrait_by_type[uVar5]];
+      local_8 = g_pic_impersonal[(short)g_portrait_by_type[uVar5]];
     }
     else if (0x7f < g_current_actor) {
-      uVar5 = (uint)(short)(ushort)g_monster_group_type[g_current_actor & 0x7f];
+      uVar5 = (uint)(short)g_monster_group_type[g_current_actor & 0x7f];
       goto LAB_00017f66;
     }
     if (local_8 == 0) {
       ppcVar4 = g_damage_msg_ptrs +
-                (short)(ushort)(g_spell_flags[(short)(ushort)g_spell_index] >> 5) + 7;
+                (short)(g_spell_flags[(short)g_spell_index] >> 5) + 7;
     }
     else {
       ppcVar4 = g_damage_msg_ptrs +
-                (short)(ushort)(g_spell_flags[(short)(ushort)g_spell_index] >> 5);
+                (short)(g_spell_flags[(short)g_spell_index] >> 5);
     }
     print_string(*ppcVar4);
     g_fPlural = (char)g_damage_total - 1;
     print_number(g_damage_total,0);
     print_string(" point^^s^ of damage");
   }
-  sVar3 = apply_status_effect((ushort)g_current_actor);
+  sVar3 = apply_status_effect(g_current_actor);
   if (sVar3 == 0) {
-    uVar6 = 0xc497;
+    pcMsg = ".\n\n";
   }
   else {
     if (g_spell_blocked != false) {
       return 0xff;
     }
-    print_string(g_apszAttack_effects[(short)(ushort)g_monster_special]);
+    print_string(g_apszAttack_effects[(short)g_monster_special]);
     if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
       if (g_pic_impersonal
-          [(short)(ushort)g_portrait_by_type
-                          [(short)(ushort)g_monster_group_type[g_current_actor & 0x7f]]] == 0) {
-        uVar6 = 0xc4a2;
+          [(short)g_portrait_by_type
+                          [g_monster_group_type[g_current_actor & 0x7f]]] == 0) {
+        pcMsg = "him!\n\n";
       }
       else {
-        uVar6 = 0xc4a9;
+        pcMsg = "it!\n\n";
       }
-      print_string((char *)CONCAT22(2,uVar6));
-      refresh_after_message();
-      return extraout_D0w;
+      print_string(pcMsg);
+      return refresh_after_message();
     }
-    uVar6 = 0xc49b;
+    pcMsg = "him!\n\n";
   }
 LAB_000180da:
-  print_string((char *)CONCAT22(2,uVar6));
+  print_string(pcMsg);
   refresh_after_message();
   return 0;
 }
@@ -2946,7 +2886,7 @@ short spell_status_one_foe(void)
 {
   short sVar1;
   
-  g_monster_special = g_spell_param[(short)(ushort)g_spell_index];
+  g_monster_special = g_spell_param[(short)g_spell_index];
   g_damage_total = 0;
   sVar1 = report_attack_damage();
   if (g_spell_blocked != false) {
@@ -3033,57 +2973,33 @@ short monsters_attack_party(void)
   ppcVar5 = &pcStack_c;
   pcStack_c = " at the party...\n\n";
   do {
-    *(ushort *)((long)ppcVar5 + -4) = 1;
-    *(ushort *)((long)ppcVar5 + -2) = 0x81d0;
     print_string(*ppcVar5);
     puVar6 = (ushort *)((long)ppcVar5 + 4);
     do {
       g_damage_total = 0;
       g_monster_special = MATK_NONE;
       do {
-        *(ushort *)((long)ppcVar5 + 2) = 0;
-        *(ushort *)ppcVar5 = (ushort)g_spell_param[(short)(ushort)g_spell_index];
-        *(ushort *)((long)ppcVar5 + -2) = 4;
-        *(ushort *)((long)ppcVar5 + -6) = 1;
-        *(ushort *)((long)ppcVar5 + -4) = 0x8200;
-        sVar4 = roll_dice(*(ushort *)((long)ppcVar5 + -2),*(short *)ppcVar5,
-                          *(ushort *)((long)ppcVar5 + 2));
+        sVar4 = roll_dice(4,g_spell_param[(short)g_spell_index],
+                          0);
         g_damage_total = (uint)sVar4;
       } while (g_damage_total == g_damage_seen);
       g_damage_seen = g_damage_total;
       if ((g_caster_slot < 0x80) && ((g_caster_slot != 0 || (0x7f < g_current_actor)))) {
-        *ppcVar5 = "One";
-        *(ushort *)((long)ppcVar5 + -4) = 1;
-        *(ushort *)((long)ppcVar5 + -2) = 0x829e;
-        print_string(*ppcVar5);
+        print_string("One");
 LAB_000182a0:
-        *ppcVar5 = " ";
-        *(ushort *)((long)ppcVar5 + -4) = 1;
-        *(ushort *)((long)ppcVar5 + -2) = 0x82ac;
-        print_string(*ppcVar5);
+
+        print_string(" ");
         *(ushort *)((long)ppcVar5 + 0) = 1;
-        *(ushort *)((long)ppcVar5 + 2) = 0x82b4;
         iVar3 = resolve_hit_check();
         if ((short)iVar3 == 0) {
 LAB_000182d0:
-          *ppcVar5 = g_damage_msg_ptrs[(g_spell_flags[(short)(ushort)g_spell_index] >> 5) + 0xe];
-          *(ushort *)((long)ppcVar5 + -4) = 1;
-          *(ushort *)((long)ppcVar5 + -2) = 0x8302;
-          print_string(*ppcVar5);
+
+          print_string(g_damage_msg_ptrs[(g_spell_flags[(short)g_spell_index] >> 5) + 0xe]);
           g_fPlural = (char)g_damage_total - 1;
-          *(ushort *)((long)ppcVar5 + 2) = 0;
-          *(uint *)((long)ppcVar5 + -2) = g_damage_total;
-          *(ushort *)((long)ppcVar5 + -6) = 1;
-          *(ushort *)((long)ppcVar5 + -4) = 0x8320;
-          print_number(*(long *)((long)ppcVar5 + -2),*(ushort *)((long)ppcVar5 + 2));
-          *ppcVar5 = " point^^s^ of damage";
-          *(ushort *)((long)ppcVar5 + -4) = 1;
-          *(ushort *)((long)ppcVar5 + -2) = 0x832e;
-          print_string(*ppcVar5);
-          *(ushort *)((long)ppcVar5 + 2) = (ushort)g_current_actor;
-          *(ushort *)((long)ppcVar5 + -2) = 1;
+          print_number(g_damage_total,0);
+          print_string(" point^^s^ of damage");
           *(ushort *)((long)ppcVar5 + 0) = 0x8340;
-          sVar4 = apply_status_effect(*(ushort *)((long)ppcVar5 + 2));
+          sVar4 = apply_status_effect(g_current_actor);
           if (sVar4 == 0) {
             *ppcVar5 = ".\n\n";
           }
@@ -3091,14 +3007,11 @@ LAB_000182d0:
             if (g_spell_blocked != false) {
               return 0xff;
             }
-            *ppcVar5 = " killing ";
-            *(ushort *)((long)ppcVar5 + -4) = 1;
-            *(ushort *)((long)ppcVar5 + -2) = 0x8364;
-            print_string(*ppcVar5);
+            print_string(" killing ");
             if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
               if (g_pic_impersonal
-                  [(short)(ushort)g_portrait_by_type
-                                  [(short)(ushort)g_monster_group_type[g_current_actor & 0x7f]]] ==
+                  [(short)g_portrait_by_type
+                                  [g_monster_group_type[g_current_actor & 0x7f]]] ==
                   0) {
                 *ppcVar5 = "him!\n\n";
               }
@@ -3118,19 +3031,14 @@ LAB_000182d0:
           }
           *ppcVar5 = "repelled the spell!\n\n";
         }
-        *(ushort *)((long)ppcVar5 + -4) = 1;
-        *(ushort *)((long)ppcVar5 + -2) = 0x83de;
         print_string(*ppcVar5);
         *(ushort *)((long)ppcVar5 + 0) = 1;
-        *(ushort *)((long)ppcVar5 + 2) = 0x83e6;
         restore_scroll_speed();
       }
-      else if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_attack_msg]].
+      else if ((g_characters[g_party_slot_to_char[g_attack_msg]].
                 status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
-        *(ushort *)((long)ppcVar5 + 2) = (ushort)g_attack_msg;
-        *(ushort *)((long)ppcVar5 + -2) = 1;
         *(ushort *)((long)ppcVar5 + 0) = 0x8280;
-        pick_party_member(*(ushort *)((long)ppcVar5 + 2));
+        pick_party_member(g_attack_msg);
         g_current_actor = g_attack_msg;
         goto LAB_000182a0;
       }
@@ -3156,8 +3064,7 @@ LAB_00018408:
       bVar2 = g_attack_msg;
     } while (g_monster_group_count[g_current_actor & 0x7f] == 0);
     if (local_8[0] != '\0') {
-      *(char **)((long)puVar6 + -4) = "and";
-      print_string(*(char **)((long)puVar6 + -4));
+      print_string("and");
     }
 LAB_0001846e:
     g_attack_msg = g_monster_group_count[g_current_actor & 0x7f];
@@ -3170,21 +3077,16 @@ LAB_0001846e:
       goto LAB_00018400;
     }
     local_8[0] = local_8[0] + '\x01';
-    *(char **)((long)puVar6 + -4) = " at ";
-    print_string(*(char **)((long)puVar6 + -4));
+    print_string(" at ");
     bVar1 = g_attack_msg < 2;
     if (bVar1) {
-      *(char **)((long)puVar6 + -4) = "a ";
-      print_string(*(char **)((long)puVar6 + -4));
+      print_string("a ");
     }
     else {
-      *(char **)((long)puVar6 + -4) = "some ";
-      print_string(*(char **)((long)puVar6 + -4));
+      print_string("some ");
     }
     g_fPlural = !bVar1;
-    *(char **)((long)puVar6 + -4) =
-         g_monster_name_ptrs[(ushort)(g_monster_group_type[g_current_actor & 0x7f] - 1)];
-    print_string(*(char **)((long)puVar6 + -4));
+    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[g_current_actor & 0x7f] - 1)]);
     ppcVar5 = (char **)((long)puVar6 + -4);
     *(char **)((long)puVar6 + -4) = "...\n\n";
   } while( true );
@@ -3207,19 +3109,18 @@ void start_detection(void)
   byte bVar1;
   long lVar2;
   
-  g_bDetect_level = g_spell_flags[(short)(ushort)g_spell_index] >> 6;
-  bVar1 = g_spell_param[(short)(ushort)g_spell_index];
+  g_bDetect_level = g_spell_flags[(short)g_spell_index] >> 6;
+  bVar1 = g_spell_param[(short)g_spell_index];
   if (bVar1 == 0xff) {
     g_cDetect_turns = -1;
   }
   else {
                     /* long Random(void)   [XBIOS $11] */
-    lVar2 = xbios(Random);
+    lVar2 = Random();
     g_cDetect_turns = bVar1 + ((byte)lVar2 & 0xf) + 1;
   }
   show_panel(PANEL_DETECT);
   redraw_status_area2();
-  return;
 }
 
 
@@ -3237,20 +3138,19 @@ void start_party_armor(void)
   byte bVar1;
   long lVar2;
   
-  bVar1 = g_spell_param[(short)(ushort)g_spell_index];
+  bVar1 = g_spell_param[(short)g_spell_index];
   if (bVar1 == 0xff) {
     g_cArmor_turns = -1;
   }
   else {
                     /* long Random(void)   [XBIOS $11] */
-    lVar2 = xbios(Random);
+    lVar2 = Random();
     g_cArmor_turns = bVar1 + ((byte)lVar2 & 0xf) + '\x01';
   }
   g_nArmor_bonus = 2;
   show_panel(PANEL_ARMOR);
   refresh_all_cast_rows();
   redraw_status_area2();
-  return;
 }
 
 
@@ -3269,7 +3169,6 @@ void start_antimagic(void)
     g_eff_hit_bonus = '\x06';
   }
   redraw_status_area2();
-  return;
 }
 
 
@@ -3286,7 +3185,6 @@ short spell_blind_group(void)
 {
   uint uVar1;
   short sVar2;
-  short extraout_D0w;
   
   uVar1 = check_hit_with_retry();
   if ((short)uVar1 == 0) {
@@ -3297,8 +3195,7 @@ short spell_blind_group(void)
       g_eff_blind = g_eff_blind + '\x01';
       print_string(" and the party misses an attack");
     }
-    redraw_status_area2();
-    sVar2 = extraout_D0w;
+    sVar2 = redraw_status_area2();
   }
   else {
     print_string(" but it had no effect!\n\n");
@@ -3321,21 +3218,19 @@ short spell_freeze_foes(void)
 {
   uint uVar1;
   short sVar2;
-  short extraout_D0w;
   
   uVar1 = check_hit_with_retry();
   if ((short)uVar1 == 0) {
     if (g_caster_slot < 0x80) {
       g_actor_effect[g_current_actor & 0x7f] =
-           g_freeze_amount[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]] +
+           g_freeze_amount[g_spell_param[(short)g_spell_index]] +
            g_actor_effect[g_current_actor & 0x7f];
     }
     else {
-      g_eff_freeze = g_freeze_amount[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]] +
+      g_eff_freeze = g_freeze_amount[g_spell_param[(short)g_spell_index]] +
                      g_eff_freeze;
     }
-    redraw_status_area2();
-    sVar2 = extraout_D0w;
+    sVar2 = redraw_status_area2();
   }
   else {
     print_string(" but it had no effect!\n\n");
@@ -3358,12 +3253,11 @@ short spell_freeze_foes(void)
 void spell_self_protection(void)
 
 {
-  g_slot_protection[(short)(ushort)g_caster_slot] =
-       g_selfprot_amount[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]] +
-       g_slot_protection[(short)(ushort)g_caster_slot];
+  g_slot_protection[g_caster_slot] =
+       g_selfprot_amount[g_spell_param[(short)g_spell_index]] +
+       g_slot_protection[g_caster_slot];
   refresh_all_cast_rows();
   redraw_status_area2();
-  return;
 }
 
 
@@ -3381,17 +3275,16 @@ void spell_party_defence(void)
 {
   if (g_caster_slot < 0x80) {
     g_eff_party_ac =
-         g_partydef_amount[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]] +
+         g_partydef_amount[g_spell_param[(short)g_spell_index]] +
          g_eff_party_ac;
     refresh_all_cast_rows();
   }
   else {
     g_actor_effect[g_caster_slot & 0x7f] =
          g_actor_effect[g_caster_slot & 0x7f] -
-         g_partydef_amount[(short)(ushort)g_spell_param[(short)(ushort)g_spell_index]];
+         g_partydef_amount[g_spell_param[(short)g_spell_index]];
   }
   redraw_status_area2();
-  return;
 }
 
 
@@ -3409,7 +3302,6 @@ void spell_trap_zap(void)
     disarm_traps_ahead();
   }
   redraw_status_area2();
-  return;
 }
 
 
@@ -3429,22 +3321,21 @@ short spell_disbelieve(void)
 
 {
   short sVar1;
-  short extraout_D0w;
   byte local_10;
   byte local_e;
   char *local_c;
   char *local_8;
   
   if (g_caster_slot < 0x80) {
-    g_eff_disbelieve = g_spell_param[(short)(ushort)g_spell_index];
+    g_eff_disbelieve = g_spell_param[(short)g_spell_index];
     if (g_eff_disbelieve == 0xff) {
       for (local_e = 1; local_e < 7; local_e = local_e + 1) {
-        if (((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)local_e]].status &
+        if (((g_characters[g_party_slot_to_char[(short)local_e]].status &
              ST_EMPTY) == 0) &&
-           (g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)local_e]].
+           (g_characters[g_party_slot_to_char[(short)local_e]].
             wIsDoppleganger != 0)) {
           local_c = "DOPPLEGANGER   ";
-          local_8 = g_text_elements[(short)(ushort)g_party_slot_to_char[(short)(ushort)local_e] + 8]
+          local_8 = g_cast_rows[g_party_slot_to_char[(short)local_e]]
                     .pText;
           for (local_10 = 0; local_10 < 0xf; local_10 = local_10 + 1) {
             *local_8 = *local_c;
@@ -3454,8 +3345,7 @@ short spell_disbelieve(void)
         }
       }
     }
-    redraw_status_area2();
-    sVar1 = extraout_D0w;
+    sVar1 = redraw_status_area2();
   }
   else {
     g_summon_expired = g_summon_expired + 1;
@@ -3491,78 +3381,77 @@ short spell_disbelieve(void)
 short spell_summon_special(void)
 
 {
-  void *pvVar1;
+  const BT_SUMMON_NPC *pNpc;
   byte bVar2;
   byte bVar3;
   long lVar4;
   ushort uVar5;
   ushort uVar6;
   ushort uVar7;
-  short extraout_D0w;
   ushort local_12;
   char *local_e;
   byte local_6;
   
-  local_6 = g_spell_param[(short)(ushort)g_spell_index] & 0x3f;
-  if ((g_spell_param[(short)(ushort)g_spell_index] & 0x40) != 0) {
+  local_6 = g_spell_param[(short)g_spell_index] & 0x3f;
+  if ((g_spell_param[(short)g_spell_index] & 0x40) != 0) {
                     /* long Random(void)   [XBIOS $11] */
-    lVar4 = xbios(Random);
+    lVar4 = Random();
     local_6 = ((byte)lVar4 & 1) + local_6;
   }
   if (g_caster_slot != 0) {
     if (g_caster_slot < 0x80) {
-      bVar2 = g_summon_monster_id[(short)(ushort)local_6];
+      bVar2 = g_summon_monster_id[(short)local_6];
       if (bVar2 < 6) {
-        pvVar1 = g_summon_npc_ptrs[bVar2 >> 1];
-        local_e = g_text_elements[(short)(ushort)g_party_slot_to_char[0] + 8].pText;
+        pNpc = g_summon_npc_ptrs[bVar2 >> 1];
+        local_e = g_cast_rows[g_party_slot_to_char[0]].pText;
         for (local_12 = 0; (short)local_12 < 0x10; local_12 = local_12 + 1) {
-          *local_e = *(char *)((long)pvVar1 + (long)(short)local_12);
+          *local_e = pNpc->pName[(short)local_12];
           local_e = local_e + 1;
         }
         local_e[0x12] = '-';
         local_e[0x13] = '-';
-        if (*(char *)((long)pvVar1 + 0x10) == '\0') {
-          g_characters[(short)(ushort)g_party_slot_to_char[0]].status = 0;
+        if (pNpc->fHostile == 0) {
+          g_characters[g_party_slot_to_char[0]].status = 0;
         }
         else {
-          g_characters[(short)(ushort)g_party_slot_to_char[0]].status = 0x8000;
+          g_characters[g_party_slot_to_char[0]].status = 0x8000;
         }
         for (local_12 = 0; (short)local_12 < 4; local_12 = local_12 + 1) {
-          g_characters[(short)(ushort)g_party_slot_to_char[0]].pItems[(short)local_12] =
-               (ushort)*(byte *)((long)pvVar1 + (long)(short)(local_12 + 0x11));
+          g_characters[g_party_slot_to_char[0]].pItems[(short)local_12] =
+               (ushort)pNpc->pItems[(short)local_12];
         }
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].wSt =
-             (ushort)*(byte *)((long)pvVar1 + 0x15);
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].race =
-             (ushort)*(byte *)((long)pvVar1 + 0x16);
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].nAc =
-             10 - (ushort)*(byte *)((long)pvVar1 + 0x17);
-        bVar2 = *(byte *)((long)pvVar1 + 0x19);
-        bVar3 = *(byte *)((long)pvVar1 + 0x18);
+        g_characters[g_party_slot_to_char[0]].wSt =
+             (ushort)pNpc->bSt;
+        g_characters[g_party_slot_to_char[0]].race =
+             (ushort)pNpc->race;
+        g_characters[g_party_slot_to_char[0]].nAc =
+             10 - (ushort)pNpc->bAc_bonus;
+        bVar2 = pNpc->bHp_base;
+        bVar3 = pNpc->bHp_random;
                     /* long Random(void)   [XBIOS $11] */
-        lVar4 = xbios(Random);
+        lVar4 = Random();
         local_12 = (ushort)bVar2 + ((ushort)bVar3 & (ushort)lVar4);
         if (0xff < local_12) {
           local_12 = 0xff;
         }
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].nHp = local_12;
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].nHp_max = local_12;
+        g_characters[g_party_slot_to_char[0]].nHp = local_12;
+        g_characters[g_party_slot_to_char[0]].nHp_max = local_12;
       }
       else {
-        uVar5 = (ushort)g_party_slot_to_char[0];
-        uVar6 = (ushort)g_party_slot_to_char[0];
+        uVar5 = g_party_slot_to_char[0];
+        uVar6 = g_party_slot_to_char[0];
         uVar7 = roll_monster_hp((ushort)bVar2);
         g_characters[(short)uVar6].nHp_max = uVar7;
         g_characters[(short)uVar5].nHp = uVar7;
         roll_attributes_for_race((ushort)bVar2);
       }
-      if (g_spell_param[(short)(ushort)g_spell_index] < 0x80) {
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
+      if (g_spell_param[(short)g_spell_index] < 0x80) {
+        g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
       }
       else {
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_BARD;
-        g_characters[(short)(ushort)g_party_slot_to_char[0]].status =
-             g_characters[(short)(ushort)g_party_slot_to_char[0]].status | 0x4000;
+        g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_BARD;
+        g_characters[g_party_slot_to_char[0]].status =
+             g_characters[g_party_slot_to_char[0]].status | 0x4000;
       }
       for (local_12 = 1; (short)local_12 < 7; local_12 = local_12 + 1) {
         if ((g_party_action[(short)local_12] == ACT_ATTACK_FOES) &&
@@ -3570,16 +3459,15 @@ short spell_summon_special(void)
           g_party_action[(short)local_12] = ACT_DEFEND;
         }
       }
-      redraw_status_area2();
-      return extraout_D0w;
+      return redraw_status_area2();
     }
     for (local_12 = 0; ((short)local_12 < 4 && (g_monster_group_count[(short)local_12] != 0));
         local_12 = local_12 + 1) {
     }
     if ((short)local_12 < 4) {
-      bVar2 = g_summon_monster_id[(short)(ushort)local_6];
+      bVar2 = g_summon_monster_id[(short)local_6];
       add_monster_to_group(bVar2,local_12);
-      if (0x7f < g_spell_param[(short)(ushort)g_spell_index]) {
+      if (0x7f < g_spell_param[(short)g_spell_index]) {
         g_group_summoned[(short)local_12] = 1;
       }
       print_string(" and a ");
@@ -3616,7 +3504,7 @@ short spell_apport_arcane(void)
   if (g_picture_set == PICSET_CITY) {
     clear_requester();
     print_string("\n\n");
-    print_cast_list_entry((ushort)g_spell_caster_slot);
+    print_cast_list_entry(g_spell_caster_slot);
     print_line_delay(" casts a spell but it fizzles!");
     clear_requester();
     return 0;
@@ -3663,21 +3551,21 @@ LAB_00018e3a:
           }
           else {
             if (*(char *)((long)g_maze_data + 0x415) == '\0') {
-              local_e = (ushort)g_dungeon_number - local_a[2];
+              local_e = g_dungeon_number - local_a[2];
             }
             else {
-              local_e = local_a[2] + (ushort)g_dungeon_number;
+              local_e = local_a[2] + g_dungeon_number;
             }
             for (local_e = local_e + -1; local_e < 0;
-                local_e = (char)g_apport_offset[(short)(ushort)g_picture_set] + local_e) {
+                local_e = (char)g_apport_offset[(short)g_picture_set] + local_e) {
             }
             if (*(char *)((long)g_maze_data +
                          (long)(short)(local_e % (short)(char)g_apport_offset
-                                                             [(short)(ushort)g_picture_set] + 0x408)
+                                                             [(short)g_picture_set] + 0x408)
                          ) == -1) {
               return 0;
             }
-            a1 = local_e % (short)(char)g_apport_offset[(short)(ushort)g_picture_set] + 1;
+            a1 = local_e % (short)(char)g_apport_offset[(short)g_picture_set] + 1;
             if (a1 != g_dungeon_number) {
               load_levs(a1);
             }
@@ -3744,7 +3632,6 @@ void print_padded_number(short a1,byte a2)
     print_char(0x2b);
   }
   print_number((long)a1,0);
-  return;
 }
 
 
@@ -3753,21 +3640,18 @@ void print_padded_number(short a1,byte a2)
 short resolve_melee_attack(ushort a1)
 
 {
-  long lVar1;
+  char *pcMsg;
   BOOL16 BVar3;
   byte bVar5;
   uint uVar2;
   short sVar4;
-  short extraout_D0w;
-  ushort uVar6;
   ushort local_c;
   short local_8;
   
-  g_monster_init[(uint)a1 + (short)(ushort)g_attacker_group * 100] = 0;
-  bVar5 = g_monster_group_type[(short)(ushort)g_attacker_group];
+  g_monster_init[(uint)a1 + g_attacker_group * 100] = 0;
+  bVar5 = g_monster_group_type[g_attacker_group];
                     /* long Random(void)   [XBIOS $11] */
-  lVar1 = xbios(Random);
-  local_c = (ushort)lVar1;
+  local_c = (ushort)Random();
   g_current_actor = pick_random_front_target();
   local_8 = 4;
   do {
@@ -3776,24 +3660,24 @@ short resolve_melee_attack(ushort a1)
     if (g_random_target != SPELL_C_MAFL) {
       g_spell_index = g_random_target;
       if (g_random_target < SPELL_ITEM_SUMMON_THOR) {
-        g_spell_index = g_summon_monster_id[(short)(ushort)g_random_target + 0x1e];
+        g_spell_index = g_summon_monster_id[g_random_target + 0x1e];
       }
       g_caster_slot = g_attacker_group | 0x80;
       g_fPlural = 0;
       if (g_spell_index < SPELL_ITEM_SUMMON_THOR) {
-        if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].
+        if ((g_characters[g_party_slot_to_char[g_current_actor]].
              status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) {
           g_fPlural = 0;
           return 0;
         }
         print_string(g_monster_name_ptrs
-                     [(ushort)(g_monster_group_type[(short)(ushort)g_attacker_group] - 1)]);
+                     [(ushort)(g_monster_group_type[g_attacker_group] - 1)]);
         msg_spell_fizzles();
         return 0;
       }
       if (g_spell_index != ~SPELL_C_ARFI) {
         print_string(g_monster_name_ptrs
-                     [(ushort)(g_monster_group_type[(short)(ushort)g_attacker_group] - 1)]);
+                     [(ushort)(g_monster_group_type[g_attacker_group] - 1)]);
         monster_breath_attack();
         return 0;
       }
@@ -3804,20 +3688,20 @@ short resolve_melee_attack(ushort a1)
         return 0;
       }
       g_random_target = 0;
-      if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status
+      if ((g_characters[g_party_slot_to_char[g_current_actor]].status
           & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) {
         g_random_target = bVar5;
         return 0;
       }
 LAB_00019382:
       print_string(g_monster_name_ptrs
-                   [(ushort)(g_monster_group_type[(short)(ushort)g_attacker_group] - 1)]);
+                   [(ushort)(g_monster_group_type[g_attacker_group] - 1)]);
                     /* long Random(void)   [XBIOS $11] */
-      uVar2 = xbios(Random);
+      uVar2 = Random();
       print_string(g_apszMelee_verbs
                    [(uVar2 & 1) +
                     (uint)g_race_attack_msg
-                          [(short)(ushort)g_monster_group_type[(short)(ushort)g_attacker_group]] * 2
+                          [g_monster_group_type[g_attacker_group]] * 2
                    ]);
       print_actor_name();
       BVar3 = resolve_monster_attack();
@@ -3829,44 +3713,43 @@ LAB_00019382:
         g_fPlural = (char)g_damage_total - 1;
         print_number(g_damage_total,0);
         print_string(" point^^s^ of damage");
-        sVar4 = apply_status_effect((ushort)g_current_actor);
+        sVar4 = apply_status_effect(g_current_actor);
         if (sVar4 == 0) {
-          uVar6 = 0xc60e;
+          pcMsg = ".\n\n";
         }
         else {
           if (g_spell_blocked != false) {
             return 0xff;
           }
-          print_string(g_apszAttack_effects[(short)(ushort)g_monster_special]);
+          print_string(g_apszAttack_effects[(short)g_monster_special]);
           if (g_current_actor == 0) {
             if (g_pic_impersonal
-                [(short)(ushort)g_portrait_by_type
-                                [g_characters[(short)(ushort)g_party_slot_to_char[0]].race]] == 0) {
-              uVar6 = 0xc601;
+                [(short)g_portrait_by_type
+                                [g_characters[g_party_slot_to_char[0]].race]] == 0) {
+              pcMsg = "him!\n\n";
             }
             else {
-              uVar6 = 0xc608;
+              pcMsg = "it!\n\n";
             }
           }
           else {
-            uVar6 = 0xc5fa;
+            pcMsg = "him!\n\n";
           }
         }
-        print_string((char *)CONCAT22(2,uVar6));
-        refresh_cast_row((ushort)g_current_actor);
+        print_string(pcMsg);
+        refresh_cast_row(g_current_actor);
       }
       if (g_spell_blocked == false) {
         sVar4 = find_last_active_member();
         if (sVar4 != 0) {
-          restore_scroll_speed();
-          return extraout_D0w;
+          return restore_scroll_speed();
         }
         g_spell_blocked = true;
       }
       return 0xff;
     }
     if (g_attacker_group < 2) {
-      if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].status
+      if ((g_characters[g_party_slot_to_char[g_current_actor]].status
           & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) {
         return 0;
       }
@@ -3894,16 +3777,16 @@ long find_item_slot(short party_slot,BT_ITEM item)
   
   uVar1 = 0;
   iVar2 = 0;
-  if ((g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
+  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
     for (local_6 = 0; uVar1 = (ushort)((uint)iVar2 >> 0x10), local_6 < 8; local_6 = local_6 + 1) {
-      iVar2 = local_6 * 2 + (short)(ushort)g_party_slot_to_char[party_slot] * 100;
-      if (g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].pItems[local_6] == 0) {
-        g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].pItems[local_6] = item;
+      iVar2 = local_6 * 2 + g_party_slot_to_char[party_slot] * 100;
+      if (g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] == 0) {
+        g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] = item;
         return 1;
       }
     }
   }
-  return (uint)uVar1 << 0x10;
+  return 0;
 }
 
 
@@ -3915,18 +3798,17 @@ void refresh_all_cast_rows(void)
   short local_6;
   
   for (local_6 = 0; local_6 < 7; local_6 = local_6 + 1) {
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
+    if ((g_characters[g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
       calc_initiative(local_6);
     }
   }
   redraw_status_area();
-  return;
 }
 
 
 /* ---- prompt_name_input  00019624 ---- */
 
-void prompt_name_input(void)
+short prompt_name_input(void)
 
 {
   g_pInput_text = input_string();
@@ -3934,8 +3816,7 @@ void prompt_name_input(void)
     g_pInput_text = g_empty_string;
   }
   print_char(10);
-  strlen(g_pInput_text);
-  return;
+  return strlen(g_pInput_text);
 }
 
 
@@ -3976,7 +3857,6 @@ void print_item_list(short party_slot)
   for (i = 0; i < 8; i = i + 1) {
     print_item_slot_line(i,party_slot);
   }
-  return;
 }
 
 
@@ -3998,23 +3878,23 @@ void print_item_list(short party_slot)
    for, and has_enough_xp then compares against whatever is left there -- so the two
    arms differ only in what they leave in the accumulator before the same final test. */
 
-long restore_level_xp(ushort party_slot)
+long restore_level_xp(short party_slot)
 
 {
   byte bVar2;
   BOOL16 BVar1;
   
-  bVar2 = (byte)g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].wLevel;
+  bVar2 = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
   if (bVar2 < 0xd) {
                     /* Levels 1 to 12 come straight from the packed table at class * 13 + level. */
-    BVar1 = check_xp_threshold((ushort)g_class_row
+    BVar1 = check_xp_threshold(g_class_row
                                        [(ushort)((g_characters
-                                                  [(short)(ushort)g_party_slot_to_char[party_slot]].
+                                                  [g_party_slot_to_char[party_slot]].
                                                   wLevel & 0xff) +
                                                 g_characters
-                                                [(short)(ushort)g_party_slot_to_char[party_slot]].
+                                                [g_party_slot_to_char[party_slot]].
                                                 cls * 0xd) + 10],
-                               &g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].
+                               &g_characters[g_party_slot_to_char[party_slot]].
                                 dwExperience);
   }
   else {
@@ -4025,15 +3905,15 @@ long restore_level_xp(ushort party_slot)
                        
                        The multiply reads and writes the same global, which is what g_number_acc is
                        for. */
-    check_xp_threshold((ushort)g_class_row
+    check_xp_threshold(g_class_row
                                [(ushort)(g_characters
-                                         [(short)(ushort)g_party_slot_to_char[party_slot]].cls * 0xd
+                                         [g_party_slot_to_char[party_slot]].cls * 0xd
                                         + 0xc) + 10],
-                       &g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].dwExperience);
-    g_number_acc = _ulmul_p((uint)(byte)(bVar2 - 0xb),&g_number_acc);
+                       &g_characters[g_party_slot_to_char[party_slot]].dwExperience);
+    g_number_acc = ((ulong)((uint)(byte)(bVar2 - 0xb))) * ((ulong)(g_number_acc));
                     /* Then has_enough_xp against the character's own experience, using the scaled
                        value still sitting in g_number_acc. */
-    BVar1 = has_enough_xp(&g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].
+    BVar1 = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
                            dwExperience);
   }
   return (long)(short)BVar1;
@@ -4090,14 +3970,13 @@ BOOL16 has_enough_xp(uint *exp)
 
 /* ---- regen_spell_points_tick  00019836 ---- */
 
-short regen_spell_points_tick(void)
+void regen_spell_points_tick(void)
 
 {
   BT_STATUS BVar1;
   uint uVar2;
   short sVar3;
   ushort uVar4;
-  short extraout_D0w;
   short local_8;
   ushort local_6;
   
@@ -4105,24 +3984,22 @@ short regen_spell_points_tick(void)
   uVar2 = 1;
   local_6 = 1;
   do {
-    sVar3 = (short)uVar2;
     if (6 < (short)local_6) {
       if (local_8 != 0) {
         redraw_status_area();
-        sVar3 = extraout_D0w;
       }
-      return sVar3;
+      return;
     }
-    if (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].dwEffect_timer != 0) {
-      g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].dwEffect_timer =
-           g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].dwEffect_timer - 1;
+    if (g_characters[g_party_slot_to_char[(short)local_6]].dwEffect_timer != 0) {
+      g_characters[g_party_slot_to_char[(short)local_6]].dwEffect_timer =
+           g_characters[g_party_slot_to_char[(short)local_6]].dwEffect_timer - 1;
     }
     sVar3 = find_equipped_item_of_power(local_6,2);
     if ((sVar3 != 0) &&
-       (g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].wSp <
-        g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].wSp_max)) {
-      g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].wSp =
-           g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].wSp + 1;
+       (g_characters[g_party_slot_to_char[(short)local_6]].wSp <
+        g_characters[g_party_slot_to_char[(short)local_6]].wSp_max)) {
+      g_characters[g_party_slot_to_char[(short)local_6]].wSp =
+           g_characters[g_party_slot_to_char[(short)local_6]].wSp + 1;
       local_8 = local_8 + 1;
     }
     if (((g_song_active == false) || (local_6 != g_song_bard_slot)) ||
@@ -4133,17 +4010,17 @@ short regen_spell_points_tick(void)
     }
     else {
 LAB_00019930:
-      BVar1 = g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].status &
+      BVar1 = g_characters[g_party_slot_to_char[(short)local_6]].status &
               (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY);
       uVar2 = (uint)BVar1;
       if ((BVar1 == 0) &&
-         (uVar2 = (uint)(ushort)g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].
+         (uVar2 = (uint)(ushort)g_characters[g_party_slot_to_char[(short)local_6]].
                                 nHp_max,
-         g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].nHp <
-         g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].nHp_max)) {
-        uVar2 = (short)(ushort)g_party_slot_to_char[(short)local_6] * 100;
-        g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].nHp =
-             g_characters[(short)(ushort)g_party_slot_to_char[(short)local_6]].nHp + 1;
+         g_characters[g_party_slot_to_char[(short)local_6]].nHp <
+         g_characters[g_party_slot_to_char[(short)local_6]].nHp_max)) {
+        uVar2 = g_party_slot_to_char[(short)local_6] * 100;
+        g_characters[g_party_slot_to_char[(short)local_6]].nHp =
+             g_characters[g_party_slot_to_char[(short)local_6]].nHp + 1;
         local_8 = local_8 + 1;
       }
     }
@@ -4160,19 +4037,19 @@ short print_monster_groups(void)
   byte bVar1;
   
   bVar1 = 0;
-  while ((bVar1 < 4 && (g_monster_group_count[(short)(ushort)bVar1] != 0))) {
+  while ((bVar1 < 4 && (g_monster_group_count[(short)bVar1] != 0))) {
     g_empty_string[3] = bVar1 + 0x61;
     print_string(g_empty_string + 2);
-    g_group_keys[(short)(ushort)bVar1] = g_text_row;
-    print_number((uint)g_monster_group_count[(short)(ushort)bVar1],0);
+    g_group_keys[(short)bVar1] = g_text_row;
+    print_number((uint)g_monster_group_count[(short)bVar1],0);
     print_string(" ");
-    g_fPlural = g_monster_group_count[(short)(ushort)bVar1] - 1;
-    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)(ushort)bVar1] - 1)]);
+    g_fPlural = g_monster_group_count[(short)bVar1] - 1;
+    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)bVar1] - 1)]);
     print_string("\n");
     bVar1 = bVar1 + 1;
   }
   for (; bVar1 < 4; bVar1 = bVar1 + 1) {
-    g_group_keys[(short)(ushort)bVar1] = 0xff;
+    g_group_keys[(short)bVar1] = 0xff;
   }
   print_string("\n");
   return 0;
@@ -4214,14 +4091,13 @@ void maybe_break_item(ushort item_index)
                        the odds but is the sort of thing worth reading twice. */
                     /* long Random(void)   [XBIOS $11] */
   if ((0x2f < (g_item_power_by_id
-               [g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_caster_slot]].
-                pItems[item_index] & 0xff] & 0x7f)) || (uVar1 = xbios(Random), (uVar1 & 0x3f) == 1))
+               [g_characters[g_party_slot_to_char[g_caster_slot]].
+                pItems[item_index] & 0xff] & 0x7f)) || (uVar1 = Random(), (uVar1 & 0x3f) == 1))
   {
                     /* remove_item_at.  Reached either by the masked power being 48 or more --
                        always -- or by losing the one-in-64 roll. */
     remove_item_at(item_index);
   }
-  return;
 }
 
 
@@ -4250,25 +4126,23 @@ void remove_item_at(short item_index)
   short local_6;
   
   for (local_6 = item_index; local_6 < 7; local_6 = local_6 + 1) {
-    g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_caster_slot]].pItems[local_6]
-         = g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_caster_slot]].pItems
+    g_characters[g_party_slot_to_char[g_caster_slot]].pItems[local_6]
+         = g_characters[g_party_slot_to_char[g_caster_slot]].pItems
            [(short)(local_6 + 1)];
   }
-  g_characters[(short)(ushort)g_party_slot_to_char[(short)(ushort)g_caster_slot]].pItems[7] = 0;
-  return;
+  g_characters[g_party_slot_to_char[g_caster_slot]].pItems[7] = 0;
 }
 
 
 /* ---- set_experience_from_acc  00019BFC ---- */
 
-void set_experience_from_acc(ushort party_slot)
+void set_experience_from_acc(short party_slot)
 
 {
   uint local_8;
   
   local_8 = (uint)party_slot;
-  g_characters[(short)(ushort)g_party_slot_to_char[local_8]].dwExperience = g_number_acc;
-  return;
+  g_characters[g_party_slot_to_char[local_8]].dwExperience = g_number_acc;
 }
 
 
@@ -4280,7 +4154,7 @@ short find_last_able_member(void)
   short i;
   
   i = 6;
-  while ((0 < i && ((g_characters[(short)(ushort)g_party_slot_to_char[i]].status &
+  while ((0 < i && ((g_characters[g_party_slot_to_char[i]].status &
                     (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0))) {
     i = i + -1;
   }
@@ -4293,7 +4167,6 @@ short find_last_able_member(void)
 void nop_func2(void)
 
 {
-  return;
 }
 
 
@@ -4325,7 +4198,7 @@ BOOL16 doppleganger_joins_party(void)
   short i;
   
   i = 1;
-  while ((i < 7 && ((g_characters[(short)(ushort)g_party_slot_to_char[i]].status & ST_EMPTY) == 0)))
+  while ((i < 7 && ((g_characters[g_party_slot_to_char[i]].status & ST_EMPTY) == 0)))
   {
     i = i + 1;
   }
@@ -4333,21 +4206,21 @@ BOOL16 doppleganger_joins_party(void)
     do {
       sVar3 = pick_random_party_target();
     } while (sVar3 == 0);
-    memcpy((byte *)(g_characters + (short)(ushort)g_party_slot_to_char[sVar3]),
-           (byte *)(g_characters + (short)(ushort)g_party_slot_to_char[i]),100);
-    memcpy((byte *)g_text_elements[(short)(ushort)g_party_slot_to_char[sVar3] + 8].pText,
-           (byte *)g_text_elements[(short)(ushort)g_party_slot_to_char[i] + 8].pText,0x24);
+    memcpy((byte *)(g_characters + g_party_slot_to_char[sVar3]),
+           (byte *)(g_characters + g_party_slot_to_char[i]),100);
+    memcpy((byte *)g_cast_rows[g_party_slot_to_char[sVar3]].pText,
+           (byte *)g_cast_rows[g_party_slot_to_char[i]].pText,0x24);
                     /* long Random(void)   [XBIOS $11] */
-    uVar1 = xbios(Random);
+    uVar1 = Random();
     if ((uVar1 & 1) == 0) {
-      g_characters[(short)(ushort)g_party_slot_to_char[i]].wIsDoppleganger = 1;
+      g_characters[g_party_slot_to_char[i]].wIsDoppleganger = 1;
     }
     else {
-      g_characters[(short)(ushort)g_party_slot_to_char[sVar3]].wIsDoppleganger = 1;
+      g_characters[g_party_slot_to_char[sVar3]].wIsDoppleganger = 1;
       i = sVar3;
     }
-    g_characters[(short)(ushort)g_party_slot_to_char[i]].wIsHostile = 1;
-    g_monster_group_count[(short)(ushort)g_attacker_group] = 0;
+    g_characters[g_party_slot_to_char[i]].wIsHostile = 1;
+    g_monster_group_count[g_attacker_group] = 0;
     print_string("A Doppleganger jumps into your party!\n\n");
     redraw_status_area();
     restore_scroll_speed();
@@ -4372,7 +4245,6 @@ void memcpy(byte *src,byte *dst,short n)
     src = src + 1;
     dst = dst + 1;
   }
-  return;
 }
 
 
@@ -4398,10 +4270,9 @@ void add_monster_to_group(byte type,short group)
   
   g_monster_group_type[group] = type;
   g_monster_group_count[group] = g_monster_group_count[group] + 1;
-  uVar1 = roll_monster_hp((ushort)g_monster_group_type[group]);
+  uVar1 = roll_monster_hp(g_monster_group_type[group]);
   g_monster_hp[group * 100] = (byte)uVar1;
   g_monster_init[group * 100] = 0;
-  return;
 }
 
 
@@ -4437,8 +4308,8 @@ BOOL16 resolve_monster_attack(void)
   short local_6;
   
   g_monster_special = MATK_NONE;
-  local_6 = (ushort)g_monster_ac_mod[(short)(ushort)g_attacker_group] +
-            g_characters[(short)(ushort)g_party_slot_to_char[g_current_actor & 0x7f]].nAc;
+  local_6 = g_monster_ac_mod[g_attacker_group] +
+            g_characters[g_party_slot_to_char[g_current_actor & 0x7f]].nAc;
   if (local_6 < 0xb) {
     if (local_6 < -10) {
       local_6 = -10;
@@ -4447,21 +4318,21 @@ BOOL16 resolve_monster_attack(void)
   else {
     local_6 = 10;
   }
-  bVar1 = g_monster_hd[(short)(ushort)g_monster_group_type[(short)(ushort)g_attacker_group]];
+  bVar1 = g_monster_hd[g_monster_group_type[g_attacker_group]];
                     /* long Random(void)   [XBIOS $11] */
-  lVar3 = xbios(Random);
+  lVar3 = Random();
                     /* long Random(void)   [XBIOS $11] */
-  lVar4 = xbios(Random);
-  bVar2 = (short)(10 - (g_monster_hit_bonus[(short)(ushort)g_attacker_group] + 2 +
+  lVar4 = Random();
+  bVar2 = (short)(10 - (g_monster_hit_bonus[g_attacker_group] + 2 +
                        ((ushort)lVar4 & 7) + ((ushort)lVar3 & 7) + ((bVar1 & 0x1f) >> 1))) <=
           local_6;
   if (bVar2) {
     sVar5 = roll_dice(4,(g_monster_hd
-                         [(short)(ushort)g_monster_group_type[(short)(ushort)g_attacker_group]] &
+                         [g_monster_group_type[g_attacker_group]] &
                         0x1f) + 1,0);
-    g_damage_total = (uint)g_monster_hit_bonus[(short)(ushort)g_attacker_group] + (long)sVar5;
+    g_damage_total = (uint)g_monster_hit_bonus[g_attacker_group] + (long)sVar5;
     g_monster_special =
-         g_monster_hd[(short)(ushort)g_monster_group_type[(short)(ushort)g_attacker_group]] >> 5;
+         g_monster_hd[g_monster_group_type[g_attacker_group]] >> 5;
   }
   return (ushort)bVar2;
 }
@@ -4476,7 +4347,7 @@ short find_last_member(void)
   
   member = 6;
   while ((0 < member &&
-         ((g_characters[(short)(ushort)g_party_slot_to_char[member]].status & ST_EMPTY) != 0))) {
+         ((g_characters[g_party_slot_to_char[member]].status & ST_EMPTY) != 0))) {
     member = member + -1;
   }
   return member;
@@ -4520,58 +4391,58 @@ void bard_song_effect(void)
   g_fCombat_active = true;
   if (g_song_was_playing != 0) {
     if (g_song_tune == TUNE_FALKENS_FURY) {
-      g_eff_song_spell = g_level_song_spell[(short)(ushort)g_dungeon_level];
+      g_eff_song_spell = g_level_song_spell[g_dungeon_level];
     }
     if (g_song_tune == TUNE_LUCKLARAN) {
-      g_eff_hit_bonus = g_level_song_spell[(short)(ushort)g_dungeon_level];
+      g_eff_hit_bonus = g_level_song_spell[g_dungeon_level];
     }
   }
   if (g_scripted_fight == 0) {
     g_gen_group = 0;
     if (g_fixed_encounter == 0) {
                     /* long Random(void)   [XBIOS $11] */
-      lVar3 = xbios(Random);
+      lVar3 = Random();
       g_group_count = (byte)lVar3 & 3;
       if (g_picture_set == PICSET_CITY) {
         g_group_count = 0;
       }
     }
-    i = (ushort)g_group_count;
+    i = g_group_count;
     while (i = i + 1, (short)i < 4) {
       g_monster_group_count[(short)i] = 0;
       g_monster_group_type[(short)i] = 0;
     }
     while( true ) {
       if (g_fixed_encounter == 0) {
-        uVar4 = (ushort)g_gen_group;
-        bVar1 = g_level_type_base[(short)(ushort)g_dungeon_level];
-        bVar2 = g_level_type_mask[(short)(ushort)g_dungeon_level];
+        uVar4 = g_gen_group;
+        bVar1 = g_level_type_base[g_dungeon_level];
+        bVar2 = g_level_type_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-        lVar3 = xbios(Random);
+        lVar3 = Random();
         g_monster_group_type[(short)uVar4] = bVar1 + (bVar2 & (byte)lVar3);
-        if (g_monster_group_type[(short)(ushort)g_gen_group] == 0) {
-          g_monster_group_type[(short)(ushort)g_gen_group] =
-               g_monster_group_type[(short)(ushort)g_gen_group] + 1;
+        if (g_monster_group_type[g_gen_group] == 0) {
+          g_monster_group_type[g_gen_group] =
+               g_monster_group_type[g_gen_group] + 1;
         }
       }
       g_gen_size_mask =
-           g_monster_flags[(short)(ushort)g_monster_group_type[(short)(ushort)g_gen_group]] & 7;
+           g_monster_flags[g_monster_group_type[g_gen_group]] & 7;
       if (g_gen_size_mask != 0) {
-        g_gen_size_mask = g_group_size_mask[(short)(ushort)g_gen_size_mask];
+        g_gen_size_mask = g_group_size_mask[g_gen_size_mask];
       }
       bVar1 = g_gen_size_mask;
       if (g_fixed_encounter == 0) {
-        uVar4 = (ushort)g_gen_group;
+        uVar4 = g_gen_group;
                     /* long Random(void)   [XBIOS $11] */
-        lVar3 = xbios(Random);
+        lVar3 = Random();
         g_monster_group_count[(short)uVar4] = (bVar1 & (byte)lVar3) + 1;
-        if (100 < g_monster_group_count[(short)(ushort)g_gen_group]) {
-          g_monster_group_count[(short)(ushort)g_gen_group] = 99;
+        if (100 < g_monster_group_count[g_gen_group]) {
+          g_monster_group_count[g_gen_group] = 99;
         }
       }
-      for (j = 0; j < g_monster_group_count[(short)(ushort)g_gen_group]; j = j + 1) {
-        uVar4 = (ushort)g_gen_group;
-        uVar5 = roll_monster_hp((ushort)g_monster_group_type[(short)(ushort)g_gen_group]);
+      for (j = 0; j < g_monster_group_count[g_gen_group]; j = j + 1) {
+        uVar4 = g_gen_group;
+        uVar5 = roll_monster_hp(g_monster_group_type[g_gen_group]);
         g_monster_hp[(long)(short)j + (short)uVar4 * 100] = (byte)uVar5;
       }
       if (g_group_count <= g_gen_group) break;
@@ -4585,7 +4456,6 @@ void bard_song_effect(void)
     }
   }
   g_fixed_encounter = 0;
-  return;
 }
 
 
@@ -4609,9 +4479,9 @@ ushort roll_monster_hp(ushort type)
   ushort local_a;
   
   bVar1 = g_monster_stats[type];
-  bVar2 = g_group_size_mask[(short)(ushort)(g_monster_flags[type] >> 4)];
+  bVar2 = g_group_size_mask[(short)(g_monster_flags[type] >> 4)];
                     /* long Random(void)   [XBIOS $11] */
-  lVar3 = xbios(Random);
+  lVar3 = Random();
   local_a = (ushort)(bVar1 >> 4) + ((ushort)bVar2 & (ushort)lVar3);
   if (0xff < local_a) {
     local_a = 0xff;
@@ -4625,11 +4495,11 @@ ushort roll_monster_hp(ushort type)
 void list_hostile_party_members(void)
 
 {
-  ushort uVar1;
+  char *pcMsg;
   short local_6;
   
   if (g_monster_group_count[0] == 0) {
-    uVar1 = 0xc640;
+    pcMsg = "\nhostile party members!\n\n";
   }
   else {
     for (local_6 = 0; local_6 < 4; local_6 = local_6 + 1) {
@@ -4639,12 +4509,12 @@ void list_hostile_party_members(void)
       }
       if (local_6 != 0) {
         if ((local_6 == 3) || (g_monster_group_count[(short)(local_6 + 1)] == 0)) {
-          uVar1 = 0xc65e;
+          pcMsg = ", and ";
         }
         else {
-          uVar1 = 0xc665;
+          pcMsg = ", ";
         }
-        print_string((char *)CONCAT22(2,uVar1));
+        print_string(pcMsg);
       }
       print_number((uint)g_monster_group_count[local_6],0);
       print_string(" ");
@@ -4654,8 +4524,7 @@ void list_hostile_party_members(void)
     if (local_6 < 4) {
       return;
     }
-    uVar1 = 0xc66a;
+    pcMsg = ".\n\n";
   }
-  print_string((char *)CONCAT22(2,uVar1));
-  return;
+  print_string(pcMsg);
 }

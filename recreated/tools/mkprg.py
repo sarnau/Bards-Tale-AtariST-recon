@@ -113,7 +113,10 @@ def main():
     dst = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "BARD.PRG")
 
     sec = sections(elf)
-    tlen = sec[".text"][1]
+    # The text length GEMDOS wants is the distance to the data, not the size of
+    # the section: .data is four-byte aligned, so when the code happens to end on
+    # an odd word the linker pads between them and that padding is part of TEXT.
+    tlen = sec[".data"][0] - sec[".text"][0]
     dlen = sec[".data"][1]
     blen = sec[".bss"][1]
 

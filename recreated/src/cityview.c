@@ -47,7 +47,6 @@ void draw_view_quad2(short shape,short slot,short x_off)
   sStack_8 = g_city_thru_dst[iVar1].nX2 + x_off;
   sStack_6 = g_city_thru_dst[iVar1].nY2;
   vro_cpyfm(g_nVdi_handle,S_ONLY,&sStack_14,g_city_thru_mfdb + slot,&g_view_mfdb);
-  return;
 }
 
 
@@ -87,7 +86,6 @@ void draw_view_quad(short shape,short slot,short x_off)
   sStack_14[6] = g_city_tile_dst[sl].nX2 + x_off;
   sStack_14[7] = g_city_tile_dst[sl].nY2;
   vro_cpyfm(g_nVdi_handle,S_ONLY,sStack_14,g_city_tile_mfdb + slot,&g_view_mfdb);
-  return;
 }
 
 
@@ -133,7 +131,6 @@ void draw_view_edge(short shape,short slot)
   sStack_8 = g_city_ahead_dst[iVar1].nX2;
   sStack_6 = g_city_ahead_dst[iVar1].nY2;
   vro_cpyfm(g_nVdi_handle,S_ONLY,&sStack_14,g_city_ahead_mfdb + slot,&g_view_mfdb);
-  return;
 }
 
 
@@ -161,7 +158,6 @@ void select_city_view_variant(void)
 LAB_00025394:
   build_city_view();
   redraw_city_view(WALK_SETTLED);
-  return;
 }
 
 
@@ -180,8 +176,7 @@ void set_default_dungeon_palette(void)
   g_dungeon_palette[7] = 0x530;
   g_dungeon_palette[8] = 0x533;
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  xbios(Setcolor,(short)6,(short)g_sky_colour);
-  return;
+  Setcolor(6, g_sky_colour);
 }
 
 
@@ -195,7 +190,6 @@ void redraw_all_city_views(void)
   enter_city_view(WALK_HALF);
   enter_city_view(WALK_THREE_QUARTER);
   mouse_visibility(TRUE);
-  return;
 }
 
 
@@ -207,7 +201,6 @@ void enter_city_view(BT_WALK_STEP step)
   redraw_city_view(step);
   g_view_flag = FALSE;
   blit_view_to_screen();
-  return;
 }
 
 
@@ -221,7 +214,6 @@ void clear_city_view_row(short depth)
   g_city_view[depth].bLeft = 0;
   g_city_view[depth].bCentre = 0;
   g_city_view[depth].bRight = 0;
-  return;
 }
 
 
@@ -262,10 +254,10 @@ void build_city_view(void)
   else {
     if (g_city_facing == 2) {
       sample_city_view(0,1,1,0);
-      if (g_city_row != 0x1a) {
+      if (g_city_row != 26) {
         return;
       }
-      if (g_city_col != 0x19) {
+      if (g_city_col != 25) {
         return;
       }
       g_city_view[4].bLeft = 3;
@@ -275,7 +267,7 @@ void build_city_view(void)
     }
     if (g_city_facing != 1) {
       sample_city_view(1,0,0,-1);
-      if (g_city_row != 0xe) {
+      if (g_city_row != 14) {
         return;
       }
       if (3 < g_city_col) {
@@ -298,7 +290,6 @@ void build_city_view(void)
     side_dy = -1;
   }
   sample_city_view(side_dy,fwd_dy,side_dx,fwd_dx);
-  return;
 }
 
 
@@ -326,8 +317,6 @@ void build_city_view(void)
 void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)
 
 {
-  long iVar1;
-  ulong uVar2;
   short local_a;
   short local_8;
   short i;
@@ -335,21 +324,16 @@ void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)
   local_a = 0;
   local_8 = 0;
   for (i = 0; i < 5; i = i + 1) {
-    iVar1 = g_city_col + (long)side_dx + (long)local_a;
-    uVar2 = _ulmul((long)local_8 + side_dy + g_city_row,0x1e);
-    g_city_view[i].bLeft = g_city_map[iVar1 + uVar2] & 7;
-    iVar1 = g_city_col + local_a;
-    uVar2 = _ulmul(local_8 + g_city_row,0x1e);
-    g_city_view[i].bCentre = g_city_map[iVar1 + uVar2];
-    iVar1 = g_city_col - side_dx;
-    uVar2 = _ulmul((long)local_8 + (g_city_row - side_dy),0x1e);
-    g_city_view[i].bRight = g_city_map[local_a + iVar1 + uVar2] & 7;
+    g_city_view[i].bLeft =
+         g_city_map[local_8 + side_dy + g_city_row][g_city_col + side_dx + local_a] & 7;
+    g_city_view[i].bCentre = g_city_map[local_8 + g_city_row][g_city_col + local_a];
+    g_city_view[i].bRight =
+         g_city_map[local_8 + (g_city_row - side_dy)][local_a + g_city_col - side_dx] & 7;
     local_8 = fwd_dy + local_8;
     local_a = fwd_dx + local_a;
   }
   g_city_view[2].bCentre = g_city_view[2].bCentre & 7;
   g_city_view[3].bCentre = g_city_view[3].bCentre & 7;
-  return;
 }
 
 
@@ -469,7 +453,6 @@ LAB_000259a0:
     blit_view_to_screen();
     mouse_visibility(TRUE);
   }
-  return;
 }
 
 
@@ -523,7 +506,6 @@ void clear_view_buffer(void)
     puVar3 = puVar3 + 2;
     *puVar2 = 0xffff0000;
   }
-  return;
 }
 
 
@@ -606,12 +588,11 @@ void load_citypics(void)
     g_city_ahead_mfdb[i].nFd_r2 = 0;
     g_city_ahead_mfdb[i].nFd_r3 = 0;
   }
-  i = open_file_with_disk_prompt("citypics",0);
+  i = open_file_with_disk_prompt("citypics",DISK_PROGRAM);
   open_compressed_file(i);
   huffman_decompress(g_pHeap_base,count);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,(short)i);
-  return;
+  Fclose(i);
 }
 
 
@@ -638,7 +619,7 @@ void play_chant_sample(void)
     g_pDigi_sample = g_pChant_data;
     mouse_visibility(FALSE);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    xbios(Ikbdws,(short)0,(char *)local_a);
+    Ikbdws(0, local_a);
     do {
       sVar1 = g_frame_tick;
     } while (sVar1 == 4);
@@ -659,10 +640,9 @@ void play_chant_sample(void)
       sVar1 = g_frame_tick;
     } while (sVar1 != 1);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    xbios(Ikbdws,(short)0,(char *)local_c);
+    Ikbdws(0, local_c);
     mouse_visibility(TRUE);
   }
-  return;
 }
 
 
@@ -671,5 +651,4 @@ void play_chant_sample(void)
 void nop_func4(void)
 
 {
-  return;
 }

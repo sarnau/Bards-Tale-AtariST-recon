@@ -74,12 +74,12 @@ void sound_driver_tick(void)
             }
             else {
               uVar5 = (g_snd_channels[ch].pInstrument)->nOctave_shift +
-                      (short)((uint)(long)(short)(uVar7 & 0x3f) / 0xc);
+                      (short)((uint)(short)(uVar7 & 0x3f) / 0xc);
               if ((short)uVar5 < 0) {
                 uVar5 = 0;
               }
               g_snd_channels[ch].nBase_period =
-                   g_anNote_periods[(short)((uint)(long)(short)(uVar7 & 0x3f) % 0xc)] >>
+                   g_anNote_periods[(short)((uint)(short)(uVar7 & 0x3f) % 0xc)] >>
                    (uVar5 & 0x3f);
               sVar4 = 1;
             }
@@ -165,7 +165,6 @@ void sound_driver_tick(void)
   PSG_WRITE = (*(byte *)((char *)&g_snd_channels[1].nVolume + 0));
   PSG_SELECT = 10;
   PSG_WRITE = (*(byte *)((char *)&g_snd_channels[2].nVolume + 0));
-  return;
 }
 
 
@@ -179,16 +178,15 @@ void load_instruments(void)
   BOOL16 BVar3;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar1 = gemdos(Fopen,(char *)"instrums",(short)2);
+  lVar1 = Fopen("instrums", 2);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar2 = gemdos(Fread,(short)(short)lVar1,(long)0x58,(void *)g_instruments);
+    lVar2 = Fread((short)lVar1, 0x58, g_instruments);
     if (-1 < lVar2) break;
     BVar3 = disk_error_retry();
   } while (BVar3 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,(short)(short)lVar1);
-  return;
+  Fclose((short)lVar1);
 }
 
 
@@ -222,7 +220,6 @@ void load_song_voices(BT_TUNE2 tune,short oneshot)
   g_snd_channels[2].pScore = g_score_ptrs[(short)tune][oneshot][g_tune_score2[(short)tune]];
   g_snd_channels[2].pInstrument = g_instruments + g_tune_instr2[(short)tune];
   g_snd_driver_on = TRUE;
-  return;
 }
 
 
@@ -248,5 +245,4 @@ void wait_for_sound_driver(void)
     sVar1 = g_frame_tick;
   } while (4 < sVar1);
   g_snd_driver_on = FALSE;
-  return;
 }

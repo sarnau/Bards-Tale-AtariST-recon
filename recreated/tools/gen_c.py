@@ -39,7 +39,33 @@ LIB_START = 0x2AD30                      # crys_if: the toolchain's own code
 # One name in the database covers two different objects: a scalar tick counter
 # and, elsewhere, the per-animation frame counters.  The array gets a distinct
 # name here, and the uses that index it are rewritten to match.
-RENAME = {0x35af8: ("g_anim_frame", "g_anim_frames")}
+RENAME = {0x35af8: ("g_anim_frame", "g_anim_frames"),
+          0x2cdfc: ("g_fItems_loaded", "g_fGarth_stock_read"),
+          # Ghidra put one 128-byte blob at 0x2E120 -- g_gate_facing -- across
+          # five separate tables, so everything after the first ten bytes is
+          # reached as g_gate_facing plus a constant.  These are the three the
+          # code really uses by name.
+          0x2e140: ("d_0002E140", "g_scroll_units_by_speed"),
+          0x2e14a: ("d_0002E14A", "g_attribute_name_ptrs"),
+          0x2e15e: ("d_0002E15E", "g_spell_names_by_class"),
+          # the third of the five, indexed like g_light_turns and g_light_detect
+          0x2e134: ("d_0002E134", "g_light_radius_by_spell"),
+          # g_text_elements' 320 bytes are three objects, and Ghidra now says so:
+          # eight elements, then the party's seven cast rows, then the single one
+          # print_char draws a character through.
+          0x2c9f6: ("d_0002C9F6", "g_cast_rows"),
+          0x2ca82: ("d_0002CA82", "g_cursor_element"),
+          # not widths: the one line wrap_text builds and hands to the drawer
+          0x39616: ("g_wrap_widths", "g_wrap_line")}
+
+# Renames that have to reach the code as well as the declaration.  RENAME above
+# only relabels the global; these are names the routines spell out.
+RENAME_ALL = {
+    # ITEMS is Garth's stock, and the flag says it has been read once this
+    # session -- every visit after the first writes it back instead.
+    "g_fItems_loaded": "g_fGarth_stock_read",
+    "g_wrap_widths": "g_wrap_line",
+}
 
 # (first address, file name, one-line description)
 MODULES = [
@@ -350,6 +376,80 @@ def globals_decls(gl, funcs):
 SIG_OVERRIDE = {
     "wind_set": "short wind_set(short handle, WIND_FIELD what, ...)",
     "wind_get": "short wind_get(short handle, WIND_FIELD what, ...)",
+    # These four move whole directory records about, not names: each copies or
+    # fills all seventeen bytes, which is pName[15] plus bSlot and type.
+    "add_dir_entry": "void add_dir_entry(BT_DIRENT *entry)",
+    "choose_dir_entry": "short choose_dir_entry(BT_DIRENT *out)",
+    "read_name_list": "short read_name_list(BT_DIRENT *entry)",
+    "delete_dir_entry": "void delete_dir_entry(short index)",
+    # It measures the line it just read and leaves the length in D0.  The
+    # decompiler saw the strlen and dropped the result, so its callers test an
+    # `extraout_D0w` that nothing ever assigns -- casting a spell by its four
+    # letter code compares an uninitialised local against 4.
+    "prompt_name_input": "short prompt_name_input(void)",
+    # Each of these ends in a jsr and an rts, so what the last call left in D0 is
+    # what the routine returns -- and their callers read it.  The chain is
+    # redraw_status_area2 -> refresh_after_message -> restore_scroll_speed ->
+    # adjust_scroll_speed, which is the one that computes the value.
+    "restore_scroll_speed": "short restore_scroll_speed(void)",
+    "scroll_delay": "short scroll_delay(short units)",
+    "refresh_after_message": "short refresh_after_message(void)",
+    "redraw_status_area2": "short redraw_status_area2(void)",
+    # It accumulates into a long and returns it with move.l d0 -- a gold amount,
+    # which is why the callers rebuild one out of CONCAT22(extraout_D0u, ...):
+    # the database had it returning a short, so the top half came from a register
+    # half nothing assigns.  Trading or tipping gold used a garbage amount.
+    "input_number": "long input_number(void)",
+    # It ends `moveq #1,d0` or `clr.w d0` -- only the low word is ever set, and
+    # every caller tests it with tst.w.  Typed long, the decompiler had to invent
+    # a high half out of whatever the last call left in the top of D0.
+    "resolve_hit_check": "short resolve_hit_check(void)",
+    # Its two callers test the result for 0xFF, the party-wiped code, so it has a
+    # return -- but the original falls out of clear_requester and leaves whatever
+    # that put in D0, which cannot carry a wipe.  Returning 0 says "not wiped",
+    # which is what the undefined value almost always amounted to, and stops the
+    # callers reading a local nothing assigns.
+    "bard_prompt_who_plays": "short bard_prompt_who_plays(void)",
+    # It falls straight through to rts with no value ever set -- no moveq, no
+    # move to D0 -- so the short the decompiler gave it, and the sVar3 it
+    # returned, were both invented out of register tracking.
+    "regen_spell_points_tick": "void regen_spell_points_tick(void)",
+    # a party slot, 0 to 6, and shifted left three for a row -- signed, like the
+    # slot parameter every other routine takes
+    "refresh_cast_row": "void refresh_cast_row(short party_slot)",
+    # the four that answer what a city square does, and they all take the square
+    "city_building_dispatch": "BT_CITY_ACTION city_building_dispatch(short row, short col)",
+    "tavern": "BT_CITY_ACTION tavern(short row, short col)",
+    "guardian_statue": "BT_CITY_ACTION guardian_statue(short row, short col)",
+    "guarded_gate": "short guarded_gate(short mirror_row, short col)",
+    "iron_gate": "BOOL16 iron_gate(short row, short col)",
+    # yes/no handlers: city_building_dispatch turns their answer into CITY_DUNGEON
+    "roscoes_energy_emporium": "BOOL16 roscoes_energy_emporium(void)",
+    "mangars_tower_entry": "BOOL16 mangars_tower_entry(void)",
+    # It answers in the low word only -- moveq #1 for equal, clr.w for a
+    # difference -- so the long return was the decompiler carrying D0's top half
+    # around in an `in_D0` it never initialised.  The count really is 32 bits:
+    # the original reads it with move.l and compares with cmp.l.
+    "memcmp": "short memcmp(char *a, char *b, long n)",
+    # both are text rows, and both arrive as words used as shift counts
+    "set_valid_choices": "void set_valid_choices(short first, short last)",
+    "clear_choice_bit": "void clear_choice_bit(short bit)",
+    "wind_create": "short wind_create(WIND_ATTR kind, short wx, short wy, short ww, short wh)",
+    # a party slot, 0 to 6, read as a word
+    "sell_item": "short sell_item(short party_slot)",
+    # Every exit sets D0 with clr.w or leaves a word there, so the result is a
+    # short.  The uint the decompiler gave it forced an `in_D0` it never
+    # assigns, and three CONCATs to carry D0's top half between the branches.
+    "roll_spell_damage": "short roll_spell_damage(void)",
+}
+
+# The same four, as they appear in their own definitions: the last call becomes
+# the return, which is exactly what the 68000 code does.
+TAIL_RETURN = {
+    "restore_scroll_speed": "adjust_scroll_speed",
+    "scroll_delay": "adjust_scroll_speed",
+    "refresh_after_message": "restore_scroll_speed",
+    "redraw_status_area2": "refresh_after_message",
 }
 
 
@@ -665,6 +765,30 @@ def transform(raw, jts, data):
             body = "\n".join(keep) + "\n  \n" + rest
         text = head + sep + body
 
+    # Drop the decompiler's out-of-frame stack arrays.  A name like
+    # acStackY_8806c is Ghidra saying "this is a stack address I could not fit
+    # in the frame", not a local the routine has: load_party_roster's is
+    # 557024 bytes against a real frame of 124, and declaring it makes gcc open
+    # the frame with add.l #-557176,sp, which drops the stack straight through
+    # the program.  They are never referenced, so they only ever cost space.
+    head, sep, body = text.partition("\n{\n")
+    if sep:
+        decl, _, rest = body.partition("\n  \n")
+        if rest:
+            keep, dropped = [], []
+            for l in decl.split("\n"):
+                m = re.match(r"^  [\w ]+ \*?(\w*StackY_[0-9a-f]+) *\[\d+\];$", l)
+                if m and not re.search(r"\b%s\b" % m.group(1), rest):
+                    dropped.append(m.group(1))
+                else:
+                    keep.append(l)
+            if dropped:
+                keep.insert(0, "  /* %s: not a local, a stack address the decompiler\n"
+                               "     could not place.  See gen_c.py. */"
+                               % ", ".join(dropped))
+                body = "\n".join(keep) + "\n  \n" + rest
+                text = head + sep + body
+
     # give the decompiler's leftover register and stack names somewhere to live
     head, sep, body = text.partition("\n{\n")
     if sep:
@@ -691,12 +815,1895 @@ def transform(raw, jts, data):
             for v in slots:
                 body = body.replace("&" + v, "(%s + 32)" % v)
         text = head + sep + body
-    return text + "\n"
+
+    # the pointers the decompiler took apart, put back together
+    text = rejoin_values(rejoin(text, lambda a: c_string(data, a)))
+
+    # the stack slots the switch analysis lost, folded back into the calls
+    head, sep, body = text.partition("\n{\n")
+    if sep:
+        text = head + sep + fold(body)
+    return fixups(text) + "\n"
+
+
+# A GEMDOS call whose number came back through a folded stack slot has lost the
+# enum Ghidra gave it, so put the name back.
+TRAP_FN = {}
+
+
+def trap_names():
+    if TRAP_FN:
+        return TRAP_FN
+    text = (INC / "bt.h").read_text() if (INC / "bt.h").exists() else ""
+    for tag, call in (("GEMDOS_FN", "gemdos"), ("BIOS_FN", "bios"), ("XBIOS_FN", "xbios")):
+        m = re.search(r"/\* %s \*/\nenum \{(.*?)\n\};" % tag, text, re.S)
+        if not m:
+            continue
+        for nm, val in re.findall(r"(\w+)\s*=\s*(-?\w+),", m.group(1)):
+            try:
+                TRAP_FN[(call, int(val, 0))] = nm
+            except ValueError:
+                pass
+    return TRAP_FN
+
+
+# Per-routine corrections the decompiler's output needs and the generator cannot
+# work out for itself.  Each says what the original does and why the recreation
+# is wrong without it.
+DISK_NAMES = {0: "DISK_PROGRAM", 1: "DISK_PICTURE", 2: "DISK_CHARACTER"}
+
+# A word-sized flag, set to 1 and cleared to 0 and only ever tested against 0.
+# The pair that says which GEM window is up.  They sit next to each other, are
+# set and cleared together, and are tested on the same line.
+GLOBAL_BOOL16 = ("g_fList_window", "g_fSlider_dialog")
+
+# Globals the database types by width rather than by meaning.  Both of these are
+# set to 1 and cleared to 0 and never read as a number; the original touches them
+# with move.b and clr.b, which is what bool is here.
+GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
+
+# Globals the database types as raw storage where the program uses a record.
+# g_input_buffer is where input_string collects a typed line, and the guild then
+# fills in the slot and type bytes that follow it and saves the lot as a
+# directory entry -- eighteen bytes of bss holding a BT_DIRENT and one of pad.
+# name -> (declaration as recovered, declaration as meant, field the uses go
+# through -- None when only the declaration changes)
+GLOBAL_TYPE = {
+    "g_input_buffer": ("char g_input_buffer[18]", "BT_DIRENT g_input_buffer", "pName"),
+    "g_summon_npc_ptrs": ("const void *g_summon_npc_ptrs[3]",
+                          "const BT_SUMMON_NPC *g_summon_npc_ptrs[3]", None),
+    # twelve entries each, not four: the data runs to the next label twelve bytes
+    # on, and start_light indexes all of them through the spell's parameter.
+    "g_light_turns": ("const byte g_light_turns[4]", "const byte g_light_turns[12]", None),
+    "g_light_detect": ("const byte g_light_detect[4]", "const byte g_light_detect[12]", None),
+    # thirty by thirty, which is how every routine indexes it: column plus row
+    # times 0x1e.  Said that way the row and the column are visible.
+    "g_city_map": ("byte g_city_map[900]", "byte g_city_map[30][30]", None),
+    # the second plane of CITY.PAT: the street-name index for each square, and a
+    # negative value where the square has no name
+    "g_city_map2": ("byte g_city_map2[900]", "byte g_city_map2[30][30]", None),
+    "g_text_elements": ("TEXT_ELEMENT g_text_elements[16]",
+                        "TEXT_ELEMENT g_text_elements[8]", None),
+    # not one char: the pooled storage the ten g_class_name_ptrs point into,
+    # "Warrior\0Paladin\0Rogue\0...Wizard\0", seventy-three bytes of it
+    "g_class_name_strings": ("const char g_class_name_strings",
+                             "const char g_class_name_strings[73]", None),
+    "g_wrap_line": ("byte g_wrap_line[80]", "char g_wrap_line[80]", None),
+}
+
+FIXUPS = [
+    ("void refresh_cast_row(ushort party_slot)", "void refresh_cast_row(short party_slot)"),
+    ("long memcmp(char *a,char *b,long n)", "short memcmp(char *a,char *b,long n)"),
+    # the three tables inside g_gate_facing, read by name instead of by offset
+    ("g_spell_names_by_class[magic_class].apszName[spell_idx]",
+     "g_spell_names_by_class[magic_class][spell_idx]"),
+    # matched before the long-arithmetic pass turns the _ulmul into a `*`
+    ("  uVar1 = _ulmul(magic_class,0x58);\n", ""),
+    ("*(char **)(g_gate_facing + spell_idx * 4 + uVar1 + 0x3e)",
+     "g_spell_names_by_class[magic_class][spell_idx]"),
+    ("print_string(*(char **)(g_gate_facing + (short)attr * 4 + 0x2a));",
+     "print_string(g_attribute_name_ptrs[(short)attr]);"),
+    ("void set_valid_choices(ushort first,ushort last)",
+     "void set_valid_choices(short first,short last)"),
+    ("void clear_choice_bit(ushort bit)", "void clear_choice_bit(short bit)"),
+    ("short sell_item(ushort party_slot)", "short sell_item(short party_slot)"),
+    # set_cast_row_color: g_text_elements is TEXT_ELEMENT[16], twenty bytes each,
+    # and the party's rows start at [8].  The decompiler lost the struct and
+    # walked it as bytes, multiplying the character index by 0x14 five times over;
+    # the field test is the same trick, reaching offset 0 of g_characters[a]
+    # through pItems minus its own offset.
+    ("""void set_cast_row_color(short slot1)
+
+{
+  uint a;
+  ulong uVar1;
+  uint uVar2;
+  
+  a = (uint)g_party_slot_to_char[(short)(slot1 + -1)];
+  uVar1 = _ulmul(a,100);
+  if ((*(ushort *)((long)g_characters[0].pItems + (uVar1 - 0x24)) & 1) == 0) {
+    uVar1 = _ulmul(a,0x14);
+    (&g_text_elements[8].bFg)[uVar1] = 0xf;
+    uVar1 = _ulmul(a,0x14);
+    (&g_text_elements[8].bBg)[uVar1] = 2;
+    uVar2 = (uint)(ushort)((slot1 + -1) * 8);
+    uVar1 = _ulmul(a,0x14);
+    draw_element_list((TEXT_ELEMENT *)(&g_text_elements[8].bFg + uVar1),(short)(uVar2 >> 0x10),
+                      (short)uVar2);
+    uVar1 = _ulmul(a,0x14);
+    (&g_text_elements[8].bFg)[uVar1] = 0;
+    uVar1 = _ulmul(a,0x14);
+    (&g_text_elements[8].bBg)[uVar1] = 2;
+  }""",
+     """void set_cast_row_color(short slot1)
+
+{
+  short ch;
+  TEXT_ELEMENT *row;
+  
+  ch = g_party_slot_to_char[(short)(slot1 + -1)];
+  if ((g_characters[ch].status & ST_EMPTY) == 0) {
+    row = &g_cast_rows[ch];
+    row->bFg = 0xf;
+    row->bBg = 2;
+    draw_element_list(row,0,(slot1 + -1) * 8);
+    row->bFg = 0;
+    row->bBg = 2;
+  }"""),
+    # the yes/no handlers answer TRUE or FALSE, not an action code
+    ("short roscoes_energy_emporium(void)", "BOOL16 roscoes_energy_emporium(void)"),
+    ("short mangars_tower_entry(void)\n\n{\n  short sVar1;",
+     "BOOL16 mangars_tower_entry(void)\n\n{\n  BOOL16 entered;"),
+    # guarded_gate: find the square in the pair table, then halve the index
+    ("short guarded_gate(short a1,short a2)\n\n{\n  short local_6;\n",
+     "/* Which of the guarded gates stands on this square, and the challenge if it\n"
+     "   is barring the way.\n\n"
+     "   g_gate_id is (row, column) pairs, so the search steps two at a time and the\n"
+     "   answer is halved into a gate number -- one variable does both jobs, exactly\n"
+     "   as the original does with a single stack slot and an asr in place.  Running\n"
+     "   off the end gives gate 0.\n\n"
+     "   The row is mirrored: guardian_statue passes 29 - row, and the table is\n"
+     "   written that way round.  The message only goes up when the party is facing\n"
+     "   the side the gate refuses; approached from the direction g_gate_facing\n"
+     "   names, it simply answers and the caller walks through. */\n\n"
+     "short guarded_gate(short mirror_row,short col)\n\n{\n"
+     "  short gate;                     /* pairs while searching, gates after the shift */\n"),
+    ("  local_6 = 0;\n  while ((local_6 < 0x15 &&\n"
+     "         ((a1 != (char)g_gate_id[local_6] || (a2 != (char)g_gate_id[(short)(local_6 + 1)]))))) {\n"
+     "    local_6 = local_6 + 2;\n  }\n  if (0x14 < local_6) {\n    local_6 = 0;\n  }\n"
+     "  local_6 = local_6 >> 1;",
+     "  gate = 0;\n  while ((gate < 0x15 &&\n"
+     "         ((mirror_row != (char)g_gate_id[gate] ||\n"
+     "          (col != (char)g_gate_id[(short)(gate + 1)]))))) {\n"
+     "    gate = gate + 2;\n  }\n  if (0x14 < gate) {\n    gate = 0;\n  }\n"
+     "  gate = gate >> 1;"),
+    # the dispatcher's answer, at the one place that reads it
+    ("    sVar4 = city_building_dispatch(sStack_6,sStack_8);\n    if (2 < sVar4) {",
+     "    sVar4 = city_building_dispatch(sStack_6,sStack_8);\n"
+     "                    /* 3 and 0xFF are the two that leave the city view. */\n"
+     "    if (CITY_ENTER < sVar4) {"),
+    ("      if (sVar4 == 0xff) {\n        return 0;\n      }\n      return 1;",
+     "      if (sVar4 == CITY_PARTY_LOST) {\n        return 0;\n      }\n      return 1;"),
+    ("    if (sVar4 == 1) {\n      g_city_row = ", "    if (sVar4 == CITY_ENTER) {\n      g_city_row = "),
+    # g_city_map2 by row and column.  The comma expression only existed to work
+    # the index out a second time, so it goes with the index.
+    ("  uVar3 = _ulmul(g_city_row,0x1e);\n"
+     "  if (((char)g_city_map2[g_city_col + uVar3] < '\\0') ||\n"
+     "     (uVar3 = _ulmul(g_city_row,0x1e), '\\x13' < (char)g_city_map2[g_city_col + uVar3])) {",
+     "  if (((char)g_city_map2[g_city_row][g_city_col] < '\\0') ||\n"
+     "     ('\\x13' < (char)g_city_map2[g_city_row][g_city_col])) {"),
+    ("    uVar3 = _ulmul(g_city_row,0x1e);\n"
+     "    print_string(g_apszStreet_names[(short)(char)g_city_map2[g_city_col + uVar3]]);",
+     "    print_string(g_apszStreet_names[(short)(char)g_city_map2[g_city_row][g_city_col]]);"),
+    # g_city_map by row and column
+    ("    iVar1 = g_city_col + (long)side_dx + (long)local_a;\n"
+     "    uVar2 = _ulmul((long)local_8 + side_dy + g_city_row,0x1e);\n"
+     "    g_city_view[i].bLeft = g_city_map[iVar1 + uVar2] & 7;",
+     "    g_city_view[i].bLeft =\n"
+     "         g_city_map[local_8 + side_dy + g_city_row][g_city_col + side_dx + local_a] & 7;"),
+    ("    iVar1 = g_city_col + local_a;\n"
+     "    uVar2 = _ulmul(local_8 + g_city_row,0x1e);\n"
+     "    g_city_view[i].bCentre = g_city_map[iVar1 + uVar2];",
+     "    g_city_view[i].bCentre = g_city_map[local_8 + g_city_row][g_city_col + local_a];"),
+    ("    iVar1 = g_city_col - side_dx;\n"
+     "    uVar2 = _ulmul((long)local_8 + (g_city_row - side_dy),0x1e);\n"
+     "    g_city_view[i].bRight = g_city_map[local_a + iVar1 + uVar2] & 7;",
+     "    g_city_view[i].bRight =\n"
+     "         g_city_map[local_8 + (g_city_row - side_dy)][local_a + g_city_col - side_dx] & 7;"),
+    # start_light: three parallel tables, all indexed by the spell's parameter,
+    # and the radius one was being reached as g_gate_facing plus 0x14.
+    ("  ushort uVar3;\n  long lVar2;\n", "  short param;\n  long lVar2;\n"),
+    ("  uVar3 = (ushort)g_spell_param[(short)(ushort)g_spell_index];\n"
+     "  g_light_radius = g_gate_facing[(short)uVar3 + 0x14];",
+     "  param = g_spell_param[(short)(ushort)g_spell_index];\n"
+     "  g_light_radius = g_light_radius_by_spell[param];"),
+    ("g_light_turns[(short)uVar3]", "g_light_turns[param]"),
+    ("g_light_turns[(short)uVar3]", "g_light_turns[param]"),   # it appears twice
+    ("g_light_detect[(short)uVar3]", "g_light_detect[param]"),
+    # restore_scroll_speed: one table lookup and a tail call.  g_scroll_speed is a
+    # byte the slider keeps between 0 and 9, so the decompiler's (short)(ushort)
+    # pair says nothing -- the original is `clr.w d0 / move.b`, a plain
+    # zero-extension.  The result is adjust_scroll_speed's: the jsr is followed
+    # straight by unlk and rts, so whatever it leaves in D0 is what comes back.
+    ("short restore_scroll_speed(void)\n\n{\n"
+     "  return adjust_scroll_speed((ushort)g_gate_facing[(short)(ushort)g_scroll_speed + 0x20]);\n}",
+     "/* Put the scroll delay back to what the speed slider was left on.\n\n"
+     "   g_scroll_speed is the setting, 0 to 9; g_scroll_units_by_speed turns it into\n"
+     "   the delay units adjust_scroll_speed wants -- 1, 3, 6, 9 and so on up to 27.\n"
+     "   scroll_delay is the other way in, taking units directly and shifting them\n"
+     "   left three.\n\n"
+     "   The original ends jsr, unlk, rts, so the value adjust_scroll_speed leaves in\n"
+     "   D0 is this routine's, which is why refresh_after_message and the two above it\n"
+     "   all return a short they never compute themselves. */\n\n"
+     "short restore_scroll_speed(void)\n\n{\n"
+     "  return adjust_scroll_speed(g_scroll_units_by_speed[g_scroll_speed]);\n}"),
+    # speed_slider_dialog: these two are real locals, not incoming arguments --
+    # the column and row of the letter grid the click landed on.
+    ("  short in_stack_ffffffe6;\n  ushort in_stack_ffffffe8;",
+     "  short col;                      /* the letter grid the click landed on */\n"
+     "  ushort row;"),
+    # roll_spell_damage: the dice count is a nibble of the spell parameter, the
+    # damage is the low word of a long, and the rest is register bookkeeping.
+    ("uint roll_spell_damage(void)", "short roll_spell_damage(void)"),
+    ("  byte bVar1;\n  ushort uVar2;\n  uint in_D0;\n  short sides;\n  uint uVar3;\n  uint uVar4;\n",
+     "  byte bVar1;\n  short sides;\n  uint uVar3;\n"),
+    ("  uVar3 = CONCAT22((short)((uint)in_D0 >> 0x10),(ushort)g_spell_param[(short)(ushort)g_spell_index])\n"
+     "          & 0xffff000f;\n  sides = (short)uVar3;",
+     "  sides = g_spell_param[(short)(ushort)g_spell_index] & 0xf;"),
+    ("  uVar2 = (ushort)(uVar3 >> 0x10);\n", ""),
+    ("(*(ushort *)((char *)&g_damage_total + 2))", "(ushort)g_damage_total"),
+    ("    uVar4 = 0;\n    uVar2 = 0;\n", ""),
+    ("  uVar4 = CONCAT22(uVar2,g_characters\n"
+     "                         [(short)(ushort)g_party_slot_to_char[(short)(ushort)g_current_actor]].\n"
+     "                         nHp_max);\n", ""),
+    ("      uVar3 = CONCAT31((int3)((uint)uVar4 >> 8),g_spell_flags[(short)(ushort)g_spell_index]) &\n"
+     "              0xffff00e0;\n      if ((short)uVar3 == 0x80) {",
+     "      if (g_spell_variant == 0x80) {"),
+    ("      return uVar3;", "      return g_spell_variant;"),
+    ("  ushort uVar1;\n  uint in_D0;\n  long iVar2;\n", "  long iVar2;\n"),
+    ("    uVar1 = (ushort)((uint)in_D0 >> 0x10);\n    in_D0 = CONCAT22(uVar1,(short)*a);\n", ""),
+    ("  return (uint)uVar1 << 0x10;", "  return 0;"),
+    # regen_spell_points_tick returns nothing at all
+    ("short regen_spell_points_tick(void)", "void regen_spell_points_tick(void)"),
+    ("  do {\n    sVar3 = (short)uVar2;\n    if (6 < (short)local_6) {", "  do {\n    if (6 < (short)local_6) {"),
+    ("      return sVar3;\n    }", "      return;\n    }"),
+    # the value it was picking out of D0 is never used either: its one caller
+    # discards the result, so the read was dead as well as undefined
+    ("        redraw_status_area();\n        sVar3 = extraout_D0w;\n",
+     "        redraw_status_area();\n"),
+    # huffman_read_byte clears the low word before moving the byte in, so the
+    # high half is zero rather than leftover
+    ("node->nValue = (short)CONCAT31(extraout_var,bVar3);", "node->nValue = bVar3;"),
+    # bard_prompt_who_plays answers its callers
+    ("void bard_prompt_who_plays(void)", "short bard_prompt_who_plays(void)"),
+    ("      print_line_delay(\"\\n\\nHe can\'t sing.\");\n    }\n  }\n  return;",
+     "      print_line_delay(\"\\n\\nHe can\'t sing.\");\n    }\n  }\n  return 0;"),
+    ("    bard_prompt_who_plays();\n    sVar10 = extraout_D0w;",
+     "    sVar10 = bard_prompt_who_plays();"),
+    ("      bard_prompt_who_plays();\n      if (extraout_D0w == 0xff) {",
+     "      if (bard_prompt_who_plays() == 0xff) {"),
+    # resolve_hit_check answers in the low word only
+    ("long resolve_hit_check(void)", "short resolve_hit_check(void)"),
+    ("  ushort extraout_D0u;\n  ushort extraout_D0u_00;\n  ushort uVar1;\n"
+     "  short sVar3;\n  long iVar2;\n",
+     "  short sVar3;\n  short iVar2;\n"),
+    ("    sVar3 = roll_monster_initiative((ushort)g_current_actor);\n    uVar1 = extraout_D0u;\n",
+     "    sVar3 = roll_monster_initiative((ushort)g_current_actor);\n"),
+    ("    sVar3 = sVar3 + 2;\n    uVar1 = extraout_D0u_00;\n", "    sVar3 = sVar3 + 2;\n"),
+    ("    iVar2 = (uint)uVar1 << 0x10;", "    iVar2 = 0;"),
+    # input_number returns the whole 32-bit number it built
+    ("short input_number(void)", "long input_number(void)"),
+    ("  short sVar3;\n  short local_a;\n  long local_8;", "  long sVar3;\n  short local_a;\n  long local_8;"),
+    ("    sVar3 = (short)local_8;", "    sVar3 = local_8;"),
+    # write_char_record / read_char_record: the checksum is a 32-bit sum, and the
+    # decompiler took it apart by addressing the local's own bytes -- correct only
+    # because the 68000 is big-endian, and unreadable either way.  The seek is the
+    # same story: the handle goes into the top half of a long and comes straight
+    # back out.
+    ("  *local_e = (*(byte *)((char *)&local_14 + 0));\n"
+     "  local_e[1] = (*(byte *)((char *)&local_14 + 1));\n"
+     "  local_e[2] = (*(byte *)((char *)&local_14 + 2));\n"
+     "  local_e[3] = (byte)local_14;",
+     "  local_e[0] = (byte)(local_14 >> 24);\n"
+     "  local_e[1] = (byte)(local_14 >> 16);\n"
+     "  local_e[2] = (byte)(local_14 >> 8);\n"
+     "  local_e[3] = (byte)local_14;"),
+    ("    *local_a = (char)local_6 * '\\x03' ^\n"
+     "               (byte)index ^ (byte)local_14 ^ (*(byte *)((char *)&local_14 + 2)) ^ "
+     "(*(byte *)((char *)&local_14 + 1)) ^ (*(byte *)((char *)&local_14 + 0)) ^\n"
+     "               *local_a;",
+     "    *local_a = (char)local_6 * 3 ^ (byte)index ^\n"
+     "               (byte)local_14 ^ (byte)(local_14 >> 8) ^ (byte)(local_14 >> 16) ^\n"
+     "               (byte)(local_14 >> 24) ^ *local_a;"),
+    ("    iVar3 = (uint)handle << 0x10;\n    lVar1 = _lmul((long)index,100);",
+     "    lVar1 = _lmul((long)index,100);"),
+    ("(short)((uint)iVar3 >> 0x10),(short)(short)iVar3", "handle,0"),
+    ("  long iVar3;\n  uint local_14;", "  uint local_14;"),
+    ("  bVar1 = *local_e;\n  (*(byte *)((char *)&local_14 + 0)) = *local_e;\n"
+     "  bVar2 = local_e[1];\n  (*(byte *)((char *)&local_14 + 1)) = local_e[1];\n"
+     "  bVar3 = local_e[2];\n  (*(byte *)((char *)&local_14 + 2)) = local_e[2];\n"
+     "  bVar4 = local_e[3];\n  (*(byte *)((char *)&local_14 + 3)) = local_e[3];",
+     "  bVar1 = local_e[0];\n  bVar2 = local_e[1];\n  bVar3 = local_e[2];\n"
+     "  bVar4 = local_e[3];\n"
+     "  local_14 = ((uint)bVar1 << 24) | ((uint)bVar2 << 16) |\n"
+     "             ((uint)bVar3 << 8) | (uint)bVar4;"),
+    ("  mode = 0;\n  handle_00 = handle;\n  lVar5 = _lmul((long)index,100);\n",
+     "  lVar5 = _lmul((long)index,100);\n"),
+
+    ("    *local_a = (char)local_6 * '\\x03' ^ (byte)index ^ bVar4 ^ bVar3 ^ bVar2 ^ bVar1 ^ *local_a;",
+     "    *local_a = (char)local_6 * 3 ^ (byte)index ^ bVar4 ^ bVar3 ^ bVar2 ^ bVar1 ^ *local_a;"),
+    # the summon table points at records, so read them as records
+    ("  void *pvVar1;", "  const BT_SUMMON_NPC *pNpc;"),
+    ("pvVar1 = g_summon_npc_ptrs[bVar2 >> 1];", "pNpc = g_summon_npc_ptrs[bVar2 >> 1];"),
+    ("*local_e = *(char *)((long)pvVar1 + (long)(short)local_12);",
+     "*local_e = pNpc->pName[(short)local_12];"),
+    ("*(char *)((long)pvVar1 + 0x10) == '\\0'", "pNpc->fHostile == 0"),
+    ("(ushort)*(byte *)((long)pvVar1 + (long)(short)(local_12 + 0x11))",
+     "(ushort)pNpc->pItems[(short)local_12]"),
+    ("(ushort)*(byte *)((long)pvVar1 + 0x15)", "(ushort)pNpc->bSt"),
+    ("(ushort)*(byte *)((long)pvVar1 + 0x16)", "(ushort)pNpc->race"),
+    ("(ushort)*(byte *)((long)pvVar1 + 0x17)", "(ushort)pNpc->bAc_bonus"),
+    ("bVar2 = *(byte *)((long)pvVar1 + 0x19);", "bVar2 = pNpc->bHp_base;"),
+    ("bVar3 = *(byte *)((long)pvVar1 + 0x18);", "bVar3 = pNpc->bHp_random;"),
+    # prompt_name_input returns the length it measured
+    ("void prompt_name_input(void)", "short prompt_name_input(void)"),
+    ("  print_char(10);\n  strlen(g_pInput_text);\n  return;",
+     "  print_char(10);\n  return strlen(g_pInput_text);"),
+    # add_dir_entry copies seventeen bytes -- the whole record, not the name.
+    ("void add_dir_entry(char *name)\n\n{\n  short i;\n  \n  if (g_dir_count < 100) {\n"
+     "    i = 0;\n    while (i < 17) {\n      g_dir_entries[g_dir_count].pName[i] = *name;\n"
+     "      name = name + 1;\n      i = i + 1;\n    }",
+     "void add_dir_entry(BT_DIRENT *entry)\n\n{\n  short i;\n  \n  if (g_dir_count < 100) {\n"
+     "    i = 0;\n    while (i < 17) {\n"
+     "      g_dir_entries[g_dir_count].pName[i] = entry->pName[i];\n      i = i + 1;\n    }"),
+    # choose_dir_entry fills one out, the same seventeen bytes
+    ("short choose_dir_entry(char *out)", "short choose_dir_entry(BT_DIRENT *out)"),
+    ("      *out = g_dir_entries[sVar1].pName[i];\n      out = out + 1;\n      i = i + 1;",
+     "      out->pName[i] = g_dir_entries[sVar1].pName[i];\n      i = i + 1;"),
+    ("choose_dir_entry(BStack_18.pName)", "choose_dir_entry(&BStack_18)"),
+    # read_name_list writes the slot it found into the record it was given
+    ("short read_name_list(char *a1)", "short read_name_list(BT_DIRENT *entry)"),
+    ("    a1[0xf] = (char)local_8;", "    entry->bSlot = (byte)local_8;"),
+    ("    add_dir_entry(a1);", "    add_dir_entry(entry);"),
+    ("read_name_list(a1->pName)", "read_name_list(a1)"),
+    ("    name[0x10] = '\\x01';\n    sVar2 = read_name_list(name);",
+     "    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;\n"
+     "    sVar2 = read_name_list((BT_DIRENT *)name);"),
+    # delete_dir_entry takes an index.  The original compares it with bls, so the
+    # comparison stays unsigned even though the index itself is signed -- it is
+    # multiplied by muls two instructions later.
+    ("void delete_dir_entry(ushort index)", "void delete_dir_entry(short index)"),
+    ("  for (index = index - 1; index < (ushort)(g_dir_count - 1); index = index + 1) {",
+     "  for (index = index - 1; (ushort)index < (ushort)(g_dir_count - 1); index = index + 1) {"),
+    ("      g_dir_entries[(short)index].pName[local_8] = g_dir_entries[(short)(index + 1)].pName[local_8];",
+     "      g_dir_entries[index].pName[local_8] = g_dir_entries[index + 1].pName[local_8];"),
+    # open_file_with_disk_prompt's second argument is a disk, not a flag word
+    ("short open_file_with_disk_prompt(char *filename,short flags)",
+     "short open_file_with_disk_prompt(char *filename,BT_DISK flags)"),
+    # load_party_roster: the decompiler split one 120-byte buffer into two arrays
+    # and then indexes the first past its end into the second.  The original has
+    # them at fp-$7C and fp-$6C, 16 apart; gcc ordered its locals differently and
+    # put the small one 32 bytes below fp, where six 17-byte slots ran off the top
+    # of the frame and over the return address.
+    ("  char acStack_7c [16];\n  byte auStack_6c [104];\n",
+     "  /* One 120-byte buffer the decompiler split in two.  The reads below index\n"
+     "     acStack_7c past its own end and on into auStack_6c, so they have to stay\n"
+     "     contiguous and in this order -- fp-$7C and fp-$6C in the original. */\n"
+     "  char acStack_7c [120];\n  byte *auStack_6c = (byte *)acStack_7c + 16;\n"),
+    # calc_initiative: the armour-class clamp is cmpi.l #10 / ble and cmpi.l #-10 /
+    # bge -- signed.  Typed uint, `local_8 < -10` compares against 0xFFFFFFF6, so
+    # every armour class under 11 clamps to -10 and the roster prints LO.
+    ("  uint local_14;\n  long i;\n  uint local_8;\n  \n  local_8 = 10;",
+     "  uint local_14;\n  long i;\n"
+     "  /* signed: the clamp is `cmpi.l #10` / ble and `cmpi.l #-10` / bge. */\n"
+     "  long local_8;\n  \n  local_8 = 10;"),
+]
+
+
+TRAPS = {}
+
+
+def trap_signatures():
+    """The trap calls and their argument types, taken from the decompiler's own
+    comments -- it already writes `long Fread(short handle, long count, void *buf)
+    [GEMDOS $3F]` above every one, so the table does not need to be kept by hand."""
+    if TRAPS:
+        return TRAPS
+    pat = re.compile(r"/\*\s*(\w[\w \*]*?)\s+(\w+)\(([^)]*)\)\s*\[(GEMDOS|BIOS|XBIOS) \$([0-9A-F]+)\]")
+    for f in sorted(CACHE.glob("*.c")):
+        for ret, name, args, kind, code in pat.findall(f.read_text()):
+            if name in TRAPS:
+                continue
+            types = []
+            for a in (x.strip() for x in args.split(",")):
+                if not a or a == "void":
+                    continue
+                m = re.match(r"^(.*?)([A-Za-z_]\w*)$", a)
+                types.append((m.group(1).strip() if m else a) or "long")
+            TRAPS[name] = (kind.lower(), int(code, 16), ret.strip(), types)
+    return TRAPS
+
+
+def trap_macros():
+    """OSBIND.H by another name: one macro per trap call, casting each argument to
+    the width the trap wants.
+
+    This is not decoration.  gemdos() is variadic, so every argument has to arrive
+    at exactly its declared width -- with -mshort an `int` literal goes on the
+    stack as two bytes where the trap reads four, and the whole argument frame
+    shifts.  Writing the calls as Fread(h, n, buf) puts the casts somewhere they
+    cannot be dropped."""
+    out = []
+    for name in sorted(trap_signatures()):
+        kind, code, ret, types = trap_signatures()[name]
+        if types:
+            params = ["a%d" % i for i in range(len(types))]
+            cast = ", ".join("(%s)(%s)" % (t, p) for t, p in zip(types, params))
+            out.append("#define %s(%s) %s(%s, %s)"
+                       % (name, ", ".join(params), kind, name, cast))
+        else:
+            out.append("#define %s() %s(%s)" % (name, kind, name))
+    return out
+
+
+def split_call_args(text):
+    """Split a call's arguments on commas that are not inside brackets."""
+    out, buf, depth = [], "", 0
+    for ch in text:
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(buf); buf = ""
+        else:
+            buf += ch
+    out.append(buf)
+    return [a.strip() for a in out]
+
+
+def use_trap_macros(text):
+    """Rewrite gemdos(Fread, h, n, buf) as Fread(h, n, buf)."""
+    sigs = trap_signatures()
+    out, i = "", 0
+    while True:
+        m = re.compile(r"\b(gemdos|bios|xbios)\(\s*(\w+)\s*(,|\))").search(text, i)
+        if not m:
+            return out + text[i:]
+        name = m.group(2)
+        if name not in sigs or sigs[name][0] != m.group(1):
+            out += text[i:m.end()]; i = m.end(); continue
+        open_at = m.end(1)                       # the '(' of the call
+        depth, j = 0, open_at
+        while j < len(text):
+            if text[j] == "(":
+                depth += 1
+            elif text[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if depth or j >= len(text):               # unbalanced: leave it alone
+            out += text[i:m.end()]; i = m.end(); continue
+        args = split_call_args(text[open_at + 1:j])[1:]
+        out += text[i:m.start()] + "%s(%s)" % (name, ", ".join(args))
+        i = j + 1
+
+
+def strip_casts(text):
+    """The macro casts every argument, so the decompiler's own casts on a trap
+    call are noise: Fread((short)fhandle, (long)0x80, (void *)buf) reads worse
+    than Fread(fhandle, 0x80, buf) and means the same."""
+    def one(m):
+        args = split_call_args(m.group(2))
+        args = [re.sub(r"^\((?:short|ushort|long|uint|byte|char \*|void \*|void \* \*)\)\s*", "", a)
+                for a in args]
+        return "%s(%s)" % (m.group(1), ", ".join(args))
+    names = "|".join(sorted(trap_signatures()))
+    return re.sub(r"\b(%s)\(([^;]*?)\)(?=[;,)\s])" % names, one, text)
+
+
+ENUM_VALUES = {}
+
+
+def enum_values(tag):
+    """value -> name for one of the recovered enums, read back out of bt.h."""
+    if tag not in ENUM_VALUES:
+        out = {}
+        text = (INC / "bt.h").read_text() if (INC / "bt.h").exists() else ""
+        m = re.search(r"/\* %s \*/\nenum \{(.*?)\n\};" % tag, text, re.S)
+        if m:
+            for nm, val in re.findall(r"(\w+)\s*=\s*(-?\w+),", m.group(1)):
+                try:
+                    out.setdefault(int(val, 0), nm)
+                except ValueError:
+                    pass
+        ENUM_VALUES[tag] = out
+    return ENUM_VALUES[tag]
+
+
+# A switch whose selector is an expression rather than a typed variable, so the
+# enum cannot be read off a declaration.  city_building_dispatch switches on
+# `bVar1 >> 3`, the top five bits of a city cell, which is a BT_BUILDING.
+SWITCH_ENUM = {"city_building_dispatch": "BT_BUILDING"}
+
+
+def switch_enums(text):
+    for fn, tag in SWITCH_ENUM.items():
+        if ("%s(" % fn) not in text:
+            continue
+        vals = enum_values(tag)
+        if not vals:
+            continue
+        m = re.search(r"switch\s*\([^)]*\)\s*\{", text)
+        if not m:
+            continue
+        body, rest = text[m.end():], ""
+        end = body.find("\n  }")
+        if end > 0:
+            body, rest = body[:end], body[end:]
+        body = re.sub(r"(\bcase )(-?(?:0x[0-9a-fA-F]+|\d+))(:)",
+                      lambda c: c.group(1) + vals.get(int(c.group(2), 0), c.group(2)) + c.group(3),
+                      body)
+        text = text[:m.end()] + body + rest
+    return _switch_enums_by_decl(text)
+
+
+def _switch_enums_by_decl(text):
+    """Give a switch on an enum variable its enum names.
+
+    `case 65:` and `case 274:` say nothing; INPUT_A and INPUT_MENU_5 say which
+    key and which menu line the arm is for."""
+    for m in re.finditer(r"switch\s*\(\s*(\w+)\s*\)", text):
+        var = m.group(1)
+        d = re.search(r"^\s*(BT_\w+)\s+%s;\s*$" % re.escape(var), text, re.M)
+        if not d:
+            continue
+        vals = enum_values(d.group(1))
+        if not vals:
+            continue
+        body = text[m.end():]
+        end = body.find("\n  }")
+        body, rest = (body[:end], body[end:]) if end > 0 else (body, "")
+        def label(c):
+            v = int(c.group(2), 0)
+            if v in vals:
+                return c.group(1) + vals[v] + c.group(3)
+            if 0x20 <= v < 0x7f:                 # the key itself, as the game reads it
+                ch = chr(v)
+                ch = "\\'" if ch == "'" else "\\\\" if ch == "\\" else ch
+                return "%s'%s'%s" % (c.group(1), ch, c.group(3))
+            return c.group(0)
+        body = re.sub(r"(\bcase )(-?(?:0x[0-9a-fA-F]+|\d+))(:)", label, body)
+        text = text[:m.end()] + body + rest
+    return text
+
+
+def split_drive_and_path(text):
+    """open_file_with_disk_prompt's `path[20]` is two variables, not one.
+
+    The first two bytes are the drive letter as a string -- "A" or "B" -- and
+    they are only ever printed, in "put the Picture Disk in drive 'B'".  The
+    filename is built from byte 2 on, and that is what Fopen is handed, which is
+    why every use of it in the decompiler's output is `path + 2` or `path[i + 2]`.
+    Two arrays say what one array and a bias were hiding."""
+    if "char path [20];" not in text or "open_file_with_disk_prompt" not in text:
+        return text
+    text = text.replace("print_string(path);", "print_string(drive);")
+    for a, b in (("path[0] = 'A';", "drive[0] = 'A';"),
+                 ("path[1] = 0;",   "drive[1] = 0;"),
+                 ("path[0] = 'B';", "drive[0] = 'B';")):
+        text = text.replace(a, b, 1)
+    text = text.replace("path + 2", "path")
+    text = re.sub(r"path\[(\w+) \+ 2\]", r"path[\1]", text)
+    for a, b in (("path[2] = 'A';",  "path[0] = 'A';"),
+                 ("path[3] = ':';",  "path[1] = ':';"),
+                 ("path[2] = 0x42;", "path[0] = 'B';"),
+                 ("path[3] = 0x3a;", "path[1] = ':';")):
+        text = text.replace(a, b, 1)
+    # local_8 records whether a disk prompt went up, so the requester can be
+    # cleared afterwards: a flag, not a count.
+    for a, b in (("  short local_8;", "  BOOL16 fPrompted;"),
+                 ("local_8 = 0;", "fPrompted = FALSE;"),
+                 ("local_8 = 1;", "fPrompted = TRUE;"),
+                 ("if (local_8 != 0)", "if (fPrompted != FALSE)")):
+        text = text.replace(a, b)
+    # the flag is a BT_DISK inside the routine too, not just at its callers
+    for a, b in (("flags == 2", "flags == DISK_CHARACTER"),
+                 ("flags == 1", "flags == DISK_PICTURE")):
+        text = text.replace(a, b)
+    return text.replace("  char path [20];",
+                        "  char drive [2];                 /* the letter, for the prompt */\n"
+                        "  char path [18];                 /* \"B:\" and the file name */", 1)
+
+
+def drop_narrowing_temps(text):
+    """Collapse the decompiler's one-use temporaries.
+
+        lVar1 = Fopen(filename, 2);
+        fhandle = (short)lVar1;
+
+    is one statement written as two: the temporary is there only because the trap
+    returns a long and the routine keeps a short.  A temporary is collapsed only
+    when *every* mention of it is such a pair -- one routine reuses lVar1 for four
+    different Fopens, and that is still safe -- so a name that is genuinely read
+    somewhere else is left alone, declaration and all."""
+    pair = re.compile(r"^([ \t]*)(\w+) = ([^;\n]+);\n[ \t]*([\w\[\]\.\->]+) = "
+                      r"(\([\w \*]+\))?\2;$", re.M)
+    decl = re.compile(r"^[ \t]*[\w ]+\*?\s*(\w+);\n", re.M)
+
+    for tmp in {m.group(2) for m in pair.finditer(text)}:
+        uses = len(re.findall(r"\b%s\b" % re.escape(tmp), text))
+        pairs = [m for m in pair.finditer(text) if m.group(2) == tmp]
+        # not `return tmp;` -- see drop_dead_extraout for the same trap
+        declared = len([l for l in text.split("\n")
+                        if re.match(r"^[ \t]*[\w ]+\*?\s*%s;$" % re.escape(tmp), l)
+                        and not re.match(r"^[ \t]*(?:return|goto|case|break|continue)\b", l)])
+        if uses != 2 * len(pairs) + declared:
+            continue                              # read somewhere else as well
+        text = pair.sub(lambda m: ("%s%s = %s%s;" % (m.group(1), m.group(4),
+                                                     m.group(5) or "", m.group(3)))
+                        if m.group(2) == tmp else m.group(0), text)
+        text = re.sub(r"^[ \t]*[\w ]+\*?\s*%s;\n" % re.escape(tmp), "", text, flags=re.M)
+    return text
+
+
+def retyped_globals(text):
+    """Give a global its real type, and spell its uses through the field."""
+    for name, (was, now, field) in GLOBAL_TYPE.items():
+        if name not in text:
+            continue
+        if was in text:
+            text = text.replace(was, now)
+        elif field and "extern" not in text:       # a use, not the declaration
+            text = text.replace("%s[" % name, "%s.%s[" % (name, field))
+            text = re.sub(r"\b%s\b(?!\.)" % re.escape(name), "%s.%s" % (name, field), text)
+    return text
+
+
+def tail_returns(text):
+    """Turn `f(); return;` into `return f();` for the routines whose value is D0.
+
+    The original leaves the last call's result in D0 and falls straight into rts,
+    so the caller sees it.  Saying so in C reproduces that exactly, and lets the
+    call sites stop reading an `extraout_D0w` nothing assigns."""
+    for name, tail in TAIL_RETURN.items():
+        if ("void %s(" % name) not in text:
+            continue
+        text = re.sub(r"^void (%s\()" % re.escape(name), r"short \1", text, flags=re.M)
+        text = re.sub(r"^([ \t]*)(%s\(.*\);)\n[ \t]*return;$" % re.escape(tail),
+                      r"\1return \2", text, flags=re.M)
+    return text
+
+
+def long_return_halves(text):
+    """Undo CONCAT22(extraout_D0u, x) where the callee simply returns a long.
+
+        sVar4 = input_number();
+        uVar1 = CONCAT22(extraout_D0u, sVar4);
+
+    is one call.  The high half came from a register half the decompiler could
+    not account for, because it had the routine returning a short."""
+    for callee in ("input_number",):
+        m = re.search(r"^([ \t]*)(\w+) = %s\(\);\n[ \t]*(\w+) = CONCAT22\(extraout_\w+,\s*\2\);$"
+                      % re.escape(callee), text, re.M)
+        while m:
+            indent, tmp, dst = m.group(1), m.group(2), m.group(3)
+            text = text[:m.start()] + "%s%s = %s();" % (indent, dst, callee) + text[m.end():]
+            text = re.sub(r"CONCAT22\(extraout_\w+,\s*%s\)" % re.escape(tmp), dst, text)
+            m = re.search(r"^([ \t]*)(\w+) = %s\(\);\n[ \t]*(\w+) = CONCAT22\(extraout_\w+,\s*\2\);$"
+                          % re.escape(callee), text, re.M)
+    return text
+
+
+def drop_dead_extraout(text):
+    """Remove the register locals nothing reads any more.
+
+    Only the decompiler's own register names -- extraout_D0w, in_D0, uVar7 and
+    the rest -- and only when every mention is the declaration or a store, so a
+    variable the routine really uses is never touched.
+
+    Done line by line rather than with an anchored regex: `^[ \t]*(?!return\b)`
+    does not do what it looks like, because the whitespace can give a character
+    back and let the lookahead pass on " return".  That mistake deleted
+    unpack_number's `return lVar1;` along with the multiply above it.
+    """
+    names = set(re.findall(r"\bextraout_\w+\b", text))
+    names |= set(re.findall(r"\bin_[A-Z]\d\w*\b", text))
+    names |= set(re.findall(r"\b[a-z]{1,3}Var\d+\b", text))
+    names |= set(re.findall(r"\bin_stack_\w+\b", text))
+    for var in names:
+        decl = re.compile(r"^[ \t]*[\w ]+ \*?%s;$" % re.escape(var))
+        store = re.compile(r"^[ \t]*%s = [^;]*;$" % re.escape(var))
+        keyword = re.compile(r"^[ \t]*(?:return|goto|case|break|continue)\b")
+        lines = text.split("\n")
+        is_decl = [bool(decl.match(l)) and not keyword.match(l) for l in lines]
+        is_store = [bool(store.match(l)) for l in lines]
+        uses = len(re.findall(r"\b%s\b" % re.escape(var), text))
+        if uses != sum(is_decl) + sum(is_store):
+            continue                              # read somewhere: leave it alone
+        text = "\n".join(l for i, l in enumerate(lines)
+                          if not (is_decl[i] or is_store[i]))
+    return text
+
+
+def catch_return_value(text):
+    """Give the decompiler's `extraout_D0w` the value it is missing.
+
+    Where a routine's return value was dropped, the decompiler invents a local
+    for the register and reads it without ever writing it.  Now that the
+    signature says what comes back, the call can be assigned to it."""
+    if "extraout_D0w" not in text:
+        return text
+    text = re.sub(r"^([ \t]*)prompt_name_input\(\);$",
+                  r"\1extraout_D0w = prompt_name_input();", text, flags=re.M)
+    # a call whose value the next line reads out of the register
+    names = "|".join(re.escape(n) for n in TAIL_RETURN)
+    text = re.sub(r"^([ \t]*)((?:%s)\(.*\));\n[ \t]*(\w+) = extraout_D0w;$" % names,
+                  r"\1\3 = \2;", text, flags=re.M)
+    text = re.sub(r"^[ \t]*(?:%s)\(.*\);\n([ \t]*)return extraout_D0w;$" % names,
+                  lambda m: m.group(0).split("\n")[1].replace("return extraout_D0w;",
+                            "return %s;" % m.group(0).strip().split("\n")[0].rstrip(";")),
+                  text, flags=re.M)
+    return text
+
+
+SLOT_PARAM = re.compile(r"(?<=[(,])(\s*)ushort (party_slot|slot)(?=[,)])")
+
+
+def slot_params(text):
+    """A party slot is an index from 0 to 6, and every routine reads it as a word.
+
+    The database types some of them ushort and some short; nothing compares one
+    except for equality, so they are all the signed sort the rest of the code
+    already uses -- calc_initiative and refresh_cast_row spell it that way."""
+    text = SLOT_PARAM.sub(lambda m: "%sshort %s" % (m.group(1), m.group(2)), text)
+    # use_item and garths_shoppe keep theirs in a local instead of a parameter
+    text = re.sub(r"^(\s*)ushort (party_slot);$", r"\1short \2;", text, flags=re.M)
+    # and garths_shoppe then casts it back to short at every use
+    return text.replace("(short)party_slot", "party_slot")
+
+
+def bool_flags(text):
+    """Flags that are set and cleared and never counted are bool, not byte."""
+    for name in GLOBAL_BOOL16:
+        text = re.sub(r"^(extern )short (%s;)$" % re.escape(name), r"\1BOOL16 \2", text, flags=re.M)
+        text = re.sub(r"\b%s = 1;" % re.escape(name), "%s = TRUE;" % name, text)
+        text = re.sub(r"\b%s = 0;" % re.escape(name), "%s = FALSE;" % name, text)
+    for name in GLOBAL_BOOL:
+        text = re.sub(r"^(extern )byte (%s;)$" % re.escape(name), r"\1bool \2", text, flags=re.M)
+        text = re.sub(r"\b%s = 1;" % re.escape(name), "%s = TRUE;" % name, text)
+        text = re.sub(r"\b%s = 0;" % re.escape(name), "%s = FALSE;" % name, text)
+    return text
+
+
+def dirent_locals(text):
+    """The name buffer the guild builds a party under is a BT_DIRENT.
+
+    input_string() hands back a char *, and the routine then writes a slot byte
+    at +15 and a type byte at +16 -- the two fields that follow pName[15].  It is
+    a directory entry being filled in, and saying so turns three magic offsets
+    into field names."""
+    if "pcStack_1a" not in text:
+        return text
+    for a, b in (("  char *pcStack_1a;", "  BT_DIRENT *pEntry;"),
+                 ("pcStack_1a = input_string();", "pEntry = (BT_DIRENT *)input_string();"),
+                 ("pcStack_1a == (char *)0x0", "pEntry == (BT_DIRENT *)0x0"),
+                 ("pcStack_1a[0x10] = '\\x02';", "pEntry->type = DIRENT_PARTY;"),
+                 ("pcStack_1a[0xe] = '\\0';", "pEntry->pName[14] = '\\0';"),
+                 ("find_dir_entry_by_name(pcStack_1a)", "find_dir_entry_by_name(pEntry->pName)"),
+                 ("check_duplicate_name(pcStack_1a)", "check_duplicate_name(pEntry)")):
+        text = text.replace(a, b)
+    return text
+
+
+# wind_set's fields do not all carry four words.  The slider ones carry one, and
+# the original pushes three words in total -- handle, field, value.  Ghidra sizes
+# the call from the prototype instead and invents `in_stack_ffffffec` names for
+# the slots that were never pushed.
+WIND_SET_ONE_WORD = ("WF_HSLIDE", "WF_VSLIDE", "WF_HSLSIZE", "WF_VSLSIZE")
+
+
+def trim_wind_set(text):
+    out, i = "", 0
+    while True:
+        m = re.compile(r"\bwind_set\(").search(text, i)
+        if not m:
+            return out + text[i:]
+        depth, j = 0, m.end() - 1
+        while j < len(text):
+            if text[j] == "(":
+                depth += 1
+            elif text[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if depth or j >= len(text):
+            out += text[i:m.end()]; i = m.end(); continue
+        args = split_call_args(text[m.end():j])
+        if len(args) > 3 and args[1].strip() in WIND_SET_ONE_WORD:
+            args = args[:3]
+            out += text[i:m.start()] + "wind_set(%s)" % ", ".join(a.strip() for a in args)
+            i = j + 1
+        else:
+            out += text[i:m.end()]; i = m.end()
+
+
+# The 32-bit helpers Alcyon calls for arithmetic the 68000 cannot do in one
+# instruction.  The unsigned multiply is the same operator: signed and unsigned
+# multiplication differ only above bit 31, and the result here is 32 bits.  The
+# unsigned divide and remainder do differ, so those cast first.  The _p entry
+# points take the second operand by address and are otherwise identical.
+LONG_OP = {"_lmul": "*", "_ldiv": "/", "_lrem": "%", "_ulmul": "*",
+           "_uldiv": "/u", "_ulrem": "%u",
+           "_lmul_p": "*p", "_ldiv_p": "/p", "_lrem_p": "%p",
+           "_ulmul_p": "*up"}
+
+
+def _atom(a):
+    """Does this argument need brackets to keep its meaning in an expression?"""
+    a = a.strip()
+    if re.fullmatch(r"[\w\.\->\[\]]+", a):
+        return True                              # a name, a number, a member, an index
+    if re.fullmatch(r"\((?:[\w \*]+)\)\s*[\w\.\->\[\]]+", a):
+        return True                              # a cast of one of those
+    if a.startswith("(") and a.endswith(")"):
+        depth = 0
+        for i, ch in enumerate(a):
+            depth += (ch == "(") - (ch == ")")
+            if depth == 0 and i < len(a) - 1:
+                return False
+        return True                              # already bracketed as a whole
+    return False
+
+
+def long_operators(text):
+    """The 32-bit helpers are the compiler's, not the program's.
+
+    Alcyon calls _lmul, _ldiv and _lrem for long arithmetic the 68000 cannot do
+    in one instruction; the source said `a * b`.  Writing the operators back
+    makes gcc emit its own helper, which is the same thing said properly."""
+    out, i = "", 0
+    while True:
+        m = re.compile(r"\b(%s)\(" % "|".join(sorted(LONG_OP, key=len, reverse=True))
+                       ).search(text, i)
+        if not m:
+            return out + text[i:]
+        depth, j = 0, m.end() - 1
+        while j < len(text):
+            if text[j] == "(":
+                depth += 1
+            elif text[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if depth or j >= len(text):
+            out += text[i:m.end()]; i = m.end(); continue
+        args = split_call_args(text[m.end():j])
+        if len(args) != 2:
+            out += text[i:m.end()]; i = m.end(); continue
+        op = LONG_OP[m.group(1)]
+        if op.endswith("p"):                      # the operand comes by address
+            op = op[:-1]
+            deref = re.match(r"^\s*(?:\([\w \*]+\))?\s*&(\w+)\s*$", args[1])
+            args[1] = deref.group(1) if deref else "*(%s)" % args[1].strip()
+        if op.endswith("u"):                      # unsigned: the operands must say so
+            op = op[:-1]
+            args = ["(ulong)(%s)" % x.strip() for x in args]
+        a, b = (x if _atom(x) else "(%s)" % x for x in args)
+        out += text[i:m.start()] + "%s %s %s" % (a, op, b)
+        i = j + 1
+
+
+# Constants worth having that the exported types do not carry.  Added only when
+# the enum does not already define the value, so a later export that includes it
+# does not produce a duplicate.
+ENUM_EXTRA = {"BT_BUILDING": [("BUILDING_NONE", 0)]}
+
+
+def add_enum_constants(text):
+    for tag, extras in ENUM_EXTRA.items():
+        m = re.search(r"(/\* %s \*/\nenum \{\n)(.*?)(\n\};)" % re.escape(tag), text, re.S)
+        if not m:
+            continue
+        body = m.group(2)
+        add = ["    %-24s = %d," % (n, v) for n, v in extras
+               if not re.search(r"^\s*%s\s*=" % re.escape(n), body, re.M)
+               and not re.search(r"=\s*%d,\s*$" % v, body, re.M)]
+        if add:
+            text = text[:m.start(2)] + "\n".join(add) + "\n" + m.group(2) + text[m.end(2):]
+    return text
+
+
+CAST_WIDTH = {"byte": 1, "char": 1, "short": 2, "ushort": 2,
+              "long": 4, "uint": 4, "ulong": 4}
+BYTE_GLOBALS = set()
+
+
+def byte_globals():
+    """Globals the header declares as a byte, so a cast to short says nothing."""
+    if BYTE_GLOBALS:
+        return BYTE_GLOBALS
+    text = (INC / "bt.h").read_text() if (INC / "bt.h").exists() else ""
+    for m in re.finditer(r"^extern (?:const )?(?:volatile )?byte (\w+)\s*(?:\[|;)", text, re.M):
+        BYTE_GLOBALS.add(m.group(1))
+    return BYTE_GLOBALS
+
+
+def drop_redundant_casts(text):
+    """Two casts the decompiler prints that the program does not need.
+
+    `(short)(ushort)x` truncates to sixteen bits twice: the outer one decides the
+    type and the inner one changes nothing, so the pair is one cast.  That is
+    only true at equal width -- `(long)(short)x` sign-extends and `(short)(char)x`
+    does too, and both stay.
+
+    Then a cast on a value that already fits: g_party_slot_to_char is a byte
+    array, so `(short)g_party_slot_to_char[i]` is the value it already had.  Only
+    byte-typed globals qualify, because a byte is never negative and always fits.
+    """
+    def pair(m):
+        outer, inner = m.group(1), m.group(2)
+        if CAST_WIDTH.get(outer) == CAST_WIDTH.get(inner):
+            return "(%s)" % outer
+        return m.group(0)
+    prev = None
+    while prev != text:
+        prev = text
+        text = re.sub(r"\((\w+)\)\s*\((\w+)\)(?=\s*[\w(])", pair, text)
+
+    names = byte_globals()
+    if not names:
+        return text
+    # short and ushort only.  Dropping `(long)b` would change the arithmetic:
+    # with -mshort a byte promotes to a 16-bit int, so `(long)b * 1000` is exact
+    # where `b * 1000` overflows.
+    rx = re.compile(r"\((short|ushort)\)(%s)\b" % "|".join(sorted(names,
+                    key=len, reverse=True)))
+    return rx.sub(lambda m: m.group(2), text)
+
+
+CITY_ACTION_FNS = ("city_building_dispatch", "tavern", "guardian_statue")
+# iron_gate takes the same square but answers "may the party pass?", like the
+# other yes/no handlers.  city_building_dispatch returns its answer verbatim,
+# which works only because TRUE is 1 is CITY_ENTER.
+CITY_SQUARE_FNS = CITY_ACTION_FNS + ("iron_gate",)
+
+
+CITY_INDEX = re.compile(r"\b(g_city_map2?)\[(?:\(long\))?(\w+) \+ (\w+) \* (?:0x1e|30)\]")
+
+
+def city_map_2d(text):
+    """Index the two city planes by row and column.
+
+    Every routine works the offset out as column plus row times thirty, which is
+    the one shape this has to recognise -- doing it here rather than by matching
+    whole statements keeps it working when the variables get renamed."""
+    return CITY_INDEX.sub(lambda m: "%s[%s][%s]" % (m.group(1), m.group(3), m.group(2)), text)
+
+
+# the subscript itself contains a subscript -- g_party_slot_to_char[slot] -- so
+# one level of nesting has to be allowed for
+CAST_ROW_IDX = re.compile(r"\bg_text_elements\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 8\]")
+CAST_ROW_PTR = re.compile(r"\bg_text_elements \+ ([\w\[\]\(\)\. +-]*?) \+ 8\b")
+
+
+def text_element_arrays(text):
+    """Split g_text_elements into the three objects it really is.
+
+    The 320 bytes hold eight elements, then seven cast rows -- one per character,
+    which is why every use of them is written `+ 8` -- and then the single run
+    print_char pushes one character through.  Ghidra names all three separately;
+    saying `g_cast_rows[ch]` instead of `g_text_elements[ch + 8]` is the same
+    address and a great deal clearer."""
+    text = CAST_ROW_IDX.sub(lambda m: "g_cast_rows[%s]" % m.group(1), text)
+    text = CAST_ROW_PTR.sub(lambda m: "g_cast_rows + %s" % m.group(1), text)
+    text = re.sub(r"&g_text_elements\[8 \+ (\w+)\]", r"&g_cast_rows[\1]", text)
+    text = re.sub(r"\bg_text_elements \+ 0xf\b", "&g_cursor_element", text)
+    text = re.sub(r"\bg_text_elements\[0xf\]", "g_cursor_element", text)
+    return text
+
+
+def city_action_enum(text):
+    """The four routines that answer what a city square does.
+
+    iron_gate returns the same codes spelled TRUE and FALSE, and
+    city_building_dispatch hands its answer straight back -- which only works
+    because TRUE is 1 is CITY_ENTER.  Every other yes/no handler is converted
+    explicitly with `if (BVar4 != FALSE) return 3;`."""
+    hit = False
+    for fn in CITY_ACTION_FNS:
+        new, n = re.subn(r"^(?:short|BOOL16) (%s\()" % re.escape(fn),
+                         r"BT_CITY_ACTION \1", text, flags=re.M)
+        if n:
+            text, hit = new, True
+    square = any(re.search(r"^(?:short|BOOL16|BT_CITY_ACTION) %s\(" % re.escape(fn), text, re.M)
+                 for fn in CITY_SQUARE_FNS)
+    if square:                                   # both kinds are handed a square
+        text = re.sub(r"\ba1\b", "row", text)
+        text = re.sub(r"\ba2\b", "col", text)
+    if not hit:
+        return text
+    if "BT_CITY_ACTION city_building_dispatch(" in text:
+        for was, now in (("bVar1", "cell"),      # the map square: code << 3 | wall bits
+                         ("uVar2", "roll"),      # the one-in-four encounter roll
+                         ("sVar3", "action"),    # what a sub-handler answered
+                         ("BVar4", "entered"),   # whether a yes/no handler let the party in
+                         ("local_8", "panel")):
+            text = re.sub(r"\b%s\b" % was, now, text)
+        text = text.replace("  short action;", "  BT_CITY_ACTION action;")
+        text = text.replace("if (action == 0xff)", "if (action == CITY_PARTY_LOST)")
+        text = text.replace("  byte cell;",
+                            "  byte cell;                      /* BT_BUILDING << 3 | wall bits */")
+    for old, new in ((r"\breturn 0xff;", "return CITY_PARTY_LOST;"),
+                     (r"\breturn 3;", "return CITY_DUNGEON;"),
+                     (r"\breturn 1;", "return CITY_ENTER;"),
+                     (r"\breturn 0;", "return CITY_STAY;"),
+                     (r"\breturn TRUE;", "return CITY_ENTER;"),
+                     (r"\breturn FALSE;", "return CITY_STAY;")):
+        text = re.sub(old, new, text)
+    return text
+
+
+# Anything holding a square's row or column.  A map coordinate is a number of
+# squares, and reads as one -- 0x1c is the Scarlet Bard's column only after you
+# have converted it to 28 in your head.
+COORD_VARS = ("g_city_row", "g_city_col", "g_party_row", "g_party_col",
+              "g_maze_row", "g_maze_col", "mirror_row", "row", "col")
+COORD_OPS = r"==|!=|<=|>=|<|>|="
+
+
+# The GEM window calls: the first argument is a widget mask and stays in hex,
+# the four after it are x, y, width and height on the screen.
+COORD_ARGS = {"wind_create": 1, "wind_open": 1}
+
+WIND_ATTRS = (("NAME", 0x0001), ("CLOSER", 0x0002), ("FULLER", 0x0004), ("MOVER", 0x0008),
+              ("INFO", 0x0010), ("SIZER", 0x0020), ("UPARROW", 0x0040), ("DNARROW", 0x0080),
+              ("VSLIDE", 0x0100), ("LFARROW", 0x0200), ("RTARROW", 0x0400), ("HSLIDE", 0x0800))
+
+
+def wind_attributes(text):
+    """wind_create's first argument is the furniture the frame gets, one bit each."""
+    def one(m):
+        v = int(m.group(1), 16)
+        names = [n for n, b in WIND_ATTRS if v & b]
+        if not names or sum(b for n, b in WIND_ATTRS if v & b) != v:
+            return m.group(0)
+        return "wind_create(%s," % " | ".join(names)
+    return re.sub(r"\bwind_create\((0x[0-9a-fA-F]+),", one, text)
+
+
+def decimal_call_args(text):
+    for fn, skip in COORD_ARGS.items():
+        def one(m, skip=skip, fn=fn):
+            args = split_call_args(m.group(1))
+            out = [a if i < skip or not re.fullmatch(r"\s*0x[0-9a-fA-F]+\s*", a)
+                   else str(int(a, 16)) for i, a in enumerate(args)]
+            return "%s(%s)" % (fn, ",".join(out))
+        text = re.sub(r"\b%s\(([^();]*)\)" % re.escape(fn), one, text)
+    return text
+
+
+def decimal_coordinates(text):
+    """Write row and column constants in decimal."""
+    text = wind_attributes(decimal_call_args(text))
+    names = "|".join(COORD_VARS)
+    def left(m):
+        return "%s %s %d" % (m.group(1), m.group(2), int(m.group(3), 16))
+    def right(m):
+        return "%d %s %s" % (int(m.group(1), 16), m.group(2), m.group(3))
+    text = re.sub(r"\b(%s)\s*(%s)\s*(0x[0-9a-fA-F]+)\b" % (names, COORD_OPS), left, text)
+    text = re.sub(r"\b(0x[0-9a-fA-F]+)\s*(%s)\s*(%s)\b" % (COORD_OPS, names), right, text)
+    return text
+
+
+def drop_trailing_return(text):
+    """A `return;` as the last line of a void routine says nothing.
+
+    Only the one at the end: a brace in the first column closes the function, so
+    a two-space `return;` in front of it is the final statement.  Not removed
+    when a label sits immediately above it -- C wants a statement after a label,
+    and the decompiler's gotos land on plenty of them."""
+    m = re.search(r"\n(\s*)(\S[^\n]*)\n  return;\n\}", text)
+    if m and not re.match(r"^\w+:$|^LAB_\w+:$", m.group(2).strip()):
+        text = re.sub(r"\n  return;\n\}", "\n}", text)
+    return text
+
+
+def fixups(text):
+    text = text_element_arrays(slot_params(city_map_2d(city_action_enum(text))))
+    if "in_stack_ffffffe6" in text:               # named above; rename the uses too
+        text = text.replace("in_stack_ffffffe6", "col").replace("in_stack_ffffffe8", "row")
+    if "void read_char_record(" in text:          # not load_party_roster, which
+        text = text.replace("(short)handle_00,(short)mode", "handle,0")   # has the
+        text = text.replace("  short handle_00;\n  short mode;\n", "")    # same locals
+    text = dirent_locals(bool_flags(retyped_globals(
+        long_return_halves(catch_return_value(tail_returns(text))))))
+    for was, now in RENAME_ALL.items():
+        text = re.sub(r"\b%s\b" % re.escape(was), now, text)
+    for old, new in FIXUPS:
+        if old in text:
+            text = text.replace(old, new, 1)
+    if "short read_name_list(BT_DIRENT *entry)" in text:
+        text = re.sub(r"\ba1\b", "entry", text)   # the parameter was renamed
+    text = re.sub(r"(open_file_with_disk_prompt\([^;]*?,\s*)([012])\)",
+                  lambda m: m.group(1) + DISK_NAMES[int(m.group(2))] + ")", text)
+    text = drop_narrowing_temps(switch_enums(split_drive_and_path(text)))
+    names = trap_names()
+
+    def one(m):
+        return "%s(%s" % (m.group(1), names.get((m.group(1), int(m.group(2), 0)), m.group(2)))
+    text = re.sub(r"\b(gemdos|bios|xbios)\((0x[0-9a-f]+|\d+)\b", one, text)
+    if "short review_board(void)" in text:
+        for was, now in (("sStack_8", "slot"),          # the party member being reviewed
+                         ("local_6", "key"),            # the key or menu line chosen
+                         ("uStack_a", "classMask"),     # which classes are on offer, 1|2|4|8
+                         ("abStack_1a", "classKeys"),   # their letters: C, M, S, W
+                         ("local_e", "menu_row"),       # the text row the menu starts on
+                         ("uStack_16", "xp"),
+                         ("uStack_c", "cost"),
+                         ("puVar6", "pLevel"),
+                         ("sVar4", "spellcaster"),
+                         ("lVar3", "roll"),
+                         ("ppcSlot_1c", "pcMsg")):
+            text = re.sub(r"\b%s\b" % was, now, text)
+        text = text.replace("  char * pcMsg;\n", "  char *pcMsg;\n")
+        # the four class letters, which this routine both writes and tests
+        for num, ch in (("0x43", "'C'"), ("0x4d", "'M'"),
+                        ("0x53", "'S'"), ("0x57", "'W'")):
+            text = re.sub(r"(classKeys\[[^\]]*\] = )%s;" % num, r"\1%s;" % ch, text)
+            text = re.sub(r"\(key == %s\)" % num, "(key == %s)" % ch, text)
+        # BT_INPUT happens to name 0x53, but here it is the Sorcerer's letter
+        text = text.replace("(key == INPUT_S)", "(key == 'S')")
+        text = text.replace("  byte bVar1;",
+                            "  /* uStack_10, sStack_12, uVar2 and bVar1 are the original's scratch\n"
+                            "     slots, each reused for more than one thing along the way: the\n"
+                            "     magic class and then the number of classes offered, an attribute\n"
+                            "     bonus, an index into classKeys, and a roll mask. */\n"
+                            "  byte bVar1;")
+    if "BT_CITY_ACTION tavern(short row,short col)" in text:
+        for was, now in (("BVar2", "key"),          # the key or menu line chosen
+                         ("sVar5", "slot"),         # who is drinking
+                         ("uVar1", "amount"),       # gold offered as a tip
+                         ("local_a", "nDrinks"),    # six at the Scarlet Bard, five elsewhere
+                         ("local_c", "drink"),      # which one, as an index
+                         ("first", "first_row"),    # the menu's first and last text rows
+                         ("uVar4", "last_row")):
+            text = re.sub(r"\b%s\b" % was, now, text)
+        text = text.replace("  ushort uVar3;",
+                            "  /* uVar3 is the original's scratch slot: the menu's text row while\n"
+                            "     the drink is chosen, and then the party member who is buying. */\n"
+                            "  ushort uVar3;")
+    if "BOOL16 mangars_tower_entry(void)" in text:
+        text = re.sub(r"\bsVar1\b", "entered", text)
+        text = text.replace("entered = 1;", "entered = TRUE;")
+        text = text.replace("entered = 0;", "entered = FALSE;")
+    if "BOOL16 roscoes_energy_emporium(void)" in text:
+        text = re.sub(r"^(\s*)return 0;$", r"\1return FALSE;", text, flags=re.M)
+    if "void print_string(char *s)" in text:
+        text = text.replace("local_8", "out").replace("cVar1", "c")
+        text = text.replace("void print_string(char *s)",
+            "/* Expand a string into g_print_buf and hand it to the wrapper.\n\n"
+            "   The only work here is the plural mark.  `^one^many^` picks the first\n"
+            "   part when g_fPlural is clear and the second when it is set, so\n"
+            "   \" point^^s^ of damage\" prints as one point or as two points, and the\n"
+            "   caller sets g_fPlural just before.  Either part may be empty, which is\n"
+            "   what the doubled mark in that example is. */\n\n"
+            "void print_string(char *s)")
+
+    if "void wrap_text(char *str)" in text:
+        text = text.replace("local_a", "x").replace("mx", "limit")
+        for num, ch in (("0x20", "' '"), ("0x2e", "'.'"), ("0x2c", "','"),
+                        ("0x21", "'!'"), ("0x3f", "'?'"), ("0x3c", "'<'")):
+            text = text.replace("g_wrap_line[i] == %s" % num, "g_wrap_line[i] == %s" % ch)
+        text = text.replace("(char *)g_wrap_line", "g_wrap_line")
+        text = text.replace("(char *)(g_wrap_line + i)", "g_wrap_line + i")
+        text = text.replace("void wrap_text(char *str)",
+            "/* Break a line at the window edge and draw it.\n\n"
+            "   Characters are copied into g_wrap_line while x accumulates their widths\n"
+            "   the same way advance_text_x does, and limit is the column the line may\n"
+            "   reach -- twenty, less whatever the proportional width has already eaten.\n"
+            "   On reaching it the line is backed up to the last space, drawn, and a new\n"
+            "   line started.\n\n"
+            "   The tail decides whether the remainder needs a break of its own: it does\n"
+            "   not if it fits, if it is empty, if the string opened with '~', or if it\n"
+            "   ends on a space or on . , ! ? < -- punctuation that should not be left\n"
+            "   hanging at the start of the next line. */\n\n"
+            "void wrap_text(char *str)")
+
+    if "short scroll_delay(short units)" in text:
+        text = text.replace("short scroll_delay(short units)",
+            "/* Wait for a number of units, eight ticks each.\n\n"
+            "   The other way into adjust_scroll_speed: restore_scroll_speed goes through\n"
+            "   the speed table, this takes the count directly.  Both answer with what\n"
+            "   that returns, so a caller can tell a key cut the wait short. */\n\n"
+            "short scroll_delay(short units)")
+
+    if "short adjust_scroll_speed(short a1)" in text:
+        text = text.replace('short adjust_scroll_speed(short a1)\n\n{\n  char *pcMsg;\n  long lVar1;\n  short sVar2;\n  uint local_8;\n  \n  local_8 = 0;', "/* Wait, while letting the player retune the scrolling or skip the wait.\n\n   The pause is ticks + 1 passes of delay_ticks(3), and the keyboard is polled\n   between them: '>' or '.' speeds the text up, '<' or ',' slows it down, each\n   clamped to 0..9 and announced.  Any other key ends the wait early.\n\n   The answer says which happened -- the number of passes made, or zero if a key\n   cut it short.  That is the value restore_scroll_speed and scroll_delay pass\n   back to their own callers. */\n\nshort adjust_scroll_speed(short ticks)\n\n{\n  long lVar1;\n  short c;\n  long i;\n  \n  i = 0;")
+        for was, now in (("local_8", "i"), ("sVar2", "c")):   # names first, so the
+            text = text.replace(was, now)                      # rewrites below match
+        text = re.sub(r"\ba1\b", "ticks", text)
+        text = re.sub(r"\bL'(.)'", r"'\1'", text)          # wide-char literals
+        text = text.replace(
+            "      if ((c == '>') || (c == '.')) {\n"
+            "        if (g_scroll_speed == 0) {\n          g_scroll_speed = 0;\n        }\n"
+            "        else {\n          pcMsg = \"\\n<Faster...>\\n\";\n"
+            "          g_scroll_speed = g_scroll_speed - 1;\n"
+            "LAB_0001f3e6:\n          print_string(pcMsg);\n        }\n      }",
+            "      if ((c == '>') || (c == '.')) {\n"
+            "        if (g_scroll_speed != 0) {\n"
+            "          g_scroll_speed = g_scroll_speed - 1;\n"
+            "          print_string(\"\\n<Faster...>\\n\");\n        }\n      }")
+        text = text.replace(
+            "        if (g_scroll_speed < 9) {\n          pcMsg = \"\\n<Slower...>\\n\";\n"
+            "          g_scroll_speed = g_scroll_speed + 1;\n          goto LAB_0001f3e6;\n"
+            "        }\n        g_scroll_speed = 9;",
+            "        if (g_scroll_speed < 9) {\n"
+            "          g_scroll_speed = g_scroll_speed + 1;\n"
+            "          print_string(\"\\n<Slower...>\\n\");\n        }")
+
+
+    if "void set_scroll_delay(void)" in text:
+        text = text.replace("void set_scroll_delay(void)",
+            "/* Work out how coarsely the text window should scroll, and scroll it.\n\n"
+            "   The name is half the story: it picks g_scroll_delay and then does the\n"
+            "   scroll, with the mouse hidden across it.\n\n"
+            "   g_scroll_speed, 0 to 9, becomes a delay of 3, 2, 1 or 0, which\n"
+            "   smooth_scroll_text uses to index g_scroll_step for 8, 4, 2 or 1 scan\n"
+            "   lines a pass.  So the low settings move the window in one jump and the\n"
+            "   high ones creep it up a line at a time, waiting on the frame tick\n"
+            "   between each -- the larger the setting, the smoother and the slower. */\n\n"
+            "void set_scroll_delay(void)")
+
+    if "void newline(void)" in text:
+        text = text.replace(
+            "void newline(void)\n\n{\n  byte bVar1;\n  bool bVar2;\n  \n"
+            "  g_text_col = 0;\n  bVar1 = g_text_row + 1;\n  bVar2 = 10 < g_text_row;\n"
+            "  g_text_row = bVar1;\n  if (bVar2) {\n    set_scroll_delay();\n"
+            "    g_text_row = 11;\n  }\n  g_text_x = 0;",
+            "/* Start a new line, scrolling the window when it is already full.\n\n"
+            "   The row runs 0 to 11.  At 11 there is nowhere further down, so the text\n"
+            "   is scrolled up a line and the row stays put.\n\n"
+            "   The original reads the row, increments it, and then writes 11 back if it\n"
+            "   had already reached 11.  Nothing can see the value in between -- neither\n"
+            "   set_scroll_delay nor smooth_scroll_text reads the row -- so it is written\n"
+            "   here as the choice it actually is. */\n\n"
+            "void newline(void)\n\n{\n"
+            "  g_text_col = 0;\n"
+            "  if (g_text_row < 11) {\n    g_text_row = g_text_row + 1;\n  }\n"
+            "  else {\n    set_scroll_delay();\n    g_text_row = 11;\n  }\n"
+            "  g_text_x = 0;")
+
+    if "void advance_text_x(short ch)" in text:
+        text = text.replace(
+            "void advance_text_x(short ch)\n\n{\n"
+            "  g_text_x = (g_font_offsets[(short)(ch + -0x1f)] - g_font_offsets[(short)(ch + -0x20)])"
+            " + -5 +\n             g_text_x;",
+            "/* Step the pen past one glyph.\n\n"
+            "   g_font_offsets gives each glyph's x in the font strip, starting at space,\n"
+            "   so the gap between one entry and the next is that glyph's width.  Five\n"
+            "   comes off because print_char's column already contributes six pixels a\n"
+            "   character, which leaves one pixel between them. */\n\n"
+            "void advance_text_x(short ch)\n\n{\n  short i;\n  \n"
+            "  i = ch - ' ';\n"
+            "  g_text_x = (g_font_offsets[i + 1] - g_font_offsets[i]) - 5 + g_text_x;")
+
+    # a semicolon the decompiler's line wrapping pushed onto its own line
+    text = re.sub(r"\)\n\s*;", ");", text)
+
+    if "void print_char(short c)" in text:
+        text = re.sub(r"\buVar1\b", "col", text)
+        text = text.replace("void print_char(short c)",
+            "/* Draw one character at the cursor and step past it.\n\n"
+            "   The x it draws at is g_text_x + col * 6, and both halves matter: the\n"
+            "   column contributes a flat six pixels a character, while advance_text_x\n"
+            "   adds the glyph's own width less five to g_text_x, so the running total\n"
+            "   comes to width + 1.  That is how a proportional font is placed by a\n"
+            "   routine that still counts columns.\n\n"
+            "   The character goes through g_cursor_element, the one run kept for this,\n"
+            "   with a NUL written after it. */\n\n"
+            "void print_char(short c)")
+
+    if "void draw_text_at_cursor(char *s)" in text:
+        text = re.sub(r"\bpcVar1\b", "saved", text)
+        text = text.replace("void draw_text_at_cursor(char *s)",
+            "/* Draw a whole string at the cursor, then walk the column past it.\n\n"
+            "   It borrows g_cursor_element rather than building a run of its own:\n"
+            "   pText is pointed at the caller's string for the one call and put back\n"
+            "   afterwards, so print_char still finds its own one-character buffer\n"
+            "   there.  A leading newline is taken first, and the column and g_text_x\n"
+            "   are advanced afterwards, character by character. */\n\n"
+            "void draw_text_at_cursor(char *s)")
+
+    if "void get_cast_row_elements(short slot1)" in text:
+        # the same shape as set_cast_row_color next door: read the character out
+        # once, then point at its row
+        for was, now in (
+            ("  TEXT_ELEMENT *list;", "  short ch;\n  TEXT_ELEMENT *row;"),
+            ("    if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(slot1 + -1)]]"
+             ".status & ST_EMPTY)\n        == 0) {",
+             "    ch = g_party_slot_to_char[(short)(slot1 + -1)];\n"
+             "    if ((g_characters[ch].status & ST_EMPTY) == 0) {"),
+            ("      list = g_cast_rows + (short)(ushort)g_party_slot_to_char[(short)(slot1 + -1)];",
+             "      row = &g_cast_rows[ch];"),
+            ("      list = g_text_elements;", "      row = g_text_elements;"),
+            ("    draw_element_list(list,0,", "    draw_element_list(row,0,")):
+            text = text.replace(was, now)
+    if "short guarded_gate(short mirror_row" in text:
+        text = re.sub(r"\blocal_6\b", "gate", text)   # the one slot, after renaming
+    return decimal_coordinates(drop_trailing_return(drop_redundant_casts(
+        drop_dead_extraout(trim_wind_set(long_operators(strip_casts(use_trap_macros(text))))))))
+
+
+
+
+# --------------------------------------------------------------------------
+# putting split pointers back together
+# --------------------------------------------------------------------------
+#
+# A string picked in one place and printed in another travels through a register
+# pair, and Ghidra models that as two or three half-variables and a CONCAT:
+#
+#     uVar7 = 2;
+#     uVar8 = 0xba81;
+#     print_string((char *)CONCAT22(uVar7, uVar8));
+#
+# CONCAT22 is not C, and what it builds is an absolute address -- 0x0002BA81 --
+# which the relinked program never relocates.  So those arms printed from
+# whatever now lives at that address instead of "\nEquip the item".
+
+SPLIT_HI  = re.compile(r"^\s*(\w+) = \(ushort\)\(\(uint\)(.+?) >> 0x10\);\s*$")
+SPLIT_MID = re.compile(r"^\s*(\w+) = \((?:byte|int3)\)\(\(uint\)(.+?) >> 8\);\s*$")
+SPLIT_LO  = re.compile(r"^\s*(\w+) = SUB4\d\((.+?),0\);\s*$")
+SPLIT_W   = re.compile(r"^\s*(\w+) = \(ushort\)(.+?);\s*$")
+CONST     = re.compile(r"^\s*(\w+) = (0x[0-9a-fA-F]+|\d+);\s*$")
+
+
+def parts_of(expr):
+    """The leaf operands of a nest of CONCATs with their widths, in bytes,
+    most significant first."""
+    m = re.match(r"CONCAT(\d)(\d)\((.*)\)$", expr.strip())
+    if not m:
+        return [(expr.strip(), None)]
+    depth, out, cur = 0, [], ""
+    for ch in m.group(3):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(cur); cur = ""
+        else:
+            cur += ch
+    out.append(cur)
+    widths = [int(m.group(1)), int(m.group(2))]
+    res = []
+    for a, w in zip(out, widths):
+        sub = parts_of(a)
+        if len(sub) == 1 and sub[0][1] is None:
+            res.append((sub[0][0], w))
+        else:
+            res.extend(sub)
+    return res
+
+
+def find_uses(body):
+    """(span, operand list) for every (char *)CONCAT... in the body."""
+    uses = []
+    for m in re.finditer(r"\(char \*\)(CONCAT\d\d\()", body):
+        i, depth = m.end(1) - 1, 0
+        while i < len(body):
+            if body[i] == "(":
+                depth += 1
+            elif body[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        expr = body[m.start(1):i + 1]
+        uses.append(((m.start(), i + 1), parts_of(expr)))
+    return uses
+
+
+SHIFT_HI = re.compile(r"^\((?:short|ushort)\)\((\w+) >> (0x[0-9a-f]+|\d+)\)$")
+SHIFT_LO = re.compile(r"^\((?:short|ushort)\)\((\w+) >> (0x[0-9a-f]+|\d+)\)$")
+BYTE_HI  = re.compile(r"^\(byte\)\(\((?:ushort|uint)\)(\w+) >> 8\)$")
+BYTE_LO  = re.compile(r"^\(byte\)(\w+)$")
+
+
+def rejoin_values(body, lines_before=4):
+    """The same halves, where what they build is a number rather than a pointer.
+
+    Three shapes turn up, and each is an identity:
+
+        CONCAT22((short)(x >> 0x11), (short)(x >> 1))   is  x >> 1
+        CONCAT11((byte)(x >> 8), (byte)x)               is  x
+        uVar9 = 0; uVar10 = 200; ... CONCAT22(uVar9, uVar10)   is  200
+
+    the last being a long constant the compiler built a word at a time.
+    """
+    while True:
+        m = re.compile(r"\bCONCAT(\d)(\d)\(").search(body)
+        if not m:
+            return body
+        depth, j = 0, m.end() - 1
+        while j < len(body):
+            if body[j] == "(":
+                depth += 1
+            elif body[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if depth or j >= len(body):
+            return body
+        whole = body[m.start():j + 1]
+        args = split_call_args(body[m.end():j])
+        repl = None
+        if len(args) == 2:
+            a, b = (x.strip() for x in args)
+
+            def resolve(x):
+                """A half held in a variable: take the expression assigned to it."""
+                if re.fullmatch(r"\w+", x):
+                    mm = None
+                    for mm2 in re.finditer(r"^[ \t]*%s = (.+);$" % re.escape(x),
+                                           body[:m.start()], re.M):
+                        mm = mm2
+                    if mm:
+                        return mm.group(1).strip()
+                return x
+
+            a, b = resolve(a), resolve(b)
+            ha, hb = SHIFT_HI.match(a), SHIFT_LO.match(b)
+            if ha and hb and ha.group(1) == hb.group(1) and \
+               int(ha.group(2), 0) == int(hb.group(2), 0) + 16:
+                n = int(hb.group(2), 0)
+                repl = ha.group(1) if n == 0 else "%s >> %s" % (ha.group(1), hb.group(2))
+            if repl is None:
+                ba, bb = BYTE_HI.match(a), BYTE_LO.match(b)
+                if ba and bb and ba.group(1) == bb.group(1):
+                    repl = ba.group(1)
+            if repl is None:
+                # a variable assigned a constant just above, or a plain constant
+                vals = []
+                for x in (a, b):
+                    if re.fullmatch(r"0x[0-9a-fA-F]+|\d+", x):
+                        vals.append(int(x, 0))
+                    else:
+                        mm = re.search(r"^[ \t]*%s = (0x[0-9a-fA-F]+|\d+);$" % re.escape(x),
+                                       body[:m.start()], re.M)
+                        vals.append(int(mm.group(1), 0) if mm else None)
+                if vals[0] == 0:
+                    repl = args[1].strip()        # the top half is zero: it is the low one
+                elif None not in vals:
+                    repl = "0x%x" % ((vals[0] << 16) | vals[1])
+        if repl is None:
+            return body
+        body = body[:m.start()] + repl + body[j + 1:]
+
+
+def rejoin(body, c_string):
+    """Put the halves back together.  Returns the rewritten body.
+
+    Uses are grouped by the exact set of half-variables they read, and each set
+    becomes one `char *`.  That is what the original had: a message variable a
+    dozen branches assign and one or two places print.  Two uses reading the same
+    set are the same variable, so they share it; two uses reading different sets
+    are different variables that happen to share a register at different points,
+    and the exact-set match keeps their assignments apart.
+    """
+    used_names = set()
+    while True:
+        uses = find_uses(body)
+        groups = {}
+        for span, ops in uses:
+            if any(w is None for _, w in ops):
+                continue
+            key = frozenset(o for o, _ in ops
+                            if not re.match(r"^(0x[0-9a-fA-F]+|\d+)$", o))
+            if key:
+                groups.setdefault(key, []).append((span, ops))
+        # Clusters are found over every half-variable in the routine, not just the
+        # ones this use reads: `uVar7 = 3; uVar8 = 5; uVar9 = 199;` is one
+        # definition of a three-part pointer, and looking only for uVar8 would see
+        # a standalone assignment and hand it to the wrong use.
+        allvars = set()
+        for k in groups:
+            allvars |= set(k)
+        progress = False
+        for want, mine in groups.items():
+            order = [o for o, _ in mine[0][1]]
+            widths = [w for _, w in mine[0][1]]
+            lines = body.split("\n")
+            assign = {}
+            for i, l in enumerate(lines):
+                for rx, kind in ((CONST, "const"), (SPLIT_HI, "ptr"), (SPLIT_MID, "ptr"),
+                                 (SPLIT_LO, "ptr"), (SPLIT_W, "ptr")):
+                    m = rx.match(l)
+                    if m and m.group(1) in allvars:
+                        assign[i] = (m.group(1), kind, m.group(2))
+                        break
+            clusters, cur = [], []
+            for i in sorted(assign):
+                if cur and i == cur[-1] + 1:
+                    cur.append(i)
+                else:
+                    if cur:
+                        clusters.append(cur)
+                    cur = [i]
+            if cur:
+                clusters.append(cur)
+            clusters = [c for c in clusters if {assign[i][0] for i in c} == set(want)]
+            if not clusters:
+                continue
+
+            name, edits, ok = None, [], True
+            for idxs in clusters:
+                kinds = {assign[i][1] for i in idxs}
+                if kinds == {"ptr"}:
+                    srcs = {assign[i][2] for i in idxs}
+                    if len(srcs) != 1:
+                        ok = False; break
+                    src = srcs.pop()
+                    if name is None and re.match(r"^\w+$", src) and src not in used_names:
+                        name = src
+                    edits.append((idxs, src))
+                elif kinds == {"const"}:
+                    vals = {assign[i][0]: int(assign[i][2], 0) for i in idxs}
+                    addr, shift = 0, 0
+                    for o, w in reversed(list(zip(order, widths))):
+                        v = vals[o] if o in vals else int(o, 0)
+                        addr |= (v & ((1 << (8 * w)) - 1)) << shift
+                        shift += 8 * w
+                    lit = c_string(addr)
+                    if lit is None:
+                        ok = False; break
+                    edits.append((idxs, lit))
+                else:
+                    ok = False; break
+            if not ok:
+                continue
+            if name is None:
+                name = "pcMsg" if "pcMsg" not in used_names else "pcMsg%d" % (len(used_names) + 1)
+            used_names.add(name)
+
+            texts = [body[a:b] for (a, b), _ in mine]
+            for idxs, val in sorted(edits, reverse=True):
+                indent = re.match(r"^\s*", lines[idxs[0]]).group(0)
+                # taking a pointer apart and putting it straight back is a no-op
+                lines[idxs[0]:idxs[-1] + 1] = ([] if val == name else
+                                               ["%s%s = %s;" % (indent, name, val)])
+            body = "\n".join(lines)
+            for t in sorted(set(texts), key=len, reverse=True):
+                body = body.replace(t, name)
+            if name.startswith("pcMsg") and ("  char *%s;" % name) not in body:
+                body = re.sub(r"(\n\{\n)", r"\1  char *%s;\n" % name, body, count=1)
+            progress = True
+            break
+        if not progress:
+            return body
+
+# --------------------------------------------------------------------------
+# folding the decompiler's stack slots back into the calls
+# --------------------------------------------------------------------------
+#
+# Three routines defeat Ghidra's stack analysis: adventurers_guild_menu,
+# review_board and monsters_attack_party, the three built around the compiler's
+# linear-search switch.  Having lost the stack pointer it models every
+# `move.l x,-(sp) / jsr f` as a store into the frame and a call that reads the
+# slot straight back:
+#
+#     *(char **)(puVar7 + -4) = "Review board";
+#     draw_picture_by_name(*(char **)(puVar7 + -4));
+#
+# which is one call.  Left alone it is unreadable, and worse than unreadable:
+# the offsets are negative, so gcc -- which is free to lay out its frame as it
+# likes, and does it differently from Alcyon -- puts them outside the frame.
+# That is what killed monsters_attack_party the moment a monster hit anybody.
+
+
+
+COMMENT = re.compile(r"/\*.*?\*/", re.S)
+DECL    = re.compile(r"^\s*(?:const\s+)?\w[\w ]*\**\s*\w+\s*(?:\[\s*\d*\s*\])?;\s*$")
+BREAK   = re.compile(r"^\s*(?:\w+:|case .*:|default:|\}|\{|if |while |do |else|goto |switch |return)")
+STORE   = re.compile(r"^(\s*)(\*[^=;]*?)\s*=\s*(.*);\s*$", re.S)
+SLOT    = re.compile(r"\*\((?:\w[\w \*]*?)\*\)\((?:\(long\))?(\w+)(?: \+ (-?0x[0-9a-f]+|-?\d+))?\)"
+                     r"|\*\((?:\w[\w \*]*?)\*\)(\w+)\b"
+                     r"|\*(\w+)\b")
+ALIASES = [
+    (re.compile(r"^\s*(\w+) = \(stack0x[0-9a-f]+ \+ (\d+)\);\s*$"),                 "frame"),
+    (re.compile(r"^\s*(\w+) = stack0x[0-9a-f]+;\s*$"),                              "frame0"),
+    (re.compile(r"^\s*(\w+) = \(\w[\w \*]*\*\)\(\(long\)(\w+) \+ (-?\d+)\);\s*$"),  "rel"),
+    (re.compile(r"^\s*(\w+) = (\w+) \+ (-?\d+);\s*$"),                              "rel"),
+    (re.compile(r"^\s*(\w+) = \(\w[\w \*]*\*\)(\w+);\s*$"),                         "same"),
+    (re.compile(r"^\s*(\w+) = &(\w+);\s*$"),                                        "same"),
+    (re.compile(r"^\s*(\w+) = (\w+);\s*$"),                                         "same"),
+]
+
+
+def statements(body):
+    """Split into statements.  Comment-aware: the decompiler's own comments run to
+    several lines and contain semicolons, and cutting one in half hides the
+    statement that follows it."""
+    out, buf, depth, i = [], "", 0, 0
+    while i < len(body):
+        ch = body[i]
+        if body.startswith("/*", i):                  # a comment is never a separator
+            j = body.find("*/", i)
+            j = len(body) if j < 0 else j + 2
+            buf += body[i:j]; i = j
+            continue
+        i += 1
+        buf += ch
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif depth == 0 and (ch == ";" or ch in "{}"):
+            out.append(buf); buf = ""
+        elif depth == 0 and ch == "\n" and buf.strip().endswith(":"):
+            out.append(buf); buf = ""
+    if buf:
+        out.append(buf)
+    return out
+
+
+def slots_in_text(t, alias):
+    found = []
+    for m in SLOT.finditer(t):
+        name = m.group(1) or m.group(3) or m.group(4)
+        if name not in alias:
+            continue
+        off = m.group(2)
+        k = int(off, 16) if off and off.lstrip("-").startswith("0x") else int(off or 0)
+        base, b = alias[name]
+        found.append((m.span(), (base, b + k)))
+    return found
+
+
+NEG_DEREF = re.compile(r"\*\([\w \*]*\*\)\((?:\(long\))?(\w+) \+ -")
+
+
+def frame_roots(body, alias):
+    """Which pointers are the decompiler's lost stack pointer, and which are real.
+
+    The tell is a dereference at a negative offset below a local: no C writes
+    below a variable it took the address of, so a pointer used that way is the
+    stack pointer Ghidra could not follow.  Everything else -- gem.c copying a
+    structure through two pointers, huffman.c walking its output -- is a real
+    pointer, and folding those away deletes the program.
+    """
+    roots = {"F"}
+    for name in set(NEG_DEREF.findall(body)):
+        if name in alias:
+            roots.add(alias[name][0])
+    return roots
+
+
+def fold(body):
+    alias = {}
+
+    def code_of(t):
+        return COMMENT.sub(lambda m: " " * (m.end() - m.start()), t)
+    globals()["code_of"] = code_of
+
+    def slots_in(t):
+        found = []
+        for m in SLOT.finditer(code_of(t)):
+            name = m.group(1) or m.group(3) or m.group(4)
+            if name not in alias:
+                continue
+            off = m.group(2)
+            k = int(off, 16) if off and off.lstrip("-").startswith("0x") else int(off or 0)
+            base, b = alias[name]
+            found.append((m.span(), (base, b + k)))
+        return found
+
+    def note_alias(s):
+        one = " ".join(s.split())
+        for rx, kind in ALIASES:
+            m = rx.match(" " + one)
+            if not m:
+                continue
+            g = m.groups()
+            if kind == "frame":   alias[g[0]] = ("F", int(g[1]))
+            elif kind == "frame0": alias[g[0]] = ("F", 0)
+            elif kind == "rel":
+                base, b = alias.get(g[1], (g[1], 0))
+                alias[g[0]] = (base, b + int(g[2]))
+            else:
+                # a local the routine takes the address of is its own origin
+                alias[g[0]] = alias.get(g[1], (g[1], 0))
+            return True
+        return False
+
+    out, run = [], []
+
+    def flush():
+        store, feeds, drop = {}, {}, set()
+        text = list(run)
+        for i, s in enumerate(text):
+            if s is None or DECL.match(s.strip()):
+                continue
+            hits = slots_in(s)
+            if not hits:
+                continue
+            m = STORE.match(code_of(s))
+            if m and hits[0][0][0] == len(m.group(1)) and hits[0][0][1] <= len(m.group(1)) + len(m.group(2)):
+                # code_of blanks comments in place, so the match offsets index the
+                # original text and the value comes out with its own spelling
+                key = hits[0][1]
+                store[key] = s[m.start(3):m.end(3)].strip()
+                feeds[key] = i
+                continue
+            new, last, ok = "", 0, True
+            for (a, b), key in hits:
+                if key not in store:
+                    ok = False; break
+                new += s[last:a] + store[key]; last = b
+            if not ok:
+                store.clear(); feeds.clear()
+                continue
+            text[i] = new + s[last:]
+            for (_, key) in hits:
+                if key in feeds:
+                    drop.add(feeds[key])
+            for (_, key) in hits:
+                store.pop(key, None); feeds.pop(key, None)
+        out.extend(s for i, s in enumerate(text) if i not in drop)
+        run.clear()
+
+    for s in statements(body):                   # pass one: just the alias map
+        note_alias(s)
+    roots = frame_roots(body, alias)
+    alias = {k: v for k, v in alias.items() if v[0] in roots}
+    if not alias:
+        return body
+    keep = dict(alias)
+    alias.clear()
+
+    for s in statements(body):
+        if note_alias(s) and s.split("=")[0].strip().split()[-1] not in keep:
+            alias.pop(s.split("=")[0].strip().split()[-1], None)
+        if BREAK.match(s.strip()) or s.strip() in ("{", "}"):
+            flush(); out.append(s)
+        else:
+            run.append(s)
+    flush()
+
+    # Drop the stores nothing reads any more.  Those are the return addresses --
+    # the decompiler modelled `jsr` as a write into the frame -- plus any push
+    # whose call has already been folded.
+    read = set()
+    for s in out:
+        m = STORE.match(code_of(s))
+        body_txt = code_of(s)[len(m.group(1)) + len(m.group(2)):] if m else code_of(s)
+        for (_, key) in slots_in_text(body_txt, alias):
+            read.add(key)
+    kept = []
+    for s in out:
+        m = STORE.match(code_of(s))
+        if m and not DECL.match(s.strip()):
+            hits = slots_in_text(code_of(s)[:len(m.group(1)) + len(m.group(2))], alias)
+            if len(hits) == 1 and hits[0][1] not in read:
+                continue
+        kept.append(s)
+    return name_slots("".join(kept), alias)
+
+
+SLOT_TYPED = re.compile(r"\*\((\w[\w \*]*?\*)\)\((?:\(long\))?(\w+)(?: \+ (-?0x[0-9a-f]+|-?\d+))?\)")
+TYPE_TAG = {"char *": "pc", "char **": "ppc", "ushort *": "us", "short *": "s",
+            "uint *": "u", "long *": "l", "byte *": "pb", "void **": "pv"}
+
+
+def name_slots(text, alias):
+    """Whatever slots survive the folding are real variables, so give them names.
+
+    A slot still read after folding is one the routine sets in several places and
+    uses in one -- the message a dozen branches pick before jumping to the line
+    that prints it.  That is a local in the original source, and it becomes one
+    here instead of an offset into a pretend array."""
+    names, decls = {}, []
+    def repl(m):
+        ctype, base, off = m.group(1), m.group(2), m.group(3)
+        if base not in alias or alias[base][0] != "F":
+            # Only the invented frame gets names.  Where the base is a real local
+            # the slot IS that local -- monsters_attack_party pushes a word and a
+            # message pointer through the same one -- and giving the two spellings
+            # two names would split one piece of storage in half.
+            return m.group(0)
+        k = int(off, 16) if off and off.lstrip("-").startswith("0x") else int(off or 0)
+        key = (alias[base][0], alias[base][1] + k)
+        if key not in names:
+            inner = ctype[:-1].strip()                  # char ** -> char *
+            tag = TYPE_TAG.get(ctype.replace("  ", " "), "slot")
+            nm = "%sSlot_%x" % (tag, abs(key[1]))
+            names[key] = nm
+            decls.append("  %s %s;" % (inner, nm) if inner.endswith("*")
+                         else "  %s %s;" % (inner, nm))
+        return names[key]
+    body = SLOT_TYPED.sub(repl, text)
+    if not names:
+        body = drop_dead_aliases(body, alias)
+        return body
+    # put the declarations where the fake array was, or at the top of the block
+    decls = sorted(set(decls))
+    block = ("  /* The frame slots this routine keeps a value in across branches:\n"
+             "     a message half a dozen arms of the switch pick before jumping to\n"
+             "     the one line that prints it. */\n" + "\n".join(decls) + "\n")
+    swapped = re.sub(r"  /\* Stack slots the routine reaches by address rather than by\n"
+                     r"[^/]*?\*/\n  byte stack0x[0-9a-f]+\[\d+\];\n",
+                     block, body, count=1, flags=re.S)
+    body = swapped if swapped != body else block + body
+    return drop_dead_aliases(body, alias)
+
+
+def drop_dead_aliases(text, alias):
+    """Remove the pointer bookkeeping once nothing reads through it.
+
+    Iterated to a fixed point: the aliases form a chain -- puVar8 = puVar7 - 4 --
+    and the tail has to go before the head counts as unread."""
+    # The aliases refer to each other -- puVar8 = puVar7 - 4, puVar7 = puVar8 + 4 --
+    # so a read that is itself only alias bookkeeping does not keep one alive.
+    # Only the pointers derived from the invented frame array are bookkeeping.
+    # Anything else is a pointer the routine really has: lookup_spell_by_code
+    # walks the spell table with one, and removing its declaration because the
+    # only read of it is `pbVar4 = pbVar2` does not compile.
+    alias = {k: v for k, v in alias.items() if v[0] == "F"}
+    book = re.compile(r"^\s*(?:%s) = .*;\s*$" % "|".join(re.escape(a) for a in alias), re.M) \
+           if alias else None
+    changed = True
+    while changed:
+        changed = False
+        outside = book.sub("", text) if book else text
+        for name in list(alias):
+            if not re.search(r"\b%s\b" % re.escape(name), text):
+                continue
+            reads = len(re.findall(r"\b%s\b" % re.escape(name), outside))
+            decl = len(re.findall(r"^\s*\w[\w ]*\*\s*%s;\s*$" % re.escape(name), outside, re.M))
+            if reads == decl:                            # only ever written
+                before = text
+                text = re.sub(r"^[ \t]*%s = .*;[ \t]*\n" % re.escape(name), "", text, flags=re.M)
+                text = re.sub(r"^[ \t]*\w[\w ]*\*\s*%s;[ \t]*\n" % re.escape(name), "", text,
+                              flags=re.M)
+                if text != before:                       # only a real removal is progress
+                    changed = True
+                    break
+    # and the array the generator invented, once nothing refers to it
+    for m in set(re.findall(r"stack0x[0-9a-f]+", text)):
+        if len(re.findall(re.escape(m), text)) == 1:
+            text = re.sub(r"\n  /\* Stack slots the routine reaches by address[^/]*?\*/\n"
+                          r"\s*byte %s\[\d+\];\n" % re.escape(m), "\n", text, flags=re.S)
+            text = re.sub(r"^\s*byte %s\[\d+\];\s*\n" % re.escape(m), "", text, flags=re.M)
+    return text
+
 
 
 # --------------------------------------------------------------------------
 # assembly modules
 # --------------------------------------------------------------------------
+
+# What a hand-written routine does, for the ones worth explaining.  These go in
+# above the signature; the instructions below them are the program's own.
+ASM_NOTES = {
+    "smooth_scroll_text": (
+        "Scroll the text window up by one line of eight, a few scan lines at a time.",
+        "",
+        "g_scroll_delay picks the step out of g_scroll_step -- 1, 2, 4 or 8 scan",
+        "lines -- so a larger delay moves more at once and waits fewer times.",
+        "set_scroll_delay is what chooses it, from the speed the player set.",
+        "",
+        "Each pass waits on g_frame_tick reaching 2 and then leaving it, which is",
+        "how the movement is tied to the display rather than to the processor, and",
+        "then copies the window up: sixteen longs is 64 bytes of a scan line, and",
+        "the 0x60 added to each pointer steps over the rest of the 160-byte line.",
+    ),
+}
+
 
 def asm_module(items, title, note, funcs, gl):
     """Emit the hand-written routines as assembly rather than guessing at C.
@@ -800,6 +2807,8 @@ def asm_module(items, title, note, funcs, gl):
     for addr, name, sig in items:
         lines = listing[addr]
         out.append("\t.globl\t%s" % name)
+        for note in ASM_NOTES.get(name, ()):
+            out.append("| %s" % note if note else "|")
         out.append("| %s" % sig)
         out.append("%s:" % name)
         for i, (a, ins) in enumerate(lines):
@@ -853,6 +2862,45 @@ def jump_tables(gl):
     return jts
 
 
+def prune_idioms():
+    """Drop the decompiler's idiom macros the sources no longer use.
+
+    CONCAT22, SUB41, the ZEXT and SEXT family: every one of them stands for
+    something the 68000 does and C says plainly, and the passes above put the
+    plain form back.  What is left over should not sit in the header pretending
+    to be part of the program, so each line survives only if something still
+    mentions it -- if a future decompilation brings one back, so does its
+    definition.
+    """
+    used = "\n".join(f.read_text() for f in
+                      list(SRC.glob("*.c")) + list(SRC.glob("*.s")))
+    text = (INC / "bt.h").read_text()
+    kept, dropped = [], []
+    for line in text.split("\n"):
+        m = re.match(r"#define (\w+)|typedef \w+ (\w+);\s*/\* the decompiler"
+                     r"|extern long (__m68k_trap)\(", line)
+        name = (m.group(1) or m.group(2) or m.group(3)) if m else None
+        if name and re.match(r"CONCAT\d\d$|SUB\d\d$|ZEXT\d\d$|SEXT\d\d$|int3$|halt_baddata$"
+                             r"|__m68k_trap$", name) \
+           and not re.search(r"\b%s\b" % re.escape(name), used):
+            dropped.append(name)
+            continue
+        kept.append(line)
+    if not dropped:
+        return
+    out = "\n".join(kept)
+    # and the comment above them, if nothing it introduced is left
+    if "__m68k_trap" in dropped:
+        out = out.replace("/* The 68000 trap instructions.  The real thing is a `trap #n` with the call\n"
+                          "   number and arguments already pushed; see the GEMDOS, BIOS and XBIOS stubs in\n"
+                          "   the library, which is where these end up. */\n", "")
+    if not re.search(r"^#define (?:CONCAT|SUB|ZEXT|SEXT)", out, re.M):
+        out = out.replace("/* The 68000 idioms the decompiler prints.  They are spelled out here rather\n"
+                          "   than left as intrinsics so the sources compile as ordinary C. */\n", "")
+    (INC / "bt.h").write_text(re.sub(r"\n{3,}", "\n\n", out))
+    print("  bt.h            dropped %d unused idiom macros" % len(dropped))
+
+
 def main():
     global SYMBOL_NAMES, PATCHED_SLOTS
     import extents
@@ -872,6 +2920,67 @@ def main():
     fixed, externs = globals_decls(gl, funcs)
     game_p, lib_p = prototypes(funcs)
     h = header()
+    h.append("\n/* Three tables Ghidra folded into g_gate_facing's 128 bytes.  The spell\n"
+             "   names are four classes of twenty-two, 0x58 bytes apart, which is the\n"
+             "   stride the code multiplies by. */\n"
+             "extern byte g_scroll_units_by_speed[10];   /* delay units, by g_scroll_speed */\n"
+             "extern char *g_attribute_name_ptrs[5];     /* BT_ATTRIB: strength., I.Q., ... */\n"
+             "extern char *g_spell_names_by_class[4][22];\n"
+             "extern const byte g_light_radius_by_spell[12];  /* with g_light_turns"
+             " and g_light_detect */\n"
+             "extern TEXT_ELEMENT g_cast_rows[7];        /* one per character, drawn as a row */\n"
+             "extern TEXT_ELEMENT g_cursor_element;      /* print_char's one-character run */\n")
+    h.append("\n/* The three NPCs a summoning spell can put in slot 0: Dummy, Joe the\n"
+             "   Sword and Thor.  Twenty-six bytes each, and cast_summon_npc copies them\n"
+             "   straight into the party member it is creating. */\n"
+             "typedef struct BT_SUMMON_NPC BT_SUMMON_NPC;\n"
+             "struct BT_SUMMON_NPC {\n"
+             "    /* +0x00 */ char                 pName[16];      /* space padded */\n"
+             "    /* +0x10 */ byte                 fHostile;       /* non-zero: fights the party */\n"
+             "    /* +0x11 */ byte                 pItems[4];      /* BT_ITEM, 0xFF for none */\n"
+             "    /* +0x15 */ byte                 bSt;\n"
+             "    /* +0x16 */ byte                 race;           /* BT_RACE, one byte here */\n"
+             "    /* +0x17 */ byte                 bAc_bonus;      /* armour class is 10 minus this */\n"
+             "    /* +0x18 */ byte                 bHp_random;     /* hit points are bHp_base */\n"
+             "    /* +0x19 */ byte                 bHp_base;       /*   plus (random & bHp_random) */\n"
+             "};\n")
+    h.append("\n/* The window widgets wind_create asks for, as GEMDEFS.H spells them.  Each\n"
+             "   bit is one piece of furniture on the frame. */\n"
+             "typedef short WIND_ATTR;\n"
+             "enum {\n"
+             "    NAME                     = 0x0001,   /* title bar */\n"
+             "    CLOSER                   = 0x0002,\n"
+             "    FULLER                   = 0x0004,\n"
+             "    MOVER                    = 0x0008,\n"
+             "    INFO                     = 0x0010,   /* information line */\n"
+             "    SIZER                    = 0x0020,\n"
+             "    UPARROW                  = 0x0040,\n"
+             "    DNARROW                  = 0x0080,\n"
+             "    VSLIDE                   = 0x0100,\n"
+             "    LFARROW                  = 0x0200,\n"
+             "    RTARROW                  = 0x0400,\n"
+             "    HSLIDE                   = 0x0800,\n"
+             "};\n")
+    h.append("\n/* What stepping onto a city square does, as city_cmd_forward reads it.\n"
+             "   There is no 2: the caller tests `2 < action` to split the two codes that\n"
+             "   keep the party in the city view from the two that take it out. */\n"
+             "typedef short BT_CITY_ACTION;\n"
+             "enum {\n"
+             "    CITY_STAY                = 0,      /* stay put; the caller turns around */\n"
+             "    CITY_ENTER               = 1,      /* step onto the square */\n"
+             "    CITY_DUNGEON             = 3,      /* leave the city for a dungeon */\n"
+             "    CITY_PARTY_LOST          = 0xFF,   /* the party died, or the game is over */\n"
+             "};\n")
+    h.append("\n/* Which disk a file is expected on.  open_file_with_disk_prompt takes\n"
+             "   this: 0 and 1 name the game disks in the \"put the ... Disk in drive\"\n"
+             "   prompt and pick up a B: prefix when the machine has two drives, while\n"
+             "   2 is the character disk and is always drive A. */\n"
+             "typedef short BT_DISK;\n"
+             "enum {\n"
+             "    DISK_PROGRAM             = 0,\n"
+             "    DISK_PICTURE             = 1,\n"
+             "    DISK_CHARACTER           = 2,\n"
+             "};\n")
     h.append("\n/* Fixed addresses: the 68000 vector table and the ST's hardware.\n"
              "   These are places, not objects, so they are macros. */\n")
     h += fixed
@@ -880,13 +2989,21 @@ def main():
                  "   it runs: the chained interrupt and critical-error vectors. */\n")
         h += ["extern void *p_%08X;" % a for a in sorted(PATCHED_SLOTS)]
     h.append("\n/* Every global the program defines. */\n")
+    externs = [retyped_globals(bool_flags(e)) for e in externs]
+    for was, now in RENAME_ALL.items():
+        externs = [re.sub(r"\b%s\b" % re.escape(was), now, e) for e in externs]
     h += externs
     h.append("\n/* The program's own routines. */\n")
-    h += game_p
+    h += [slot_params(x) for x in game_p]
     h.append("\n/* The toolchain's library.  Declared, not recreated. */\n")
     h += lib_p
+    h.append("\n/* The trap calls, spelled as OSBIND.H spells them.  gemdos() and its\n"
+             "   fellows are variadic, so an argument that reaches them at the wrong\n"
+             "   width shifts everything after it: these macros put the casts where\n"
+             "   they cannot be left out. */\n")
+    h += trap_macros()
     h.append("\n#endif /* BT_H */")
-    (INC / "bt.h").write_text("\n".join(h) + "\n")
+    (INC / "bt.h").write_text(add_enum_constants("\n".join(h)) + "\n")
 
     # ---- one file per module
     buckets = collections.OrderedDict((m[1], []) for m in MODULES if m[1])
@@ -919,6 +3036,8 @@ def main():
                 out.append(transform((CACHE / ("%08x.c" % addr)).read_text(), jts, data))
             (SRC / name).write_text("\n".join(out))
         counts[name] = len(items)
+
+    prune_idioms()
 
     for name, n in counts.items():
         print("  %-14s %3d functions" % (name, n))

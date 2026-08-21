@@ -32,33 +32,6 @@ typedef short          bool;
 #define NULL ((void *)0)
 #endif
 
-/* The 68000 idioms the decompiler prints.  They are spelled out here rather
-   than left as intrinsics so the sources compile as ordinary C. */
-#define CONCAT11(a, b)   ((ushort)(((ushort)(byte)(a) << 8) | (byte)(b)))
-#define CONCAT12(a, b)   ((uint)(((uint)(byte)(a) << 16) | (ushort)(b)))
-#define CONCAT13(a, b)   ((uint)(((uint)(byte)(a) << 24) | ((b) & 0xFFFFFF)))
-#define CONCAT21(a, b)   ((uint)(((uint)(ushort)(a) << 8) | (byte)(b)))
-#define CONCAT22(a, b)   ((uint)(((uint)(ushort)(a) << 16) | (ushort)(b)))
-#define CONCAT31(a, b)   ((uint)(((uint)(a) << 8) | (byte)(b)))
-#define CONCAT44(a, b)   ((unsigned long long)(((unsigned long long)(uint)(a) << 32) | (uint)(b)))
-typedef uint int3;    /* the decompiler's name for the top three bytes of a long */
-#define SUB41(x, n)      ((byte)((uint)(x) >> ((n) * 8)))
-#define SUB42(x, n)      ((ushort)((uint)(x) >> ((n) * 8)))
-#define SUB84(x, n)      ((uint)((unsigned long long)(x) >> ((n) * 8)))
-#define ZEXT12(x)        ((ushort)(byte)(x))
-#define ZEXT14(x)        ((uint)(byte)(x))
-#define ZEXT24(x)        ((uint)(ushort)(x))
-#define ZEXT48(x)        ((unsigned long long)(uint)(x))
-#define SEXT14(x)        ((int)(signed char)(x))
-#define SEXT24(x)        ((int)(short)(x))
-#define SEXT48(x)        ((long long)(int)(x))
-#define halt_baddata()   /* the jump table's own bytes; never executed */
-
-/* The 68000 trap instructions.  The real thing is a `trap #n` with the call
-   number and arguments already pushed; see the GEMDOS, BIOS and XBIOS stubs in
-   the library, which is where these end up. */
-extern long __m68k_trap(short which, ...);
-
 typedef unsigned short BT_BPIC2;
 typedef unsigned short BT_TUNE2;
 typedef short AES_OPCODE;
@@ -252,6 +225,7 @@ enum {
 
 /* BT_BUILDING */
 enum {
+    BUILDING_NONE            = 0,
     BUILDING_EXIT_CITY       = 1,
     BUILDING_TAVERN          = 2,
     BUILDING_GARTHS          = 3,
@@ -1401,6 +1375,70 @@ struct VDI_RECT {
     /* +0x06 */ short                nY2;            
 };
 
+/* Three tables Ghidra folded into g_gate_facing's 128 bytes.  The spell
+   names are four classes of twenty-two, 0x58 bytes apart, which is the
+   stride the code multiplies by. */
+extern byte g_scroll_units_by_speed[10];   /* delay units, by g_scroll_speed */
+extern char *g_attribute_name_ptrs[5];     /* BT_ATTRIB: strength., I.Q., ... */
+extern char *g_spell_names_by_class[4][22];
+extern const byte g_light_radius_by_spell[12];  /* with g_light_turns and g_light_detect */
+extern TEXT_ELEMENT g_cast_rows[7];        /* one per character, drawn as a row */
+extern TEXT_ELEMENT g_cursor_element;      /* print_char's one-character run */
+
+/* The three NPCs a summoning spell can put in slot 0: Dummy, Joe the
+   Sword and Thor.  Twenty-six bytes each, and cast_summon_npc copies them
+   straight into the party member it is creating. */
+typedef struct BT_SUMMON_NPC BT_SUMMON_NPC;
+struct BT_SUMMON_NPC {
+    /* +0x00 */ char                 pName[16];      /* space padded */
+    /* +0x10 */ byte                 fHostile;       /* non-zero: fights the party */
+    /* +0x11 */ byte                 pItems[4];      /* BT_ITEM, 0xFF for none */
+    /* +0x15 */ byte                 bSt;
+    /* +0x16 */ byte                 race;           /* BT_RACE, one byte here */
+    /* +0x17 */ byte                 bAc_bonus;      /* armour class is 10 minus this */
+    /* +0x18 */ byte                 bHp_random;     /* hit points are bHp_base */
+    /* +0x19 */ byte                 bHp_base;       /*   plus (random & bHp_random) */
+};
+
+/* The window widgets wind_create asks for, as GEMDEFS.H spells them.  Each
+   bit is one piece of furniture on the frame. */
+typedef short WIND_ATTR;
+enum {
+    NAME                     = 0x0001,   /* title bar */
+    CLOSER                   = 0x0002,
+    FULLER                   = 0x0004,
+    MOVER                    = 0x0008,
+    INFO                     = 0x0010,   /* information line */
+    SIZER                    = 0x0020,
+    UPARROW                  = 0x0040,
+    DNARROW                  = 0x0080,
+    VSLIDE                   = 0x0100,
+    LFARROW                  = 0x0200,
+    RTARROW                  = 0x0400,
+    HSLIDE                   = 0x0800,
+};
+
+/* What stepping onto a city square does, as city_cmd_forward reads it.
+   There is no 2: the caller tests `2 < action` to split the two codes that
+   keep the party in the city view from the two that take it out. */
+typedef short BT_CITY_ACTION;
+enum {
+    CITY_STAY                = 0,      /* stay put; the caller turns around */
+    CITY_ENTER               = 1,      /* step onto the square */
+    CITY_DUNGEON             = 3,      /* leave the city for a dungeon */
+    CITY_PARTY_LOST          = 0xFF,   /* the party died, or the game is over */
+};
+
+/* Which disk a file is expected on.  open_file_with_disk_prompt takes
+   this: 0 and 1 name the game disks in the "put the ... Disk in drive"
+   prompt and pick up a B: prefix when the machine has two drives, while
+   2 is the character disk and is always drive A. */
+typedef short BT_DISK;
+enum {
+    DISK_PROGRAM             = 0,
+    DISK_PICTURE             = 1,
+    DISK_CHARACTER           = 2,
+};
 
 /* Fixed addresses: the 68000 vector table and the ST's hardware.
    These are places, not objects, so they are macros. */
@@ -1629,7 +1667,7 @@ extern BT_RACE_ATTR g_race_attr_min[7];
 extern byte g_party_slot_to_char[7];
 extern short g_palette_saved[16];
 extern TEXT_ELEMENT g_title_element;
-extern TEXT_ELEMENT g_text_elements[16];
+extern TEXT_ELEMENT g_text_elements[8];
 extern HOTSPOT g_hotspot_recs[24];
 extern HOTSPOT *g_hotspots[25];
 extern byte g_text_col;
@@ -1700,8 +1738,8 @@ extern uint g_number_acc;
 extern bool g_fTune_oneshot;
 extern short g_sky_colour;
 extern byte g_fExploring;
-extern byte g_fGuild_menu;
-extern byte g_fMember_prompt;
+extern bool g_fGuild_menu;
+extern bool g_fMember_prompt;
 extern byte g_hour;
 extern byte g_scroll_speed;
 extern byte g_song_arg;
@@ -1716,7 +1754,7 @@ extern char g_cSong_turns;
 extern bool g_sound_enabled;
 extern bool g_bInput_was_mouse;
 extern BT_TUNE g_song_tune_copy;
-extern bool g_fItems_loaded;
+extern bool g_fGarth_stock_read;
 extern char *g_item_name_ptrs[128];
 extern char *g_item_type_name_ptrs[11];
 extern const char *g_class_name_ptrs[10];
@@ -1747,8 +1785,8 @@ extern char *g_apszEncounter_intros[4];
 extern const byte g_action_keys[7];
 extern const byte g_action_mask[7];
 extern const byte g_level_gold_mask[8];
-extern const byte g_light_turns[4];
-extern const byte g_light_detect[4];
+extern const byte g_light_turns[12];
+extern const byte g_light_detect[12];
 extern BT_BPIC g_portrait_by_type[128];
 extern byte g_pic_impersonal[52];
 extern const char *g_damage_msg_ptrs[21];
@@ -1761,7 +1799,7 @@ extern const byte g_undead_types[15];
 extern const byte g_freeze_amount[2];
 extern const byte g_selfprot_amount[2];
 extern const byte g_partydef_amount[2];
-extern const void *g_summon_npc_ptrs[3];
+extern const BT_SUMMON_NPC *g_summon_npc_ptrs[3];
 extern const byte g_summon_monster_id[64];
 extern const byte g_spell_code_table[349];
 extern byte g_class_row[16];
@@ -1780,7 +1818,7 @@ extern short g_temple_price[8];
 extern short g_temple_rate;
 extern const char g_item_name_strings;
 extern const char g_item_type_name_strings;
-extern const char g_class_name_strings;
+extern const char g_class_name_strings[73];
 extern const char g_spell_name_strings;
 extern BOOL16 g_view_flag;
 extern volatile BOOL16 g_view_flag2;
@@ -1802,8 +1840,8 @@ extern short g_mouse_buttons;
 extern long g_next_poll_tick;
 extern const byte g_abBit_mask[8];
 extern char *g_apszDisk_names[2];
-extern short g_fList_window;
-extern short g_fSlider_dialog;
+extern BOOL16 g_fList_window;
+extern BOOL16 g_fSlider_dialog;
 extern short g_text_x;
 extern short g_wind_msg_arg;
 extern short g_click_x;
@@ -1894,7 +1932,7 @@ extern const short g_tune_instr2[6];
 extern volatile BOOL16 g_snd_driver_on;
 extern AES_CTRL_CNT ctrl_cnts[120];
 extern long g_bss_size;
-extern char g_input_buffer[18];
+extern BT_DIRENT g_input_buffer;
 extern long g_last_poison_tick;
 extern RES_READER g_res;
 extern HUFF_NODE g_huff_nodes[768];
@@ -1932,7 +1970,7 @@ extern FONT_HDR *g_pCur_font;
 extern byte g_icons_data[7420];
 extern void *g_maze_data;
 extern MFDB g_city_thru_mfdb[9];
-extern byte g_wrap_widths[80];
+extern char g_wrap_line[80];
 extern byte g_group_summoned[4];
 extern MFDB g_city_tile_mfdb[13];
 extern void *g_pChant_data;
@@ -1968,7 +2006,7 @@ extern FONT_HDR g_game_font;
 extern void *g_pHeap_next;
 extern MFDB g_pic_mfdb2[6];
 extern void *g_anim_pos[20];
-extern byte g_city_map[900];
+extern byte g_city_map[30][30];
 extern BT_DIRENT g_dir_entries[100];
 extern byte g_monster_ac_mod[4];
 extern void *g_pDpics_data;
@@ -1976,7 +2014,7 @@ extern MFDB g_city_ahead_mfdb[9];
 extern byte g_party_spell[7];
 extern byte g_monster_hp[400];
 extern char g_print_buf[128];
-extern byte g_city_map2[900];
+extern byte g_city_map2[30][30];
 extern byte g_party_item_slot[7];
 extern short g_aes_msgbuf[8];
 extern const short g_font_offsets[224];
@@ -2024,8 +2062,8 @@ void clear_screen(void);                 /* 00010398 */
 void fatal_exit(void);                   /* 000103D2 */
 void show_class_picture(BT_BPIC2 portrait); /* 000103E6 */
 void view_character(short party_slot);   /* 000103FA */
-void unequip_item(short item_index, ushort party_slot); /* 00010B02 */
-void equip_item(short item_index, ushort party_slot); /* 00010B5C */
+void unequip_item(short item_index, short party_slot); /* 00010B02 */
+void equip_item(short item_index, short party_slot); /* 00010B5C */
 void print_item_slot_line(short item_index, short party_slot); /* 00010CE4 */
 void print_item_line_short(ushort item, short party_slot); /* 00010D4C */
 void print_item_entry(ushort item, short party_slot, short width); /* 00010D68 */
@@ -2041,7 +2079,7 @@ void print_class_name(BT_CLASS cls);     /* 0001107A */
 void print_char_attributes(BT_CHARACTER * ch); /* 000110A0 */
 void print_number(long num, short width); /* 0001118C */
 short roll_dice(short count, short sides, short bonus); /* 000111C0 */
-void pool_gold(ushort party_slot);       /* 000112B2 */
+void pool_gold(short party_slot);       /* 000112B2 */
 short number_width(long value);          /* 0001133E */
 void give_item_to(short item_index, ushort from_slot); /* 00011384 */
 BOOL16 add_item_to_inventory(short party_slot, BT_ITEM item); /* 00011540 */
@@ -2065,29 +2103,29 @@ short prompt_cancel(void);               /* 00012796 */
 short msg_not_a_spellcaster(short a1, short a2); /* 0001282C */
 void print_line_delay(char * s);         /* 000129BE */
 void print_and_wait_continue(char * s);  /* 000129DE */
-void bard_prompt_who_plays(void);        /* 00012A04 */
+short bard_prompt_who_plays(void);       /* 00012A04 */
 void bard_play_tune_combat(void);        /* 00012AA4 */
 void music_restore_vibrato(void);        /* 00012C60 */
 void music_set_deep_vibrato(void);       /* 00012CC2 */
 void msg_attribute_increase(BT_ATTRIB attr); /* 00012D04 */
-void start_tune(BT_TUNE2 tune, ushort slot); /* 00012D34 */
+void start_tune(BT_TUNE2 tune, short slot); /* 00012D34 */
 void play_song_tune(BT_TUNE2 tune);      /* 00012D5E */
 void start_bard_song(BT_TUNE2 tune, ushort bard_slot); /* 00012D84 */
 void stop_song(void);                    /* 00012DD2 */
 void stop_bard_song(void);               /* 00012DE6 */
 short iabs(short v);                     /* 00012E56 */
-void restore_scroll_speed(void);         /* 00012E70 */
-void scroll_delay(short units);          /* 00012E96 */
+short restore_scroll_speed(void);        /* 00012E70 */
+short scroll_delay(short units);         /* 00012E96 */
 short wrap_maze_coord(short coord);      /* 00012EAE */
-short input_number(void);                /* 00012EDC */
+long input_number(void);                 /* 00012EDC */
 void close_panel(BT_PANEL panel);        /* 00012F72 */
-void add_experience(ushort party_slot, long amount); /* 00012FF8 */
-void add_gold(ushort party_slot, long amount); /* 00013040 */
+void add_experience(short party_slot, long amount); /* 00012FF8 */
+void add_gold(short party_slot, long amount); /* 00013040 */
 void play_you_sample(void);              /* 00013088 */
 short combat_round(void);                /* 000131CA */
 void reset_combat_state(void);           /* 00013CEE */
 short apply_status_effect(ushort target); /* 00013DEE */
-uint roll_spell_damage(void);            /* 000145A2 */
+short roll_spell_damage(void);           /* 000145A2 */
 ushort pick_random_target(ushort mask);  /* 0001480E */
 void monsters_advance(void);             /* 00014942 */
 BOOL16 bard_play_tune_travel(void);      /* 00014B26 */
@@ -2114,7 +2152,7 @@ short find_last_active_member(void);     /* 00016EA4 */
 ushort find_item_of_class(ushort a, ushort b); /* 00016F0C */
 short msg_spell_fizzles(void);           /* 00016F82 */
 BOOL16 deduct_spell_points(void);        /* 00017006 */
-long resolve_hit_check(void);            /* 00017098 */
+short resolve_hit_check(void);           /* 00017098 */
 short roll_monster_initiative(ushort monster); /* 00017134 */
 short find_equipped_item_of_power(short party_slot, ushort power); /* 00017184 */
 void apply_poison_damage(void);          /* 00017226 */
@@ -2130,8 +2168,8 @@ void start_levitation(void);             /* 00017860 */
 void spell_weapon_enchant(void);         /* 000178E4 */
 void start_compass(void);                /* 00017916 */
 void redraw_status_area(void);           /* 000179A2 */
-void redraw_status_area2(void);          /* 000179B0 */
-void refresh_after_message(void);        /* 000179CC */
+short redraw_status_area2(void);         /* 000179B0 */
+short refresh_after_message(void);       /* 000179CC */
 short dispatch_spell(void);              /* 000179E0 */
 short party_wiped_out(void);             /* 00017A30 */
 void start_light(void);                  /* 00017AAA */
@@ -2158,17 +2196,17 @@ void print_padded_number(short a1, byte a2); /* 000190F0 */
 short resolve_melee_attack(ushort a1);   /* 00019140 */
 long find_item_slot(short party_slot, BT_ITEM item); /* 00019544 */
 void refresh_all_cast_rows(void);        /* 000195D6 */
-void prompt_name_input(void);            /* 00019624 */
+short prompt_name_input(void);           /* 00019624 */
 short strlen(char * s);                  /* 0001965E */
 void print_item_list(short party_slot);  /* 00019680 */
-long restore_level_xp(ushort party_slot); /* 000196AA */
+long restore_level_xp(short party_slot); /* 000196AA */
 BOOL16 check_xp_threshold(ushort packed, uint * exp); /* 000197F4 */
 BOOL16 has_enough_xp(uint * exp);        /* 0001981A */
-short regen_spell_points_tick(void);     /* 00019836 */
+void regen_spell_points_tick(void);      /* 00019836 */
 short print_monster_groups(void);        /* 000199C4 */
 void maybe_break_item(ushort item_index); /* 00019ADC */
 void remove_item_at(short item_index);   /* 00019B64 */
-void set_experience_from_acc(ushort party_slot); /* 00019BFC */
+void set_experience_from_acc(short party_slot); /* 00019BFC */
 short find_last_able_member(void);       /* 00019C28 */
 void nop_func2(void);                    /* 00019C6A */
 BOOL16 doppleganger_joins_party(void);   /* 00019C72 */
@@ -2181,10 +2219,10 @@ ushort roll_monster_hp(ushort type);     /* 0001A2F6 */
 void list_hostile_party_members(void);   /* 0001A380 */
 BOOL16 adventurers_guild_menu(void);     /* 0001A488 */
 void show_guild_title(void);             /* 0001AB44 */
-void delete_dir_entry(ushort index);     /* 0001AB66 */
-void add_dir_entry(char * name);         /* 0001ABCE */
+void delete_dir_entry(short index);      /* 0001AB66 */
+void add_dir_entry(BT_DIRENT *entry);    /* 0001ABCE */
 void print_dir_entry(short index);       /* 0001AC22 */
-short choose_dir_entry(char * out);      /* 0001AC82 */
+short choose_dir_entry(BT_DIRENT *out);  /* 0001AC82 */
 void guild_add_members(void);            /* 0001ACF4 */
 void remove_member_to_disk(void);        /* 0001AD80 */
 short create_character(void);            /* 0001AE32 */
@@ -2210,14 +2248,14 @@ void load_icons_and_cursor(void);        /* 0001BB3E */
 short open_file_with_disk_prompt(char * filename, short flags); /* 0001BDC8 */
 void save_member_wrapper(char * name, BT_CHARACTER * ch); /* 0001C05E */
 void save_party_members(short a1);       /* 0001C076 */
-short read_name_list(char * a1);         /* 0001C0B4 */
+short read_name_list(BT_DIRENT *entry);  /* 0001C0B4 */
 void save_member_to_disk(char * name, BT_CHARACTER * ch); /* 0001C1A0 */
 void add_dir_entry_to_party(BT_DIRENT * a1); /* 0001C27A */
 void save_party_roster(BT_DIRENT * entry); /* 0001C2DE */
 void check_duplicate_name(BT_DIRENT * a1); /* 0001C398 */
 void load_party_roster(BT_DIRENT * entry); /* 0001C416 */
-void load_member_from_disk(char * name, ushort party_slot); /* 0001C552 */
-long memcmp(char * a, char * b, long n); /* 0001C70E */
+void load_member_from_disk(char * name, short party_slot); /* 0001C552 */
+short memcmp(char *a, char *b, long n);  /* 0001C70E */
 void delete_member_from_disk(void);      /* 0001C748 */
 void update_cast_class_label(short party_slot); /* 0001C8E4 */
 BOOL16 disk_error_retry(void);           /* 0001C95A */
@@ -2230,7 +2268,7 @@ void hide_mouse_now(void);               /* 0001D398 */
 void show_mouse_now(void);               /* 0001D3AE */
 void mouse_visibility(BOOL16 show);      /* 0001D3C4 */
 void redraw_screen(void);                /* 0001D410 */
-void refresh_cast_row(ushort party_slot); /* 0001D424 */
+void refresh_cast_row(short party_slot); /* 0001D424 */
 void redraw_cast_area(void);             /* 0001D462 */
 void calc_initiative(short party_slot);  /* 0001D4E2 */
 void refresh_cast_list(void);            /* 0001D6D2 */
@@ -2264,9 +2302,9 @@ void reset_text_x(void);                 /* 0001EE8E */
 void restore_mouse_form(void);           /* 0001EE9C */
 void nop_func3(void);                    /* 0001EEC8 */
 void update_mouse_shape(short x, short y, short exploring); /* 0001EED0 */
-void set_valid_choices(ushort first, ushort last); /* 0001F042 */
+void set_valid_choices(short first, short last); /* 0001F042 */
 void clear_valid_choices(void);          /* 0001F07A */
-void clear_choice_bit(ushort bit);       /* 0001F088 */
+void clear_choice_bit(short bit);        /* 0001F088 */
 short speed_slider_dialog(void);         /* 0001F0A0 */
 void draw_status_strip(void);            /* 0001F30E */
 short adjust_scroll_speed(short a1);     /* 0001F368 */
@@ -2298,30 +2336,30 @@ void load_font(void);                    /* 000214BE */
 void blit_glyph(short x, short y, char * text, long spacing); /* 000215E4 */
 void draw_element_list(TEXT_ELEMENT * list, short dx, short dy); /* 000216B2 */
 short city_main_loop(void);              /* 00021742 */
-short city_building_dispatch(short a1, short a2); /* 00021C3E */
+BT_CITY_ACTION city_building_dispatch(short row, short col); /* 00021C3E */
 void prompt_exit(void);                  /* 00021E9E */
-short tavern(short a1, short a2);        /* 00021ED8 */
+BT_CITY_ACTION tavern(short row, short col); /* 00021ED8 */
 void get_tavern_name(short tavern_index); /* 000224AC */
 long get_item_price(BT_ITEM item_id);    /* 00022516 */
 void garths_shoppe(void);                /* 0002253C */
 short prompt_which_item(short party_slot); /* 0002281E */
-short sell_item(ushort party_slot);      /* 0002296A */
+short sell_item(short party_slot);       /* 0002296A */
 void identify_item(short party_slot);    /* 00022A28 */
 void show_item_line(short a1, long a2, short a3); /* 00022B36 */
 short buy_item(short party_slot);        /* 00022B8E */
-short guardian_statue(short a1, short a2); /* 00022D34 */
-short guarded_gate(short a1, short a2);  /* 00022E88 */
-BOOL16 iron_gate(short a1, short a2);    /* 00022F52 */
+BT_CITY_ACTION guardian_statue(short row, short col); /* 00022D34 */
+short guarded_gate(short mirror_row, short col); /* 00022E88 */
+BOOL16 iron_gate(short row, short col);  /* 00022F52 */
 short temple_healing(short a1);          /* 000230B2 */
 void get_temple_name(short city_row);    /* 00023850 */
 BOOL16 mad_god_temple(void);             /* 000238B8 */
 short review_board(void);                /* 00023A3C */
 void advance_level(ushort a1);           /* 000246CC */
-short roscoes_energy_emporium(void);     /* 00024A12 */
+BOOL16 roscoes_energy_emporium(void);    /* 00024A12 */
 BOOL16 kylearans_tower_entry(void);      /* 00024C70 */
 BOOL16 sewer_entrance(void);             /* 00024D48 */
 BOOL16 harkyns_castle_entry(void);       /* 00024E02 */
-short mangars_tower_entry(void);         /* 00024EDA */
+BOOL16 mangars_tower_entry(void);        /* 00024EDA */
 void show_title(void);                   /* 00025038 */
 void learn_next_spell_level(short party_slot); /* 000250B2 */
 void draw_view_quad2(short shape, short slot, short x_off); /* 000251B4 */
@@ -2390,7 +2428,7 @@ short evnt_multi(short flags, short bclk, short bmsk, short bst, short m1flags, 
 short graf_handle(short * pwchar, short * phchar, short * pwbox, short * phbox); /* 0002AEF8 */
 short graf_mouse(short m_number, MFORM * m_addr); /* 0002AF3A */
 short wind_close(short handle);          /* 0002AF5E */
-short wind_create(short kind, short wx, short wy, short ww, short wh); /* 0002AF7A */
+short wind_create(WIND_ATTR kind, short wx, short wy, short ww, short wh); /* 0002AF7A */
 short wind_delete(short handle);         /* 0002AFB6 */
 short wind_get(short handle, WIND_FIELD what, ...); /* 0002AFD2 */
 short wind_open(short handle, short wx, short wy, short ww, short wh); /* 0002B024 */
@@ -2425,5 +2463,30 @@ ulong _ulmul(ulong a, ulong b);          /* 0002B3BA */
 void crystal(AESPB * ad_c);              /* 0002B3D6 */
 void vdi_set_src_mfdb(void * pmfdb);     /* 0002B3E2 */
 void vdi_set_dst_mfdb(void * pmfdb);     /* 0002B3EC */
+
+/* The trap calls, spelled as OSBIND.H spells them.  gemdos() and its
+   fellows are variadic, so an argument that reaches them at the wrong
+   width shifts everything after it: these macros put the casts where
+   they cannot be left out. */
+
+#define Bconin(a0) bios(Bconin, (short)(a0))
+#define Bconstat(a0) bios(Bconstat, (short)(a0))
+#define Cconin() gemdos(Cconin)
+#define Cconws(a0) gemdos(Cconws, (char *)(a0))
+#define Fclose(a0) gemdos(Fclose, (short)(a0))
+#define Fopen(a0, a1) gemdos(Fopen, (char *)(a0), (short)(a1))
+#define Fread(a0, a1, a2) gemdos(Fread, (short)(a0), (long)(a1), (void *)(a2))
+#define Fseek(a0, a1, a2) gemdos(Fseek, (long)(a0), (short)(a1), (short)(a2))
+#define Fwrite(a0, a1, a2) gemdos(Fwrite, (short)(a0), (long)(a1), (void *)(a2))
+#define Getrez() xbios(Getrez)
+#define Ikbdws(a0, a1) xbios(Ikbdws, (short)(a0), (char *)(a1))
+#define Malloc(a0) gemdos(Malloc, (long)(a0))
+#define Physbase() xbios(Physbase)
+#define Pterm(a0) gemdos(Pterm, (short)(a0))
+#define Random() xbios(Random)
+#define Rwabs(a0, a1, a2, a3, a4) bios(Rwabs, (short)(a0), (void *)(a1), (short)(a2), (short)(a3), (short)(a4))
+#define Setcolor(a0, a1) xbios(Setcolor, (short)(a0), (short)(a1))
+#define Setexc(a0, a1) bios(Setexc, (short)(a0), (void *)(a1))
+#define Super(a0) gemdos(Super, (void *)(a0))
 
 #endif /* BT_H */

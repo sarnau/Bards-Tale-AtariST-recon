@@ -2413,7 +2413,7 @@ d_0002C94E:			| 0002C94E
 	.byte	0x00,0x00,0x00,0x00	| ....
 
 	.globl	g_text_elements
-g_text_elements:			| 0002C956  TEXT_ELEMENT[16][320]
+g_text_elements:			| 0002C956  TEXT_ELEMENT, TEXT_ELEMENT[16][320] of storage
 	.byte	0x00	| .
 
 	.globl	d_0002C957
@@ -2467,8 +2467,8 @@ d_0002C9E2:			| 0002C9E2
 	.long	d_0002CE54
 	.byte	0x00,0x00,0x00,0x00	| ....
 
-	.globl	d_0002C9F6
-d_0002C9F6:			| 0002C9F6  
+	.globl	g_cast_rows
+g_cast_rows:			| 0002C9F6  
 	.byte	0x00	| .
 
 	.globl	d_0002C9F7
@@ -2498,8 +2498,8 @@ d_0002CA02:			| 0002CA02
 	.long	d_0002CF37
 	.long	d_0002C9E2
 
-	.globl	d_0002CA82
-d_0002CA82:			| 0002CA82  
+	.globl	g_cursor_element
+g_cursor_element:			| 0002CA82  
 	.byte	0x00,0x0f,0x01,0x00,0x00,0xb0,0x00,0x11,0x00,0x00,0x00,0x01	| ............
 
 	.globl	d_0002CA8E
@@ -3034,8 +3034,8 @@ g_bInput_was_mouse:			| 0002CDF6  bool
 g_song_tune_copy:			| 0002CDFA  BT_TUNE
 	.byte	0x00,0x00	| ..
 
-	.globl	g_fItems_loaded
-g_fItems_loaded:			| 0002CDFC  bool
+	.globl	g_fGarth_stock_read
+g_fGarth_stock_read:			| 0002CDFC  bool
 	.byte	0x00,0x3a	| .:
 
 	.globl	d_0002CDFE
@@ -3552,11 +3552,11 @@ g_level_gold_mask:			| 0002DB98  byte[8][8]
 	.byte	0x3f,0x7f,0xff,0xff,0xff,0xff,0xff,0xff	| ?.......
 
 	.globl	g_light_turns
-g_light_turns:			| 0002DBA0  byte[4][4]
+g_light_turns:			| 0002DBA0  byte, byte[4][4] of storage
 	.byte	0x28,0x3c,0x50,0xff,0x1e,0x3c,0x1c,0x24,0x20,0x28,0x30,0x38	| (<P..<.$ (08
 
 	.globl	g_light_detect
-g_light_detect:			| 0002DBAC  byte[4][4]
+g_light_detect:			| 0002DBAC  byte, byte[4][4] of storage
 	.byte	0x00,0x3c,0x50,0x00,0x00,0x3c,0x00,0x00,0x00,0x10,0x18,0x20	| .<P..<..... 
 
 	.globl	g_portrait_by_type
@@ -3672,7 +3672,7 @@ d_0002DD60:			| 0002DD60
 	.byte	0x00,0x00,0x00,0x00,0x00,0xff,0x00,0x15,0x3f,0x80	| ........?.
 
 	.globl	g_summon_npc_ptrs
-g_summon_npc_ptrs:			| 0002DD7A  void *[3][12]
+g_summon_npc_ptrs:			| 0002DD7A  BT_SUMMON_NPC, void *[3][12] of storage
 	.long	d_0002DD2C
 	.long	d_0002DD46
 	.long	d_0002DD60
@@ -3786,24 +3786,24 @@ g_gate_facing:			| 0002E120  byte[128][128]
 d_0002E12A:			| 0002E12A  
 	.byte	0x0f,0x07,0x07,0x03,0x03,0x07,0x0f,0x0f,0x0f,0x07	| ..........
 
-	.globl	d_0002E134
-d_0002E134:			| 0002E134  
+	.globl	g_light_radius_by_spell
+g_light_radius_by_spell:			| 0002E134  
 	.byte	0x03,0x04,0x05,0x05,0x03,0x05,0x02,0x02,0x02,0x03,0x04,0x05	| ............
 
-	.globl	d_0002E140
-d_0002E140:			| 0002E140  
+	.globl	g_scroll_units_by_speed
+g_scroll_units_by_speed:			| 0002E140  
 	.byte	0x01,0x03,0x06,0x09,0x0c,0x0f,0x12,0x15,0x18,0x1b	| ..........
 
-	.globl	d_0002E14A
-d_0002E14A:			| 0002E14A  
+	.globl	g_attribute_name_ptrs
+g_attribute_name_ptrs:			| 0002E14A  
 	.long	d_0002EC96
 	.long	d_0002ECA0
 	.long	d_0002ECA5
 	.long	d_0002ECB0
 	.long	d_0002ECBE
 
-	.globl	d_0002E15E
-d_0002E15E:			| 0002E15E  
+	.globl	g_spell_names_by_class
+g_spell_names_by_class:			| 0002E15E  
 	.long	d_0002ECC3
 	.long	d_0002ECCC
 	.long	d_0002ECD7
@@ -4458,7 +4458,7 @@ d_0002E893:			| 0002E893
 	.byte	0x4d,0x69,0x73,0x63,0x2e,0x20,0x49,0x74,0x65,0x6d,0x00	| Misc. Item.
 
 	.globl	g_class_name_strings
-g_class_name_strings:			| 0002E89E  TerminatedCString[8]
+g_class_name_strings:			| 0002E89E  char, TerminatedCString[8] of storage
 	.byte	0x57,0x61,0x72,0x72,0x69,0x6f,0x72,0x00	| Warrior.
 
 	.globl	d_0002E8A6

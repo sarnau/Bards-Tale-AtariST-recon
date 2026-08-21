@@ -52,16 +52,12 @@ BOOL16 adventurers_guild_menu(void)
   /* Stack slots the routine reaches by address rather than by
      name; the switch above left the frame open.  Each is given
      room either side, because the code writes around it. */
-  byte stack0xffffffd4[64];
-
   BOOL16 BVar1;
   long err;
-  short sVar2;
-  byte *puVar4;
   byte auStack_28 [8];
   BT_INPUT local_20;
   BT_DIRENT *pBStack_1e;
-  char *pcStack_1a;
+  BT_DIRENT *pEntry;
   byte checksum;
   byte fChecksumValue [2];
   short sStack_12;
@@ -70,29 +66,27 @@ BOOL16 adventurers_guild_menu(void)
   short local_c;
   short fhandle;
   short i;
-  byte *puVar5;
   
-  puVar4 = auStack_28;
-  g_characters[(short)(ushort)g_party_slot_to_char[0]].status = ST_EMPTY;
+  g_characters[g_party_slot_to_char[0]].status = ST_EMPTY;
   for (i = 0; i < 7; i = i + 1) {
-    g_characters[(short)(ushort)g_party_slot_to_char[i]].dwEffect_timer = 0;
+    g_characters[g_party_slot_to_char[i]].dwEffect_timer = 0;
   }
   clear_input_flag();
   redraw_status_area();
   show_guild_title();
   if (g_fTamper_detected != FALSE) goto LAB_0001a6b4;
-  fhandle = open_file_with_disk_prompt("items",2);
-  if (g_fItems_loaded == false) {
+  fhandle = open_file_with_disk_prompt("items",DISK_CHARACTER);
+  if (g_fGarth_stock_read == false) {
     checksum = 0;
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      err = gemdos(Fread,(short)fhandle,(long)0x80,(void *)g_saved_items);
+      err = Fread(fhandle, 0x80, g_saved_items);
       if (-1 < err) break;
       BVar1 = disk_error_retry();
     } while (BVar1 == FALSE);
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      err = gemdos(Fread,(short)fhandle,(long)1,(void *)fChecksumValue);
+      err = Fread(fhandle, 1, fChecksumValue);
       if (-1 < err) break;
       BVar1 = disk_error_retry();
     } while (BVar1 == FALSE);
@@ -105,7 +99,7 @@ BOOL16 adventurers_guild_menu(void)
     if (fChecksumValue[0] != checksum) {
       g_fTamper_detected = TRUE;
     }
-    g_fItems_loaded = true;
+    g_fGarth_stock_read = true;
   }
   else {
     fChecksumValue[0] = 0;
@@ -117,13 +111,13 @@ BOOL16 adventurers_guild_menu(void)
     }
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      err = gemdos(Fwrite,(short)fhandle,(long)0x80,(void *)g_saved_items);
+      err = Fwrite(fhandle, 0x80, g_saved_items);
       if (-1 < err) break;
       BVar1 = disk_error_retry();
     } while (BVar1 == FALSE);
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      err = gemdos(Fwrite,(short)fhandle,(long)0x140,(void *)fChecksumValue);
+      err = Fwrite(fhandle, 0x140, fChecksumValue);
       if (-1 < err) break;
       BVar1 = disk_error_retry();
     } while (BVar1 == FALSE);
@@ -131,29 +125,18 @@ BOOL16 adventurers_guild_menu(void)
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
     }
   }
-  puVar5 = (stack0xffffffd4 + 32);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,(short)fhandle);
+  Fclose(fhandle);
 LAB_0001a6b2:
-  puVar4 = puVar5 + 4;
 LAB_0001a6b4:
   clear_requester();
   if (g_dir_count == 0) {
     restore_mouse_form();
-    *(ushort *)(puVar4 + -2) = 2;
-    *(char **)(puVar4 + -6) = "nmlst";
-    fhandle = open_file_with_disk_prompt(*(char **)(puVar4 + -6),*(short *)(puVar4 + -2));
+    fhandle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
     local_c = 0;
     while (local_c < 100) {
       do {
-        *(BT_DIRENT **)(puVar4 + -4) = g_dir_entries + g_dir_count;
-        *(uint *)(puVar4 + -8) = 0x11;
-        *(short *)(puVar4 + -10) = fhandle;
-        *(ushort *)(puVar4 + -0xc) = 0x3f;
-                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-        *(uint *)(puVar4 + -0x10) = ((long)&adventurers_guild_menu + 648);
-        err = gemdos(*(GEMDOS_FN *)(puVar4 + -0xc),*(short *)(puVar4 + -10),*(long *)(puVar4 + -8),
-                     *(void **)(puVar4 + -4));
+        err = Fread(fhandle, 0x11, g_dir_entries + g_dir_count);
         if (-1 < err) break;
         BVar1 = disk_error_retry();
       } while (BVar1 == FALSE);
@@ -162,108 +145,84 @@ LAB_0001a6b4:
         g_dir_count = g_dir_count + 1;
       }
     }
-    *(short *)(puVar4 + -2) = fhandle;
-    *(ushort *)(puVar4 + -4) = 0x3e;
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-    gemdos(*(GEMDOS_FN *)(puVar4 + -4),*(short *)(puVar4 + -2));
+    Fclose(fhandle);
   }
-  *(char **)(puVar4 + -4) = "Thou art in the Guild of Adventurers.";
-  print_string(*(char **)(puVar4 + -4));
+  print_string("Thou art in the Guild of Adventurers.");
   g_text_row = 3;
-  *(char **)(puVar4 + -4) = "\nAdd member";
-  print_string(*(char **)(puVar4 + -4));
-  *(char **)(puVar4 + -4) = "\nRemove member";
-  print_string(*(char **)(puVar4 + -4));
-  *(char **)(puVar4 + -4) = "\nCreate a member";
-  print_string(*(char **)(puVar4 + -4));
-  *(char **)(puVar4 + -4) = "\nDelete a member";
-  print_string(*(char **)(puVar4 + -4));
-  *(char **)(puVar4 + -4) = "\nSave party";
-  print_string(*(char **)(puVar4 + -4));
-  *(char **)(puVar4 + -4) = "\nLeave game";
-  print_string(*(char **)(puVar4 + -4));
-  *(char **)(puVar4 + -4) = "\nEnter the city";
-  print_string(*(char **)(puVar4 + -4));
+  print_string("\nAdd member");
+  print_string("\nRemove member");
+  print_string("\nCreate a member");
+  print_string("\nDelete a member");
+  print_string("\nSave party");
+  print_string("\nLeave game");
+  print_string("\nEnter the city");
   do {
-                    /* default -- the table's last entry, reached by exhausting the search,
-                       guild_loop_top
-                       The top of the menu loop, and the table's default: every command that
-                       finishes
-                       comes back here, and so does any key not in the table. */
-    *(ushort *)(puVar4 + -2) = 10;
-    *(ushort *)(puVar4 + -4) = 4;
-    set_valid_choices(*(ushort *)(puVar4 + -4),*(ushort *)(puVar4 + -2));
-    g_fGuild_menu = 1;
-    g_fMember_prompt = 1;
+    set_valid_choices(4,10);
+    g_fGuild_menu = TRUE;
+    g_fMember_prompt = TRUE;
     local_20 = wait_for_input();
-    g_fMember_prompt = 0;
-    g_fGuild_menu = 0;
+    g_fMember_prompt = FALSE;
+    g_fGuild_menu = FALSE;
     clear_valid_choices();
-    sVar2 = 0x18;
     switch (local_20) {
-  case 65:
-  case 274:
+  case 'A':
+  case INPUT_MENU_5:
       goto guild_cmd_add;
-  case 82:
-  case 275:
+  case 'R':
+  case INPUT_MENU_6:
       remove_member_to_disk();
       goto LAB_0001a6b4;
-  case 67:
-  case 276:
+  case 'C':
+  case INPUT_MENU_7:
       create_character();
       goto LAB_0001a6b4;
-  case 68:
-  case 277:
+  case 'D':
+  case INPUT_MENU_8:
       delete_member_from_disk();
       goto LAB_0001a6b4;
-  case 83:
-  case 278:
+  case INPUT_S:
+  case INPUT_MENU_9:
       sStack_10 = 0;
       goto LAB_0001a854;
-  case 76:
-  case 279:
+  case 'L':
+  case INPUT_MENU_10:
       clear_requester();
-      *(char **)(puVar4 + -4) = "\nLeave the game?\n\nYes\nNo";
-      print_string(*(char **)(puVar4 + -4));
-      *(ushort *)(puVar4 + -2) = (ushort)g_text_row;
-      *(ushort *)(puVar4 + -4) = g_text_row - 1;
-      set_valid_choices(*(ushort *)(puVar4 + -4),*(ushort *)(puVar4 + -2));
+      print_string("\nLeave the game?\n\nYes\nNo");
+      set_valid_choices(g_text_row - 1,g_text_row);
       local_20 = wait_for_input();
       clear_valid_choices();
       if ((local_20 == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == local_20)) {
         clear_requester();
         for (local_20 = 1; local_20 < 7; local_20 = local_20 + 1) {
-          *(BT_INPUT *)(puVar4 + -2) = local_20;
-          save_party_members(*(short *)(puVar4 + -2));
+          save_party_members(local_20);
         }
         return TRUE;
       }
       goto LAB_0001a6b4;
-  case 49:
-  case 50:
-  case 51:
-  case 52:
-  case 53:
-  case 54:
-      if ((g_characters[(short)(ushort)g_party_slot_to_char[(ushort)(local_20 - 0x30)]].status &
+  case INPUT_PARTY_1:
+  case INPUT_PARTY_2:
+  case INPUT_PARTY_3:
+  case INPUT_PARTY_4:
+  case INPUT_PARTY_5:
+  case INPUT_PARTY_6:
+      if ((g_characters[g_party_slot_to_char[(ushort)(local_20 - 0x30)]].status &
           ST_EMPTY) == 0) {
-        *(BT_INPUT *)(puVar4 + -2) = local_20 - 0x30;
-        view_character(*(short *)(puVar4 + -2));
+        view_character(local_20 - 0x30);
         show_guild_title();
       }
       goto LAB_0001a6b4;
-  case 69:
-  case 280:
+  case 'E':
+  case INPUT_MENU_11:
       clear_requester();
-      if ((g_characters[(short)(ushort)g_party_slot_to_char[1]].status &
+      if ((g_characters[g_party_slot_to_char[1]].status &
           (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
         return FALSE;
       }
-      *(char **)(puVar4 + -4) = "You must have a party to enter the city.";
-      print_string(*(char **)(puVar4 + -4));
+      print_string("You must have a party to enter the city.");
       prompt_continue();
       goto LAB_0001a6b4;
-  case 86:
+  case 'V':
       if (g_sound_enabled != false) {
         wait_for_sound_driver();
         g_sound_enabled = false;
@@ -271,22 +230,19 @@ LAB_0001a6b4:
       }
       g_sound_enabled = true;
       if (g_song_active == false) goto LAB_0001a6b4;
-      *(ushort *)(puVar4 + -2) = (ushort)g_song_arg;
-      puVar5 = puVar4 + -4;
-      *(ushort *)(puVar4 + -4) = (ushort)g_song_tune;
-      start_bard_song(*(BT_TUNE2 *)(puVar4 + -4),*(ushort *)(puVar4 + -2));
+      start_bard_song((ushort)g_song_tune,g_song_arg);
       goto LAB_0001a6b2;
-  case 268:
+  case INPUT_ENCOUNTER:
       g_scripted_fight = 0;
       g_fixed_encounter = 0;
       g_picture_set = PICSET_SEWERS;
       g_dungeon_level = 7;
       combat_round();
       goto LAB_0001a6b4;
-  case 90:
+  case 'Z':
       prompt_spell_target();
       goto LAB_0001a6b4;
-  case 78:
+  case INPUT_N:
       reorder_marching_order();
       goto LAB_0001a6b4;
     }
@@ -294,37 +250,28 @@ LAB_0001a6b4:
 LAB_0001a854:
   if (sStack_10 == 0) {
     clear_requester();
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[1]].status & ST_EMPTY) != 0) {
-      puVar5 = puVar4 + -4;
-      *(char **)(puVar4 + -4) = "\nThere is no party to save!";
-      print_and_wait_continue(*(char **)(puVar4 + -4));
+    if ((g_characters[g_party_slot_to_char[1]].status & ST_EMPTY) != 0) {
+      print_and_wait_continue("\nThere is no party to save!");
       goto LAB_0001a6b2;
     }
-    *(char **)(puVar4 + -4) = "\nName to save party under?\n";
-    print_string(*(char **)(puVar4 + -4));
-    pcStack_1a = input_string();
-    if (pcStack_1a == (char *)0x0) {
+    print_string("\nName to save party under?\n");
+    pEntry = (BT_DIRENT *)input_string();
+    if (pEntry == (BT_DIRENT *)0x0) {
 LAB_0001a99c:
       sStack_10 = 1;
     }
     else {
-      pcStack_1a[0x10] = '\x02';
-      pcStack_1a[0xe] = '\0';
-      *(char **)(puVar4 + -4) = pcStack_1a;
-      pBStack_1e = find_dir_entry_by_name(*(char **)(puVar4 + -4));
+      pEntry->type = DIRENT_PARTY;
+      pEntry->pName[14] = '\0';
+      pBStack_1e = find_dir_entry_by_name(pEntry->pName);
       if ((pBStack_1e == (BT_DIRENT *)0x0) || (pBStack_1e->type != DIRENT_PARTY)) {
-        *(char **)(puVar4 + -4) = pcStack_1a;
-        check_duplicate_name(*(BT_DIRENT **)(puVar4 + -4));
+        check_duplicate_name(pEntry);
         goto LAB_0001a99c;
       }
       clear_requester();
-      *(char **)(puVar4 + -4) = "That name is already in use.";
-      print_string(*(char **)(puVar4 + -4));
-      *(char **)(puVar4 + -4) = "\nDo you still want to use it?\n\nYes\nNo";
-      print_string(*(char **)(puVar4 + -4));
-      *(ushort *)(puVar4 + -2) = (ushort)g_text_row;
-      *(ushort *)(puVar4 + -4) = g_text_row - 1;
-      set_valid_choices(*(ushort *)(puVar4 + -4),*(ushort *)(puVar4 + -2));
+      print_string("That name is already in use.");
+      print_string("\nDo you still want to use it?\n\nYes\nNo");
+      set_valid_choices(g_text_row - 1,g_text_row);
       sStack_12 = 0;
       while (sStack_12 == 0) {
         BStack_e = wait_for_input();
@@ -335,8 +282,7 @@ LAB_0001a99c:
         if ((BStack_e == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == BStack_e)) {
           sStack_12 = 1;
           sStack_10 = 1;
-          *(char **)(puVar4 + -4) = pcStack_1a;
-          check_duplicate_name(*(BT_DIRENT **)(puVar4 + -4));
+          check_duplicate_name(pEntry);
         }
       }
     }
@@ -356,30 +302,28 @@ void show_guild_title(void)
 {
   load_bpics(BPIC_GUILD);
   draw_picture_by_name("The guild");
-  return;
 }
 
 
 /* ---- delete_dir_entry  0001AB66 ---- */
 
-void delete_dir_entry(ushort index)
+void delete_dir_entry(short index)
 
 {
   long local_8;
   
-  for (index = index - 1; index < (ushort)(g_dir_count - 1); index = index + 1) {
+  for (index = index - 1; (ushort)index < (ushort)(g_dir_count - 1); index = index + 1) {
     for (local_8 = 0; local_8 < 0x11; local_8 = local_8 + 1) {
-      g_dir_entries[(short)index].pName[local_8] = g_dir_entries[(short)(index + 1)].pName[local_8];
+      g_dir_entries[index].pName[local_8] = g_dir_entries[index + 1].pName[local_8];
     }
   }
   g_dir_count = g_dir_count - 1;
-  return;
 }
 
 
 /* ---- add_dir_entry  0001ABCE ---- */
 
-void add_dir_entry(char *name)
+void add_dir_entry(BT_DIRENT *entry)
 
 {
   short i;
@@ -387,13 +331,11 @@ void add_dir_entry(char *name)
   if (g_dir_count < 100) {
     i = 0;
     while (i < 17) {
-      g_dir_entries[g_dir_count].pName[i] = *name;
-      name = name + 1;
+      g_dir_entries[g_dir_count].pName[i] = entry->pName[i];
       i = i + 1;
     }
     g_dir_count = g_dir_count + 1;
   }
-  return;
 }
 
 
@@ -415,13 +357,12 @@ void print_dir_entry(short index)
   }
   print_char(c);
   print_string(g_dir_entries[index].pName);
-  return;
 }
 
 
 /* ---- choose_dir_entry  0001AC82 ---- */
 
-short choose_dir_entry(char *out)
+short choose_dir_entry(BT_DIRENT *out)
 
 {
   short sVar1;
@@ -434,8 +375,7 @@ short choose_dir_entry(char *out)
   else {
     i = 0;
     while (i < 17) {
-      *out = g_dir_entries[sVar1].pName[i];
-      out = out + 1;
+      out->pName[i] = g_dir_entries[sVar1].pName[i];
       i = i + 1;
     }
     sVar1 = sVar1 + 1;
@@ -452,21 +392,20 @@ void guild_add_members(void)
   short sVar1;
   BT_DIRENT BStack_18;
   
-  if ((g_characters[(short)(ushort)g_party_slot_to_char[6]].status & ST_EMPTY) == 0) {
+  if ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) == 0) {
     clear_requester();
     print_string("\n\nNo room to add new members.");
     prompt_continue2(1);
   }
   else {
-    while ((g_characters[(short)(ushort)g_party_slot_to_char[6]].status & ST_EMPTY) != 0) {
-      sVar1 = choose_dir_entry(BStack_18.pName);
+    while ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0) {
+      sVar1 = choose_dir_entry(&BStack_18);
       if (sVar1 == 0) break;
       clear_requester();
       add_dir_entry_to_party(&BStack_18);
     }
   }
   clear_requester();
-  return;
 }
 
 
@@ -482,18 +421,17 @@ void remove_member_to_disk(void)
   g_text_row = 10;
   print_string("~\n    (CANCEL)");
   set_valid_choices(0xb,0xb);
-  g_fMember_prompt = 1;
+  g_fMember_prompt = TRUE;
   BVar1 = wait_for_input();
-  g_fMember_prompt = 0;
+  g_fMember_prompt = FALSE;
   if ((0x30 < BVar1) && (BVar1 < 0x37)) {
     clear_requester();
     save_party_members(BVar1 - 0x30);
-    g_characters[(short)(ushort)g_party_slot_to_char[(ushort)(BVar1 - 0x30)]].status =
-         g_characters[(short)(ushort)g_party_slot_to_char[(ushort)(BVar1 - 0x30)]].status | ST_EMPTY
+    g_characters[g_party_slot_to_char[(ushort)(BVar1 - 0x30)]].status =
+         g_characters[g_party_slot_to_char[(ushort)(BVar1 - 0x30)]].status | ST_EMPTY
     ;
     redraw_screen();
   }
-  return;
 }
 
 
@@ -630,7 +568,7 @@ LAB_0001b0ae:
           local_68.pSpell_level[2] = (ushort)(local_68.cls != CLASS_CONJURER);
           local_68.pSpell_level[1] = (ushort)(local_68.cls == CLASS_CONJURER);
                     /* long Random(void)   [XBIOS $11] */
-          lVar2 = xbios(Random);
+          lVar2 = Random();
           local_68.wSp_max = ((ushort)lVar2 & 7) + 10;
           if (0xf < local_68.wIq) {
             local_68.wSp_max = (local_68.wIq + local_68.wSp_max) - 0xf;
@@ -685,7 +623,6 @@ void prompt_continue2(short a1)
   set_valid_choices(0xb,0xb);
   wait_for_input();
   clear_valid_choices();
-  return;
 }
 
 

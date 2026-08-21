@@ -120,8 +120,12 @@ class Emitter:
             return
         self.out.append("")
         self.out.append("\t.globl\t%s" % name)
-        self.out.append("%s:\t\t\t| %08X  %s" % (name, addr,
-                                                 self.sizes.get(addr, "")))
+        # a global the C side retypes says so here too, rather than keeping the
+        # raw shape the database inferred for its storage
+        kind = self.sizes.get(addr, "")
+        if name in gen_c.GLOBAL_TYPE:
+            kind = "%s, %s of storage" % (gen_c.GLOBAL_TYPE[name][1].replace("const ", "").split()[0], kind)
+        self.out.append("%s:\t\t\t| %08X  %s" % (name, addr, kind))
 
     def run(self, lo, hi):
         """Emit [lo, hi) exactly as it is, with the pointers put back."""
@@ -197,7 +201,9 @@ def main():
         if target in names or em.in_code(target):
             continue
         if any(a <= target < b for a, b in holes) or data[0] <= target < data[1]:
-            names[target] = "d_%08X" % target
+            # an anonymous label the C side has since given a real name
+            names[target] = (gen_c.RENAME[target][1] if target in gen_c.RENAME
+                             else "d_%08X" % target)
             extra += 1
     em.starts = sorted(names)
 
@@ -244,7 +250,10 @@ def main():
             addr = a
         out.append("")
         out.append("\t.globl\t%s" % names[a])
-        out.append("%s:\t\t\t| %08X  %s" % (names[a], a, sizes.get(a, "")))
+        kind = sizes.get(a, "")
+        if names[a] in gen_c.GLOBAL_TYPE:
+            kind = "%s, %s of storage" % (gen_c.GLOBAL_TYPE[names[a]][1].replace("const ", "").split()[0], kind)
+        out.append("%s:\t\t\t| %08X  %s" % (names[a], a, kind))
     if bss[1] > addr:
         out.append("\t.space\t%d" % (bss[1] - addr))
     (SRC / "bss.s").write_text("\n".join(out) + "\n")

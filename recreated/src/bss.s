@@ -8,7 +8,7 @@
 	.balign	2
 
 	.globl	g_input_buffer
-g_input_buffer:			| 00033A20  char[18][18]
+g_input_buffer:			| 00033A20  BT_DIRENT, char[18][18] of storage
 	.space	18
 
 	.globl	g_last_poison_tick
@@ -159,8 +159,8 @@ g_maze_data:			| 0003955E  void *[4]
 g_city_thru_mfdb:			| 00039562  MFDB[9][180]
 	.space	180
 
-	.globl	g_wrap_widths
-g_wrap_widths:			| 00039616  byte[80][80]
+	.globl	g_wrap_line
+g_wrap_line:			| 00039616  char, byte[80][80] of storage
 	.space	1000
 
 	.globl	g_group_summoned
@@ -304,7 +304,7 @@ g_anim_pos:			| 0003AA9C  void *[20][80]
 	.space	80
 
 	.globl	g_city_map
-g_city_map:			| 0003AAEC  byte[900][900]
+g_city_map:			| 0003AAEC  byte, byte[900][900] of storage
 	.space	908
 
 	.globl	g_dir_entries
@@ -336,7 +336,7 @@ g_print_buf:			| 0003B774  char[128][128]
 	.space	256
 
 	.globl	g_city_map2
-g_city_map2:			| 0003B874  byte[900][900]
+g_city_map2:			| 0003B874  byte, byte[900][900] of storage
 	.space	900
 
 	.globl	g_party_item_slot

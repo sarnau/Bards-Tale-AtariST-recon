@@ -26,6 +26,16 @@ p_00020170:
 	.short	0x0000                         | 00020180  (continues)
 
 	.globl	smooth_scroll_text
+| Scroll the text window up by one line of eight, a few scan lines at a time.
+|
+| g_scroll_delay picks the step out of g_scroll_step -- 1, 2, 4 or 8 scan
+| lines -- so a larger delay moves more at once and waits fewer times.
+| set_scroll_delay is what chooses it, from the speed the player set.
+|
+| Each pass waits on g_frame_tick reaching 2 and then leaving it, which is
+| how the movement is tied to the display rather than to the processor, and
+| then copies the window up: sixteen longs is 64 bytes of a scan line, and
+| the 0x60 added to each pointer steps over the rest of the 160-byte line.
 | void smooth_scroll_text(void)
 smooth_scroll_text:
 	movea.l	g_screen_base:l,%a2           | 0002018A  movea.l (0x0003a308).l,A2

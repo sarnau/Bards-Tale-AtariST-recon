@@ -13,7 +13,6 @@ void write_char_record(ushort handle,short index,byte *buf)
 {
   long lVar1;
   BOOL16 BVar2;
-  long iVar3;
   uint local_14;
   byte *local_e;
   byte *local_a;
@@ -28,32 +27,30 @@ void write_char_record(ushort handle,short index,byte *buf)
     local_e = local_e + 1;
     local_a = local_a + 1;
   }
-  *local_e = (*(byte *)((char *)&local_14 + 0));
-  local_e[1] = (*(byte *)((char *)&local_14 + 1));
-  local_e[2] = (*(byte *)((char *)&local_14 + 2));
+  local_e[0] = (byte)(local_14 >> 24);
+  local_e[1] = (byte)(local_14 >> 16);
+  local_e[2] = (byte)(local_14 >> 8);
   local_e[3] = (byte)local_14;
   local_a = g_record_buf;
   for (local_6 = 0; local_6 < 0x60; local_6 = local_6 + 1) {
-    *local_a = (char)local_6 * '\x03' ^
-               (byte)index ^ (byte)local_14 ^ (*(byte *)((char *)&local_14 + 2)) ^ (*(byte *)((char *)&local_14 + 1)) ^ (*(byte *)((char *)&local_14 + 0)) ^
-               *local_a;
+    *local_a = (char)local_6 * 3 ^ (byte)index ^
+               (byte)local_14 ^ (byte)(local_14 >> 8) ^ (byte)(local_14 >> 16) ^
+               (byte)(local_14 >> 24) ^ *local_a;
     local_a = local_a + 1;
   }
   if (g_fTamper_detected == FALSE) {
-    iVar3 = (uint)handle << 0x10;
-    lVar1 = _lmul((long)index,100);
+    lVar1 = (long)index * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-    gemdos(Fseek,(long)lVar1,(short)(short)((uint)iVar3 >> 0x10),(short)(short)iVar3);
+    Fseek(lVar1, handle, 0);
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      lVar1 = gemdos(Fwrite,(short)handle,(long)100,(void *)g_record_buf);
+      lVar1 = Fwrite(handle, 100, g_record_buf);
       if (-1 < lVar1) {
         return;
       }
       BVar2 = disk_error_retry();
     } while (BVar2 == FALSE);
   }
-  return;
 }
 
 
@@ -68,22 +65,18 @@ void read_char_record(short handle,short index,byte *buf)
   byte bVar4;
   long lVar5;
   BOOL16 BVar6;
-  short handle_00;
-  short mode;
   long local_18;
   uint local_14;
   byte *local_e;
   byte *local_a;
   short local_6;
   
-  mode = 0;
-  handle_00 = handle;
-  lVar5 = _lmul((long)index,100);
+  lVar5 = (long)index * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  gemdos(Fseek,(long)lVar5,(short)handle_00,(short)mode);
+  Fseek(lVar5, handle, 0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar5 = gemdos(Fread,(short)handle,(long)100,(void *)g_record_buf);
+    lVar5 = Fread(handle, 100, g_record_buf);
     if (-1 < lVar5) break;
     BVar6 = disk_error_retry();
   } while (BVar6 == FALSE);
@@ -94,17 +87,15 @@ void read_char_record(short handle,short index,byte *buf)
     local_e = local_e + 1;
     local_a = local_a + 1;
   }
-  bVar1 = *local_e;
-  (*(byte *)((char *)&local_14 + 0)) = *local_e;
+  bVar1 = local_e[0];
   bVar2 = local_e[1];
-  (*(byte *)((char *)&local_14 + 1)) = local_e[1];
   bVar3 = local_e[2];
-  (*(byte *)((char *)&local_14 + 2)) = local_e[2];
   bVar4 = local_e[3];
-  (*(byte *)((char *)&local_14 + 3)) = local_e[3];
+  local_14 = ((uint)bVar1 << 24) | ((uint)bVar2 << 16) |
+             ((uint)bVar3 << 8) | (uint)bVar4;
   local_a = buf;
   for (local_6 = 0; local_6 < 0x60; local_6 = local_6 + 1) {
-    *local_a = (char)local_6 * '\x03' ^ (byte)index ^ bVar4 ^ bVar3 ^ bVar2 ^ bVar1 ^ *local_a;
+    *local_a = (char)local_6 * 3 ^ (byte)index ^ bVar4 ^ bVar3 ^ bVar2 ^ bVar1 ^ *local_a;
     local_a = local_a + 1;
   }
   local_a = buf;
@@ -116,7 +107,6 @@ void read_char_record(short handle,short index,byte *buf)
   if (local_18 != local_14) {
     g_fTamper_detected = TRUE;
   }
-  return;
 }
 
 
@@ -158,8 +148,8 @@ void game_main_loop(void)
     }
     g_picture_set = PICSET_CITY;
     stop_song();
-    g_city_row = 0xe;
-    g_city_col = 0x19;
+    g_city_row = 14;
+    g_city_col = 25;
     g_city_facing = 0;
     g_fNight = false;
     g_hour = 7;
@@ -184,6 +174,8 @@ void game_main_loop(void)
 short chest_encounter(void)
 
 {
+  char *pcMsg2;
+  char *pcMsg;
   byte bVar1;
   long lVar2;
   BT_INPUT BVar5;
@@ -192,8 +184,6 @@ short chest_encounter(void)
   short extraout_D0w;
   uint uVar3;
   long iVar4;
-  ushort uVar8;
-  ushort uVar9;
   short local_8;
   short local_6;
   
@@ -201,7 +191,7 @@ short chest_encounter(void)
   draw_picture_by_name("Chest");
   bVar1 = g_dungeon_level;
                     /* long Random(void)   [XBIOS $11] */
-  lVar2 = xbios(Random);
+  lVar2 = Random();
   g_trap_type = g_level_trap[(short)((ushort)bVar1 * 4 + ((ushort)lVar2 & 3))];
   g_party_spell[0] = 0;
 LAB_0001f854:
@@ -218,7 +208,7 @@ LAB_0001f854:
         uVar6 = prompt_cancel();
         g_spell_caster_slot = (byte)uVar6;
         if ((g_spell_caster_slot != 0) &&
-           ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
+           ((g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0)) {
           g_current_actor = g_spell_caster_slot;
           if (g_trap_type == CHEST_TRAP_NONE) {
@@ -227,22 +217,22 @@ LAB_0001f854:
 LAB_0001fc26:
           clear_requester();
           print_string("\n\nYou set off a ");
-          print_line_delay(g_apszTrap_names[(short)(ushort)g_trap_type]);
+          print_line_delay(g_apszTrap_names[(short)g_trap_type]);
           local_6 = 0;
           for (local_8 = g_dungeon_level + 1; local_8 != 0; local_8 = local_8 + -1) {
-            local_6 = (ushort)g_trap_damage[(short)(ushort)g_trap_type] + local_6;
+            local_6 = g_trap_damage[(short)g_trap_type] + local_6;
           }
           g_damage_total = 0;
           for (; local_6 != 0; local_6 = local_6 + -1) {
                     /* long Random(void)   [XBIOS $11] */
-            uVar3 = xbios(Random);
+            uVar3 = Random();
             g_damage_total = (uVar3 & 3) + 1 + g_damage_total;
           }
           if (CHEST_BLADES < g_trap_type) {
             g_current_actor = 0;
           }
           do {
-            g_monster_special = g_trap_effect[(short)(ushort)g_trap_type];
+            g_monster_special = g_trap_effect[(short)g_trap_type];
             g_caster_slot = 0x80;
             g_monster_group_type[0] = g_dungeon_level * '\x10' + 0x10;
             iVar4 = resolve_hit_check();
@@ -255,7 +245,7 @@ LAB_0001fc26:
                 g_damage_total = (long)g_damage_total >> 1;
               }
             }
-            apply_status_effect((ushort)g_current_actor);
+            apply_status_effect(g_current_actor);
           } while ((CHEST_BLADES < g_trap_type) &&
                   (g_current_actor = g_current_actor + 1, g_current_actor < 7));
           redraw_status_area();
@@ -270,27 +260,27 @@ LAB_0001fc26:
         uVar6 = prompt_cancel();
         g_spell_caster_slot = (byte)uVar6;
         if ((g_spell_caster_slot == 0) ||
-           ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
+           ((g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) goto LAB_0001f854;
         clear_requester();
         print_string("\n\nEnter trap name:\n\n");
-        prompt_name_input();
+        extraout_D0w = prompt_name_input();
         if (extraout_D0w == 0) goto LAB_0001f854;
         print_string("\n\n");
         if ((g_trap_type != CHEST_TRAP_NONE) &&
-           (lVar2 = strcmp(g_pInput_text,g_apszTrap_names[(short)(ushort)g_trap_type]),
+           (lVar2 = strcmp(g_pInput_text,g_apszTrap_names[(short)g_trap_type]),
            (short)lVar2 != 0)) {
           g_current_actor = g_spell_caster_slot;
           uVar6 = g_characters
-                  [(short)(ushort)g_party_slot_to_char[(short)(ushort)g_spell_caster_slot]].wLk;
+                  [g_party_slot_to_char[g_spell_caster_slot]].wLk;
                     /* long Random(void)   [XBIOS $11] */
-          uVar3 = xbios(Random);
+          uVar3 = Random();
           if ((uint)uVar6 < (uVar3 & 0xff)) {
                     /* long Random(void)   [XBIOS $11] */
-            uVar3 = xbios(Random);
+            uVar3 = Random();
             if ((uVar3 & 3) == 0) goto LAB_0001fc26;
             clear_requester();
-            uVar8 = 0xf6c8;
+            pcMsg2 = "Disarm failed!";
             goto LAB_0001fa86;
           }
         }
@@ -306,16 +296,16 @@ LAB_0001fbae:
         uVar6 = prompt_cancel();
         g_spell_caster_slot = (byte)uVar6;
         if ((g_spell_caster_slot == 0) ||
-           (((g_characters[(short)(ushort)g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
+           (((g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
              (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
-            (g_characters[(short)(ushort)g_party_slot_to_char[(short)(uVar6 & 0xff)]].pSpell_level
+            (g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].pSpell_level
              [1] == 0)))) goto LAB_0001f854;
         g_spell_index = SPELL_C_TRZP;
         g_caster_slot = g_spell_caster_slot;
         BVar7 = deduct_spell_points();
         if (BVar7 != FALSE) goto LAB_0001fbae;
         clear_requester();
-        uVar8 = 0xf62a;
+        pcMsg2 = "\n\nNot enough spell points.";
         goto LAB_0001fa86;
       }
       if ((BVar5 == 0x4c) || (BVar5 == INPUT_MENU_8)) {
@@ -328,32 +318,30 @@ LAB_0001fbae:
     uVar6 = prompt_cancel();
     g_spell_caster_slot = (byte)uVar6;
     if (g_spell_caster_slot != 0) {
-      if ((ushort)((ushort)g_party_spell[0] & 1 << (g_spell_caster_slot & 0x3f)) == 0) {
+      if ((ushort)(g_party_spell[0] & 1 << (g_spell_caster_slot & 0x3f)) == 0) {
         g_party_spell[0] = (byte)(1 << (g_spell_caster_slot & 0x3f)) | g_party_spell[0];
-        if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
+        if ((g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
                     /* long Random(void)   [XBIOS $11] */
-          uVar3 = xbios(Random);
+          uVar3 = Random();
           if (((uVar3 & 3) == 0) && (g_trap_type != CHEST_TRAP_NONE)) {
             clear_requester();
             print_string("\n\nIt looks like a ");
-            uVar8 = (ushort)((uint)g_apszTrap_names[(short)(ushort)g_trap_type] >> 0x10);
-            uVar9 = SUB42(g_apszTrap_names[(short)(ushort)g_trap_type],0);
+            pcMsg = g_apszTrap_names[(short)g_trap_type];
           }
           else {
             clear_requester();
-            uVar8 = 2;
-            uVar9 = 0xf66f;
+            pcMsg = "\n\nYou found nothing.";
           }
-          print_string((char *)CONCAT22(uVar8,uVar9));
+          print_string(pcMsg);
           scroll_delay(6);
         }
       }
       else {
         clear_requester();
-        uVar8 = 0xf684;
+        pcMsg2 = "\n\nHe already checked.";
 LAB_0001fa86:
-        print_line_delay((char *)CONCAT22(2,uVar8));
+        print_line_delay(pcMsg2);
       }
     }
   } while( true );

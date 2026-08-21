@@ -14,11 +14,10 @@ void update_cast_class_label(short party_slot)
   char *pcVar1;
   char *pcVar2;
   
-  pcVar1 = g_text_elements[(short)(ushort)g_party_slot_to_char[party_slot] + 8].pText;
-  pcVar2 = g_class_name_ptrs[g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].cls];
+  pcVar1 = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+  pcVar2 = g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];
   pcVar1[0x22] = *pcVar2;
   pcVar1[0x23] = pcVar2[1];
-  return;
 }
 
 
@@ -38,7 +37,7 @@ BOOL16 disk_error_retry(void)
                 );
     print_string("Use the \"Ignore\" as a LAST resort! ");
     print_string("Would you like to:\n\nRetry\nIgnore");
-    set_valid_choices(g_text_row - 1,(ushort)g_text_row);
+    set_valid_choices(g_text_row - 1,g_text_row);
     local_6 = wait_for_input();
     clear_valid_choices();
     if (((local_6 == INPUT_RETURN) || (local_6 == 0x52)) ||
@@ -51,10 +50,10 @@ BOOL16 disk_error_retry(void)
     return BVar1;
   }
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-  xbios(Ikbdws,(short)0,(char *)local_8);
+  Ikbdws(0, local_8);
   clear_screen();
                     /* void Cconws(char *str)   [GEMDOS $09] */
-  gemdos(Cconws,(char *)"\n\n\n\n\n\n\rThere was a disk error.\n\rPlease press reset to reboot the disk.\n\r");
+  Cconws("\n\n\n\n\n\n\rThere was a disk error.\n\rPlease press reset to reboot the disk.\n\r");
   do {
   } while( true );
 }
@@ -110,7 +109,6 @@ BT_INPUT wait_for_input(void)
   ushort uVar6;
   BT_MOUSE_EVENT BVar7;
   bool bVar8;
-  ushort uVar9;
   ushort uVar10;
   short local_10;
   short local_e;
@@ -126,10 +124,9 @@ LAB_0001ca5c:
       sVar4 = timer_expired();
       if (sVar4 != 0) {
         update_mouse_shape(g_nMouse_x,g_nMouse_y,(short)(char)g_fExploring);
-        uVar9 = 0;
         uVar10 = 200;
         keyCode = read_system_timer();
-        uVar3 = _ldiv(keyCode,CONCAT22(uVar9,uVar10));
+        uVar3 = keyCode / uVar10;
         if (g_tick != (uVar3 & 0xffff)) {
           g_tick = uVar3 & 0xffff;
           iVar2 = g_tick >> 4;
@@ -207,12 +204,12 @@ LAB_0001ca5c:
           }
                     /* long Random(void)   [XBIOS $11] */
           if ((g_fExploring != 0) &&
-             (((uVar3 = xbios(Random), (uVar3 & 0x7f >> g_fNight) == 2 ||
+             (((uVar3 = Random(), (uVar3 & 0x7f >> g_fNight) == 2 ||
                (g_fTamper_detected != FALSE)) && (local_c == 0)))) {
             return INPUT_ENCOUNTER;
           }
                     /* long Random(void)   [XBIOS $11] */
-          if (((g_fExploring != 0) && (uVar3 = xbios(Random), (uVar3 & 0xff) == 2)) &&
+          if (((g_fExploring != 0) && (uVar3 = Random(), (uVar3 & 0xff) == 2)) &&
              (local_c == 0)) {
             return INPUT_ENCOUNTER_ALT;
           }
@@ -245,7 +242,7 @@ LAB_0001ce7a:
             if (local_10 != local_c) {
               get_cast_row_elements(local_c);
             }
-            if ((g_characters[(short)(ushort)g_party_slot_to_char[(ushort)(BVar5 - 0x30)]].status &
+            if ((g_characters[g_party_slot_to_char[(ushort)(BVar5 - 0x30)]].status &
                 ST_EMPTY) == 0) goto LAB_0001ce7a;
           }
           local_e = BVar5 - 0x2f;
@@ -254,10 +251,10 @@ LAB_0001ce7a:
       }
 LAB_0001cecc:
                     /* long Bconstat(short dev)   [BIOS $01] */
-      keyCode = bios(Bconstat,(short)2);
+      keyCode = Bconstat(2);
       if (keyCode != 0) {
                     /* long Bconin(short dev)   [BIOS $02] */
-        keyCode = bios(Bconin,(short)2);
+        keyCode = Bconin(2);
         asciiKey = (BT_INPUT)keyCode;
         if (asciiKey == INPUT_NONE) {
           asciiKey = (BT_INPUT)((uint)keyCode >> 0x10) | 0x1000;
@@ -359,19 +356,18 @@ void party_needs_sp_restore(void)
   
   sVar1 = 0;
   for (sVar2 = 1; sVar2 < 7; sVar2 = sVar2 + 1) {
-    if (((g_characters[(short)(ushort)g_party_slot_to_char[sVar2]].status &
+    if (((g_characters[g_party_slot_to_char[sVar2]].status &
          (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
-       (g_characters[(short)(ushort)g_party_slot_to_char[sVar2]].wSp !=
-        g_characters[(short)(ushort)g_party_slot_to_char[sVar2]].wSp_max)) {
-      g_characters[(short)(ushort)g_party_slot_to_char[sVar2]].wSp =
-           g_characters[(short)(ushort)g_party_slot_to_char[sVar2]].wSp + 1;
+       (g_characters[g_party_slot_to_char[sVar2]].wSp !=
+        g_characters[g_party_slot_to_char[sVar2]].wSp_max)) {
+      g_characters[g_party_slot_to_char[sVar2]].wSp =
+           g_characters[g_party_slot_to_char[sVar2]].wSp + 1;
       sVar1 = sVar1 + 1;
     }
   }
   if (sVar1 != 0) {
     redraw_status_area();
   }
-  return;
 }
 
 
@@ -380,10 +376,9 @@ void party_needs_sp_restore(void)
 void apply_time_of_day_color(void)
 
 {
-  g_sky_colour = g_hour_colour[(short)(ushort)g_hour];
+  g_sky_colour = g_hour_colour[g_hour];
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  xbios(Setcolor,(short)6,(short)g_sky_colour);
-  return;
+  Setcolor(6, g_sky_colour);
 }
 
 
@@ -423,9 +418,8 @@ void restore_saved_palette(void)
   
   for (local_6 = 0; local_6 < 0x10; local_6 = local_6 + 1) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-    xbios(Setcolor,(short)local_6,(short)g_palette_saved[local_6]);
+    Setcolor(local_6, g_palette_saved[local_6]);
   }
-  return;
 }
 
 
@@ -437,7 +431,6 @@ void hide_mouse_now(void)
   if (g_mouse_hide_depth == 0) {
     linea_hide_mouse();
   }
-  return;
 }
 
 
@@ -449,7 +442,6 @@ void show_mouse_now(void)
   if (g_mouse_hide_depth == 0) {
     linea_show_mouse();
   }
-  return;
 }
 
 
@@ -481,7 +473,6 @@ void mouse_visibility(BOOL16 show)
       g_mouse_hide_depth = 0;
     }
   }
-  return;
 }
 
 
@@ -492,19 +483,17 @@ void redraw_screen(void)
 {
   reorder_party_by_status();
   redraw_cast_area();
-  return;
 }
 
 
 /* ---- refresh_cast_row  0001D424 ---- */
 
-void refresh_cast_row(ushort party_slot)
+void refresh_cast_row(short party_slot)
 
 {
   refresh_cast_list();
-  draw_element_list(g_text_elements + (short)(ushort)g_party_slot_to_char[party_slot] + 8,0,
+  draw_element_list(g_cast_rows + g_party_slot_to_char[party_slot],0,
                     party_slot << 3);
-  return;
 }
 
 
@@ -518,15 +507,14 @@ void redraw_cast_area(void)
   
   refresh_cast_list();
   for (local_6 = 0; local_6 < 7; local_6 = local_6 + 1) {
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
-      list = g_text_elements + (short)(ushort)g_party_slot_to_char[local_6] + 8;
+    if ((g_characters[g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
+      list = g_cast_rows + g_party_slot_to_char[local_6];
     }
     else {
       list = g_text_elements;
     }
     draw_element_list(list,0,local_6 << 3);
   }
-  return;
 }
 
 
@@ -538,28 +526,29 @@ void calc_initiative(short party_slot)
   ushort uVar1;
   uint local_14;
   long i;
-  uint local_8;
+  /* signed: the clamp is `cmpi.l #10` / ble and `cmpi.l #-10` / bge. */
+  long local_8;
   
   local_8 = 10;
-  if (0xf < g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].wDx) {
-    local_8 = 10 - (g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].wDx - 0xf);
+  if (0xf < g_characters[g_party_slot_to_char[party_slot]].wDx) {
+    local_8 = 10 - (g_characters[g_party_slot_to_char[party_slot]].wDx - 0xf);
   }
   if (party_slot == 0) {
-    if (g_characters[(short)(ushort)g_party_slot_to_char[0]].race == RACE_HUMAN) {
-      local_8 = (long)g_characters[(short)(ushort)g_party_slot_to_char[0]].nAc;
+    if (g_characters[g_party_slot_to_char[0]].race == RACE_HUMAN) {
+      local_8 = (long)g_characters[g_party_slot_to_char[0]].nAc;
     }
     else {
-      local_14 = (uint)g_characters[(short)(ushort)g_party_slot_to_char[0]].race;
+      local_14 = (uint)g_characters[g_party_slot_to_char[0]].race;
       local_8 = local_8 - (uint)(g_monster_stats[local_14] & 0x1f);
     }
   }
   else {
-    if (g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].cls == CLASS_MONK) {
-      local_8 = local_8 - (uint)g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].wLevel
+    if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_MONK) {
+      local_8 = local_8 - (uint)g_characters[g_party_slot_to_char[party_slot]].wLevel
       ;
     }
     for (i = 0; i < 8; i = i + 1) {
-      uVar1 = g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].pItems[i];
+      uVar1 = g_characters[g_party_slot_to_char[party_slot]].pItems[i];
       if ((uVar1 != 0) && ((uVar1 & 0x8000) != 0)) {
         local_8 = local_8 - (uint)(g_level_bonus[uVar1 & 0xff] & 0xf);
       }
@@ -576,8 +565,7 @@ void calc_initiative(short party_slot)
   else {
     local_8 = 10;
   }
-  g_characters[(short)(ushort)g_party_slot_to_char[party_slot]].nAc = (*(ushort *)((char *)&local_8 + 2));
-  return;
+  g_characters[g_party_slot_to_char[party_slot]].nAc = (*(ushort *)((char *)&local_8 + 2));
 }
 
 
@@ -586,8 +574,8 @@ void calc_initiative(short party_slot)
 void refresh_cast_list(void)
 
 {
+  char *pcMsg;
   BT_STATUS BVar1;
-  ushort uVar2;
   short i;
   char *sp;
   
@@ -596,52 +584,51 @@ void refresh_cast_list(void)
     if (6 < i) {
       return;
     }
-    BVar1 = g_characters[(short)(ushort)g_party_slot_to_char[i]].status;
+    BVar1 = g_characters[g_party_slot_to_char[i]].status;
     if ((BVar1 & ST_EMPTY) == 0) {
-      sp = g_text_elements[(short)(ushort)g_party_slot_to_char[i] + 8].pText;
+      sp = g_cast_rows[g_party_slot_to_char[i]].pText;
       calc_initiative(i);
-      if (g_characters[(short)(ushort)g_party_slot_to_char[i]].nAc < -9) {
+      if (g_characters[g_party_slot_to_char[i]].nAc < -9) {
         strcpy(sp + 0x10,"LO");
       }
       else {
-        format_number((long)g_characters[(short)(ushort)g_party_slot_to_char[i]].nAc,sp + 0x10,2,0);
+        format_number((long)g_characters[g_party_slot_to_char[i]].nAc,sp + 0x10,2,0);
       }
       if ((BVar1 & ST_DEAD) == 0) {
         if ((BVar1 & ST_STONED) != 0) {
-          uVar2 = 0xf4e8;
+          pcMsg = "STON";
           goto LAB_0001d7c2;
         }
         if ((BVar1 & ST_POISONED) != 0) {
-          uVar2 = 0xf4ed;
+          pcMsg = "POIS";
           goto LAB_0001d7c2;
         }
         if ((BVar1 & ST_INSANE) != 0) {
-          uVar2 = 0xf4f2;
+          pcMsg = "NUTS";
           goto LAB_0001d7c2;
         }
         if ((BVar1 & ST_POSSESSED) != 0) {
-          uVar2 = 0xf4f7;
+          pcMsg = "POSS";
           goto LAB_0001d7c2;
         }
         if ((BVar1 & ST_OLD) != 0) {
-          uVar2 = 0xf4fc;
+          pcMsg = " OLD";
           goto LAB_0001d7c2;
         }
         if ((BVar1 & ST_PARALYSED) != 0) {
-          uVar2 = 0xf501;
+          pcMsg = "PARA";
           goto LAB_0001d7c2;
         }
-        format_number((long)g_characters[(short)(ushort)g_party_slot_to_char[i]].nHp_max,sp + 19,4,0)
-        ;
+        format_number((long)g_characters[g_party_slot_to_char[i]].nHp_max,sp + 19,4,0);
       }
       else {
-        uVar2 = 0xf4e3;
+        pcMsg = "DEAD";
 LAB_0001d7c2:
-        strcpy(sp + 19,(char *)CONCAT22(2,uVar2));
+        strcpy(sp + 19,pcMsg);
       }
-      format_number((long)g_characters[(short)(ushort)g_party_slot_to_char[i]].nHp,
-                    g_text_elements[(short)(ushort)g_party_slot_to_char[i] + 1].pText,4,0);
-      format_number((uint)g_characters[(short)(ushort)g_party_slot_to_char[i]].wSp,sp + 0x1d,4,0);
+      format_number((long)g_characters[g_party_slot_to_char[i]].nHp,
+                    g_text_elements[g_party_slot_to_char[i] + 1].pText,4,0);
+      format_number((uint)g_characters[g_party_slot_to_char[i]].wSp,sp + 0x1d,4,0);
     }
     i = i + 1;
   } while( true );
@@ -658,7 +645,6 @@ void strcpy(char *dst,char *src)
     dst = dst + 1;
     src = src + 1;
   }
-  return;
 }
 
 
@@ -667,19 +653,19 @@ void strcpy(char *dst,char *src)
 void get_cast_row_elements(short slot1)
 
 {
-  TEXT_ELEMENT *list;
+  short ch;
+  TEXT_ELEMENT *row;
   
   if (slot1 != 0) {
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[(short)(slot1 + -1)]].status & ST_EMPTY)
-        == 0) {
-      list = g_text_elements + (short)(ushort)g_party_slot_to_char[(short)(slot1 + -1)] + 8;
+    ch = g_party_slot_to_char[(short)(slot1 + -1)];
+    if ((g_characters[ch].status & ST_EMPTY) == 0) {
+      row = &g_cast_rows[ch];
     }
     else {
-      list = g_text_elements;
+      row = g_text_elements;
     }
-    draw_element_list(list,0,(slot1 + -1) * 8);
+    draw_element_list(row,0,(slot1 + -1) * 8);
   }
-  return;
 }
 
 
@@ -688,32 +674,23 @@ void get_cast_row_elements(short slot1)
 void set_cast_row_color(short slot1)
 
 {
-  uint a;
-  ulong uVar1;
-  uint uVar2;
+  short ch;
+  TEXT_ELEMENT *row;
   
-  a = (uint)g_party_slot_to_char[(short)(slot1 + -1)];
-  uVar1 = _ulmul(a,100);
-  if ((*(ushort *)((long)g_characters[0].pItems + (uVar1 - 0x24)) & 1) == 0) {
-    uVar1 = _ulmul(a,0x14);
-    (&g_text_elements[8].bFg)[uVar1] = 0xf;
-    uVar1 = _ulmul(a,0x14);
-    (&g_text_elements[8].bBg)[uVar1] = 2;
-    uVar2 = (uint)(ushort)((slot1 + -1) * 8);
-    uVar1 = _ulmul(a,0x14);
-    draw_element_list((TEXT_ELEMENT *)(&g_text_elements[8].bFg + uVar1),(short)(uVar2 >> 0x10),
-                      (short)uVar2);
-    uVar1 = _ulmul(a,0x14);
-    (&g_text_elements[8].bFg)[uVar1] = 0;
-    uVar1 = _ulmul(a,0x14);
-    (&g_text_elements[8].bBg)[uVar1] = 2;
+  ch = g_party_slot_to_char[(short)(slot1 + -1)];
+  if ((g_characters[ch].status & ST_EMPTY) == 0) {
+    row = &g_cast_rows[ch];
+    row->bFg = 0xf;
+    row->bBg = 2;
+    draw_element_list(row,0,(slot1 + -1) * 8);
+    row->bFg = 0;
+    row->bBg = 2;
   }
   else {
     g_text_elements[0].bBg = 0;
     draw_element_list(g_text_elements,0,(slot1 + -1) * 8);
     g_text_elements[0].bBg = 2;
   }
-  return;
 }
 
 
@@ -741,7 +718,6 @@ void move_party_member(ushort from,ushort to)
   local_c = (uint)to;
   g_party_slot_to_char[local_c] = bVar1;
   redraw_screen();
-  return;
 }
 
 
@@ -769,7 +745,6 @@ void load_compressed_image(short fhandle)
   huffman_decompress(img,32000);
   mouse_visibility(TRUE);
   fade_palette_to(palette,2);
-  return;
 }
 
 
@@ -787,7 +762,7 @@ void fade_palette_to(short *pal,short delay)
   
   for (i = 0; i < 0x10; i = i + 1) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-    sVar3 = xbios(Setcolor,(short)i,(short)-1);
+    sVar3 = Setcolor(i, -1);
     g_palette_saved[i] = sVar3;
   }
   for (i = 0; i < 8; i = i + 1) {
@@ -825,11 +800,21 @@ void fade_palette_to(short *pal,short delay)
     }
     restore_saved_palette();
   }
-  return;
 }
 
 
 /* ---- set_scroll_delay  0001DD84 ---- */
+
+/* Work out how coarsely the text window should scroll, and scroll it.
+
+   The name is half the story: it picks g_scroll_delay and then does the
+   scroll, with the mouse hidden across it.
+
+   g_scroll_speed, 0 to 9, becomes a delay of 3, 2, 1 or 0, which
+   smooth_scroll_text uses to index g_scroll_step for 8, 4, 2 or 1 scan
+   lines a pass.  So the low settings move the window in one jump and the
+   high ones creep it up a line at a time, waiting on the frame tick
+   between each -- the larger the setting, the smoother and the slower. */
 
 void set_scroll_delay(void)
 
@@ -849,83 +834,114 @@ void set_scroll_delay(void)
   mouse_visibility(FALSE);
   smooth_scroll_text();
   mouse_visibility(TRUE);
-  return;
 }
 
 
 /* ---- print_char  0001DDEA ---- */
 
+/* Draw one character at the cursor and step past it.
+
+   The x it draws at is g_text_x + col * 6, and both halves matter: the
+   column contributes a flat six pixels a character, while advance_text_x
+   adds the glyph's own width less five to g_text_x, so the running total
+   comes to width + 1.  That is how a proportional font is placed by a
+   routine that still counts columns.
+
+   The character goes through g_cursor_element, the one run kept for this,
+   with a NUL written after it. */
+
 void print_char(short c)
 
 {
-  ushort uVar1;
+  ushort col;
   
   if (c == 10) {
     newline();
   }
   else {
-    *g_text_elements[0xf].pText = (char)c;
-    g_text_elements[0xf].pText[1] = '\0';
-    uVar1 = (ushort)g_text_col;
+    *g_cursor_element.pText = (char)c;
+    g_cursor_element.pText[1] = '\0';
+    col = g_text_col;
     g_text_col = g_text_col + 1;
-    draw_element_list(g_text_elements + 0xf,g_text_x + uVar1 * 6,(ushort)g_text_row << 3);
+    draw_element_list(&g_cursor_element,g_text_x + col * 6,g_text_row << 3);
     advance_text_x(c);
   }
-  return;
 }
 
 
 /* ---- draw_text_at_cursor  0001DE58 ---- */
 
+/* Draw a whole string at the cursor, then walk the column past it.
+
+   It borrows g_cursor_element rather than building a run of its own:
+   pText is pointed at the caller's string for the one call and put back
+   afterwards, so print_char still finds its own one-character buffer
+   there.  A leading newline is taken first, and the column and g_text_x
+   are advanced afterwards, character by character. */
+
 void draw_text_at_cursor(char *s)
 
 {
-  char *pcVar1;
+  char *saved;
   
   if (*s == '\n') {
     s = s + 1;
     newline();
   }
-  pcVar1 = g_text_elements[0xf].pText;
-  g_text_elements[0xf].pText = s;
-  draw_element_list(g_text_elements + 0xf,g_text_x + (ushort)g_text_col * 6,(ushort)g_text_row << 3)
-  ;
-  g_text_elements[0xf].pText = pcVar1;
+  saved = g_cursor_element.pText;
+  g_cursor_element.pText = s;
+  draw_element_list(&g_cursor_element,g_text_x + g_text_col * 6,g_text_row << 3);
+  g_cursor_element.pText = saved;
   while (*s != '\0') {
     advance_text_x((ushort)(byte)*s);
     g_text_col = g_text_col + 1;
     s = s + 1;
   }
-  return;
 }
 
 
 /* ---- advance_text_x  0001DEE0 ---- */
 
+/* Step the pen past one glyph.
+
+   g_font_offsets gives each glyph's x in the font strip, starting at space,
+   so the gap between one entry and the next is that glyph's width.  Five
+   comes off because print_char's column already contributes six pixels a
+   character, which leaves one pixel between them. */
+
 void advance_text_x(short ch)
 
 {
-  g_text_x = (g_font_offsets[(short)(ch + -0x1f)] - g_font_offsets[(short)(ch + -0x20)]) + -5 +
-             g_text_x;
-  return;
+  short i;
+  
+  i = ch - ' ';
+  g_text_x = (g_font_offsets[i + 1] - g_font_offsets[i]) - 5 + g_text_x;
 }
 
 
 /* ---- print_string  0001DF1C ---- */
 
+/* Expand a string into g_print_buf and hand it to the wrapper.
+
+   The only work here is the plural mark.  `^one^many^` picks the first
+   part when g_fPlural is clear and the second when it is set, so
+   " point^^s^ of damage" prints as one point or as two points, and the
+   caller sets g_fPlural just before.  Either part may be empty, which is
+   what the doubled mark in that example is. */
+
 void print_string(char *s)
 
 {
-  char cVar1;
-  char *local_8;
+  char c;
+  char *out;
   
-  local_8 = g_print_buf;
+  out = g_print_buf;
   do {
     if (*s == '^') {
       if (g_fPlural == 0) {
         while (s = s + 1, *s != '^') {
-          *local_8 = *s;
-          local_8 = local_8 + 1;
+          *out = *s;
+          out = out + 1;
         }
         do {
           s = s + 1;
@@ -936,31 +952,43 @@ void print_string(char *s)
           s = s + 1;
         } while (*s != '^');
         while (s = s + 1, *s != '^') {
-          *local_8 = *s;
-          local_8 = local_8 + 1;
+          *out = *s;
+          out = out + 1;
         }
       }
-      local_8 = local_8 + -1;
+      out = out + -1;
     }
     else {
-      *local_8 = *s;
+      *out = *s;
     }
     s = s + 1;
-    cVar1 = *local_8;
-    local_8 = local_8 + 1;
-  } while (cVar1 != '\0');
+    c = *out;
+    out = out + 1;
+  } while (c != '\0');
   wrap_text(g_print_buf);
-  return;
 }
 
 
 /* ---- wrap_text  0001DFCA ---- */
 
+/* Break a line at the window edge and draw it.
+
+   Characters are copied into g_wrap_line while x accumulates their widths
+   the same way advance_text_x does, and limit is the column the line may
+   reach -- twenty, less whatever the proportional width has already eaten.
+   On reaching it the line is backed up to the last space, drawn, and a new
+   line started.
+
+   The tail decides whether the remainder needs a break of its own: it does
+   not if it fits, if it is empty, if the string opened with '~', or if it
+   ends on a space or on . , ! ? < -- punctuation that should not be left
+   hanging at the start of the next line. */
+
 void wrap_text(char *str)
 
 {
-  short local_a;
-  ushort mx;
+  short x;
+  ushort limit;
   short i;
   char ch;
   
@@ -968,11 +996,11 @@ void wrap_text(char *str)
   if (ch == '~') {
     str = str + 1;
   }
-  local_a = 0;
-  mx = 20 - (short)(g_text_x + 4) / 6;
+  x = 0;
+  limit = 20 - (short)(g_text_x + 4) / 6;
   i = 0;
   while (str[i] != '\0') {
-    if ((str[i] == '\n') || (mx <= (ushort)((ushort)g_text_col + i))) {
+    if ((str[i] == '\n') || (limit <= (ushort)(g_text_col + i))) {
       if (str[i] == '\n') {
         str = str + (short)(i + 1);
       }
@@ -982,64 +1010,69 @@ void wrap_text(char *str)
         for (str = str + i; *str == ' '; str = str + 1) {
         }
       }
-      g_wrap_widths[i] = 0;
-      draw_text_at_cursor((char *)g_wrap_widths);
+      g_wrap_line[i] = 0;
+      draw_text_at_cursor(g_wrap_line);
       newline();
       i = 0;
-      local_a = 0;
-      mx = 20;
+      x = 0;
+      limit = 20;
     }
     else {
-      g_wrap_widths[i] = str[i];
-      local_a = (g_font_offsets[(ushort)((byte)str[i] - 0x1f)] -
-                g_font_offsets[(ushort)((byte)str[i] - 0x20)]) + -5 + local_a;
-      mx = 20 - (short)(local_a + g_text_x + 4) / 6;
+      g_wrap_line[i] = str[i];
+      x = (g_font_offsets[(ushort)((byte)str[i] - 0x1f)] -
+                g_font_offsets[(ushort)((byte)str[i] - 0x20)]) + -5 + x;
+      limit = 20 - (short)(x + g_text_x + 4) / 6;
       i = i + 1;
     }
   }
-  g_wrap_widths[i] = 0;
-  if (((((((ushort)((ushort)g_text_col + i) < mx) || (i == 0)) || (ch == '~')) ||
-       ((i = i + -1, g_wrap_widths[i] == 0x20 || (g_wrap_widths[i] == 0x2e)))) ||
-      ((g_wrap_widths[i] == 0x2c || ((g_wrap_widths[i] == 0x21 || (g_wrap_widths[i] == 0x3f)))))) ||
-     (g_wrap_widths[i] == 0x3c)) {
+  g_wrap_line[i] = 0;
+  if (((((((ushort)(g_text_col + i) < limit) || (i == 0)) || (ch == '~')) ||
+       ((i = i + -1, g_wrap_line[i] == ' ' || (g_wrap_line[i] == '.')))) ||
+      ((g_wrap_line[i] == ',' || ((g_wrap_line[i] == '!' || (g_wrap_line[i] == '?')))))) ||
+     (g_wrap_line[i] == '<')) {
     i = 0;
   }
   else {
     for (; (str[i] != ' ' && (i != 0)); i = i + -1) {
     }
     if (i != 0) {
-      g_wrap_widths[i] = 0;
-      draw_text_at_cursor((char *)g_wrap_widths);
+      g_wrap_line[i] = 0;
+      draw_text_at_cursor(g_wrap_line);
       i = i + 1;
     }
-    if (g_wrap_widths[i] == 0x20) {
+    if (g_wrap_line[i] == ' ') {
       i = i + 1;
     }
     newline();
   }
-  draw_text_at_cursor((char *)(g_wrap_widths + i));
-  return;
+  draw_text_at_cursor(g_wrap_line + i);
 }
 
 
 /* ---- newline  0001E256 ---- */
 
+/* Start a new line, scrolling the window when it is already full.
+
+   The row runs 0 to 11.  At 11 there is nowhere further down, so the text
+   is scrolled up a line and the row stays put.
+
+   The original reads the row, increments it, and then writes 11 back if it
+   had already reached 11.  Nothing can see the value in between -- neither
+   set_scroll_delay nor smooth_scroll_text reads the row -- so it is written
+   here as the choice it actually is. */
+
 void newline(void)
 
 {
-  byte bVar1;
-  bool bVar2;
-  
   g_text_col = 0;
-  bVar1 = g_text_row + 1;
-  bVar2 = 10 < g_text_row;
-  g_text_row = bVar1;
-  if (bVar2) {
+  if (g_text_row < 11) {
+    g_text_row = g_text_row + 1;
+  }
+  else {
     set_scroll_delay();
     g_text_row = 11;
   }
   g_text_x = 0;
-  return;
 }
 
 
@@ -1072,7 +1105,6 @@ void clear_requester(void)
   g_text_row = 0;
   g_text_col = 0;
   g_text_x = 0;
-  return;
 }
 
 
@@ -1087,12 +1119,12 @@ void clear_text_run(short nchars)
   
   local_8[0] = -1;
   local_8[1] = -1;
-  sVar1 = g_text_x + (ushort)g_text_col * 6 + 0xb0;
+  sVar1 = g_text_x + g_text_col * 6 + 0xb0;
   mouse_visibility(FALSE);
   (linea_regs.pLa_vars)->nX1 = sVar1;
-  (linea_regs.pLa_vars)->nY1 = (ushort)g_text_row * 8 + 0x10;
+  (linea_regs.pLa_vars)->nY1 = g_text_row * 8 + 0x10;
   (linea_regs.pLa_vars)->nX2 = sVar1 + nchars * 6 + -1;
-  (linea_regs.pLa_vars)->nY2 = (ushort)g_text_row * 8 + 0x17;
+  (linea_regs.pLa_vars)->nY2 = g_text_row * 8 + 0x17;
   (linea_regs.pLa_vars)->nColbit0 = 1;
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
@@ -1104,7 +1136,6 @@ void clear_text_run(short nchars)
   (linea_regs.pLa_vars)->nClip = 0;
   linea_fill_rect(linea);
   mouse_visibility(TRUE);
-  return;
 }
 
 
@@ -1137,7 +1168,6 @@ void clear_requester_body(void)
   g_text_row = 0;
   g_text_col = 0;
   g_text_x = 0;
-  return;
 }
 
 
@@ -1150,7 +1180,6 @@ void reorder_party_by_status(void)
   move_status_to_back(ST_STONED);
   move_status_to_back(ST_PARALYSED);
   move_status_to_back(ST_EMPTY);
-  return;
 }
 
 
@@ -1170,12 +1199,12 @@ void move_status_to_back(BT_STATUS mask)
       return;
     }
     uVar3 = uVar4;
-    if ((g_characters[(short)(ushort)g_party_slot_to_char[uVar4]].status & mask) != 0) {
+    if ((g_characters[g_party_slot_to_char[uVar4]].status & mask) != 0) {
       do {
         uVar2 = uVar3;
         uVar3 = uVar2 + 1;
         if (6 < (long)uVar3) goto LAB_0001e666;
-      } while ((mask & g_characters[(short)(ushort)g_party_slot_to_char[uVar2 + 1]].status) != 0);
+      } while ((mask & g_characters[g_party_slot_to_char[uVar2 + 1]].status) != 0);
       bVar1 = g_party_slot_to_char[uVar4];
       g_party_slot_to_char[uVar4] = g_party_slot_to_char[uVar2 + 1];
       g_party_slot_to_char[uVar2 + 1] = bVar1;

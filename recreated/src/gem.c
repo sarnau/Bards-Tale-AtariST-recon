@@ -34,7 +34,6 @@ void gem_init(void)
   g_anVdi_work_in[10] = 2;
   g_nVdi_handle = g_nGem_handle;
   v_opnvwk(g_anVdi_work_in,&g_nVdi_handle,g_anVdi_work_out);
-  return;
 }
 
 
@@ -69,7 +68,6 @@ void draw_panel(BT_PANEL panel,short frame)
     *(byte *)(puVar1 + 0xb) = *puVar3;
     puVar1 = puVar1 + 80;
   }
-  return;
 }
 
 
@@ -96,7 +94,6 @@ void show_panel(BT_PANEL panel)
     draw_panel(panel,0);
     mouse_visibility(TRUE);
   }
-  return;
 }
 
 
@@ -130,7 +127,6 @@ void redraw_panel(BT_PANEL panel)
     linea_fill_rect(linea);
     mouse_visibility(TRUE);
   }
-  return;
 }
 
 
@@ -175,7 +171,6 @@ void next_animation_frame(void)
       g_anPanel_frame[3] = local_6;
     }
   }
-  return;
 }
 
 
@@ -195,7 +190,6 @@ void update_compass_panel(BT_FACING facing)
     draw_panel(PANEL_COMPASS,facing);
   }
   mouse_visibility(TRUE);
-  return;
 }
 
 
@@ -273,11 +267,10 @@ void gem_shutdown(void)
 
 {
                     /* long Cconin(void)   [GEMDOS $01] */
-  gemdos(Cconin);
+  Cconin();
   wind_close(g_gem_window);
   v_clsvwk(g_nVdi_handle);
   appl_exit();
-  return;
 }
 
 
@@ -297,10 +290,9 @@ void gem_selftest(void)
 
 {
   wind_get(0,WF_WORKXYWH,&g_desk_x,&g_desk_y,&g_desk_w,&g_desk_h);
-  g_gem_window = wind_create(0x21,g_desk_x,g_desk_y,g_desk_w,g_desk_h);
+  g_gem_window = wind_create(NAME | SIZER,g_desk_x,g_desk_y,g_desk_w,g_desk_h);
   wind_set(g_gem_window,WF_NAME,"testing GEM",0,0);
   wind_open(g_gem_window,g_desk_x,g_desk_y,g_desk_w,g_desk_h);
-  return;
 }
 
 
@@ -335,10 +327,10 @@ long read_system_timer(void)
   long lVar1;
   
                     /* long Super(void *stack)   [GEMDOS $20] */
-  g_pSuper_ssp = (void *)gemdos(Super,(void *)0x0);
+  g_pSuper_ssp = (void *)Super(0x0);
   lVar1 = *g_pHz200;
                     /* long Super(void *stack)   [GEMDOS $20] */
-  gemdos(Super,(void *)g_pSuper_ssp);
+  Super(g_pSuper_ssp);
   return lVar1;
 }
 
@@ -355,7 +347,6 @@ void delay_ticks(short n)
   do {
     lVar2 = read_system_timer();
   } while (lVar2 < (short)(n * 7) + lVar1);
-  return;
 }
 
 
@@ -368,10 +359,10 @@ short timer_expired(void)
   long timer;
   
                     /* long Super(void *stack)   [GEMDOS $20] */
-  g_pSuper_ssp = (void *)gemdos(Super,(void *)0x0);
+  g_pSuper_ssp = (void *)Super(0x0);
   timer = *g_pHz200;
                     /* long Super(void *stack)   [GEMDOS $20] */
-  gemdos(Super,(void *)g_pSuper_ssp);
+  Super(g_pSuper_ssp);
   if (timer < g_next_poll_tick) {
     result = 0;
   }
@@ -389,8 +380,7 @@ void install_critical_handler(void)
 
 {
                     /* void * Setexc(short number, void *vec)   [BIOS $05] */
-  p_00020170 = bios(Setexc,(short)0x101,(void *)critical_error_handler);
-  return;
+  p_00020170 = Setexc(0x101, critical_error_handler);
 }
 
 
@@ -431,31 +421,31 @@ void load_icons_and_cursor(void)
   
   g_pHz200 = &_hz_200;
                     /* long Super(void *stack)   [GEMDOS $20] */
-  g_pSuper_ssp = (void *)gemdos(Super,(void *)0x0);
+  g_pSuper_ssp = (void *)Super(0x0);
   sVar1 = _nflops;
   g_nMax_drive = sVar1 + -1;
   conterm = 2;
                     /* long Super(void *stack)   [GEMDOS $20] */
-  gemdos(Super,(void *)g_pSuper_ssp);
+  Super(g_pSuper_ssp);
   gem_init();
   install_critical_handler();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar2 = gemdos(Fopen,(char *)"icons",(short)0);
+  lVar2 = Fopen("icons", 0);
   open_compressed_file((short)lVar2);
   huffman_decompress(g_icons_data,0x1cfc);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,(short)(short)lVar2);
+  Fclose((short)lVar2);
   load_font();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar2 = gemdos(Fopen,(char *)"curs",(short)0);
+  lVar2 = Fopen("curs", 0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar3 = gemdos(Fread,(short)(short)lVar2,(long)0x172,(void *)&g_mform_arrow_up);
+    lVar3 = Fread((short)lVar2, 0x172, &g_mform_arrow_up);
     if (-1 < lVar3) break;
     BVar4 = disk_error_retry();
   } while (BVar4 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  gemdos(Fclose,(short)(short)lVar2);
+  Fclose((short)lVar2);
   linea_init();
   g_pCur_font = &g_game_font;
   (linea_regs.pLa_vars)->pFbase = (short *)g_game_font.pDat_table;
@@ -475,7 +465,7 @@ void load_icons_and_cursor(void)
   (linea_regs.pLa_vars)->nLstlin = -1;
   (linea_regs.pLa_vars)->nStyle = 0;
                     /* void * Physbase(void)   [XBIOS $02] */
-  g_screen_base = xbios(Physbase);
+  g_screen_base = Physbase();
   g_pControlp_data = g_pHeap_next;
   g_pPanel_icons = (byte *)((long)g_pHeap_next + 0x1d00);
   g_pHeap_next = (void *)((long)g_pHeap_next + 0x53b0);
@@ -487,8 +477,7 @@ void load_icons_and_cursor(void)
         bbyte = g_abBit_mask[(short)(7 - bit)] | bbyte;
       }
     }
-    g_abBit_reverse[(short)(ushort)i] = bbyte;
+    g_abBit_reverse[(short)i] = bbyte;
     i = i + 1;
   } while (i != 0);
-  return;
 }
