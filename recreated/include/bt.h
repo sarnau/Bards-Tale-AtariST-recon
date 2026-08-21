@@ -1685,7 +1685,7 @@ extern signed char g_eff_blind;
 extern signed char g_eff_all_foes;
 extern signed char g_eff_hit_bonus;
 extern byte g_summon_expired;
-extern signed char g_eff_disbelieve;
+extern byte g_eff_disbelieve;
 extern byte g_bAntimagic;
 extern BOOL8 g_fCombat_active;
 extern long g_combat_picture;

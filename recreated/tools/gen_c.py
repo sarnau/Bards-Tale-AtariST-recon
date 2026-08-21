@@ -878,6 +878,11 @@ GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 # name -> (declaration as recovered, declaration as meant, field the uses go
 # through -- None when only the declaration changes)
 GLOBAL_TYPE = {
+    # The original zero-extends it before the test -- clr.w D0; move.b; cmpi.w
+    # #0xff -- so it is unsigned.  Declared signed, "g_eff_disbelieve == 0xff"
+    # can never be true, and gcc deletes the arm that reveals the doppelganger
+    # along with the "DOPPLEGANGER   " it writes over the character's row.
+    "g_eff_disbelieve": ("signed char g_eff_disbelieve", "byte g_eff_disbelieve", None),
     # cmp.l and move.l, and four bytes of storage: the database says short[2]
     # and the header dropped the array, so the recreation kept the low half of
     # the last damage roll and compared the reroll against that.
