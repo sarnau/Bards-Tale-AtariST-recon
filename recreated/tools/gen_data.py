@@ -104,6 +104,11 @@ def named_elsewhere():
     return set(re.findall(r"\b[A-Za-z_]\w*\b", text))
 
 
+# a label the database never named, or a jump table the C no longer dispatches
+# through -- as opposed to a global with a name of its own
+ANON = re.compile(r"^(d_[0-9A-F]{8}|jt_[A-Za-z_0-9]+)$")
+
+
 def prune_dead_labels(lines):
     """Drop the anonymous labels nothing names any more.
 
@@ -290,6 +295,25 @@ def main():
     holes = [(a, b) for a, b in holes
              if not any(lo <= a and b <= hi for lo, hi in owned)]
 
+    # What is left between the functions is the switch machinery, and so is the
+    # front of the data segment: the tables the original dispatched through,
+    # and the arms they jumped to -- `jsr <routine>; bra <back>`.  Those
+    # switches are switch statements in the C now, and nothing reaches any of
+    # it: no live source names one of the labels, nothing outside the block
+    # points into it, and the only things that name the arms are the tables,
+    # which nothing names either.
+    #
+    # It comes off the front, which is what makes it safe to take: every global
+    # that stays moves by the same amount, so anything that reaches one by an
+    # offset from a neighbour still arrives.
+    dead_head = min(a for a in names
+                    if data[0] <= a < data[1] and not ANON.match(names[a]))
+    unreached = sum(b - a for a, b in holes) + dead_head - data[0]
+    for a, n in names.items():
+        if data[0] <= a < dead_head or any(lo <= a < hi for lo, hi in holes):
+            assert n not in em.exported, "%s is reached after all" % n
+    holes = []
+
     em.out.append("")
     em.out.append("| %d bytes of data lying between the functions, in %d runs."
                   % (sum(b - a for a, b in holes), len(holes)))
@@ -298,10 +322,10 @@ def main():
         em.run(lo, hi)
 
     em.out.append("")
-    em.out.append("| The data segment: %d bytes, laid out as the original has it."
-                  % (data[1] - data[0]))
-    em.label(data[0])
-    em.run(data[0], data[1])
+    em.out.append("| The data segment from %08X: %d bytes, laid out as the "
+                  "original has it." % (dead_head, data[1] - dead_head))
+    em.label(dead_head)
+    em.run(dead_head, data[1])
     em.out, unnamed = prune_dead_labels(em.out)
     (SRC / "data.s").write_text("\n".join(em.out) + "\n")
 
@@ -329,12 +353,14 @@ def main():
         out.append("\t.space\t%d" % (bss[1] - addr))
     (SRC / "bss.s").write_text("\n".join(out) + "\n")
 
-    print("  data.s   %d bytes between the functions, %d bytes of data segment"
-          % (sum(b - a for a, b in holes), data[1] - data[0]))
+    print("  data.s   %d bytes of data segment, from %08X"
+          % (data[1] - dead_head, dead_head))
     print("           %d relocations written as symbols, %d of them needing a new "
           "label" % (em.resolved, extra))
     print("           %d jump-table slots zeroed; nothing reads them now" % em.dead)
     print("           %d anonymous labels dropped; nothing names them" % unnamed)
+    print("           %d bytes of switch machinery left out; nothing reaches it"
+          % unreached)
     print("  bss.s    %d bytes, %d labels" % (bss[1] - bss[0], len(labelled)))
 
 
