@@ -2981,7 +2981,7 @@ def keep_long_move(text, addr, forced):
     return m.group(1) + name + m.group(3)
 
 
-def asm_module(items, title, note, funcs, gl, mod_lo=None, stop=None):
+def asm_module(items, title, note, funcs, gl, start=None, stop=None):
     """Emit the hand-written routines as assembly rather than guessing at C.
 
     Their arguments arrive in registers and several of them end in rte, so a C
@@ -3006,8 +3006,8 @@ def asm_module(items, title, note, funcs, gl, mod_lo=None, stop=None):
         rows = []
         for line in (ACACHE / ("%08x.s" % addr)).read_text().splitlines():
             if ": " in line:
-                at, ins = line.split(": ", 1)
-                rows.append((int(at, 16), ins.strip()))
+                ins_at, ins = line.split(": ", 1)
+                rows.append((int(ins_at, 16), ins.strip()))
         listing[addr] = rows
     # a routine that continues past the jump it ends with -- see
     # extents.claimed_gaps -- gets the rest of itself back here
@@ -3053,8 +3053,8 @@ def asm_module(items, title, note, funcs, gl, mod_lo=None, stop=None):
            "| %s" % note,
            "|",
            "\t.text", ""]
-    for start, (lo, hi) in claimed.items():
-        if start in listing:
+    for owner, (lo, hi) in claimed.items():
+        if owner in listing:
             local.setdefault(lo, ".L%08X" % lo)
             for m in marks:
                 if lo <= m < hi:
@@ -3086,10 +3086,7 @@ def asm_module(items, title, note, funcs, gl, mod_lo=None, stop=None):
     gl_names = {a: n for a, n, _, _, _ in gl} if gl else {}
     sites = reloc_addrs() if stop is not None else set()
     spans = extents.load()
-    # mod_lo and covered, not start and at: this function already uses both of
-    # those as loop variables further up, and a parameter by either name is
-    # quietly overwritten before it is read
-    covered = mod_lo
+    covered = start                  # how much of the range has been emitted
 
     for addr, name, sig in items:
         if stop is not None and covered is not None and covered < addr:
@@ -3106,19 +3103,20 @@ def asm_module(items, title, note, funcs, gl, mod_lo=None, stop=None):
         for i, (a, ins) in enumerate(lines):
             if a in local:
                 out.append("%s:" % local[a])
-            end = lines[i + 1][0] if i + 1 < len(lines) else claimed.get(addr, (a + 2,))[0]
-            inside = sorted(m for m in marks if a < m < end)
+            ins_end = (lines[i + 1][0] if i + 1 < len(lines)
+                       else claimed.get(addr, (a + 2,))[0])
+            inside = sorted(m for m in marks if a < m < ins_end)
             if inside:
                 # the program writes into this instruction while it runs, so the
                 # word it writes into has to have a name of its own
-                words = read_at(image, a, end - a)
+                words = read_at(image, a, ins_end - a)
                 for k in range(0, len(words), 2):
-                    at = a + k
-                    if at in inside:
-                        out.append("\t.globl\tp_%08X" % at)
-                        out.append("p_%08X:" % at)
+                    word_at = a + k
+                    if word_at in inside:
+                        out.append("\t.globl\tp_%08X" % word_at)
+                        out.append("p_%08X:" % word_at)
                     out.append("\t.short\t0x%04x\t\t| %08X  %s"
-                               % (struct.unpack_from(">H", words, k)[0], at,
+                               % (struct.unpack_from(">H", words, k)[0], word_at,
                                   ins if k == 0 else "(patched at run time)"))
                 continue
             out.append("\t%-38s| %08X  %s"
@@ -3144,7 +3142,7 @@ def asm_module(items, title, note, funcs, gl, mod_lo=None, stop=None):
         if True:
             out.append("| The data this module's routines work on, kept beside them so the")
             out.append("| whole of %08X..%08X is one file and can be checked in one piece."
-                       % (mod_lo if mod_lo is not None else items[0][0], stop))
+                       % (start if start is not None else items[0][0], stop))
             out += data_tail(image, covered, stop, gl_names, sites)
             out.append("")
     if forced:
@@ -3337,7 +3335,7 @@ def main():
                 "registers and\n| several of these end in rte.  The library is here "
                 "because the program cannot\n| run without it, not because it was "
                 "reconstructed: these are its own instructions.", funcs, gl,
-                mod_lo=module_start.get(name) if name in OWNS_ITS_DATA else None,
+                start=module_start.get(name) if name in OWNS_ITS_DATA else None,
                 stop=module_end.get(name) if name in OWNS_ITS_DATA else None))
         else:
             out = ["/* The Bard's Tale (Atari ST) -- %s\n *\n"
