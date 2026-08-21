@@ -109,6 +109,18 @@ def named_elsewhere():
 ANON = re.compile(r"^(d_[0-9A-F]{8}|jt_[A-Za-z_0-9]+)$")
 
 
+# Bytes that belong to no C variable and that nothing reaches: what is left of
+# the strings the C now carries as its own literals.  Taken one region at a
+# time, each checked before it goes in -- the whole tail has to be text, every
+# run of it has to appear a second time in the built program (the C literal),
+# and no code may reach into the range.
+TRIMMED = [
+    # after g_trap_name_ptrs, which is char *[8] and correct: the trap and
+    # magic-mouth text, 53 runs, every one of them already in the program twice
+    (0x31FC2, 0x3303E),
+]
+
+
 def prune_dead_labels(lines):
     """Drop the anonymous labels nothing names any more.
 
@@ -325,7 +337,15 @@ def main():
     em.out.append("| The data segment from %08X: %d bytes, laid out as the "
                   "original has it." % (dead_head, data[1] - dead_head))
     em.label(dead_head)
-    em.run(dead_head, data[1])
+    at = dead_head
+    for lo, hi in sorted(TRIMMED):
+        if not dead_head <= lo < hi <= data[1]:
+            continue
+        em.run(at, lo)
+        at = hi
+        em.label(at)          # run() leaves the label at its own start alone
+    em.run(at, data[1])
+    trimmed = sum(hi - lo for lo, hi in TRIMMED)
     em.out, unnamed = prune_dead_labels(em.out)
     (SRC / "data.s").write_text("\n".join(em.out) + "\n")
 
@@ -361,6 +381,8 @@ def main():
     print("           %d anonymous labels dropped; nothing names them" % unnamed)
     print("           %d bytes of switch machinery left out; nothing reaches it"
           % unreached)
+    print("           %d bytes of orphaned data left out, in %d region%s"
+          % (trimmed, len(TRIMMED), "" if len(TRIMMED) == 1 else "s"))
     print("  bss.s    %d bytes, %d labels" % (bss[1] - bss[0], len(labelled)))
 
 
