@@ -98,6 +98,36 @@ def named_elsewhere():
     return set(re.findall(r"\b[A-Za-z_]\w*\b", text))
 
 
+def prune_dead_labels(lines):
+    """Drop the anonymous labels nothing names any more.
+
+    A d_XXXXXXXX label exists so a pointer somewhere can be written as a symbol
+    rather than as a number.  Where the C side now carries the string as a
+    literal, nothing points at it and the name is noise.  Only the name goes:
+    the bytes stay exactly where they are, so nothing that reaches data by an
+    offset from a neighbour can notice.
+    """
+    used = set()
+    for line in lines:
+        m = re.match(r"^\t\.(?:long|word|byte)\s+(.*)$", line)
+        if m:
+            used |= set(re.findall(r"[A-Za-z_]\w*", m.group(1)))
+    used |= named_elsewhere()
+
+    out, gone = [], 0
+    for line in lines:
+        m = re.match(r"^(d_[0-9A-F]{8}):", line)
+        if not m or m.group(1) in used:
+            out.append(line)
+            continue
+        gone += 1
+        if out and out[-1] == "\t.globl\t%s" % m.group(1):
+            out.pop()
+        if out and out[-1] == "":
+            out.pop()
+    return out, gone
+
+
 class Emitter:
     def __init__(self, image, names, is_func, relocs, sizes, spans=()):
         self.image, self.names, self.is_func = image, names, is_func
@@ -263,6 +293,7 @@ def main():
                   % (data[1] - data[0]))
     em.label(data[0])
     em.run(data[0], data[1])
+    em.out, unnamed = prune_dead_labels(em.out)
     (SRC / "data.s").write_text("\n".join(em.out) + "\n")
 
     out = ["| The Bard's Tale (Atari ST) -- the uninitialised data.",
@@ -294,6 +325,7 @@ def main():
     print("           %d relocations written as symbols, %d of them needing a new "
           "label" % (em.resolved, extra))
     print("           %d jump-table slots zeroed; nothing reads them now" % em.dead)
+    print("           %d anonymous labels dropped; nothing names them" % unnamed)
     print("  bss.s    %d bytes, %d labels" % (bss[1] - bss[0], len(labelled)))
 
 
