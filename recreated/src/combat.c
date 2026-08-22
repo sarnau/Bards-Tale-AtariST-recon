@@ -458,7 +458,7 @@ short apply_status_effect(ushort target)
 
 {
   byte left;
-  ushort group;
+  ushort which;
   ushort at;
   
   if ((target & 0x80) == 0) {
@@ -487,8 +487,8 @@ switchD_00014112_caseD_7:
       else {
         if (g_monster_special != MATK_POSSESS) goto LAB_0001459c;
 LAB_000140f6:
-        group = (ushort)g_monster_special;
-        switch(group) {
+        which = (ushort)g_monster_special;
+        switch(which) {
         case 0:
           return 0;
         case 1:
@@ -578,50 +578,50 @@ LAB_000140f6:
     }
   }
   else {
-    group = target & 0x7f;
-    if (g_monster_group_count[group] == 0) {
+    which = target & 0x7f;
+    if (g_monster_group_count[which] == 0) {
       return 0;
     }
     at = 0;
-    while ((at < g_monster_group_count[group] &&
-           ((g_monster_init[(long)(short)at + (uint)group * 100] & 1) == 0))) {
+    while ((at < g_monster_group_count[which] &&
+           ((g_monster_init[(long)(short)at + (uint)which * 100] & 1) == 0))) {
       at = at + 1;
     }
-    g_monster_init[(long)(short)at + (uint)group * 100] =
-         g_monster_init[(long)(short)at + (uint)group * 100] & 0xfe;
+    g_monster_init[(long)(short)at + (uint)which * 100] =
+         g_monster_init[(long)(short)at + (uint)which * 100] & 0xfe;
     if ((g_monster_special < MATK_STONE) &&
        (g_monster_special = MATK_NONE,
-       g_damage_total < g_monster_hp[(long)(short)at + (uint)group * 100])) {
-      g_monster_hp[(long)(short)at + (uint)group * 100] =
-           g_monster_hp[(long)(short)at + (uint)group * 100] - (char)g_damage_total;
+       g_damage_total < g_monster_hp[(long)(short)at + (uint)which * 100])) {
+      g_monster_hp[(long)(short)at + (uint)which * 100] =
+           g_monster_hp[(long)(short)at + (uint)which * 100] - (char)g_damage_total;
       return 0;
                     /* MATK_NONE -- nothing to apply; returns 0.  MATK_AGE also lands here when the
                        target is slot 0, after clearing g_monster_special. */
     }
-    for (; at < g_monster_group_count[group]; at = at + 1) {
-      g_monster_hp[(long)(short)at + (uint)group * 100] =
-           g_monster_hp[(long)(short)(at + 1) + (uint)group * 100];
-      g_monster_init[(long)(short)at + (uint)group * 100] =
-           g_monster_init[(long)(short)(at + 1) + (uint)group * 100];
+    for (; at < g_monster_group_count[which]; at = at + 1) {
+      g_monster_hp[(long)(short)at + (uint)which * 100] =
+           g_monster_hp[(long)(short)(at + 1) + (uint)which * 100];
+      g_monster_init[(long)(short)at + (uint)which * 100] =
+           g_monster_init[(long)(short)(at + 1) + (uint)which * 100];
     }
-    left = g_monster_group_count[group] - 1;
-    g_monster_group_count[group] = left;
+    left = g_monster_group_count[which] - 1;
+    g_monster_group_count[which] = left;
     if (left == 0) {
-      g_group_summoned[group] = 0;
+      g_group_summoned[which] = 0;
     }
     for (at = 0; (short)at < 0x10; at = at + 1) {
       if ((g_kill_type[(short)at] == 0) ||
-         (g_kill_type[(short)at] == g_monster_group_type[group])) {
-        g_kill_type[(short)at] = g_monster_group_type[group];
+         (g_kill_type[(short)at] == g_monster_group_type[which])) {
+        g_kill_type[(short)at] = g_monster_group_type[which];
         g_kill_count[(short)at] = g_kill_count[(short)at] + 1;
         break;
       }
     }
   }
 LAB_0001459c:
-  group = 1;
+  which = 1;
 switchD_00014112_default:
-  return group;
+  return which;
 }
 
 
@@ -1656,7 +1656,7 @@ BOOL16 prompt_member_number(short a1)
   BOOL8 fMember;
   BOOL8 fSummon;
   short last;
-  byte first;
+  byte top;
   short width;
   byte n;
   byte allow;
@@ -1686,13 +1686,13 @@ BOOL16 prompt_member_number(short a1)
   if (((a1 == 2) || (a1 == 3)) || (a1 == 4)) {
     if (a1 == 4) {
       allow = 4;
-      first = 1;
+      top = 1;
     }
     else {
       allow = 8;
-      first = 3;
+      top = 3;
     }
-    for (group = (ushort)first;
+    for (group = (ushort)top;
         (-1 < (short)group && (g_monster_group_count[(short)group] == 0)); group = group - 1
         ) {
     }
@@ -1709,10 +1709,10 @@ BOOL16 prompt_member_number(short a1)
       return TRUE;
     }
     print_string("\n");
-    first = g_text_row;
+    top = g_text_row;
     print_monster_groups();
-    if (first != g_text_row) {
-      set_valid_choices((ushort)first,g_text_row - 1);
+    if (top != g_text_row) {
+      set_valid_choices((ushort)top,g_text_row - 1);
     }
   }
   g_fMember_prompt = TRUE;
