@@ -2746,11 +2746,13 @@ CITY_LOCALS = [
     ("void learn_next_spell_level(", [("puVar1", "pLevel")]),
     ("BOOL16 iron_gate(short", [("local_6", "at")]),
     ("void garths_shoppe(void)", [("sVar2", "width")]),
+    # The database types pAttr as ushort *[10] and names it, so the pointers
+    # into g_characters are the fields themselves rather than arithmetic on
+    # the array's address.  Only the four the decompiler still leaves
+    # unnamed need one here.
     ("void advance_level(ushort",
      [("a1", "party_slot"), ("bVar4", "fStrength"),
-      ("local_34", "nCandidates"), ("acStack_32", "attribs"),
-      ("aiStack_2c", "pAttr"),      # [i*2] current field, [i*2+1] base field
-      ("uVar1", "roll"), ("sVar3", "pick")]),
+      ("count", "nCandidates"), ("uVar1", "roll"), ("iVar3", "pick")]),
     ("short review_board(void)",
      [("bVar1", "ch"), ("uVar2", "at"), ("sStack_12", "conBonus"),
       ("uStack_10", "nClasses")]),

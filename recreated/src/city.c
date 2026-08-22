@@ -2052,51 +2052,51 @@ LAB_00023c0e:
 void advance_level(ushort party_slot)
 
 {
-  uint roll;
-  short pick;
+  ulong roll;
+  long pick;
   BOOL8 fStrength;
-  ushort nCandidates;
-  char attribs [6];
-  long pAttr [10];
+  uint nCandidates;
+  byte attribs [6];
+  ushort *pAttr [10];
   
-  fStrength = g_characters[g_party_slot_to_char[party_slot]].wSt_base < 0x12;
+  fStrength = g_characters[(long)g_party_slot_to_char[party_slot]].wSt_base < 18;
   if (fStrength) {
-    pAttr[0] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 6);
-    pAttr[1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 16);
-    attribs[0] = '\0';
+    pAttr[0] = &g_characters[(long)g_party_slot_to_char[party_slot]].wSt;
+    pAttr[1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wSt_base;
+    attribs[0] = 0;
   }
-  nCandidates = (ushort)fStrength;
-  if (g_characters[g_party_slot_to_char[party_slot]].wIq_base < 0x12) {
-    pAttr[(short)nCandidates * 2] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 8);
-    pAttr[(short)nCandidates * 2 + 1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 18);
-    attribs[(short)nCandidates] = '\x01';
+  nCandidates = (uint)fStrength;
+  if (g_characters[(long)g_party_slot_to_char[party_slot]].wIq_base < 18) {
+    pAttr[(long)nCandidates * 2] = &g_characters[(long)g_party_slot_to_char[party_slot]].wIq;
+    pAttr[(long)nCandidates * 2 + 1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wIq_base;
+    attribs[(long)nCandidates] = 1;
     nCandidates = nCandidates + 1;
   }
-  if (g_characters[g_party_slot_to_char[party_slot]].wDx_base < 0x12) {
-    pAttr[(short)nCandidates * 2] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 10);
-    pAttr[(short)nCandidates * 2 + 1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 20);
-    attribs[(short)nCandidates] = '\x02';
+  if (g_characters[(long)g_party_slot_to_char[party_slot]].wDx_base < 18) {
+    pAttr[(long)nCandidates * 2] = &g_characters[(long)g_party_slot_to_char[party_slot]].wDx;
+    pAttr[(long)nCandidates * 2 + 1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wDx_base;
+    attribs[(long)nCandidates] = 2;
     nCandidates = nCandidates + 1;
   }
-  if (g_characters[g_party_slot_to_char[party_slot]].wCn_base < 0x12) {
-    pAttr[(short)nCandidates * 2] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 12);
-    pAttr[(short)nCandidates * 2 + 1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 22);
-    attribs[(short)nCandidates] = '\x03';
+  if (g_characters[(long)g_party_slot_to_char[party_slot]].wCn_base < 18) {
+    pAttr[(long)nCandidates * 2] = &g_characters[(long)g_party_slot_to_char[party_slot]].wCn;
+    pAttr[(long)nCandidates * 2 + 1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wCn_base;
+    attribs[(long)nCandidates] = 3;
     nCandidates = nCandidates + 1;
   }
-  if (g_characters[g_party_slot_to_char[party_slot]].wLk_base < 0x12) {
-    pAttr[(short)nCandidates * 2] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 14);
-    pAttr[(short)nCandidates * 2 + 1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 24);
-    attribs[(short)nCandidates] = '\x04';
+  if (g_characters[(long)g_party_slot_to_char[party_slot]].wLk_base < 18) {
+    pAttr[(long)nCandidates * 2] = &g_characters[(long)g_party_slot_to_char[party_slot]].wLk;
+    pAttr[(long)nCandidates * 2 + 1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wLk_base;
+    attribs[(long)nCandidates] = 4;
     nCandidates = nCandidates + 1;
   }
   if (nCandidates != 0) {
                     /* long Random(void)   [XBIOS $11] */
     roll = Random();
-    pick = (short)(roll & 7) % nCandidates;
-    *(short *)pAttr[pick * 2] = *(short *)pAttr[pick * 2] + 1;
-    *(short *)pAttr[pick * 2 + 1] = *(short *)pAttr[pick * 2 + 1] + 1;
-    msg_attribute_increase((short)attribs[pick]);
+    pick = (long)(roll & 7) % nCandidates;
+    *pAttr[(long)pick * 2] = *pAttr[(long)pick * 2] + 1;
+    *pAttr[(long)pick * 2 + 1] = *pAttr[(long)pick * 2 + 1] + 1;
+    msg_attribute_increase((long)(char)attribs[pick]);
   }
 }
 
