@@ -878,7 +878,17 @@ def transform(raw, jts, data):
     text = widen_trap_calls(text)
     text = address_literals(text, SYMBOL_NAMES, PATCHED_SLOTS)
     text = fix_code_addresses(text, SYMBOL_NAMES)
-    text = re.sub(r"\bg_anim_frame(?=\s*\[|\s*\+)", "g_anim_frames", text)
+    # Two different globals are called g_anim_frame in the database: a short at
+    # 0002F17E that next_animation_frame counts up, and a short[20] at 00035AF8
+    # that step_icon_anim keeps one entry of per animated icon.  Telling them
+    # apart by what follows the name is not safe -- "g_anim_frame + 1" is the
+    # counter and "g_anim_frame + i" is the array -- and reading the plus as an
+    # array turned the increment into an assignment of the array's own address,
+    # which left the city animation indexing its frames from a truncated
+    # pointer.  Only a subscript is the array; the one place that takes its
+    # address says so itself.
+    text = re.sub(r"\bg_anim_frame(?=\s*\[)", "g_anim_frames", text)
+    text = text.replace("= g_anim_frame + i;", "= g_anim_frames + i;")
     text = re.sub(r"\b_(g_\w+)\b", r"\1", text)
     # A call through something the database only types as void *.  The cast
     # says what the instruction does; the pointer itself stays as it is.

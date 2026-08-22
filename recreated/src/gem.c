@@ -137,7 +137,7 @@ void next_animation_frame(void)
 {
   short frame;
   
-  g_anim_frame = g_anim_frames + 1;
+  g_anim_frame = g_anim_frame + 1;
   if (0xb < g_anim_frame) {
     g_anim_frame = 0;
     if (g_anPanel_active[0] != 0) {
