@@ -1848,6 +1848,38 @@ def clean_monsters_attack_party(text):
     return out
 
 
+def split_summon_special(text):
+    """Three slots in spell_summon_special that hold more than one thing.
+
+    monster_id is an entry of g_summon_monster_id everywhere except once,
+    where it is the NPC's base hit points; `at` is a loop index except once,
+    where it is the hit points rolled from that base.  And ch2 is the same
+    character as ch -- the original loaded g_party_slot_to_char[0] twice --
+    so one of them is enough.
+    """
+    if "short spell_summon_special(void)" not in text:
+        return text
+    text = text.replace("  ushort hp;\n", "  ushort hp;\n  byte hpBase;\n"
+                                          "  ushort hpRoll;\n")
+    for was, now in (
+            ("        monster_id = pNpc->bHp_base;", "        hpBase = pNpc->bHp_base;"),
+            ("        at = (ushort)monster_id + ((ushort)hpRandom & (ushort)roll);",
+             "        hpRoll = (ushort)hpBase + ((ushort)hpRandom & (ushort)roll);"),
+            ("        if (0xff < at) {\n          at = 0xff;\n        }",
+             "        if (0xff < hpRoll) {\n          hpRoll = 0xff;\n        }"),
+            ("        g_characters[g_party_slot_to_char[0]].nHp = at;",
+             "        g_characters[g_party_slot_to_char[0]].nHp = hpRoll;"),
+            ("        g_characters[g_party_slot_to_char[0]].nHp_max = at;",
+             "        g_characters[g_party_slot_to_char[0]].nHp_max = hpRoll;"),
+            ("        ch2 = g_party_slot_to_char[0];\n", ""),
+            ("        g_characters[(short)ch2].nHp_max = hp;",
+             "        g_characters[(short)ch].nHp_max = hp;"),
+            ("  ushort ch2;\n", "")):
+        assert was in text, "spell_summon_special: no match for %r" % was[:44]
+        text = text.replace(was, now, 1)
+    return text
+
+
 def split_cast_spell(text):
     """Two of cast_spell's slots each hold two unrelated things.
 
@@ -2392,6 +2424,13 @@ CITY_LOCALS = [
 
 # combat.c: the same, a name for each of the decompiler's scratch variables.
 COMBAT_LOCALS = [
+    ("short spell_summon_special(void)",
+     [("bVar2", "monster_id"),  # and once the NPC's base hit points
+      ("bVar3", "hpRandom"), ("lVar4", "roll"),
+      ("uVar5", "ch"), ("uVar6", "ch2"),   # the same character, loaded twice
+      ("uVar7", "hp"), ("local_12", "at"),  # a loop index, and once the roll
+      ("local_e", "pRow"),      # where the summoned name is written
+      ("local_6", "which")]),   # which entry of g_summon_monster_id
     ("BOOL16 cast_spell(void)",
      [("uVar2", "item"),        # what find_item_of_class turned up, and once
                                 # the hunter's critical chance
@@ -2761,8 +2800,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))
+        split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))
 
 
 
