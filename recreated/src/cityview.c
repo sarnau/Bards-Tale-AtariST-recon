@@ -24,29 +24,29 @@
 void draw_view_quad2(short shape,short slot,short x_off)
 
 {
-  long iVar1;
-  long iVar2;
-  short sStack_14;
-  short sStack_12;
-  short sStack_10;
-  short sStack_e;
-  short sStack_c;
-  short sStack_a;
-  short sStack_8;
-  short sStack_6;
+  long sl;
+  long shp;
+  short src_x1;
+  short src_y1;
+  short src_x2;
+  short src_y2;
+  short dst_x1;
+  short dst_y1;
+  short dst_x2;
+  short dst_y2;
   
-  iVar2 = (long)(short)(shape + -1);
-  iVar1 = (long)slot;
-  sStack_14 = g_city_thru_src[iVar1][iVar2].nX1;
-  sStack_12 = g_city_thru_src[iVar1][iVar2].nY1;
-  sStack_10 = g_city_thru_src[iVar1][iVar2].nX2;
-  sStack_e = g_city_thru_src[iVar1][iVar2].nY2;
-  iVar1 = (long)slot;
-  sStack_c = g_city_thru_dst[iVar1].nX1 + x_off;
-  sStack_a = g_city_thru_dst[iVar1].nY1;
-  sStack_8 = g_city_thru_dst[iVar1].nX2 + x_off;
-  sStack_6 = g_city_thru_dst[iVar1].nY2;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,&sStack_14,g_city_thru_mfdb + slot,&g_view_mfdb);
+  shp = (long)(short)(shape + -1);
+  sl = (long)slot;
+  src_x1 = g_city_thru_src[sl][shp].nX1;
+  src_y1 = g_city_thru_src[sl][shp].nY1;
+  src_x2 = g_city_thru_src[sl][shp].nX2;
+  src_y2 = g_city_thru_src[sl][shp].nY2;
+  sl = (long)slot;
+  dst_x1 = g_city_thru_dst[sl].nX1 + x_off;
+  dst_y1 = g_city_thru_dst[sl].nY1;
+  dst_x2 = g_city_thru_dst[sl].nX2 + x_off;
+  dst_y2 = g_city_thru_dst[sl].nY2;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,&src_x1,g_city_thru_mfdb + slot,&g_view_mfdb);
 }
 
 
@@ -72,20 +72,20 @@ void draw_view_quad(short shape,short slot,short x_off)
 {
   long sl;
   long shp;
-  short sStack_14 [8];
+  short pxy [8];
   
   shp = (long)(short)(shape + -1);
   sl = (long)slot;
-  sStack_14[0] = g_city_tile_src[sl * 4 + shp].nX1;
-  sStack_14[1] = g_city_tile_src[sl * 4 + shp].nY1;
-  sStack_14[2] = g_city_tile_src[sl * 4 + shp].nX2;
-  sStack_14[3] = g_city_tile_src[sl * 4 + shp].nY2;
+  pxy[0] = g_city_tile_src[sl * 4 + shp].nX1;
+  pxy[1] = g_city_tile_src[sl * 4 + shp].nY1;
+  pxy[2] = g_city_tile_src[sl * 4 + shp].nX2;
+  pxy[3] = g_city_tile_src[sl * 4 + shp].nY2;
   sl = (long)slot;
-  sStack_14[4] = g_city_tile_dst[sl].nX1 + x_off;
-  sStack_14[5] = g_city_tile_dst[sl].nY1;
-  sStack_14[6] = g_city_tile_dst[sl].nX2 + x_off;
-  sStack_14[7] = g_city_tile_dst[sl].nY2;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,sStack_14,g_city_tile_mfdb + slot,&g_view_mfdb);
+  pxy[4] = g_city_tile_dst[sl].nX1 + x_off;
+  pxy[5] = g_city_tile_dst[sl].nY1;
+  pxy[6] = g_city_tile_dst[sl].nX2 + x_off;
+  pxy[7] = g_city_tile_dst[sl].nY2;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_tile_mfdb + slot,&g_view_mfdb);
 }
 
 
@@ -108,29 +108,29 @@ void draw_view_quad(short shape,short slot,short x_off)
 void draw_view_edge(short shape,short slot)
 
 {
-  long iVar1;
-  long iVar2;
-  short sStack_14;
-  short sStack_12;
-  short sStack_10;
-  short sStack_e;
-  short sStack_c;
-  short sStack_a;
-  short sStack_8;
-  short sStack_6;
+  long sl;
+  long shp;
+  short src_x1;
+  short src_y1;
+  short src_x2;
+  short src_y2;
+  short dst_x1;
+  short dst_y1;
+  short dst_x2;
+  short dst_y2;
   
-  iVar2 = (long)(short)(shape + -1);
-  iVar1 = (long)slot;
-  sStack_14 = g_city_ahead_src[iVar1 * 4 + iVar2].nX1;
-  sStack_12 = g_city_ahead_src[iVar1 * 4 + iVar2].nY1;
-  sStack_10 = g_city_ahead_src[iVar1 * 4 + iVar2].nX2;
-  sStack_e = g_city_ahead_src[iVar1 * 4 + iVar2].nY2;
-  iVar1 = (long)slot;
-  sStack_c = g_city_ahead_dst[iVar1].nX1;
-  sStack_a = g_city_ahead_dst[iVar1].nY1;
-  sStack_8 = g_city_ahead_dst[iVar1].nX2;
-  sStack_6 = g_city_ahead_dst[iVar1].nY2;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,&sStack_14,g_city_ahead_mfdb + slot,&g_view_mfdb);
+  shp = (long)(short)(shape + -1);
+  sl = (long)slot;
+  src_x1 = g_city_ahead_src[sl * 4 + shp].nX1;
+  src_y1 = g_city_ahead_src[sl * 4 + shp].nY1;
+  src_x2 = g_city_ahead_src[sl * 4 + shp].nX2;
+  src_y2 = g_city_ahead_src[sl * 4 + shp].nY2;
+  sl = (long)slot;
+  dst_x1 = g_city_ahead_dst[sl].nX1;
+  dst_y1 = g_city_ahead_dst[sl].nY1;
+  dst_x2 = g_city_ahead_dst[sl].nX2;
+  dst_y2 = g_city_ahead_dst[sl].nY2;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,&src_x1,g_city_ahead_mfdb + slot,&g_view_mfdb);
 }
 
 
@@ -317,20 +317,20 @@ void build_city_view(void)
 void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)
 
 {
-  short local_a;
-  short local_8;
+  short dcol;
+  short drow;
   short i;
   
-  local_a = 0;
-  local_8 = 0;
+  dcol = 0;
+  drow = 0;
   for (i = 0; i < 5; i = i + 1) {
     g_city_view[i].bLeft =
-         g_city_map[local_8 + side_dy + g_city_row][g_city_col + side_dx + local_a] & 7;
-    g_city_view[i].bCentre = g_city_map[local_8 + g_city_row][g_city_col + local_a];
+         g_city_map[drow + side_dy + g_city_row][g_city_col + side_dx + dcol] & 7;
+    g_city_view[i].bCentre = g_city_map[drow + g_city_row][g_city_col + dcol];
     g_city_view[i].bRight =
-         g_city_map[local_8 + (g_city_row - side_dy)][local_a + g_city_col - side_dx] & 7;
-    local_8 = fwd_dy + local_8;
-    local_a = fwd_dx + local_a;
+         g_city_map[drow + (g_city_row - side_dy)][dcol + g_city_col - side_dx] & 7;
+    drow = fwd_dy + drow;
+    dcol = fwd_dx + dcol;
   }
   g_city_view[2].bCentre = g_city_view[2].bCentre & 7;
   g_city_view[3].bCentre = g_city_view[3].bCentre & 7;
@@ -358,60 +358,60 @@ void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)
 void redraw_city_view(BT_WALK_STEP step)
 
 {
-  BOOL8 bVar1;
-  ushort uVar2;
+  BOOL8 fPlain;
+  ushort shape;
   BOOL16 BVar3;
   BT_WALK_STEP slot;
-  ushort local_6;
+  ushort tile;
   
-  bVar1 = true;
+  fPlain = true;
   clear_view_buffer();
   if ((g_city_view[1].bCentre & 7) == 0) {
     if (g_city_view[2].bCentre == 0) {
       if ((g_city_view[3].bCentre == 0) && (step == WALK_THREE_QUARTER)) {
-        uVar2 = (ushort)g_city_view[3].bLeft;
-        if (uVar2 != 0) {
+        shape = (ushort)g_city_view[3].bLeft;
+        if (shape != 0) {
           if (g_city_view[2].bLeft == 0) {
-            draw_view_quad2(uVar2,0,0);
+            draw_view_quad2(shape,0,0);
           }
-          draw_view_quad(uVar2,0,0);
+          draw_view_quad(shape,0,0);
         }
-        uVar2 = (ushort)g_city_view[3].bRight;
-        if (uVar2 != 0) {
+        shape = (ushort)g_city_view[3].bRight;
+        if (shape != 0) {
           if (g_city_view[2].bRight == 0) {
-            draw_view_quad2(uVar2,0,0x38);
+            draw_view_quad2(shape,0,0x38);
           }
-          draw_view_quad(uVar2,0,0x38);
+          draw_view_quad(shape,0,0x38);
         }
       }
-      uVar2 = (ushort)g_city_view[2].bLeft;
-      if (uVar2 != 0) {
+      shape = (ushort)g_city_view[2].bLeft;
+      if (shape != 0) {
         if (g_city_view[1].bLeft == 0) {
-          draw_view_quad2(uVar2,step + WALK_QUARTER,0);
+          draw_view_quad2(shape,step + WALK_QUARTER,0);
         }
-        draw_view_quad(uVar2,step + WALK_QUARTER,0);
+        draw_view_quad(shape,step + WALK_QUARTER,0);
       }
-      uVar2 = (ushort)g_city_view[2].bRight;
-      if (uVar2 != 0) {
+      shape = (ushort)g_city_view[2].bRight;
+      if (shape != 0) {
         if (g_city_view[1].bRight == 0) {
-          draw_view_quad2(uVar2,step + WALK_QUARTER,0x38);
+          draw_view_quad2(shape,step + WALK_QUARTER,0x38);
         }
-        draw_view_quad(uVar2,step + WALK_QUARTER,0x38);
+        draw_view_quad(shape,step + WALK_QUARTER,0x38);
       }
     }
-    uVar2 = (ushort)g_city_view[1].bLeft;
-    if (uVar2 != 0) {
+    shape = (ushort)g_city_view[1].bLeft;
+    if (shape != 0) {
       if (g_city_view[0].bLeft == 0) {
-        draw_view_quad2(uVar2,step + 5,0);
+        draw_view_quad2(shape,step + 5,0);
       }
-      draw_view_quad(uVar2,step + 5,0);
+      draw_view_quad(shape,step + 5,0);
     }
-    uVar2 = (ushort)g_city_view[1].bRight;
-    if (uVar2 != 0) {
+    shape = (ushort)g_city_view[1].bRight;
+    if (shape != 0) {
       if (g_city_view[0].bRight == 0) {
-        draw_view_quad2(uVar2,step + 5,0x38);
+        draw_view_quad2(shape,step + 5,0x38);
       }
-      draw_view_quad(uVar2,step + 5,0x38);
+      draw_view_quad(shape,step + 5,0x38);
     }
     if (g_city_view[0].bLeft != 0) {
       draw_view_quad((ushort)g_city_view[0].bLeft,step + 9,0);
@@ -421,13 +421,13 @@ void redraw_city_view(BT_WALK_STEP step)
     }
     mirror_view_rows();
   }
-  local_6 = g_city_view[1].bCentre & 7;
+  tile = g_city_view[1].bCentre & 7;
   if ((g_city_view[1].bCentre & 7) == 0) {
-    local_6 = (ushort)g_city_view[2].bCentre;
-    if (local_6 == 0) {
-      local_6 = (ushort)g_city_view[3].bCentre;
+    tile = (ushort)g_city_view[2].bCentre;
+    if (tile == 0) {
+      tile = (ushort)g_city_view[3].bCentre;
       slot = step;
-      if (local_6 == 0) goto LAB_000259a0;
+      if (tile == 0) goto LAB_000259a0;
     }
     else {
       slot = step + 4;
@@ -436,14 +436,14 @@ void redraw_city_view(BT_WALK_STEP step)
   else {
     if (((g_city_view[1].bCentre & 0xf8) != 0) &&
        (BVar3 = load_city_background((ushort)g_city_view[1].bCentre), BVar3 != FALSE)) {
-      bVar1 = false;
+      fPlain = false;
       goto LAB_000259a0;
     }
     slot = 8;
   }
-  draw_view_edge(local_6,slot);
+  draw_view_edge(tile,slot);
 LAB_000259a0:
-  if (bVar1) {
+  if (fPlain) {
     if (step == WALK_SETTLED) {
       g_view_flag = FALSE;
       apply_time_of_day_color();
@@ -489,22 +489,22 @@ BOOL16 load_city_background(short cell)
 void clear_view_buffer(void)
 
 {
-  short sVar1;
-  uint *puVar2;
-  uint *puVar3;
+  short n;
+  uint *pOdd;
+  uint *pRow;
   
-  puVar3 = g_pView_buf;
-  for (sVar1 = 0; sVar1 < 0x13b; sVar1 = sVar1 + 1) {
-    puVar2 = puVar3 + 1;
-    *puVar3 = 0xffff;
-    puVar3 = puVar3 + 2;
-    *puVar2 = 0xffff0000;
+  pRow = g_pView_buf;
+  for (n = 0; n < 0x13b; n = n + 1) {
+    pOdd = pRow + 1;
+    *pRow = 0xffff;
+    pRow = pRow + 2;
+    *pOdd = 0xffff0000;
   }
-  for (sVar1 = 0; sVar1 < 0x12d; sVar1 = sVar1 + 1) {
-    puVar2 = puVar3 + 1;
-    *puVar3 = 0xffffffff;
-    puVar3 = puVar3 + 2;
-    *puVar2 = 0xffff0000;
+  for (n = 0; n < 0x12d; n = n + 1) {
+    pOdd = pRow + 1;
+    *pRow = 0xffffffff;
+    pRow = pRow + 2;
+    *pOdd = 0xffff0000;
   }
 }
 
@@ -539,8 +539,8 @@ void clear_view_buffer(void)
 void load_citypics(void)
 
 {
-  short sVar1;
-  short sVar2;
+  short h;
+  short words;
   long count;
   short i;
   short fh;
@@ -549,12 +549,12 @@ void load_citypics(void)
   g_view_mfdb.pFd_addr = g_pView_buf;
   for (i = 0; i < 13; i = i + 1) {
     g_city_tile_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
-    sVar2 = (short)(g_city_tile_src[i * 4 + 3].nX2 + 0x10) / 0x10;
-    g_city_tile_mfdb[i].nFd_wdwidth = sVar2;
-    g_city_tile_mfdb[i].nFd_w = sVar2 << 4;
-    sVar1 = g_city_tile_src[i * 4 + 3].nY2 + 1;
-    g_city_tile_mfdb[i].nFd_h = sVar1;
-    count = (short)(sVar2 * 8 * sVar1) + count;
+    words = (short)(g_city_tile_src[i * 4 + 3].nX2 + 0x10) / 0x10;
+    g_city_tile_mfdb[i].nFd_wdwidth = words;
+    g_city_tile_mfdb[i].nFd_w = words << 4;
+    h = g_city_tile_src[i * 4 + 3].nY2 + 1;
+    g_city_tile_mfdb[i].nFd_h = h;
+    count = (short)(words * 8 * h) + count;
     g_city_tile_mfdb[i].nFd_nplanes = 4;
     g_city_tile_mfdb[i].nFd_stand = 1;
     g_city_tile_mfdb[i].nFd_r1 = 0;
@@ -563,12 +563,12 @@ void load_citypics(void)
   }
   for (i = 0; i < 9; i = i + 1) {
     g_city_thru_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
-    sVar2 = (short)(g_city_thru_src[i][3].nX2 + 0x10) / 0x10;
-    g_city_thru_mfdb[i].nFd_wdwidth = sVar2;
-    g_city_thru_mfdb[i].nFd_w = sVar2 << 4;
-    sVar1 = g_city_thru_src[i][3].nY2 + 1;
-    g_city_thru_mfdb[i].nFd_h = sVar1;
-    count = (short)(sVar2 * 8 * sVar1) + count;
+    words = (short)(g_city_thru_src[i][3].nX2 + 0x10) / 0x10;
+    g_city_thru_mfdb[i].nFd_wdwidth = words;
+    g_city_thru_mfdb[i].nFd_w = words << 4;
+    h = g_city_thru_src[i][3].nY2 + 1;
+    g_city_thru_mfdb[i].nFd_h = h;
+    count = (short)(words * 8 * h) + count;
     g_city_thru_mfdb[i].nFd_nplanes = 4;
     g_city_thru_mfdb[i].nFd_stand = 1;
     g_city_thru_mfdb[i].nFd_r1 = 0;
@@ -577,12 +577,12 @@ void load_citypics(void)
   }
   for (i = 0; i < 9; i = i + 1) {
     g_city_ahead_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
-    sVar2 = (short)(g_city_ahead_src[i * 4 + 3].nX2 + 0x10) / 0x10;
-    g_city_ahead_mfdb[i].nFd_wdwidth = sVar2;
-    g_city_ahead_mfdb[i].nFd_w = sVar2 << 4;
-    sVar1 = g_city_ahead_src[i * 4 + 3].nY2 + 1;
-    g_city_ahead_mfdb[i].nFd_h = sVar1;
-    count = (short)(sVar2 * 8 * sVar1) + count;
+    words = (short)(g_city_ahead_src[i * 4 + 3].nX2 + 0x10) / 0x10;
+    g_city_ahead_mfdb[i].nFd_wdwidth = words;
+    g_city_ahead_mfdb[i].nFd_w = words << 4;
+    h = g_city_ahead_src[i * 4 + 3].nY2 + 1;
+    g_city_ahead_mfdb[i].nFd_h = h;
+    count = (short)(words * 8 * h) + count;
     g_city_ahead_mfdb[i].nFd_nplanes = 4;
     g_city_ahead_mfdb[i].nFd_stand = 1;
     g_city_ahead_mfdb[i].nFd_r1 = 0;
@@ -608,25 +608,25 @@ void load_citypics(void)
 void play_chant_sample(void)
 
 {
-  short sVar1;
-  char local_c [2];
-  char local_a [2];
+  short tick;
+  char cmd_pause [2];
+  char cmd_resume [2];
   short k;
   short j;
   
-  local_a[0] = 0x13;
-  local_c[0] = 0x11;
+  cmd_resume[0] = 0x13;
+  cmd_pause[0] = 0x11;
   if (g_sound_enabled) {
     g_pDigi_sample = g_pChant_data;
     mouse_visibility(FALSE);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    Ikbdws(0, local_a);
+    Ikbdws(0, cmd_resume);
     do {
-      sVar1 = g_frame_tick;
-    } while (sVar1 == 4);
+      tick = g_frame_tick;
+    } while (tick == 4);
     do {
-      sVar1 = g_frame_tick;
-    } while (sVar1 == 5);
+      tick = g_frame_tick;
+    } while (tick == 5);
     digi_begin();
     for (j = 0; j < 27000; j = j + 1) {
       for (k = 0; k < 19; k = k + 1) {
@@ -635,13 +635,13 @@ void play_chant_sample(void)
     }
     digi_end();
     do {
-      sVar1 = g_frame_tick;
-    } while (sVar1 != 5);
+      tick = g_frame_tick;
+    } while (tick != 5);
     do {
-      sVar1 = g_frame_tick;
-    } while (sVar1 != 1);
+      tick = g_frame_tick;
+    } while (tick != 1);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-    Ikbdws(0, local_c);
+    Ikbdws(0, cmd_pause);
     mouse_visibility(TRUE);
   }
 }

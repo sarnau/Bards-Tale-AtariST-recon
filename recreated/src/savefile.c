@@ -13,13 +13,13 @@ short open_file_with_disk_prompt(char *filename,BT_DISK flags)
 {
   /* acStackY_801e: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
-  long iVar2;
+  long i;
   char drive [2];                 /* the letter, for the prompt */
   char path [18];                 /* "B:" and the file name */
-  short local_c;
+  short drive2;
   short fhandle;
   BOOL16 fPrompted;
-  short local_6;
+  short at;
   
   fPrompted = FALSE;
   if (flags == DISK_CHARACTER) {
@@ -30,15 +30,15 @@ short open_file_with_disk_prompt(char *filename,BT_DISK flags)
     fhandle = (short)Fopen(filename, 2);
     if (fhandle < 0) {
       path[0] = 'A';
-      local_6 = 2;
+      at = 2;
       path[1] = ':';
       while (*filename != '\0') {
-        iVar2 = (long)local_6;
-        local_6 = local_6 + 1;
-        path[iVar2] = *filename;
+        i = (long)at;
+        at = at + 1;
+        path[i] = *filename;
         filename = filename + 1;
       }
-      path[local_6] = '\0';
+      path[at] = '\0';
                     /* long Rwabs(short rwflag, void *buf, short count, short recno, short dev)
                        [BIOS $04] */
       Rwabs(0, (void *)0x0, 2, 0, 0);
@@ -60,33 +60,33 @@ short open_file_with_disk_prompt(char *filename,BT_DISK flags)
     }
   }
   else {
-    local_6 = 0;
+    at = 0;
     drive[0] = 'A';
     drive[1] = 0;
-    local_c = 0;
+    drive2 = 0;
     if ((g_nMax_drive != 0) && (flags == DISK_PICTURE)) {
       path[0] = 'B';
       drive[0] = 'B';
-      local_6 = 2;
+      at = 2;
       path[1] = ':';
-      local_c = 2;
+      drive2 = 2;
     }
     while (*filename != '\0') {
-      iVar2 = (long)local_6;
-      local_6 = local_6 + 1;
-      path[iVar2] = *filename;
+      i = (long)at;
+      at = at + 1;
+      path[i] = *filename;
       filename = filename + 1;
     }
-    path[local_6] = '\0';
+    path[at] = '\0';
                     /* long Rwabs(short rwflag, void *buf, short count, short recno, short dev)
                        [BIOS $04] */
-    Rwabs(0, (void *)0x0, 2, 0, local_c / 2);
+    Rwabs(0, (void *)0x0, 2, 0, drive2 / 2);
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
     fhandle = (short)Fopen(path, 2);
     if (fhandle < 0) {
                     /* long Rwabs(short rwflag, void *buf, short count, short recno, short dev)
                        [BIOS $04] */
-      Rwabs(0, (void *)0x0, 2, 0, local_c / 2);
+      Rwabs(0, (void *)0x0, 2, 0, drive2 / 2);
       while( true ) {
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
         fhandle = (short)Fopen(path, 2);
@@ -123,10 +123,10 @@ void save_member_wrapper(char *name,BT_CHARACTER *ch)
 void save_party_members(short a1)
 
 {
-  char acStack_18 [20];
+  char name [20];
   
-  format_char_name(a1,acStack_18);
-  save_member_to_disk(acStack_18,g_characters + g_party_slot_to_char[a1]);
+  format_char_name(a1,name);
+  save_member_to_disk(name,g_characters + g_party_slot_to_char[a1]);
 }
 
 
@@ -135,44 +135,44 @@ void save_party_members(short a1)
 short read_name_list(BT_DIRENT *entry)
 
 {
-  long lVar1;
+  long res;
   BOOL16 BVar2;
-  char local_1a [18];
-  short local_8;
-  short local_6;
+  char rec [18];
+  short n;
+  short handle;
   
-  local_6 = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
-  local_8 = 0;
+  handle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
+  n = 0;
   do {
-    local_8 = local_8 + 1;
+    n = n + 1;
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      lVar1 = Fread(local_6, 0x11, local_1a);
-      if (-1 < lVar1) break;
+      res = Fread(handle, 0x11, rec);
+      if (-1 < res) break;
       BVar2 = disk_error_retry();
     } while (BVar2 == FALSE);
-  } while ((local_8 < 100) && (local_1a[0] != '\0'));
-  if (local_1a[0] == '\0') {
-    local_8 = local_8 + -1;
+  } while ((n < 100) && (rec[0] != '\0'));
+  if (rec[0] == '\0') {
+    n = n + -1;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-    Fseek(-0x11, local_6, 1);
-    entry->bSlot = (byte)local_8;
+    Fseek(-0x11, handle, 1);
+    entry->bSlot = (byte)n;
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      lVar1 = Fwrite(local_6, 0x11, entry);
-      if (-1 < lVar1) break;
+      res = Fwrite(handle, 0x11, entry);
+      if (-1 < res) break;
       BVar2 = disk_error_retry();
     } while (BVar2 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-    Fclose(local_6);
+    Fclose(handle);
     add_dir_entry(entry);
   }
   else {
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-    Fclose(local_6);
-    local_8 = -1;
+    Fclose(handle);
+    n = -1;
   }
-  return local_8;
+  return n;
 }
 
 
@@ -183,8 +183,8 @@ void save_member_to_disk(char *name,BT_CHARACTER *ch)
 {
   char *pcMsg;
   BT_DIRENT *pBVar1;
-  short sVar2;
-  short local_8;
+  short slot;
+  short handle;
   
   if ((ch->status & ST_EMPTY) != 0) {
     return;
@@ -192,9 +192,9 @@ void save_member_to_disk(char *name,BT_CHARACTER *ch)
   pBVar1 = find_dir_entry_by_name(name);
   if (pBVar1 == (BT_DIRENT *)0x0) {
     ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;
-    sVar2 = read_name_list((BT_DIRENT *)name);
-    if (-1 < sVar2) {
-      local_8 = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
+    slot = read_name_list((BT_DIRENT *)name);
+    if (-1 < slot) {
+      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
       goto LAB_0001c1fa;
     }
     clear_requester();
@@ -202,12 +202,12 @@ void save_member_to_disk(char *name,BT_CHARACTER *ch)
   }
   else {
     if (pBVar1->type == DIRENT_CHARACTER) {
-      local_8 = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-      sVar2 = (short)(char)pBVar1->bSlot;
+      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
+      slot = (short)(char)pBVar1->bSlot;
 LAB_0001c1fa:
-      ((long (*)())g_pfnWrite_record)(local_8,sVar2,ch);
+      ((long (*)())g_pfnWrite_record)(handle,slot,ch);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-      Fclose(local_8);
+      Fclose(handle);
       return;
     }
     clear_requester();
@@ -222,10 +222,10 @@ LAB_0001c1fa:
 void add_dir_entry_to_party(BT_DIRENT *a1)
 
 {
-  uint uVar1;
+  uint found;
   
-  uVar1 = find_party_member_by_name(a1->pName);
-  if ((short)uVar1 == 0) {
+  found = find_party_member_by_name(a1->pName);
+  if ((short)found == 0) {
     if (a1->type == DIRENT_CHARACTER) {
       load_member_from_disk(a1->pName,6);
     }
@@ -255,36 +255,36 @@ void save_party_roster(BT_DIRENT *entry)
 
 {
   short handle;
-  long lVar1;
+  long res;
   BT_DIRENT *buf;
   BOOL16 BVar2;
   short mode;
-  char acStack_1a [18];
-  short local_8;
-  short local_6;
+  char name [18];
+  short slot;
+  short fhandle;
   
   handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
   mode = 0;
-  local_6 = handle;
-  lVar1 = ((long)(short)(char)entry->bSlot) * 100;
+  fhandle = handle;
+  res = ((long)(short)(char)entry->bSlot) * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(lVar1, handle, mode);
-  local_8 = 1;
+  Fseek(res, handle, mode);
+  slot = 1;
   do {
-    if (6 < local_8) {
+    if (6 < slot) {
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-      Fclose(local_6);
+      Fclose(fhandle);
       return;
     }
-    format_char_name(local_8,acStack_1a);
-    buf = find_dir_entry_by_name(acStack_1a);
+    format_char_name(slot,name);
+    buf = find_dir_entry_by_name(name);
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      lVar1 = Fwrite(local_6, 0x10, buf);
-      if (-1 < lVar1) break;
+      res = Fwrite(fhandle, 0x10, buf);
+      if (-1 < res) break;
       BVar2 = disk_error_retry();
     } while (BVar2 == FALSE);
-    local_8 = local_8 + 1;
+    slot = slot + 1;
   } while( true );
 }
 
@@ -295,7 +295,7 @@ void check_duplicate_name(BT_DIRENT *a1)
 
 {
   BT_DIRENT *entry;
-  short sVar1;
+  short res;
   char *s;
   
   redraw_screen();
@@ -303,9 +303,9 @@ void check_duplicate_name(BT_DIRENT *a1)
   a1->pName[0xe] = '\0';
   entry = find_dir_entry_by_name(a1->pName);
   if (entry == (BT_DIRENT *)0x0) {
-    sVar1 = read_name_list(a1);
+    res = read_name_list(a1);
     entry = a1;
-    if (sVar1 < 0) {
+    if (res < 0) {
       clear_requester();
       s = "No room left";
       goto LAB_0001c40a;
@@ -338,36 +338,36 @@ void load_party_roster(BT_DIRENT *entry)
   /* acStackY_8807c, auStackY_8806c: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
   short handle;
-  long lVar1;
-  uint uVar2;
+  long res;
+  uint found;
   short handle_00;
   short mode;
-  short local_80;
+  short slot;
   /* One 120-byte buffer the decompiler split in two.  The reads below index
-     acStack_7c past its own end and on into auStack_6c, so they have to stay
+     names past its own end and on into types, so they have to stay
      contiguous and in this order -- fp-$7C and fp-$6C in the original. */
-  char acStack_7c [120];
-  byte *auStack_6c = (byte *)acStack_7c + 16;
+  char names [120];
+  byte *types = (byte *)names + 16;
   
   redraw_screen();
   handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
   mode = 0;
   handle_00 = handle;
-  lVar1 = ((long)(short)(char)entry->bSlot) * 100;
+  res = ((long)(short)(char)entry->bSlot) * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(lVar1, handle_00, mode);
-  local_80 = 1;
-  while ((local_80 < 7 &&
+  Fseek(res, handle_00, mode);
+  slot = 1;
+  while ((slot < 7 &&
          ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0))) {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = Fread(handle, 0x10, acStack_7c + local_80 * 0x11);
-    if ((lVar1 != 0x10) || (acStack_7c[local_80 * 0x11] == '\0')) break;
-    auStack_6c[local_80 * 0x11] = 1;
-    uVar2 = find_party_member_by_name(acStack_7c + local_80 * 0x11);
-    if ((short)uVar2 == 0) {
-      load_member_from_disk(acStack_7c + local_80 * 0x11,6);
+    res = Fread(handle, 0x10, names + slot * 0x11);
+    if ((res != 0x10) || (names[slot * 0x11] == '\0')) break;
+    types[slot * 0x11] = 1;
+    found = find_party_member_by_name(names + slot * 0x11);
+    if ((short)found == 0) {
+      load_member_from_disk(names + slot * 0x11,6);
     }
-    local_80 = local_80 + 1;
+    slot = slot + 1;
   }
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(handle);
@@ -379,49 +379,49 @@ void load_party_roster(BT_DIRENT *entry)
 void load_member_from_disk(char *name,short party_slot)
 
 {
-  BOOL8 bVar1;
-  long iVar2;
-  short sVar4;
-  long lVar3;
+  BOOL8 done;
+  long next;
+  short fhandle;
+  long res;
   BOOL16 BVar5;
-  long local_22;
-  char acStack_1e [18];
-  char *local_c;
-  char *local_8;
+  long at;
+  char rec [18];
+  char *pName;
+  char *pRow;
   
-  sVar4 = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
-  local_22 = 0;
+  fhandle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
+  at = 0;
 LAB_0001c570:
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar3 = Fread(sVar4, 0x11, acStack_1e);
-    if (lVar3 < 0) {
+    res = Fread(fhandle, 0x11, rec);
+    if (res < 0) {
       BVar5 = disk_error_retry();
       if (BVar5 == FALSE) goto LAB_0001c570;
     }
-    lVar3 = strcmp(acStack_1e,name);
-    if (((short)lVar3 == 0) ||
-       (iVar2 = local_22 + 1, bVar1 = 99 < local_22, local_22 = iVar2, bVar1)) {
+    res = strcmp(rec,name);
+    if (((short)res == 0) ||
+       (next = at + 1, done = 99 < at, at = next, done)) {
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-      Fclose(sVar4);
-      if (local_22 < 100) {
-        local_8 = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
-        for (local_22 = 0; name[local_22] != '\0'; local_22 = local_22 + 1) {
-          local_8[local_22] = name[local_22];
+      Fclose(fhandle);
+      if (at < 100) {
+        pRow = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+        for (at = 0; name[at] != '\0'; at = at + 1) {
+          pRow[at] = name[at];
         }
-        for (; local_22 < 0xf; local_22 = local_22 + 1) {
-          local_8[local_22] = ' ';
+        for (; at < 0xf; at = at + 1) {
+          pRow[at] = ' ';
         }
-        sVar4 = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-        ((long (*)())g_pfnRead_record)(sVar4,(short)name[0xf],
+        fhandle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
+        ((long (*)())g_pfnRead_record)(fhandle,(short)name[0xf],
                             g_characters + g_party_slot_to_char[party_slot]);
-        local_c = g_class_name_ptrs
+        pName = g_class_name_ptrs
                   [g_characters[g_party_slot_to_char[party_slot]].cls] + 1;
-        local_8[0x22] =
+        pRow[0x22] =
              *g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];
-        local_8[0x23] = *local_c;
+        pRow[0x23] = *pName;
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-        Fclose(sVar4);
+        Fclose(fhandle);
       }
       else {
         clear_requester();
@@ -439,15 +439,15 @@ LAB_0001c570:
 short memcmp(char *a,char *b,long n)
 
 {
-  long iVar2;
+  long at;
   
-  iVar2 = 0;
+  at = 0;
   while( true ) {
-    if (n <= iVar2) {
+    if (n <= at) {
       return 1;
     }
     if ((short)*a != (short)*b) break;
-    iVar2 = iVar2 + 1;
+    at = at + 1;
     b = b + 1;
     a = a + 1;
   }
@@ -460,56 +460,56 @@ short memcmp(char *a,char *b,long n)
 void delete_member_from_disk(void)
 
 {
-  uint uVar1;
+  uint found;
   short handle;
-  long lVar2;
+  long res;
   BOOL16 BVar3;
   short mode;
-  char acStack_24 [20];
-  BT_INPUT local_10;
-  short local_e;
-  short local_a;
-  short local_8;
-  ushort local_6;
+  char rec [20];
+  BT_INPUT key;
+  short fhandle;
+  short at;
+  short done;
+  ushort chosen;
   
-  local_8 = 0;
-  local_6 = choose_dir_entry(acStack_24);
-  if (local_6 != 0) {
-    uVar1 = find_party_member_by_name(acStack_24);
-    if ((short)uVar1 == 0) {
+  done = 0;
+  chosen = choose_dir_entry(rec);
+  if (chosen != 0) {
+    found = find_party_member_by_name(rec);
+    if ((short)found == 0) {
       clear_requester();
       print_string("This will permanently remove ");
-      print_string(acStack_24);
+      print_string(rec);
       print_string(" from the disk! Do you wish to do this?\n\nYes\nNo");
-      while (local_8 == 0) {
+      while (done == 0) {
         set_valid_choices(g_text_row - 1,g_text_row);
-        local_10 = wait_for_input();
+        key = wait_for_input();
         clear_valid_choices();
-        if ((local_10 == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == local_10)) {
-          local_8 = 1;
+        if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
+          done = 1;
         }
-        if ((local_10 == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == local_10)) {
+        if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
           handle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
           mode = 0;
-          local_e = handle;
-          lVar2 = ((long)(short)acStack_24[0xf]) * 0x11;
+          fhandle = handle;
+          res = ((long)(short)rec[0xf]) * 0x11;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-          Fseek(lVar2, handle, mode);
-          local_a = 0;
-          while (local_a < 0x11) {
-            acStack_24[local_a] = '\0';
-            local_a = local_a + 1;
+          Fseek(res, handle, mode);
+          at = 0;
+          while (at < 0x11) {
+            rec[at] = '\0';
+            at = at + 1;
           }
           do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-            lVar2 = Fwrite(local_e, 0x11, acStack_24);
-            if (-1 < lVar2) break;
+            res = Fwrite(fhandle, 0x11, rec);
+            if (-1 < res) break;
             BVar3 = disk_error_retry();
           } while (BVar3 == FALSE);
-          delete_dir_entry(local_6);
+          delete_dir_entry(chosen);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-          Fclose(local_e);
-          local_8 = 1;
+          Fclose(fhandle);
+          done = 1;
         }
       }
     }
