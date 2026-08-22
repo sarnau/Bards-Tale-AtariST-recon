@@ -97,13 +97,13 @@ LAB_00025eac:
   g_fWalls_swapped = false;
   g_fDamage_square = false;
   g_bPhase_door = false;
-  g_dungeon_level = g_maze_data[0x410];
+  g_dungeon_level = g_maze_data->level[0x10];
   g_fDarkness = false;
   n = 0;
   src_at = 0x416;
   do {
     at = (uint)n;
-    b = g_maze_data[(uint)src_at] & 0x7f;
+    b = g_maze_data->level[(uint)src_at] & 0x7f;
     src_at = src_at + 1;
     n = n + 1;
     pic_name[at] = b;
@@ -284,12 +284,12 @@ LAB_00026146:
   case 65:
                     /* case 'A'   -- dungeon_cmd_ascend
                        'A' -- go up.  Needs MC_FEATURE_HIGH on the square and levitation running;
-                       without both it does nothing.  Bit 0 of g_maze_data[0x415] decides whether
+                       without both it does nothing.  Bit 0 of g_maze_data->level[0x15] decides whether
                        the
                        dungeon number goes up or down, so a level can be built either way round. */
     cell = get_maze_cell(g_party_row,g_party_col);
     if (((cell & MC_FEATURE_HIGH) == 0) || (g_cLevitation_turns == '\0')) goto dungeon_loop_top;
-    if ((g_maze_data[0x415] & 1) != 0) goto LAB_000261bc;
+    if ((g_maze_data->level[0x15] & 1) != 0) goto LAB_000261bc;
     goto LAB_00026392;
   case 68:
     cell = get_maze_cell(g_party_row,g_party_col);
@@ -299,7 +299,7 @@ LAB_00025fa0:
       result = 0xff;
     }
     else {
-      if ((g_maze_data[0x415] & 1) == 0) {
+      if ((g_maze_data->level[0x15] & 1) == 0) {
 LAB_000261bc:
         g_dungeon_number = g_dungeon_number + 1;
       }
@@ -813,7 +813,7 @@ BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 {
   BT_WALL_TYPE wall;
   
-  wall = g_maze_data[(long)(short)(col + row * 0x16)] >> (shift & 0x3f) &
+  wall = g_maze_data->wall[col + row * 0x16] >> (shift & 0x3f) &
             WALL_SECRET;
   if ((wall == WALL_SECRET) && (g_bSee_secret_doors != 0)) {
     wall = WALL_DOOR;
@@ -835,7 +835,7 @@ BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 BT_MAZE_CELL get_maze_cell(short row,short col)
 
 {
-  return (BT_MAZE_CELL)g_maze_data[(long)(short)(col + row * 0x16 + 0x200)];
+  return (BT_MAZE_CELL)g_maze_data->cell[col + row * 0x16];
 }
 
 
@@ -846,7 +846,7 @@ void set_maze_cell(short row,short col,byte value)
 {
   byte *pCell;
   
-  pCell = &g_maze_data[(long)(short)(col + row * 0x16 + 0x200)];
+  pCell = &g_maze_data->cell[col + row * 0x16];
   *pCell = value & *pCell;
 }
 
@@ -1154,7 +1154,7 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
   if ((cell & MC_SPECIAL) != 0) {
     res = find_maze_trigger(0x20,8);
     if (res != 0xff) {
-      a1 = (ushort)g_maze_data[(uint)(ushort)(res + 0x410)];
+      a1 = (ushort)g_maze_data->level[(ushort)(res + 0x10)];
       goto LAB_000273fa;
     }
     res = find_maze_trigger(0x40,0x10);
@@ -1190,8 +1190,8 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     }
     res = find_maze_trigger(0x60,8);
     if (res != 0xff) {
-      g_party_row = (ushort)g_maze_data[(uint)(ushort)(res + 0x410)];
-      g_party_col = (ushort)g_maze_data[(uint)(ushort)(res + 0x411)];
+      g_party_row = (ushort)g_maze_data->level[(ushort)(res + 0x10)];
+      g_party_col = (ushort)g_maze_data->level[(ushort)(res + 0x11)];
       return 1;
     }
     res = find_maze_trigger(0x80,8);
@@ -1218,13 +1218,13 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     if ((res != 0xff) && ((g_bSquare_msg_shown & 4) == 0)) {
       g_bSquare_msg_shown = g_bSquare_msg_shown | 4;
       print_obfuscated_message
-                ((g_maze_data + (uint)(ushort)((g_maze_data[(uint)(ushort)(res + 0x431)] - 0xf8) * 0x100 +
-                                        (ushort)g_maze_data[(uint)(ushort)(res + 0x430)])));
+                (((byte *)g_maze_data + (uint)(ushort)((g_maze_data->level[(ushort)(res + 0x31)] - 0xf8) * 0x100 +
+                                        (ushort)g_maze_data->level[(ushort)(res + 0x30)])));
     }
     res = find_maze_trigger(0xf0,8);
     if (res != 0xff) {
-      g_monster_group_type[0] = g_maze_data[(uint)(ushort)(res + 0x410)];
-      g_monster_group_count[0] = g_maze_data[(uint)(ushort)(res + 0x411)];
+      g_monster_group_type[0] = g_maze_data->level[(ushort)(res + 0x10)];
+      g_monster_group_count[0] = g_maze_data->level[(ushort)(res + 0x11)];
       g_group_count = 0;
       g_fixed_encounter = 1;
       res = combat_round();
@@ -1244,7 +1244,7 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     if ((g_bSquare_msg_shown & 8) == 0) {
       g_bSquare_msg_shown = g_bSquare_msg_shown | 8;
       print_string("\nThere are stairs here, going ");
-      if ((g_maze_data[0x415] & 1) == (cell >> 1 & 1)) {
+      if ((g_maze_data->level[0x15] & 1) == (cell >> 1 & 1)) {
         pcMsg = "up";
       }
       else {
@@ -1326,8 +1326,8 @@ short find_maze_trigger(short offset,short count)
     if (count < 1) {
       return 0xff;
     }
-    if ((g_party_row == (ushort)g_maze_data[(long)(short)(offset + 0x400)]) &&
-       (g_party_col == (ushort)g_maze_data[(long)(short)(offset + 0x401)])) break;
+    if ((g_party_row == (ushort)g_maze_data->level[offset]) &&
+       (g_party_col == (ushort)g_maze_data->level[offset + 1])) break;
     offset = offset + 2;
     count = count + -1;
   }
@@ -1402,7 +1402,7 @@ void disarm_traps_ahead(void)
     for (n = 0; n < 3; n = n + 1) {
       row = wrap_maze_coord(row + drow);
       col = wrap_maze_coord(col + dcol);
-      pCell = &g_maze_data[(long)(short)(col + row * 0x16 + 0x200)];
+      pCell = &g_maze_data->cell[col + row * 0x16];
       *pCell = *pCell & 0xef;
     }
   }
@@ -2960,7 +2960,7 @@ void clear_current_cell_bits(byte mask)
 {
   byte *pCell;
   
-  pCell = &g_maze_data[(long)(short)(g_party_col + g_party_row * 0x16 + 0x200)];
+  pCell = &g_maze_data->cell[g_party_col + g_party_row * 0x16];
   *pCell = mask & *pCell;
 }
 
@@ -2973,7 +2973,7 @@ void clear_current_cell_bits(byte mask)
 void store_maze_content(byte value,short row,short col)
 
 {
-  g_maze_data[(long)(short)(col + row * 0x16 + 0x200)] = value;
+  g_maze_data->cell[col + row * 0x16] = value;
 }
 
 
@@ -2984,5 +2984,5 @@ void store_maze_content(byte value,short row,short col)
 void store_maze_wall(byte value,short row,short col)
 
 {
-  g_maze_data[(long)(short)(col + row * 0x16)] = value;
+  g_maze_data->wall[col + row * 0x16] = value;
 }

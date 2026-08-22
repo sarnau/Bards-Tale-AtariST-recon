@@ -1077,6 +1077,7 @@ typedef struct SWITCH_16BIT_VAL SWITCH_16BIT_VAL;
 typedef struct TEXT_ELEMENT TEXT_ELEMENT;
 typedef struct VDIPB VDIPB;
 typedef struct VDI_RECT VDI_RECT;
+typedef struct BT_MAZE BT_MAZE;
 
 struct AESPB {
     /* +0x00 */ short                *pControl;       
@@ -1372,6 +1373,22 @@ struct VDI_RECT {
     /* +0x02 */ short                nY1;            
     /* +0x04 */ short                nX2;            
     /* +0x06 */ short                nY2;            
+};
+
+/* 2048 bytes -- one dungeon level, read in one piece by load_dungeon_level.
+   The two planes are flat and indexed row * 22 + col, which is how the
+   program computes it: one muls.w #22 rather than the pointer arithmetic a
+   [22][22] would ask gcc for. */
+struct BT_MAZE {
+    /* +0x000 */ byte                 wall[512];        /* row * 22 + col -- four 2-bit BT_WALL_TYPE fields per cell */
+    /* +0x200 */ byte                 cell[512];        /* row * 22 + col -- BT_MAZE_CELL: stairs, traps, specials */
+    /* +0x400 */ byte                 level[1024];      /* the level's own data:
+                                                           +0x00  (row, col) pairs, in the lists that
+                                                                  find_maze_trigger's callers name by offset
+                                                           +0x10  the dungeon level number, and each list's
+                                                                  payload 0x10 on from the list itself
+                                                           +0x16  the level picture name, high bit set on
+                                                                  every byte and backslash-terminated */
 };
 
 /* Three tables Ghidra folded into g_gate_facing's 128 bytes.  The spell
@@ -1958,7 +1975,7 @@ extern char *g_pInput_text;
 extern long *g_pHz200;
 extern FONT_HDR *g_pCur_font;
 extern byte g_icons_data[7420];
-extern byte *g_maze_data;
+extern BT_MAZE *g_maze_data;
 extern MFDB g_city_thru_mfdb[9];
 extern char g_wrap_line[80];
 extern byte g_group_summoned[4];

@@ -82,7 +82,7 @@ short main(short argc,char **argv,char **envp)
   load_and_show_picture("cover");
   g_pHeap_base = g_pHeap_next;
   g_pView_buf = (void *)((long)g_pHeap_next + 90000);
-  g_maze_data = (byte *)((long)g_pHeap_next + 95320);
+  g_maze_data = (BT_MAZE *)((long)g_pHeap_next + 95320);
   g_pChant_data = (void *)((long)g_pHeap_next + 97368);
   g_pHeap_next = (void *)((long)g_pHeap_next + 124368);
   fhandle = open_file_with_disk_prompt("stchant",DISK_PROGRAM);

@@ -327,6 +327,23 @@ def c_type(t):
     return (t + " " + stars).strip(), arr
 
 
+MAZE_STRUCT = """/* 2048 bytes -- one dungeon level, read in one piece by load_dungeon_level.
+   The two planes are flat and indexed row * 22 + col, which is how the
+   program computes it: one muls.w #22 rather than the pointer arithmetic a
+   [22][22] would ask gcc for. */
+struct BT_MAZE {
+    /* +0x000 */ byte                 wall[512];        /* row * 22 + col -- four 2-bit BT_WALL_TYPE fields per cell */
+    /* +0x200 */ byte                 cell[512];        /* row * 22 + col -- BT_MAZE_CELL: stairs, traps, specials */
+    /* +0x400 */ byte                 level[1024];      /* the level's own data:
+                                                           +0x00  (row, col) pairs, in the lists that
+                                                                  find_maze_trigger's callers name by offset
+                                                           +0x10  the dungeon level number, and each list's
+                                                                  payload 0x10 on from the list itself
+                                                           +0x16  the level picture name, high bit set on
+                                                                  every byte and backslash-terminated */
+};"""
+
+
 ENUM_SIZE = {1: "byte", 2: "short", 4: "long"}
 
 
@@ -387,6 +404,8 @@ def recovered_types():
             members.append("%s%-20s %s%s%s;%s" % (off, typ, stars, mname, arr, rest))
         defs.append("struct %s {\n%s\n};" % (name, "\n".join(members)))
 
+    fwd.append("typedef struct BT_MAZE BT_MAZE;")
+    defs.append(MAZE_STRUCT)
     return ("\n".join(enums) + "\n\n" + "\n\n".join(consts) + "\n\n"
             + "\n".join(fwd) + "\n\n" + "\n\n".join(defs) + "\n")
 
@@ -1051,7 +1070,7 @@ GLOBAL_TYPE = {
     # trigger lists at +0x400.  Typed void * every access had to spell out
     # *(byte *)((long)g_maze_data + off), and the same byte came out char in
     # one routine and byte in the next.  It addresses bytes, so it is byte *.
-    "g_maze_data": ("void *g_maze_data", "byte *g_maze_data", None),
+    "g_maze_data": ("void *g_maze_data", "BT_MAZE *g_maze_data", None),
     # nine sets of four, which is how every use indexes it
     "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
                         "VDI_RECT g_city_thru_src[9][4]", None),
@@ -2018,14 +2037,34 @@ def maze_pointer(text):
             start = at - 1 if deref else at
             now = ("g_maze_data[%s]" if deref else "&g_maze_data[%s]") % expr
             text = text[:start] + now + text[k + 1:]
+    # Now that it points at a BT_MAZE, say which plane each access is in.
+    # walls and cells are both row * 22 + col; the rest is the level block,
+    # whose offsets lose the 0x400 that used to name it.
+    text = re.sub(r"g_maze_data\[\(long\)\(short\)\((\w+) \+ (\w+) \* 0x16 \+ 0x200\)\]",
+                  r"g_maze_data->cell[\1 + \2 * 0x16]", text)
+    text = re.sub(r"g_maze_data\[\(long\)\(short\)\((\w+) \+ (\w+) \* 0x16\)\]",
+                  r"g_maze_data->wall[\1 + \2 * 0x16]", text)
+    text = re.sub(r"g_maze_data\[\(long\)\(short\)\((\w+) \+ 0x400\)\]",
+                  r"g_maze_data->level[\1]", text)
+    text = re.sub(r"g_maze_data\[\(long\)\(short\)\((\w+) \+ 0x401\)\]",
+                  r"g_maze_data->level[\1 + 1]", text)
+    text = re.sub(r"g_maze_data\[\(uint\)\(ushort\)\((\w+) \+ 0x4(\w\w)\)\]",
+                  r"g_maze_data->level[(ushort)(\1 + 0x\2)]", text)
+    text = re.sub(r"g_maze_data\[0x4(\w\w)\]", r"g_maze_data->level[0x\1]", text)
+    # the apport table, and the picture-name walk that starts at 0x416
+    text = text.replace("+ 0x408)]", "+ 8)]")
+    text = text.replace("g_maze_data[(long)(short)(n % (short)(char)g_apport_offset",
+                        "g_maze_data->level[(long)(short)(n % (short)(char)g_apport_offset")
+    text = text.replace("    src_at = 0x416;\n", "    src_at = 0x16;\n")
+    text = text.replace("g_maze_data[(uint)src_at]", "g_maze_data->level[(uint)src_at]")
     # the one site that adds the base on the right rather than the left
     text = re.sub(r"\(byte \*\)\((\(uint\)\(ushort\)\(.*?\))\s*\+\s*\(long\)g_maze_data\)",
-                  r"(g_maze_data + \1)", text, flags=re.S)
+                  r"((byte *)g_maze_data + \1)", text, flags=re.S)
     # a maze byte was signed at exactly one site, which tested it for -1.  As
     # a byte that can never hold, and the arm behind it would be dropped, so
     # the test says the value it was always looking for.
-    text = text.replace("+ 0x408)] == -1)", "+ 0x408)] == 0xff)")
-    return text.replace("g_maze_data = (void *)", "g_maze_data = (byte *)")
+    text = text.replace("+ 8)] == -1)", "+ 8)] == 0xff)")
+    return text.replace("g_maze_data = (void *)", "g_maze_data = (BT_MAZE *)")
 
 
 def split_reused_slots(text):

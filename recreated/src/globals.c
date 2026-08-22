@@ -1464,7 +1464,7 @@ char *g_pInput_text;
 long *g_pHz200;
 FONT_HDR *g_pCur_font;
 byte g_icons_data[7420];
-byte *g_maze_data;
+BT_MAZE *g_maze_data;
 MFDB g_city_thru_mfdb[9];
 char g_wrap_line[80];
 byte g_group_summoned[4];
