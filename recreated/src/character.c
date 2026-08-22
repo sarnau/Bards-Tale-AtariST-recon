@@ -2210,15 +2210,14 @@ long input_number(void)
   byte ch;
   short len;
   long scaled;
-  long res;
-  short at;
+  long at;
   long value;
   
   print_char(10);
   len = prompt_name_input();
   if (len == 0) {
 LAB_00012f66:
-    res = 0;
+    value = 0;
   }
   else {
     value = 0;
@@ -2227,11 +2226,10 @@ LAB_00012f66:
       goto LAB_00012f66;
       ch = g_pInput_text[at];
       scaled = value * 10;
-      value = (uint)ch + scaled + -0x30;
+      value = (ulong)ch + scaled + -0x30;
     }
-    res = value;
   }
-  return res;
+  return value;
 }
 
 

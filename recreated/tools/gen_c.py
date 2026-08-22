@@ -1331,10 +1331,6 @@ FIXUPS = [
      "    sVar3 = roll_monster_initiative((ushort)g_current_actor);\n"),
     ("    sVar3 = sVar3 + 2;\n    uVar1 = extraout_D0u_00;\n", "    sVar3 = sVar3 + 2;\n"),
     ("    iVar2 = (uint)uVar1 << 0x10;", "    iVar2 = 0;"),
-    # input_number returns the whole 32-bit number it built
-    ("short input_number(void)", "long input_number(void)"),
-    ("  short sVar3;\n  short local_a;\n  long local_8;", "  long sVar3;\n  short local_a;\n  long local_8;"),
-    ("    sVar3 = (short)local_8;", "    sVar3 = local_8;"),
     # write_char_record / read_char_record: the checksum is a 32-bit sum, and the
     # decompiler took it apart by addressing the local's own bytes -- correct only
     # because the 68000 is big-endian, and unreadable either way.  The seek is the
@@ -3120,8 +3116,10 @@ MORE_LOCALS = [
      [('uVar1', 'level'), ('puVar2', 'pLevel')]),
     ('void bard_play_tune_combat(void)',
      [('sVar1', 'item')]),
+    # The database types the return and names the accumulator, so there is
+    # no truncating short to give a name to any more.
     ('long input_number(void)',
-     [('bVar1', 'ch'), ('lVar2', 'scaled'), ('sVar3', 'res'), ('local_a', 'at'), ('local_8', 'value')]),
+     [('bVar1', 'ch'), ('lVar2', 'scaled'), ('sVar3', 'len'), ('local_a', 'at')]),
     ('void add_experience(short party_slot,long amount)',
      [('puVar1', 'pField'), ('local_14', 'slot')]),
     ('void add_gold(short party_slot,long amount)',
