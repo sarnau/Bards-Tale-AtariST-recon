@@ -1377,7 +1377,14 @@ struct VDI_RECT {
 
 /* 2048 bytes -- one dungeon level, read in one piece by load_dungeon_level.
    Each plane is 22 rows of 22, and the 28 bytes after it are never touched:
-   the program puts the second plane at +0x200, not at the end of the first. */
+   the program puts the second plane at +0x200, not at the end of the first.
+
+   The two dimensions are deliberate and cost seventy-six bytes.  The program
+   computes the offset as one muls.w #22 on shorts, which is what
+   wall[col + row * 0x16] compiles to; wall[row][col] makes gcc build the same
+   product from shifts and adds in 32-bit pointer arithmetic, taking
+   get_maze_cell from twelve instructions to twenty.  The grid is what the data
+   is, so the grid is what it says, and the arithmetic is allowed to differ. */
 struct BT_MAZE {
     /* +0x000 */ byte                 wall[22][22];     /* four 2-bit BT_WALL_TYPE fields per cell */
     /* +0x1e4 */ byte                 pad_wall[28];
