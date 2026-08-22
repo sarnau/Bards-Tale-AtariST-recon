@@ -1791,7 +1791,7 @@ extern const byte g_partydef_amount[2];
 extern const BT_SUMMON_NPC *g_summon_npc_ptrs[3];
 extern const byte g_summon_monster_id[64];
 extern const byte g_spell_code_table[349];
-extern byte g_class_row[16];
+extern byte g_class_row[140];
 extern const byte g_level_bonus2[128];
 extern const byte g_class_spell_cost[10];
 extern const byte g_spell_effect[128];

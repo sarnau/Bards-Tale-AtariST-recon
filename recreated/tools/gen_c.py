@@ -1032,6 +1032,10 @@ GLOBAL_TYPE = {
                           "byte g_race_attack_msg[128]", None),
     "g_class_item_mask": ("const byte g_class_item_mask[10]",
                           "const byte g_class_item_mask[138]", None),
+    # The experience table: ten classes of thirteen levels, indexed as
+    # g_class_row[cls * 13 + level + 10], so the highest a level-12 Wizard
+    # reaches is 139.  The export says sixteen bytes.
+    "g_class_row": ("byte g_class_row[16]", "byte g_class_row[140]", None),
     # nine sets of four, which is how every use indexes it
     "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
                         "VDI_RECT g_city_thru_src[9][4]", None),
