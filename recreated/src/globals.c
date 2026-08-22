@@ -7,6 +7,7 @@
 #include "bt.h"
 
 volatile BOOL16 g_fVbl_palette_enable = 0;
+char *g_dpics_filename = "dpics2";
 BOOL16 g_fUi_ready = 0;
 const char *g_race_name_ptrs[7] = {
     "Human",
@@ -25,8 +26,12 @@ char *g_apPanel_turns[5] = {
     &g_cArmor_turns,
 };
 short g_unread_word = 0;
+BOOL8 g_bPhase_door = 0;
 byte g_apport_offset[8] = {
     0, 4, 0, 3, 3, 1, 5, 0,
+};
+char g_empty_string[4] = {
+    0, 0, 0x5b, 0x61,
 };
 const void *g_spell_handlers[82] = {
     start_light, spell_damage_one_foe, spell_self_protection, spell_trap_zap,
@@ -52,8 +57,21 @@ const void *g_spell_handlers[82] = {
     start_light, spell_summon_special,
 };
 ushort g_dir_count = 0;
+byte g_race_class_mask[7] = {
+    0xff, 0xef, 0x3f, 0xed, 0xed, 0xd5, 0xf5,
+};
 BT_RACE_ATTR g_race_attr_min[7] = { { 0xa, 6, 8, 8, 5 }, { 8, 9, 9, 6, 6 }, { 0xc, 6, 7, 0xa, 3 }, { 4, 6, 0xc, 5, 0xa }, { 9, 8, 9, 7, 6 }, { 0xb, 3, 8, 0xb, 4 }, { 9, 0xa, 7, 3, 4 } };
+byte g_party_slot_to_char[7] = {
+    0, 1, 2, 3, 4, 5, 6,
+};
+short g_palette_saved[16] = {
+    0, 0x70, 0x555, 0x333, 0, 0x31, 0x471, 0x407,
+    0x37, 0x700, 0x740, 0x770, 5, 0x500, 0x600, 0x777,
+};
+TEXT_ELEMENT g_title_element = { 0xf, 0, 0x100, 0x12, 0x6a, 1, "                  ", NULL };
 TEXT_ELEMENT g_text_elements[8] = { { 0, 2, 0x100, 0xf, 0x85, 0, "                                    ", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "9876", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, " 101", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  96", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  83", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  96", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  64", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  62", NULL } };
+TEXT_ELEMENT g_cast_rows[7] = { { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text, &g_text_elements[1] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[1], &g_text_elements[2] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[2], &g_text_elements[3] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[3], &g_text_elements[4] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[4], &g_text_elements[5] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[5], &g_text_elements[6] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[6], &g_text_elements[7] } };
+TEXT_ELEMENT g_cursor_element = { 0, 0xf, 0x100, 0xb0, 0x11, 1, g_cursor_char, NULL };
 HOTSPOT g_hotspot_recs[24] = { { 15, 133, 304, 140, 0, 83 }, { 15, 141, 304, 148, 0, 49 }, { 15, 149, 304, 156, 0, 50 }, { 15, 157, 304, 164, 0, 51 }, { 15, 165, 304, 172, 0, 52 }, { 15, 173, 304, 180, 0, 53 }, { 15, 181, 304, 188, 0, 54 }, { 17, 15, 115, 40, 0, 4168 }, { 17, 70, 115, 100, 0, 4176 }, { 67, 41, 115, 69, 0, 4173 }, { 17, 41, 66, 69, 0, 4171 }, { 173, 17, 292, 24, 0, 270 }, { 173, 25, 292, 32, 0, 271 }, { 173, 33, 292, 40, 0, 272 }, { 173, 41, 292, 48, 0, 273 }, { 173, 49, 292, 56, 0, 274 }, { 173, 57, 292, 64, 0, 275 }, { 173, 65, 292, 72, 0, 276 }, { 173, 73, 292, 80, 0, 277 }, { 173, 81, 292, 88, 0, 278 }, { 173, 89, 292, 96, 0, 279 }, { 173, 97, 292, 104, 0, 280 }, { 173, 105, 292, 112, 0, 281 }, { 293, 15, 304, 113, 0, 282 } };
 HOTSPOT *g_hotspots[25] = {
     g_hotspot_recs, &g_hotspot_recs[1], &g_hotspot_recs[2], &g_hotspot_recs[3],
@@ -64,12 +82,103 @@ HOTSPOT *g_hotspots[25] = {
     &g_hotspot_recs[20], &g_hotspot_recs[21], &g_hotspot_recs[22], &g_hotspot_recs[23],
     NULL,
 };
+byte g_text_col = 0;
+byte g_text_row = 0;
+byte g_nArmor_bonus = 0;
+byte g_eff_song_ac = 0;
+byte g_fPlural = 0;
+byte g_close_call = 0;
+byte g_spell_variant = 0;
+signed char g_eff_fear = 0;
+signed char g_eff_party_ac = 0;
+signed char g_eff_freeze = 0;
+signed char g_eff_song_misc = 0;
+signed char g_eff_song_spell = 0;
+signed char g_eff_blind = 0;
+signed char g_eff_all_foes = 0;
+signed char g_eff_hit_bonus = 0;
+byte g_summon_expired = 0;
+byte g_eff_disbelieve = 0;
+byte g_bAntimagic = 0;
+BOOL8 g_fCombat_active = 0;
 long g_combat_picture = 0;
+byte g_caster_slot = 0;
+uint g_damage_total = 0;
+byte g_attacker_group = 0;
+byte g_song_was_playing = 0;
+byte g_fSummon_acts = 0;
+BOOL8 g_song_active = 0;
+char g_init_step = 0;
+byte g_combat_over = 0;
+BT_MONSTER_ATTACK g_monster_special = 0;
+BT_SPELL g_spell_index = 0;
+byte g_scripted_fight = 0;
+BT_TUNE g_song_tune = 0;
+byte g_current_actor = 0;
+byte g_random_target = 0;
+BT_PICSET g_picture_set = 0;
+BOOL8 g_fNight = 0;
+byte g_dungeon_level = 0;
+byte g_group_count = 0;
+byte g_gen_group = 0;
+byte g_fixed_encounter = 0;
+byte g_gen_size_mask = 0;
+byte g_magic_class = 0;
+byte g_bSpell_level_req = 0;
+byte g_song_bard_slot = 0;
+long g_bard_song_save = 0;
+long g_city_row = 0;
+long g_city_col = 0;
+long g_city_facing = 0;
+BOOL8 g_spell_blocked = 0;
+byte g_dungeon_number = 0;
+char g_cCompass_turns = 0;
+char g_cLevitation_turns = 0;
+byte g_light_radius = 0;
+char g_cLight_turns = 0;
+byte g_bSee_secret_doors = 0;
+byte g_targets_left = 0;
+byte g_bDetect_level = 0;
+char g_cDetect_turns = 0;
+char g_cArmor_turns = 0;
+byte g_spell_caster_slot = 0;
+BOOL8 g_fSp_regen_square = 0;
+BOOL8 g_fApport_square = 0;
+BOOL8 g_fDamage_square = 0;
 long g_damage_seen = 0;
+uint g_number_acc = 0;
+BOOL8 g_fTune_oneshot = 0;
 short g_sky_colour = 0;
+byte g_fExploring = 0;
+BOOL8 g_fGuild_menu = 0;
+BOOL8 g_fMember_prompt = 0;
+byte g_hour = 0;
+byte g_scroll_speed = 7;
+byte g_song_arg = 0;
+BT_CHEST_TRAP g_trap_type = 0;
 short g_party_row = 0;
 short g_party_col = 0;
+BT_FACING g_facing = 0;
+BOOL8 g_fEnter_level = 0;
+byte g_fPause_upkeep = 0;
 BOOL16 g_fTamper_detected = 0;
+char g_cSong_turns = 0;
+BOOL8 g_sound_enabled = 1;
+BOOL8 g_bInput_was_mouse = 0;
+BT_TUNE g_song_tune_copy = 0;
+BOOL8 g_fGarth_stock_read = 0;
+char g_cast_row_text[7][37] = {
+    "Michael Quarles LO 9876 1234 1234 Pa",
+    "S0              LO 9999           Ma",
+    "S1              -9   96           Ba",
+    "S2              -3   83           Ro",
+    "S3              -1   96           Wi",
+    "S4               2   64           So",
+    "S5               0   62           Ma",
+};
+char g_cursor_char[2] = {
+    0x20, 0x20,
+};
 char *g_item_name_ptrs[128] = {
     NULL, "Torch", "Lamp", "Broadsword",
     "Short Sword", "Dagger", "War Axe", "Halbard",
@@ -128,6 +237,32 @@ const char *g_class_name_ptrs[10] = {
     "Magician",
     "Sorcerer",
     "Wizard",
+};
+const byte g_class_item_mask[10] = {
+    0x80, 4, 0x10, 8, 2, 1, 0x40, 0x40,
+    0x40, 0x20,
+};
+const byte g_level_bonus[16] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 1, 2, 2, 3, 4, 5,
+};
+const BT_ITEM_TYPE g_item_type_by_id[128] = {
+    0, 0, 0, 1, 1, 1, 1, 1,
+    1, 1, 2, 2, 3, 3, 3, 3,
+    3, 4, 5, 5, 6, 6, 6, 1,
+    2, 3, 3, 7, 3, 1, 6, 9,
+    1, 4, 5, 1, 1, 3, 7, 6,
+    8, 8, 6, 0x11, 1, 1, 1, 0xa,
+    1, 1, 2, 1, 4, 5, 1, 1,
+    1, 9, 0xa, 0xa, 2, 7, 3, 3,
+    3, 3, 2, 2, 1, 1, 1, 0x51,
+    0x41, 1, 1, 6, 6, 6, 1, 2,
+    1, 4, 7, 7, 1, 1, 0x31, 1,
+    0x21, 2, 3, 5, 4, 9, 0xa, 0xa,
+    6, 6, 6, 6, 8, 8, 2, 0x21,
+    0xa, 0xa, 9, 4, 7, 7, 8, 1,
+    0, 1, 0x61, 4, 0x71, 7, 7, 0xa,
+    7, 9, 0xa, 0xa, 0xa, 7, 7, 0x71,
 };
 const byte g_item_class_mask[128] = {
     0, 0xff, 0xff, 0x8e, 0x9e, 0xff, 0x8e, 0x87,
@@ -275,6 +410,20 @@ const byte g_monster_xp[128] = {
     0xe, 0xe, 0xe, 0xe, 0xe, 0xe, 0xe, 0xe,
     0xe, 0xe, 0xe, 0xe, 0xf, 0xf, 0xf, 0xf,
 };
+byte g_race_attack_spell[64] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 1, 1, 2,
+    0, 0, 0x19, 0x13, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+};
+byte g_race_attack_msg[16] = {
+    0, 0, 0, 0, 0, 4, 0, 0,
+    0, 0, 2, 0, 3, 3, 0, 0,
+};
 const byte g_spell_param[106] = {
     0, 1, 0, 0, 0, 0x28, 0, 2,
     0, 1, 0, 4, 0, 6, 1, 2,
@@ -346,6 +495,12 @@ char *g_apszEncounter_intros[4] = {
     "\nThe denizens of this mystic place assault you without warning. You see ",
     "\nYou face death itself in the form of ",
 };
+const byte g_action_keys[7] = {
+    0x41, 0x44, 0x43, 0x55, 0x48, 0x42, 0x50,
+};
+const byte g_action_mask[7] = {
+    1, 0, 2, 0, 4, 8, 0,
+};
 const byte g_level_gold_mask[8] = {
     0x3f, 0x7f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 };
@@ -356,6 +511,24 @@ const byte g_light_turns[12] = {
 const byte g_light_detect[12] = {
     0, 0x3c, 0x50, 0, 0, 0x3c, 0, 0,
     0, 0x10, 0x18, 0x20,
+};
+BT_BPIC g_portrait_by_type[128] = {
+    0, 0x30, 0xf, 0x30, 0xf, 0x17, 0x1b, 0x11,
+    0x11, 0x1b, 0x16, 0x31, 0x1a, 0x18, 0x31, 0x10,
+    0x18, 0x1e, 0x1b, 0x10, 0x12, 0x11, 0x11, 0x1d,
+    0x1d, 0x1f, 0x1a, 0x17, 0x18, 0xe, 0x32, 0x22,
+    0x10, 0x30, 0x17, 0x11, 0x11, 0x1d, 0x1d, 0x17,
+    0x1a, 0x1e, 0x12, 0x15, 0xe, 0x18, 0x22, 0x14,
+    0x1c, 0xf, 0x1f, 0x32, 0x11, 0x11, 0x1d, 0x1d,
+    0x1e, 0x18, 0x20, 0x14, 0x13, 0x21, 0x15, 0x14,
+    0x1e, 0x13, 0x31, 0x11, 0x11, 0x1d, 0x1d, 0x14,
+    0x15, 0x1c, 0xe, 0x12, 0x22, 0x13, 0x13, 0x19,
+    0x11, 0x11, 0x1d, 0x1d, 0x17, 0x15, 0x10, 0x31,
+    0x21, 0x14, 0x20, 0x1c, 0x12, 0x22, 0x27, 0x13,
+    0x18, 0x21, 0x19, 0x1f, 0x12, 0x14, 0x15, 0x11,
+    0x11, 0x1d, 0x21, 0x28, 0x15, 0x1c, 0x27, 0x13,
+    0x1d, 0x2e, 0x10, 0x21, 0x20, 0x14, 0x2c, 0x22,
+    0x1c, 0x15, 0x13, 0xd, 0x28, 0x11, 0x29, 0x19,
 };
 byte g_pic_impersonal[52] = {
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
@@ -401,16 +574,93 @@ char *g_apszCompass_names[4] = {
     "south",
     "west",
 };
+const byte g_boost_amount[3] = {
+    4, 0xa, 7,
+};
 const byte g_level_max_items[8] = {
     1, 1, 1, 1, 2, 2, 2, 2,
 };
+const byte g_undead_types[15] = {
+    0xa, 0x14, 0x1e, 0x33, 0x3c, 0x41, 0x58, 0x5e,
+    0x6b, 0x6e, 0x7c, 0x4e, 0x5f, 0x6f, 0x7e,
+};
 const byte g_freeze_amount[2] = {
     1, 0,
+};
+const byte g_selfprot_amount[2] = {
+    1, 5,
+};
+const byte g_partydef_amount[2] = {
+    1, 4,
 };
 const BT_SUMMON_NPC *g_summon_npc_ptrs[3] = {
     "Dummy           ",
     "Joe the Sword   ",
     "Thor            ",
+};
+const byte g_summon_monster_id[64] = {
+    0x10, 0x1d, 0, 0xf, 0x65, 0x79, 2, 0xa,
+    0x14, 0x4e, 0x33, 0x3c, 0x5f, 0x7c, 0x6b, 0x6f,
+    0x7e, 0x3b, 0x55, 0x1d, 0x62, 0x4f, 0x7f, 0x6b,
+    4, 0x70, 0x7c, 0x19, 0x66, 0x5d, 0, 1,
+    4, 6, 8, 0xb, 0xc, 0xe, 0x10, 0x11,
+    0x12, 0xb, 0x17, 0x19, 0x38, 0x1d, 0x1e, 0x21,
+    0x23, 0x24, 0x25, 0x11, 0x28, 0x29, 0x2a, 0x31,
+    0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3d, 0x41,
+};
+const byte g_spell_code_table[349] = {
+    1, 0xf1, 0x4d, 0x41, 0x46, 0x4c, 0x41, 0x52,
+    0x46, 0x49, 0x53, 0x4f, 0x53, 0x48, 0x54, 0x52,
+    0x5a, 0x50, 2, 0x46, 0x52, 0x46, 0x4f, 0x4d,
+    0x41, 0x43, 0x4f, 0x42, 0x41, 0x53, 0x4b, 0x57,
+    0x4f, 0x48, 0x4c, 3, 0x4d, 0x41, 0x53, 0x54,
+    0x4c, 0x45, 0x52, 0x45, 0x4c, 0x45, 0x56, 0x49,
+    0x57, 0x41, 0x53, 0x54, 4, 0x49, 0x4e, 0x57,
+    0x4f, 0x46, 0x4c, 0x52, 0x45, 0x50, 0x4f, 0x53,
+    0x54, 5, 0x47, 0x52, 0x52, 0x45, 0x57, 0x52,
+    0x4f, 0x56, 0x53, 0x48, 0x53, 0x50, 6, 0x49,
+    0x4e, 0x4f, 0x47, 0x4d, 0x41, 0x4c, 0x45, 7,
+    0x46, 0x4c, 0x41, 0x4e, 0x41, 0x50, 0x41, 0x52,
+    1, 0xf0, 0x4d, 0x49, 0x4a, 0x41, 0x50, 0x48,
+    0x42, 0x4c, 0x4c, 0x4f, 0x54, 0x52, 0x48, 0x59,
+    0x49, 0x4d, 2, 0x44, 0x49, 0x53, 0x42, 0x54,
+    0x41, 0x44, 0x55, 0x4d, 0x49, 0x46, 0x49, 0x46,
+    0x45, 0x41, 0x52, 3, 0x57, 0x49, 0x57, 0x4f,
+    0x56, 0x41, 0x4e, 0x49, 0x53, 0x45, 0x53, 0x49,
+    0x43, 0x55, 0x52, 0x53, 4, 0x43, 0x41, 0x45,
+    0x59, 0x57, 0x49, 0x57, 0x41, 0x49, 0x4e, 0x56,
+    0x49, 5, 0x57, 0x49, 0x4f, 0x47, 0x44, 0x49,
+    0x49, 0x4c, 0x4d, 0x49, 0x42, 0x4c, 6, 0x57,
+    0x49, 0x44, 0x52, 0x4d, 0x49, 0x57, 0x50, 7,
+    0x57, 0x49, 0x47, 0x49, 0x53, 0x4f, 0x53, 0x49,
+    1, 0xf2, 0x56, 0x4f, 0x50, 0x4c, 0x41, 0x49,
+    0x41, 0x52, 0x53, 0x54, 0x4c, 0x49, 0x53, 0x43,
+    0x53, 0x49, 2, 0x48, 0x4f, 0x57, 0x41, 0x57,
+    0x49, 0x53, 0x54, 0x4d, 0x41, 0x47, 0x41, 0x41,
+    0x52, 0x45, 0x4e, 3, 0x4d, 0x59, 0x53, 0x48,
+    0x4f, 0x47, 0x53, 0x54, 0x4d, 0x49, 0x4d, 0x49,
+    0x53, 0x54, 0x46, 0x4c, 4, 0x53, 0x50, 0x54,
+    0x4f, 0x44, 0x52, 0x42, 0x52, 0x53, 0x54, 0x53,
+    0x49, 5, 0x41, 0x4e, 0x4d, 0x41, 0x41, 0x4e,
+    0x53, 0x57, 0x53, 0x54, 0x54, 0x4f, 6, 0x50,
+    0x48, 0x44, 0x4f, 0x59, 0x4d, 0x43, 0x41, 7,
+    0x52, 0x45, 0x53, 0x54, 0x44, 0x45, 0x53, 0x54,
+    1, 0xf3, 0x53, 0x55, 0x44, 0x45, 0x52, 0x45,
+    0x44, 0x45, 2, 0x4c, 0x45, 0x53, 0x55, 0x44,
+    0x45, 0x42, 0x41, 3, 0x53, 0x55, 0x50, 0x48,
+    0x44, 0x49, 0x53, 0x50, 4, 0x50, 0x52, 0x53,
+    0x55, 0x41, 0x4e, 0x44, 0x45, 5, 0x53, 0x50,
+    0x42, 0x49, 0x44, 0x4d, 0x53, 0x54, 6, 0x53,
+    0x50, 0x53, 0x50, 0x42, 0x45, 0x44, 0x45, 7,
+    0x47, 0x52, 0x53, 0x55, 0,
+};
+byte g_class_row[16] = {
+    0, 7, 5, 6, 8, 9, 3, 4,
+    2, 1, 0, 0x13, 0x23, 0x3b, 0x53, 0x7b,
+};
+const byte g_level_bonus2[16] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 1, 2, 2, 3, 4, 5,
 };
 const byte g_class_spell_cost[10] = {
     2, 0, 0, 0, 0, 1, 1, 2,
@@ -450,6 +700,9 @@ byte g_gate_id[20] = {
     0x1a, 4, 0x1a, 6, 0x18, 6, 0x16, 6,
     0xe, 3, 6, 3, 6, 6, 6, 0x1b,
     3, 0x16, 2, 0x15,
+};
+byte g_statue_monster[8] = {
+    0x2b, 0x5d, 0x59, 0x5d, 0x4a, 0x4a, 0x4a, 0x19,
 };
 byte g_gate_facing[10] = {
     3, 3, 1, 2, 0, 0, 0, 0,
@@ -581,6 +834,7 @@ short g_temple_price[8] = {
 };
 short g_temple_rate = 0x384;
 BOOL16 g_view_flag = 0;
+volatile BOOL16 g_view_flag2 = 0;
 void *g_light_frames[4] = {
     g_icons_data, &g_icons_data[500], &g_icons_data[1000], &g_icons_data[1500],
 };
@@ -648,6 +902,7 @@ short g_scroll_delay = 0;
 short g_mouse_hide_depth = 0;
 short g_anim_count = 0;
 MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, &g_mform_arrow_up }, { 0xff, &g_mform_arrow_down }, { 0xff, &g_mform_arrow_left }, { 0xff, &g_mform_arrow_right }, { 3, NULL }, { 0xff, &g_mform_default }, { 7, NULL } };
+BT_CURSOR g_cursor = 0;
 ushort g_valid_choice_mask = 0;
 long g_last_hour_tick = 0;
 long g_last_spell_tick = 0;
@@ -659,8 +914,16 @@ const short g_hour_colour[24] = {
 };
 short g_anim_tick = 0;
 short g_list_sel = 0;
+BT_MONSTER_ATTACK g_trap_effect[8] = {
+    0, 1, 0, 0, 1, 0, 3, 5,
+};
 const byte g_trap_damage[8] = {
     1, 1, 2, 4, 3, 7, 1, 1,
+};
+const byte g_level_trap[20] = {
+    0, 0, 1, 1, 1, 1, 2, 3,
+    3, 4, 4, 5, 3, 4, 5, 5,
+    5, 6, 6, 7,
 };
 char *g_apszTrap_names[8] = {
     NULL, "POISON NEEDLE", "BLADES", "DARTS",
@@ -668,6 +931,7 @@ char *g_apszTrap_names[8] = {
 };
 long g_huff_node_count = 0;
 HUFF_NODE g_huff_root = { NULL, NULL, 0 };
+BOOL8 g_fHuff_active = 0;
 const char *g_monster_name_ptrs[127] = {
     "Kobold^^s^",
     "Hobbit^^s^",
@@ -820,6 +1084,12 @@ char *g_apszStreet_names[20] = {
     "Dilvish",
     "Death Archer",
 };
+char *g_apszFacing_names[4] = {
+    "north.",
+    "east.",
+    "south.",
+    "west.",
+};
 const byte g_item_price_packed[128] = {
     0, 0x28, 0x78, 0x41, 0x19, 0x11, 0x39, 0x12,
     0x31, 0x11, 0x21, 0xa, 0x39, 0x79, 0x1a, 0x3a,
@@ -864,6 +1134,16 @@ char *g_apszTime_of_day[8] = {
     "dusk.",
     "evening.",
 };
+char g_msg_building_shut[64] = {
+    0x59, 0x6f, 0x75, 0x20, 0x73, 0x74, 0x61, 0x6e,
+    0x64, 0x20, 0x62, 0x65, 0x66, 0x6f, 0x72, 0x65,
+    0x20, 0x74, 0x68, 0x65, 0x20, 0x63, 0x69, 0x74,
+    0x79, 0x20, 0x67, 0x61, 0x74, 0x65, 0x73, 0x2c,
+    0x20, 0x77, 0x68, 0x69, 0x63, 0x68, 0x20, 0x61,
+    0x72, 0x65, 0x20, 0x62, 0x6c, 0x6f, 0x63, 0x6b,
+    0x65, 0x64, 0x20, 0x62, 0x79, 0x20, 0x61, 0x20,
+    0x67, 0x69, 0x67, 0x61, 0x6e, 0x74, 0x69, 0x63,
+};
 char *g_apszBarkeep_hints[6] = {
     "\"The guardians can be deadly,\" the barkeep smirks.",
     "\"A taste of wine might turn to ready adventure,\" the barkeep chuckles.",
@@ -902,8 +1182,18 @@ VDI_RECT g_city_tile_dst[13] = { { 46, 32, 50, 49 }, { 44, 31, 50, 53 }, { 43, 2
 VDI_RECT g_city_tile_src[52] = { { 6, 0, 10, 17 }, { 14, 0, 18, 17 }, { 22, 0, 26, 17 }, { 30, 0, 34, 17 }, { 4, 0, 10, 22 }, { 12, 0, 18, 22 }, { 20, 0, 26, 22 }, { 28, 0, 34, 22 }, { 3, 0, 10, 25 }, { 11, 0, 18, 25 }, { 19, 0, 26, 25 }, { 27, 0, 34, 25 }, { 0, 0, 8, 30 }, { 16, 0, 24, 30 }, { 32, 0, 40, 30 }, { 48, 0, 56, 30 }, { 5, 0, 13, 36 }, { 21, 0, 29, 36 }, { 37, 0, 45, 36 }, { 53, 0, 61, 36 }, { 3, 0, 12, 42 }, { 18, 0, 27, 42 }, { 34, 0, 43, 42 }, { 50, 0, 59, 42 }, { 7, 0, 18, 47 }, { 23, 0, 34, 47 }, { 39, 0, 50, 47 }, { 55, 0, 66, 47 }, { 6, 0, 23, 62 }, { 30, 0, 47, 62 }, { 54, 0, 71, 62 }, { 78, 0, 95, 62 }, { 0, 0, 20, 73 }, { 24, 0, 44, 73 }, { 48, 0, 68, 73 }, { 72, 0, 92, 73 }, { 0, 0, 33, 87 }, { 40, 0, 73, 87 }, { 80, 0, 113, 87 }, { 120, 0, 153, 87 }, { 0, 0, 30, 87 }, { 32, 0, 62, 87 }, { 64, 0, 94, 87 }, { 96, 0, 126, 87 }, { 0, 0, 21, 87 }, { 24, 0, 45, 87 }, { 48, 0, 69, 87 }, { 72, 0, 93, 87 }, { 0, 0, 15, 87 }, { 16, 0, 31, 87 }, { 32, 0, 47, 87 }, { 48, 0, 63, 87 } };
 VDI_RECT g_city_ahead_dst[9] = { { 51, 37, 60, 48 }, { 51, 37, 60, 48 }, { 49, 34, 62, 49 }, { 46, 32, 65, 51 }, { 44, 31, 67, 53 }, { 43, 30, 68, 54 }, { 40, 27, 71, 56 }, { 35, 24, 74, 59 }, { 0, 0, 111, 87 } };
 VDI_RECT g_city_ahead_src[36] = { { 3, 0, 12, 11 }, { 19, 0, 28, 11 }, { 35, 0, 44, 11 }, { 51, 0, 60, 11 }, { 3, 0, 12, 11 }, { 19, 0, 28, 11 }, { 35, 0, 44, 11 }, { 51, 0, 60, 11 }, { 1, 0, 14, 15 }, { 17, 0, 30, 15 }, { 33, 0, 46, 15 }, { 49, 0, 62, 15 }, { 6, 0, 25, 19 }, { 38, 0, 57, 19 }, { 70, 0, 89, 19 }, { 102, 0, 121, 19 }, { 4, 0, 27, 22 }, { 36, 0, 59, 22 }, { 68, 0, 91, 22 }, { 100, 0, 123, 22 }, { 3, 0, 28, 24 }, { 35, 0, 60, 24 }, { 67, 0, 92, 24 }, { 99, 0, 124, 24 }, { 0, 0, 31, 29 }, { 32, 0, 63, 29 }, { 64, 0, 95, 29 }, { 96, 0, 127, 29 }, { 3, 0, 42, 35 }, { 51, 0, 90, 35 }, { 99, 0, 138, 35 }, { 147, 0, 186, 35 }, { 0, 0, 111, 87 }, { 112, 0, 223, 87 }, { 224, 0, 335, 87 }, { 336, 0, 447, 87 } };
+BT_BPIC g_city_bg_pic[32] = {
+    0, 0x34, 0x2b, 0x2d, 0x2a, 0, 0, 0,
+    0, 0, 0, 0, 0x25, 0x24, 0x2a, 0,
+    0, 0, 0, 0x23, 0, 0x26, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+};
 short g_step_row = 0;
 short g_step_col = 0;
+BOOL8 g_fSpinner = 0;
+BOOL8 g_fDarkness = 0;
+BOOL8 g_fWalls_swapped = 0;
+byte g_bSquare_msg_shown = 0;
 byte g_picset_level_base[8] = {
     0, 0, 1, 4, 7, 0xa, 0xb, 0,
 };
@@ -944,6 +1234,9 @@ VDI_RECT g_ahead_wall_src[10] = { { 0, 0, 8, 88 }, { 1, 0, 20, 84 }, { 5, 0, 15,
 const short g_ahead_wall_src_dx[10] = {
     0x10, 0x18, 0x10, 8, 8, 0x18, 0x10, 8,
     0x18, 0x10,
+};
+BT_MONSTER_ATTACK g_floor_trap_effect[8] = {
+    0, 0, 0, 1, 1, 0, 0, 6,
 };
 const byte g_trap_is_area[8] = {
     1, 1, 1, 1, 0, 0, 1, 0,
@@ -997,4 +1290,129 @@ const short g_tune_instr2[6] = {
     3, 2, 3, 3, 3, 3,
 };
 volatile BOOL16 g_snd_driver_on = 0;
+AES_CTRL_CNT ctrl_cnts[120] = { { 0, 1, 0 }, { 2, 1, 1 }, { 2, 1, 1 }, { 0, 1, 1 }, { 2, 1, 1 }, { 1, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 1, 0 }, { 0, 1, 0 }, { 3, 5, 0 }, { 5, 5, 0 }, { 0, 1, 1 }, { 2, 1, 0 }, { 0x10, 7, 1 }, { 2, 1, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 1, 1, 1 }, { 2, 1, 1 }, { 2, 1, 1 }, { 2, 1, 1 }, { 1, 1, 2 }, { 1, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 2, 1, 1 }, { 1, 1, 1 }, { 6, 1, 1 }, { 4, 1, 1 }, { 1, 3, 1 }, { 2, 1, 1 }, { 4, 2, 1 }, { 8, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 1, 1, 1 }, { 9, 1, 1 }, { 1, 1, 1 }, { 1, 1, 0 }, { 0, 5, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 4, 3, 0 }, { 8, 3, 0 }, { 6, 1, 0 }, { 8, 1, 0 }, { 8, 1, 0 }, { 4, 1, 1 }, { 3, 1, 1 }, { 0, 5, 0 }, { 1, 1, 1 }, { 0, 5, 0 }, { 0, 1, 1 }, { 0, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 2, 2 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 5, 1, 0 }, { 5, 1, 0 }, { 1, 1, 0 }, { 1, 1, 0 }, { 2, 5, 0 }, { 6, 1, 0 }, { 2, 1, 0 }, { 1, 1, 0 }, { 6, 5, 0 }, { 0, 0, 0 }, { 0, 1, 1 }, { 0, 1, 0 }, { 2, 1, 0 }, { 2, 1, 1 }, { 1, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 1, 2 }, { 3, 1, 2 }, { 1, 1, 1 }, { 1, 1, 1 }, { 0, 1, 1 }, { 0, 1, 2 }, { 0, 0x40, 0x40 }, { 0x40, 0x40, 0x40 }, { 0x40, 0x40, 0x40 }, { 0x40, 0x50, 0x50 } };
 long g_bss_size = 0x800;
+
+/* Uninitialised: the loader zeroes these. */
+
+BT_DIRENT g_input_buffer;
+long g_last_poison_tick;
+RES_READER g_res;
+HUFF_NODE g_huff_nodes[768];
+AESPB aes_pblock;
+short aes_control[4];
+short aes_global[15];
+short aes_int_in[16];
+short aes_int_out[7];
+void *aes_addr_in[2];
+void *aes_addr_out[1];
+short gl_apid;
+AESPB *ad_c;
+VDIPB vdi_pblock;
+void *gemdos_saveret;
+void *bios_saveret;
+void *xbios_saveret;
+LINEA_REGS linea_regs;
+short g_anim_frames[20];
+short g_nMouse_x;
+SCENE_ROW g_scene_buf[88];
+short vdi_intin[128];
+short g_nMouse_y;
+short g_font_max_width;
+byte g_monster_group_count[4];
+short g_anVibrato_depth_default[4];
+void *g_pHeap_base;
+BT_CHARACTER g_characters[7];
+short g_nTempo;
+short g_anPanel_active[5];
+MFDB g_pic_mfdb[11];
+byte g_slot_protection[7];
+char *g_pInput_text;
+long *g_pHz200;
+FONT_HDR *g_pCur_font;
+byte g_icons_data[7420];
+void *g_maze_data;
+MFDB g_city_thru_mfdb[9];
+char g_wrap_line[80];
+byte g_group_summoned[4];
+MFDB g_city_tile_mfdb[13];
+void *g_pChant_data;
+short g_gem_window;
+void *g_pSuper_ssp;
+short g_nVdi_handle;
+byte g_group_song_effect[4];
+short g_anVibrato_rate_default[4];
+short vdi_ptsin[132];
+short vdi_ptsout[131];
+byte g_font_data[1408];
+INSTRUMENT g_instruments[4];
+void *g_screen_base;
+byte *g_pDpics_base;
+BT_COMBAT_ACTION g_party_action[7];
+byte g_slot_weapon_bonus[7];
+byte g_monster_group_type[8];
+void *g_pView_buf;
+MFORM g_mform_arrow_up;
+MFORM g_mform_arrow_down;
+MFORM g_mform_arrow_left;
+MFORM g_mform_arrow_right;
+MFORM g_mform_default;
+short g_anDpics_header[10];
+byte g_record_buf[96];
+byte g_party_target[7];
+short g_anVdi_work_in[11];
+void *g_pYou_sample;
+short g_anVdi_work_out[57];
+byte g_actor_effect[7];
+byte g_linea_scratch[1024];
+FONT_HDR g_game_font;
+void *g_pHeap_next;
+MFDB g_pic_mfdb2[6];
+void *g_anim_pos[20];
+byte g_city_map[30][30];
+BT_DIRENT g_dir_entries[100];
+byte g_monster_ac_mod[4];
+void *g_pDpics_data;
+MFDB g_city_ahead_mfdb[9];
+byte g_party_spell[7];
+byte g_monster_hp[400];
+char g_print_buf[128];
+byte g_city_map2[30][30];
+byte g_party_item_slot[7];
+short g_aes_msgbuf[8];
+const short g_font_offsets[224];
+byte g_party_init[7];
+byte g_saved_items[128];
+byte *g_pDigi_sample;
+void *g_pControlp_data;
+byte g_group_blind[4];
+byte g_slot_attr_bonus[7];
+byte g_view_cells[35];
+short g_nGem_hbox;
+CITY_VIEW_ROW g_city_view[5];
+byte g_monster_init[400];
+byte g_party_cast_spell[7];
+byte g_abBit_reverse[256];
+byte g_kill_count[16];
+short g_nGem_handle;
+short g_desk_h;
+byte g_group_keys[16];
+short vdi_handle;
+void *vdi_src_mfdb;
+void *vdi_dst_mfdb;
+void *g_pfnRead_record;
+void *g_anim_base[20];
+void *g_pfnWrite_record;
+short g_anPanel_frame[5];
+short g_nMax_drive;
+byte g_kill_type[16];
+byte *g_pPanel_icons;
+short g_nGem_wbox;
+short g_nFont_height_m1;
+byte g_monster_hit_bonus[4];
+MFDB g_pic_mfdb3[10];
+short g_desk_w;
+short *g_dungeon_palette_ptr;
+short g_desk_x;
+short g_nGem_hchar;
+short g_desk_y;

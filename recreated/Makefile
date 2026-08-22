@@ -90,7 +90,7 @@ play: $(DRIVE)
 verify:
 	@python3 tools/verify_asm.py
 	@python3 tools/verify_region.py
-	@python3 tools/verify_types.py
+	@python3 tools/verify_globals.py
 
 # both, always: a RENAME in gen_c.py has to reach the data too, or the C and
 # the assembly disagree about what a global is called

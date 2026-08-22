@@ -133,6 +133,14 @@ EXTRA_GLOBALS = [
     # per BT_CLASS.  Ghidra has it as BYTE_ARRAY_0002e12a, and with no name the
     # C reached it by running off the end of its neighbour.
     (0x2E12A, "g_class_hp_die", "byte[10]", 10, "const"),
+    # The seven cast-list lines the panel draws, and the one character
+    # print_char pushes through.  Ghidra has them as strings named after
+    # whatever was left in them -- s_Michael_Quarles_LO_9876_1234_123_0002ce59
+    # -- but they are buffers the game writes, not text: 37 bytes a row, seven
+    # rows, ending exactly where the cursor's own buffer starts.  Without names
+    # the TEXT_ELEMENT that points at them cannot be written in C at all.
+    (0x2CE59, "g_cast_row_text", "char[7][37]", 259, ""),
+    (0x2CF5C, "g_cursor_char", "char[2]", 2, ""),
 ]
 
 

@@ -115,6 +115,13 @@ class Ctx:
         nm = self.names.get(t)
         if nm and nm in self.decls and not self.is_text(nm):
             return self.address_of(nm)
+        # Inside a buffer the game writes into, an offset into that buffer --
+        # never a literal, which would be read-only and shared.
+        for lo, hi, nm2, elem in self.spans:
+            if lo < t < hi and not self.is_text(nm2):
+                if elem and (t - lo) % elem == 0:
+                    return "&%s[%d]" % (nm2, (t - lo) // elem)
+                return "(char *)&%s + %d" % (nm2, t - lo)
         # Otherwise a string is written as a string.  These tables are arrays of
         # C strings; saying so is the whole point of having types.
         lit = self.text_at(t)
@@ -150,8 +157,11 @@ class Ctx:
         run of item names, so a table entry aiming at it means "Torch", not the
         address of a global that happens to sit there.
         """
+        # const char is text the program only reads, and writing it inline is
+        # right.  A plain char array is a buffer the game writes into -- the
+        # cast-list rows -- and inlining that would point it at a literal.
         d = self.decls.get(name, "")
-        return re.match(r"^(const\s+)?char\s+\w+\s*(\[|$)", d.strip()) is not None
+        return re.match(r"^const\s+char\s+\w+\s*(\[|$)", d.strip()) is not None
 
     def text_at(self, a, limit=250):
         out = []
@@ -194,30 +204,50 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
         # a struct, or an array of them: walk the fields and write each value
         if types is not None and not stars and types.base(base) in types.structs:
             w = types.width(base)
-            if w and count * w == room:
+            if w and count * w <= room:
                 v = types.value(base, "", dims or [], addr, ctx)
                 if v is not None:
                     inlined |= ctx.inlined
                 if v is not None:
                     defs.append("%s = %s;" % (text.strip(),
                                               v if dims else v))
-                    done[addr] = ends[addr]
+                    done[addr] = addr + count * w
                     continue
         if stars and dims:                       # a table of pointers
-            if count * 4 != room:
+            if count * 4 > room:
                 continue
             items = [ctx.pointer(addr + i * 4) for i in range(count)]
             if any(v is None for v in items):
                 continue
             body = items
-        elif not stars and base in SCALAR:
-            w = SCALAR[base]
-            if count * w != room:
+        elif stars and not dims:                 # a lone pointer
+            if room < 4:
                 continue
+            v = ctx.pointer(addr)
+            if v is None:
+                continue
+            defs.append("%s = %s;" % (text.strip(), v))
+            done[addr] = addr + 4
+            continue
+        elif not stars and (types.base(base) if types else base) in SCALAR:
+            # BT_SPELL and friends are typedefs of byte or short
+            base = types.base(base) if types else base
+            w = SCALAR[base]
+            if count * w > room:
+                continue
+            room = count * w
             bs = bytes(byte_at(addr + i) for i in range(room))
             if any(addr + i in relocs for i in range(0, room, 2)):
                 continue                          # holds an address, not a number
-            if dims and w == 1 and is_string(bs) and base in ("char", "signed char"):
+            if dims and len(dims) > 1 and w == 1 and base in ("char", "signed char"):
+                # one literal per row: a two-dimensional char array cannot be
+                # initialised from a single flat string
+                rowlen = 1
+                for k in dims[1:]:
+                    rowlen *= k
+                body = [escape(bs[i * rowlen:(i + 1) * rowlen].rstrip(b"\0"))
+                        for i in range(dims[0])]
+            elif dims and w == 1 and is_string(bs) and base in ("char", "signed char"):
                 body = [escape(bs[:-1])]
             elif dims:
                 body = numbers(bs, w, base in SIGNED)
@@ -235,7 +265,7 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
             per = 1 if body and body[0].startswith('"') else (
                 8 if all(len(b) <= 6 for b in body) else 4)
             defs.append("%s = {\n%s\n};" % (decl, "\n".join(wrap(body, per))))
-        done[addr] = ends[addr]
+        done[addr] = addr + (count * 4 if stars and dims else room)
     return defs, done, inlined | ctx.inlined
 
 
