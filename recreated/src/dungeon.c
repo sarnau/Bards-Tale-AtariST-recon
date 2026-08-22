@@ -64,8 +64,8 @@ short dungeon_loop(void)
   byte mask;
   uint at;
   long rand;
-  BT_FACING BVar5;
-  BT_MAZE_CELL BVar6;
+  BT_FACING turned;
+  BT_MAZE_CELL cell;
   ushort who_hp;
   ushort who_max;
   ushort hp;
@@ -201,17 +201,17 @@ code_r0x00025fc0:
     g_bPhase_door = false;
     goto LAB_00026146;
   case 4176:
-    BVar5 = g_facing + FACE_SOUTH;
+    turned = g_facing + FACE_SOUTH;
     break;
   case 4173:
                     /* case INPUT_KEY_RIGHT   -- dungeon_cmd_turn_right
                        cursor right -- turn 90 degrees clockwise. */
-    BVar5 = g_facing + FACE_EAST;
+    turned = g_facing + FACE_EAST;
     break;
   case 4171:
                     /* case INPUT_KEY_LEFT   -- dungeon_cmd_turn_left
                        cursor left -- turn 90 degrees anticlockwise. */
-    BVar5 = g_facing + FACE_WEST;
+    turned = g_facing + FACE_WEST;
     break;
   case 67:
                     /* case 'C'   -- dungeon_cmd_cast
@@ -287,13 +287,13 @@ LAB_00026146:
                        without both it does nothing.  Bit 0 of g_maze_data[0x415] decides whether
                        the
                        dungeon number goes up or down, so a level can be built either way round. */
-    BVar6 = get_maze_cell(g_party_row,g_party_col);
-    if (((BVar6 & MC_FEATURE_HIGH) == 0) || (g_cLevitation_turns == '\0')) goto dungeon_loop_top;
+    cell = get_maze_cell(g_party_row,g_party_col);
+    if (((cell & MC_FEATURE_HIGH) == 0) || (g_cLevitation_turns == '\0')) goto dungeon_loop_top;
     if ((*(byte *)((long)g_maze_data + 0x415) & 1) != 0) goto LAB_000261bc;
     goto LAB_00026392;
   case 68:
-    BVar6 = get_maze_cell(g_party_row,g_party_col);
-    if ((BVar6 & MC_FEATURE_LOW) == 0) goto dungeon_loop_top;
+    cell = get_maze_cell(g_party_row,g_party_col);
+    if ((cell & MC_FEATURE_LOW) == 0) goto dungeon_loop_top;
     if ((g_cLevitation_turns == '\0') && (result = damage_party_by_level(), result == 0xff)) {
 LAB_00025fa0:
       result = 0xff;
@@ -396,7 +396,7 @@ LAB_00026434:
     clear_requester();
     goto LAB_00026434;
   }
-  g_facing = BVar5 & FACE_WEST;
+  g_facing = turned & FACE_WEST;
   g_bPhase_door = false;
   clear_requester();
   if (g_fSpinner != false) {
@@ -566,7 +566,7 @@ void load_levs(short a1)
 
 {
   long res;
-  BOOL16 BVar2;
+  BOOL16 retry;
   long offset;
   short handle;
   short index;
@@ -579,8 +579,8 @@ void load_levs(short a1)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(handle, 4, &offset);
     if (-1 < res) break;
-    BVar2 = disk_error_retry();
-  } while (BVar2 == FALSE);
+    retry = disk_error_retry();
+  } while (retry == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(offset, handle, 0);
   open_compressed_file(handle);
@@ -782,16 +782,16 @@ void draw_dungeon_view(short dx,short dy,BT_WALL_DIR shift_left,BT_WALL_DIR shif
 ushort get_wall_type_flagged(short row,short col,BT_WALL_DIR shift)
 
 {
-  BT_WALL_TYPE BVar1;
+  BT_WALL_TYPE wall;
   
-  BVar1 = get_wall_type(row,col,shift);
-  if (BVar1 == WALL_NONE) {
-    BVar1 = WALL_NONE;
+  wall = get_wall_type(row,col,shift);
+  if (wall == WALL_NONE) {
+    wall = WALL_NONE;
   }
   else {
-    BVar1 = BVar1 | 0x80;
+    wall = wall | 0x80;
   }
-  return BVar1;
+  return wall;
 }
 
 
@@ -1130,7 +1130,7 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
   short res;
   ushort a1;
   uint rand;
-  BT_INPUT BVar3;
+  BT_INPUT key;
   short action;
   
   action = 0;
@@ -1257,13 +1257,13 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
       print_string(". Do you wish to take them?\nYes\nNo");
       do {
         set_valid_choices(g_text_row - 1,g_text_row);
-        BVar3 = wait_for_input();
+        key = wait_for_input();
         clear_valid_choices();
-        if ((BVar3 == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == BVar3)) {
+        if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
           clear_requester();
           return action;
         }
-      } while ((BVar3 != INPUT_Y) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != BVar3));
+      } while ((key != INPUT_Y) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != key));
       return (cell & 1) + 2;
     }
     return action;
@@ -1760,11 +1760,11 @@ short spidergod_statue_special(short a1)
   char *pcMsg;
   byte wall;
   short extraout_D0w;
-  BOOL16 BVar3;
+  BOOL16 ok;
   long cmp;
   long slot;
   ushort row;
-  BT_INPUT BVar5;
+  BT_INPUT key;
   short result;
   ushort who;
   short n;
@@ -1781,8 +1781,8 @@ short spidergod_statue_special(short a1)
                        the party back to Skara Brae */
     clear_requester();
     print_string("There are stairs here, which seem to go a long way up. Do you wish to take them?");
-    BVar3 = prompt_yes_no();
-    if (BVar3 != FALSE) {
+    ok = prompt_yes_no();
+    if (ok != FALSE) {
       g_city_row = 28;
       g_city_col = 1;
       return 5;
@@ -1800,10 +1800,10 @@ short spidergod_statue_special(short a1)
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
-      BVar5 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-    } while ((BVar5 != INPUT_S) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
+      if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
+    } while ((key != INPUT_S) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     print_string("\n\nThat was not a wise move!");
     scroll_delay(8);
     g_monster_group_type[0] = 0x28;
@@ -1832,15 +1832,15 @@ short spidergod_statue_special(short a1)
     do {
       set_valid_choices(row,row);
       set_valid_choices(0xb,0xb);
-      BVar5 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if (BVar5 == 0x45) {
+      if (key == 0x45) {
         return 6;
       }
-      if (BVar5 == INPUT_MENU_12) {
+      if (key == INPUT_MENU_12) {
         return 6;
       }
-    } while ((BVar5 != INPUT_T) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
+    } while ((key != INPUT_T) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     for (who = 0; (short)who < 7; who = who + 1) {
       g_damage_total = 0x1e;
       g_monster_special = MATK_NONE;
@@ -2011,8 +2011,8 @@ LAB_000286f4:
   case 0x1b:
                     /* code 27 -- gives the Crystal sword to whoever has room */
     clear_requester();
-    BVar3 = party_has_item(ITEMID_CRYSTAL_SWORD);
-    if (BVar3 == FALSE) {
+    ok = party_has_item(ITEMID_CRYSTAL_SWORD);
+    if (ok == FALSE) {
       for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
         slot = find_item_slot(g_current_actor,ITEMID_CRYSTAL_SWORD);
         if ((short)slot != 0) {
@@ -2047,16 +2047,16 @@ LAB_0002898e:
       do {
         set_valid_choices(row - 1,row);
         set_valid_choices(0xb,0xb);
-        BVar5 = wait_for_input();
+        key = wait_for_input();
         clear_valid_choices();
-        if (BVar5 == 0x45) {
+        if (key == 0x45) {
           return 6;
         }
-        if (BVar5 == INPUT_MENU_12) {
+        if (key == INPUT_MENU_12) {
           return 6;
         }
-        if ((BVar5 == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == BVar5)) goto LAB_000285be;
-      } while ((BVar5 != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != BVar5));
+        if ((key == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == key)) goto LAB_000285be;
+      } while ((key != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != key));
       clear_requester();
       print_string("\"What say thee?\"\n\n");
       extraout_D0w = prompt_name_input();
@@ -2072,8 +2072,8 @@ LAB_0002898e:
   case 0x1d:
                     /* code 29 -- gives the silver square */
     clear_requester();
-    BVar3 = party_has_item(ITEMID_SILVR_SQUARE);
-    if (BVar3 != FALSE) {
+    ok = party_has_item(ITEMID_SILVR_SQUARE);
+    if (ok != FALSE) {
       return 0;
     }
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
@@ -2150,12 +2150,12 @@ LAB_0002898e:
       do {
         set_valid_choices(row,row);
         set_valid_choices(0xb,0xb);
-        BVar5 = wait_for_input();
+        key = wait_for_input();
         clear_valid_choices();
-        if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-      } while ((BVar5 != 0x41) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
-      BVar3 = party_has_item(ITEMID_EYE);
-      if (BVar3 != FALSE) {
+        if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
+      } while ((key != 0x41) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
+      ok = party_has_item(ITEMID_EYE);
+      if (ok != FALSE) {
         return eye_statue_teleport();
       }
       clear_requester();
@@ -2182,10 +2182,10 @@ LAB_0002898e:
         print_string("~\n     (EXIT)   ");
         set_valid_choices(0xb,0xb);
         set_valid_choices(row - 1,(ushort)wall);
-        BVar5 = wait_for_input();
+        key = wait_for_input();
         clear_valid_choices();
-        if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-        if ((BVar5 == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == BVar5)) {
+        if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
+        if ((key == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == key)) {
           g_monster_group_type[0] = 0x7f;
           g_monster_group_type[2] = 0x4e;
           g_monster_group_type[1] = 0x4e;
@@ -2194,7 +2194,7 @@ LAB_0002898e:
           g_group_count = 2;
           goto LAB_000285da;
         }
-      } while ((BVar5 != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != BVar5));
+      } while ((key != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != key));
       clear_requester();
       print_string("\"Speak up, youngster!\"\n\n");
       extraout_D0w = prompt_name_input();
@@ -2251,8 +2251,8 @@ LAB_0002841a:
   case 0x27:
                     /* code 39 -- gives the silver triangle */
     clear_requester();
-    BVar3 = party_has_item(ITEMID_SILVR_TRIANG);
-    if (BVar3 != FALSE) {
+    ok = party_has_item(ITEMID_SILVR_TRIANG);
+    if (ok != FALSE) {
       return 0;
     }
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
@@ -2282,10 +2282,10 @@ LAB_000289ac:
       do {
         set_valid_choices(row,row);
         set_valid_choices(0xb,0xb);
-        BVar5 = wait_for_input();
+        key = wait_for_input();
         clear_valid_choices();
-        if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-      } while ((BVar5 != 0x46) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
+        if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
+      } while ((key != 0x46) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
       g_monster_group_type[0] = 0x77;
       g_monster_group_count[0] = 1;
       g_fixed_encounter = 1;
@@ -2306,8 +2306,8 @@ LAB_000289ac:
                     /* code 41 -- Kylearan: "You have passed my tests", and the way to Mangar's
                        tower */
     clear_requester();
-    BVar3 = party_has_item(ITEMID_ONYX_KEY);
-    if (BVar3 != FALSE) {
+    ok = party_has_item(ITEMID_ONYX_KEY);
+    if (ok != FALSE) {
       return 0;
     }
     load_bpics_wrapper(BPIC_KYLERAN);
@@ -2353,8 +2353,8 @@ LAB_000289ac:
   case 0x2c:
                     /* code 44 -- magic mouth -- "Two shapes yours, one's around", answer CIRCLE */
     clear_requester();
-    BVar3 = party_has_item(ITEMID_SILVR_CIRCLE);
-    if (BVar3 != FALSE) {
+    ok = party_has_item(ITEMID_SILVR_CIRCLE);
+    if (ok != FALSE) {
       return 0;
     }
     clear_requester();
@@ -2385,8 +2385,8 @@ LAB_000289ac:
   case 0x2d:
                     /* code 45 -- the Keymaster, who sells an item or fights */
     clear_requester();
-    BVar3 = party_has_item(ITEMID_MASTER_KEY);
-    if (BVar3 != FALSE) {
+    ok = party_has_item(ITEMID_MASTER_KEY);
+    if (ok != FALSE) {
       return 0;
     }
     load_bpics_wrapper(BPIC_OLD_MAN__KEYMASTER);
@@ -2406,16 +2406,16 @@ LAB_000289ac:
           set_valid_choices(0xb,0xb);
           set_valid_choices(row - 1,row);
           clear_current_cell_bits(0xfb);
-          BVar5 = wait_for_input();
+          key = wait_for_input();
           clear_valid_choices();
-          if (BVar5 == 0x45) {
+          if (key == 0x45) {
             return 1;
           }
-          if (BVar5 == INPUT_MENU_12) {
+          if (key == INPUT_MENU_12) {
             return 1;
           }
-          if ((BVar5 == 0x42) || ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) == BVar5)) break;
-          if ((BVar5 == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == BVar5)) {
+          if ((key == 0x42) || ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) == key)) break;
+          if ((key == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == key)) {
             clear_requester();
             print_and_wait_continue
                       (
@@ -2495,10 +2495,10 @@ LAB_000289ac:
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
-      BVar5 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-    } while ((BVar5 != 0x4f) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
+      if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
+    } while ((key != 0x4f) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     clear_requester();
     print_and_wait_continue("A Vampire Lord rises from the coffin. He seems rather disturbed.");
     g_monster_group_type[0] = 0x6e;
@@ -2566,14 +2566,14 @@ LAB_000285e8:
                     "On the wall to the north are etched 3 geometric shapes: a square, a circle, and a triangle."
                     );
     clear_current_cell_bits(0xfb);
-    BVar3 = party_has_item(ITEMID_SILVR_SQUARE);
-    if (BVar3 == FALSE) {
+    ok = party_has_item(ITEMID_SILVR_SQUARE);
+    if (ok == FALSE) {
       return 1;
     }
-    BVar3 = party_has_item(ITEMID_SILVR_CIRCLE);
-    if (BVar3 != FALSE) {
-      BVar3 = party_has_item(ITEMID_SILVR_TRIANG);
-      if (BVar3 != FALSE) {
+    ok = party_has_item(ITEMID_SILVR_CIRCLE);
+    if (ok != FALSE) {
+      ok = party_has_item(ITEMID_SILVR_TRIANG);
+      if (ok != FALSE) {
         store_maze_wall(0x52,g_party_row,g_party_col);
         return 1;
       }
@@ -2630,15 +2630,15 @@ LAB_00028af6:
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
-      BVar5 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if (BVar5 == 0x45) {
+      if (key == 0x45) {
         return 6;
       }
-      if (BVar5 == INPUT_MENU_12) {
+      if (key == INPUT_MENU_12) {
         return 6;
       }
-    } while ((BVar5 != 0x44) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
+    } while ((key != 0x44) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     for (who = 0; (short)who < 7; who = who + 1) {
       g_damage_total = 5;
       g_monster_special = MATK_NONE;
@@ -2939,18 +2939,18 @@ short trap_triggered(void)
 BOOL16 prompt_yes_no(void)
 
 {
-  BT_INPUT BVar1;
+  BT_INPUT key;
   
   print_string("\nYes\nNo");
   do {
     set_valid_choices(g_text_row - 1,g_text_row);
-    BVar1 = wait_for_input();
+    key = wait_for_input();
     clear_valid_choices();
-    if ((BVar1 == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == BVar1)) {
+    if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
       clear_requester();
       return TRUE;
     }
-  } while ((BVar1 != INPUT_N) && ((BT_INPUT)(g_text_row + INPUT_MENU_1) != BVar1));
+  } while ((key != INPUT_N) && ((BT_INPUT)(g_text_row + INPUT_MENU_1) != key));
   clear_requester();
   return FALSE;
 }

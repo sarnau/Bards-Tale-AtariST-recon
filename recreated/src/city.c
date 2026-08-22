@@ -51,7 +51,7 @@ short city_main_loop(void)
   char *pcMsg;
   char *pcWhere;
   short scratch;
-  BT_INPUT BVar5;
+  BT_INPUT key;
   uint to_facing;
   short extraout_D0w;
   short to_col;
@@ -82,15 +82,15 @@ city_loop_top:
   clear_requester();
 LAB_000217ea:
   g_fExploring = 1;
-  BVar5 = wait_for_input();
+  key = wait_for_input();
   g_fExploring = 0;
-  if (BVar5 == INPUT_PARTY_WIPED) {
+  if (key == INPUT_PARTY_WIPED) {
     g_fExploring = 0;
     return 0;
   }
   scratch = 0x19;
   to_row = (short)g_city_row;
-  switch (BVar5) {
+  switch (key) {
   default:
     goto city_loop_top;
   case INPUT_PARTY_1:
@@ -100,9 +100,9 @@ LAB_000217ea:
   case INPUT_PARTY_5:
   case INPUT_PARTY_6:
     clear_requester();
-    if ((g_characters[g_party_slot_to_char[(short)(BVar5 - 0x30)]].status & ST_EMPTY)
+    if ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status & ST_EMPTY)
         != 0) goto city_loop_top;
-    view_character(BVar5 - 0x30);
+    view_character(key - 0x30);
     pcMsg = "Skara Brae";
     break;
   case INPUT_KEY_UP:
@@ -171,7 +171,7 @@ LAB_000219fa:
   case INPUT_KEY_F4:
   case INPUT_KEY_F5:
   case INPUT_KEY_F6:
-    scratch = do_class_action((char)BVar5 - 0x3a);
+    scratch = do_class_action((char)key - 0x3a);
 LAB_00021a24:
     if (scratch == 0xff) {
       return 0;
@@ -790,7 +790,7 @@ void garths_shoppe(void)
 {
   uint value;
   short party_slot;
-  BT_INPUT BVar1;
+  BT_INPUT key;
   short width;
   
   if (g_fNight) {
@@ -811,15 +811,15 @@ void garths_shoppe(void)
       print_string("~\n     (EXIT)   ");
       set_valid_choices(0xb,0xb);
       g_fMember_prompt = TRUE;
-      BVar1 = wait_for_input();
+      key = wait_for_input();
       g_fMember_prompt = FALSE;
       clear_valid_choices();
-      if ((BVar1 == INPUT_MENU_12) || (BVar1 == 0x45)) {
+      if ((key == INPUT_MENU_12) || (key == 0x45)) {
         clear_requester();
         return;
       }
-    } while (((short)BVar1 < 0x31) || (0x36 < (short)BVar1));
-    party_slot = BVar1 - 0x30;
+    } while (((short)key < 0x31) || (0x36 < (short)key));
+    party_slot = key - 0x30;
                     /* default -- the table's last entry, reached by exhausting the search,
                        garth_menu_top
                        The top of the per-member menu, and the table's default.
@@ -850,12 +850,12 @@ void garths_shoppe(void)
       print_string(" gold.");
       set_valid_choices(4,8);
       g_fMember_prompt = TRUE;
-      BVar1 = wait_for_input();
+      key = wait_for_input();
       g_fMember_prompt = FALSE;
       clear_valid_choices();
-      if ((BVar1 == 0x44) || (BVar1 == INPUT_MENU_9)) break;
+      if ((key == 0x44) || (key == INPUT_MENU_9)) break;
       width = 0xe;
-      switch (BVar1) {
+      switch (key) {
   case 'B':
   case INPUT_MENU_5:
         buy_item(party_slot);
@@ -881,7 +881,7 @@ void garths_shoppe(void)
   case INPUT_PARTY_4:
   case INPUT_PARTY_5:
   case INPUT_PARTY_6:
-        view_character(BVar1 - 0x30);
+        view_character(key - 0x30);
         draw_picture_by_name("The Shoppe");
         load_bpics(BPIC_GARTHS);
       }
@@ -913,7 +913,7 @@ short prompt_which_item(short party_slot)
 {
   BT_ITEM item_id;
   long price;
-  BT_INPUT BVar2;
+  BT_INPUT key;
   short chosen;
   short nItems;
   
@@ -945,23 +945,23 @@ short prompt_which_item(short party_slot)
   g_text_row = 10;
   print_string("~\n    (CANCEL)");
   set_valid_choices(0xb,0xb);
-  BVar2 = wait_for_input();
+  key = wait_for_input();
   clear_valid_choices();
   clear_requester();
                     /* '1' upward for as many items as were listed. */
-  if (((short)BVar2 < 0x31) || ((short)(nItems + 0x31) < (short)BVar2)) {
-    if (((short)BVar2 < 0x110) || ((short)(nItems + 0x110) < (short)BVar2)) {
+  if (((short)key < 0x31) || ((short)(nItems + 0x31) < (short)key)) {
+    if (((short)key < 0x110) || ((short)(nItems + 0x110) < (short)key)) {
                     /* -1 for anything else, which is what sell_item and identify_item read as a
                        cancel. */
       chosen = -1;
     }
     else {
                     /* Or the equivalent menu line, folded to the same 0-based index. */
-      chosen = BVar2 - INPUT_MENU_3;
+      chosen = key - INPUT_MENU_3;
     }
   }
   else {
-    chosen = BVar2 - INPUT_PARTY_1;
+    chosen = key - INPUT_PARTY_1;
   }
   return chosen;
 }
@@ -992,22 +992,22 @@ short sell_item(short party_slot)
 {
   short item_index;
   long price;
-  BT_ITEM BVar2;
+  BT_ITEM item_id;
   
   item_index = prompt_which_item(party_slot);
   if ((item_index == -1) ||
-     (BVar2 = g_characters[g_party_slot_to_char[party_slot]].pItems
-              [item_index], BVar2 == ITEMID_NONE)) {
+     (item_id = g_characters[g_party_slot_to_char[party_slot]].pItems
+              [item_index], item_id == ITEMID_NONE)) {
                     /* -1, for a cancelled prompt or an empty slot.  Shown as ~ITEMID_NONE in the
                        decompiler, which is a rendering of moveq #$FF sign-extended, not a value
                        from the enum. */
-    BVar2 = ~ITEMID_NONE;
+    item_id = ~ITEMID_NONE;
   }
   else {
                     /* get_item_price returns the price and the very next instruction is asr.l #1,
                        so Garth pays exactly half, rounded down.  There is no confirmation step: the
                        item is gone the moment it is chosen. */
-    price = get_item_price(BVar2);
+    price = get_item_price(item_id);
     add_gold(party_slot,price >> 1);
     unequip_item(item_index,party_slot);
     g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
@@ -1016,9 +1016,9 @@ short sell_item(short party_slot)
                     /* Returns the id with the flags masked off.  garth_cmd_sell uses it to raise
                        g_saved_items for that id, which is how a sold item joins the shop's stock.
                         */
-    BVar2 = BVar2 & 0xff;
+    item_id = item_id & 0xff;
   }
-  return BVar2;
+  return item_id;
 }
 
 
@@ -1137,7 +1137,7 @@ short buy_item(short party_slot)
      could not place.  See gen_c.py. */
   short chosen;
   uint price;
-  BOOL16 BVar3;
+  BOOL16 added;
   long i;
   short nItems;
   char items [128];
@@ -1175,8 +1175,8 @@ short buy_item(short party_slot)
           pcMsg = "\nYou don't have enough gold.";
           goto LAB_00022d26;
         }
-        BVar3 = add_item_to_inventory(party_slot,(short)items[chosen]);
-      } while (BVar3 == FALSE);
+        added = add_item_to_inventory(party_slot,(short)items[chosen]);
+      } while (added == FALSE);
                     /* Take one off the shelf, unless the count is 0xFF.  That value is the shop's
                        infinity: sell_item saturates there and this refuses to go below it, so an
                        item stocked to 255 can be bought for ever. */
@@ -1226,7 +1226,7 @@ BT_CITY_ACTION guardian_statue(short row,short col)
 
 {
   ushort gate;
-  BT_INPUT BVar2;
+  BT_INPUT key;
   short outcome;
   
   do {
@@ -1240,16 +1240,16 @@ BT_CITY_ACTION guardian_statue(short row,short col)
     do {
                     /* The two-line menu, redrawn after any key that is neither 'A' nor 'L'. */
       set_valid_choices(g_text_row - 1,g_text_row);
-      BVar2 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((BVar2 == 0x4c) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == BVar2)) {
+      if ((key == 0x4c) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
                     /* 'L' or the second menu line -- Leave it.  Returns 0, which
                        city_building_dispatch passes back as "stay put", so the party does not move
                        onto the square. */
         clear_requester();
         return CITY_STAY;
       }
-    } while ((BVar2 != 0x41) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != BVar2));
+    } while ((key != 0x41) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != key));
                     /* 'A' or the first menu line -- Attack it.  One monster, its type taken from
                        g_statue_monster, with g_group_count and g_scripted_fight cleared and
                        g_fixed_encounter incremented rather than set.  Winning falls out of the loop
@@ -1646,7 +1646,7 @@ BOOL16 mad_god_temple(void)
 
 {
   ushort first;
-  BT_INPUT BVar2;
+  BT_INPUT key;
   long match;
   
 mad_god_redraw:
@@ -1668,20 +1668,20 @@ mad_god_redraw:
         print_string("~\n     (EXIT)   ");
         set_valid_choices(0xb,0xb);
         g_fMember_prompt = TRUE;
-        BVar2 = wait_for_input();
+        key = wait_for_input();
         g_fMember_prompt = FALSE;
         clear_valid_choices();
-        if (((short)BVar2 < 0x31) || (0x36 < (short)BVar2)) break;
-        if ((g_characters[g_party_slot_to_char[(short)(BVar2 - 0x30)]].status &
+        if (((short)key < 0x31) || (0x36 < (short)key)) break;
+        if ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status &
             ST_EMPTY) == 0) {
-          view_character(BVar2 - 0x30);
+          view_character(key - 0x30);
           goto mad_god_redraw;
         }
       }
-      if ((BVar2 == 0x45) || (BVar2 == INPUT_MENU_12)) {
+      if ((key == 0x45) || (key == INPUT_MENU_12)) {
         return FALSE;
       }
-    } while ((BVar2 != INPUT_S) && ((BT_INPUT)(first + INPUT_MENU_1) != BVar2));
+    } while ((key != INPUT_S) && ((BT_INPUT)(first + INPUT_MENU_1) != key));
                     /* 'S' or the menu line -- Speak to priest.  "Only those who know the name of
                        the Mad One are welcome.  What wilt thou say?", then prompt_name_input and a
                        strcmp. */
@@ -2124,7 +2124,7 @@ BOOL16 roscoes_energy_emporium(void)
 
 {
   ushort missing;
-  BT_INPUT BVar2;
+  BT_INPUT key;
   short slot;
   uint num;
   short payer;
@@ -2144,15 +2144,15 @@ roscoe_prompt_who:
       print_string("~\n     (EXIT)   ");
       set_valid_choices(0xb,0xb);
       g_fMember_prompt = TRUE;
-      BVar2 = wait_for_input();
+      key = wait_for_input();
       g_fMember_prompt = FALSE;
       clear_valid_choices();
-      if ((BVar2 == 0x45) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == BVar2)) {
+      if ((key == 0x45) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
         return FALSE;
       }
-    } while (((short)BVar2 < 0x31) ||
-            ((0x36 < (short)BVar2 ||
-             (slot = BVar2 - 0x30,
+    } while (((short)key < 0x31) ||
+            ((0x36 < (short)key ||
+             (slot = key - 0x30,
              (g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) != 0))));
     while( true ) {
                     /* Works out wSp_max - wSp for the chosen member.  Also where
@@ -2226,7 +2226,7 @@ BOOL16 kylearans_tower_entry(void)
 
 {
   ushort first;
-  BT_INPUT BVar1;
+  BT_INPUT key;
   
   load_bpics(BPIC_TOWER);
   draw_picture_by_name("Amber Tower");
@@ -2240,12 +2240,12 @@ BOOL16 kylearans_tower_entry(void)
                     /* The one-line menu.  Any key that is neither 'T' nor 'E' comes back here. */
     set_valid_choices(first,first);
     set_valid_choices(0xb,0xb);
-    BVar1 = wait_for_input();
+    key = wait_for_input();
     clear_valid_choices();
-    if ((BVar1 == 0x45) || (BVar1 == INPUT_MENU_12)) {
+    if ((key == 0x45) || (key == INPUT_MENU_12)) {
       return FALSE;
     }
-  } while ((BVar1 != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != BVar1));
+  } while ((key != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != key));
                     /* 'T' or the menu line -- Take stairs.  g_dungeon_number 1 and PICSET_KYLEARAN,
                        then TRUE, which city_building_dispatch turns into 3.
                        
@@ -2311,7 +2311,7 @@ BOOL16 harkyns_castle_entry(void)
 
 {
   ushort first;
-  BT_INPUT BVar1;
+  BT_INPUT key;
   
   clear_requester();
   load_bpics(BPIC_CASTLE);
@@ -2324,12 +2324,12 @@ BOOL16 harkyns_castle_entry(void)
   do {
     set_valid_choices(first,first);
     set_valid_choices(0xb,0xb);
-    BVar1 = wait_for_input();
+    key = wait_for_input();
     clear_valid_choices();
-    if ((BVar1 == 0x45) || (BVar1 == INPUT_MENU_12)) {
+    if ((key == 0x45) || (key == INPUT_MENU_12)) {
       return FALSE;
     }
-  } while ((BVar1 != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != BVar1));
+  } while ((key != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != key));
   clear_requester();
   g_dungeon_number = 1;
   g_picture_set = PICSET_HARKYN;
@@ -2357,7 +2357,7 @@ BOOL16 mangars_tower_entry(void)
 {
   BOOL16 entered;
   ushort first;
-  BT_INPUT BVar2;
+  BT_INPUT key;
   
   clear_requester();
                     /* Walks the party for an equipped item of power 14 -- the Onyx Key, item 112,
@@ -2380,10 +2380,10 @@ BOOL16 mangars_tower_entry(void)
                     /* The menu.  Anything but 'T' or 'E' comes back here. */
       set_valid_choices(first,first);
       set_valid_choices(0xb,0xb);
-      BVar2 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((BVar2 == L'E') || (BVar2 == INPUT_MENU_12)) goto mangar_leave;
-    } while ((BVar2 != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != BVar2));
+      if ((key == L'E') || (key == INPUT_MENU_12)) goto mangar_leave;
+    } while ((key != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != key));
                     /* 'T' or the menu line -- PICSET_MANGAR and g_dungeon_number 1, then 1, which
                        city_building_dispatch turns into 3. */
     clear_requester();
