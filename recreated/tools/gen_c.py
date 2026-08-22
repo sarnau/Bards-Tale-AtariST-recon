@@ -1047,6 +1047,11 @@ GLOBAL_TYPE = {
     # The export says twenty.
     "g_level_trap": ("const byte g_level_trap[20]",
                      "const byte g_level_trap[32]", None),
+    # A pointer to 2048 bytes of maze: walls at +0, cell contents at +0x200,
+    # trigger lists at +0x400.  Typed void * every access had to spell out
+    # *(byte *)((long)g_maze_data + off), and the same byte came out char in
+    # one routine and byte in the next.  It addresses bytes, so it is byte *.
+    "g_maze_data": ("void *g_maze_data", "byte *g_maze_data", None),
     # nine sets of four, which is how every use indexes it
     "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
                         "VDI_RECT g_city_thru_src[9][4]", None),
@@ -1979,6 +1984,48 @@ def whole_long(text):
     and the reason this is its own pass.
     """
     return LOW_WORD.sub(r"\1", text)
+
+
+def maze_pointer(text):
+    """g_maze_data addresses bytes, so index it instead of casting it.
+
+    Ghidra had it as void *, which makes every read spell out the cast and
+    the addition: *(byte *)((long)g_maze_data + off).  Declared byte * the
+    same expression is g_maze_data[off], and the four sites that said char *
+    -- all of them comparing against '\0' -- stop disagreeing with the rest
+    about what a maze byte is.
+    """
+    if "g_maze_data" not in text:
+        return text
+    head = re.compile(r"\((?:byte|char) \*\)\(\(long\)g_maze_data \+\s*")
+    while True:
+            m = head.search(text)
+            if m is None:
+                break
+            at, j = m.start(), m.end()
+            depth = 1                      # the group the offset is added in
+            k = j
+            while k < len(text) and depth:
+                if text[k] == "(":
+                    depth += 1
+                elif text[k] == ")":
+                    depth -= 1
+                    if not depth:          # closes that group
+                        break
+                k += 1
+            expr = " ".join(text[j:k].split())
+            deref = at > 0 and text[at - 1] == "*"
+            start = at - 1 if deref else at
+            now = ("g_maze_data[%s]" if deref else "&g_maze_data[%s]") % expr
+            text = text[:start] + now + text[k + 1:]
+    # the one site that adds the base on the right rather than the left
+    text = re.sub(r"\(byte \*\)\((\(uint\)\(ushort\)\(.*?\))\s*\+\s*\(long\)g_maze_data\)",
+                  r"(g_maze_data + \1)", text, flags=re.S)
+    # a maze byte was signed at exactly one site, which tested it for -1.  As
+    # a byte that can never hold, and the arm behind it would be dropped, so
+    # the test says the value it was always looking for.
+    text = text.replace("+ 0x408)] == -1)", "+ 0x408)] == 0xff)")
+    return text.replace("g_maze_data = (void *)", "g_maze_data = (byte *)")
 
 
 def split_reused_slots(text):
@@ -3455,8 +3502,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        name_input_length(note_huffman_accumulator(whole_long(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))
+        name_input_length(note_huffman_accumulator(whole_long(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))
 
 
 

@@ -2332,7 +2332,7 @@ short monster_breath_attack(void)
 void spell_phase_door(void)
 
 {
-  if ((g_picture_set != PICSET_CITY) && (*(char *)((long)g_maze_data + 0x411) == '\0')) {
+  if ((g_picture_set != PICSET_CITY) && (g_maze_data[0x411] == '\0')) {
     g_bPhase_door = true;
   }
   redraw_status_area2();
@@ -2399,7 +2399,7 @@ void spell_scry_site(void)
     g_fPlural = g_dungeon_number - 1;
     "  level^^s^"[0] = g_dungeon_number + 0x30;
     print_string("  level^^s^");
-    if (*(char *)((long)g_maze_data + 0x415) == '\0') {
+    if (g_maze_data[0x415] == '\0') {
       pcMsg = " below,\n";
     }
     else {
@@ -3525,12 +3525,12 @@ LAB_00018e3a:
             return 0;
           }
           if (pos[2] == 0) {
-            if (*(char *)((long)g_maze_data + 0x411) != '\0') {
+            if (g_maze_data[0x411] != '\0') {
               return 0;
             }
           }
           else {
-            if (*(char *)((long)g_maze_data + 0x415) == '\0') {
+            if (g_maze_data[0x415] == '\0') {
               n = g_dungeon_number - pos[2];
             }
             else {
@@ -3539,10 +3539,7 @@ LAB_00018e3a:
             for (n = n + -1; n < 0;
                 n = (char)g_apport_offset[(short)g_picture_set] + n) {
             }
-            if (*(char *)((long)g_maze_data +
-                         (long)(short)(n % (short)(char)g_apport_offset
-                                                             [(short)g_picture_set] + 0x408)
-                         ) == -1) {
+            if (g_maze_data[(long)(short)(n % (short)(char)g_apport_offset [(short)g_picture_set] + 0x408)] == 0xff) {
               return 0;
             }
             a1 = n % (short)(char)g_apport_offset[(short)g_picture_set] + 1;

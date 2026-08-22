@@ -1958,7 +1958,7 @@ extern char *g_pInput_text;
 extern long *g_pHz200;
 extern FONT_HDR *g_pCur_font;
 extern byte g_icons_data[7420];
-extern void *g_maze_data;
+extern byte *g_maze_data;
 extern MFDB g_city_thru_mfdb[9];
 extern char g_wrap_line[80];
 extern byte g_group_summoned[4];
