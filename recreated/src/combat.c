@@ -1970,7 +1970,7 @@ void check_bard_interrupted(void)
   short saved;
   
   if (g_current_actor == g_song_bard_slot) {
-    saved = (*(ushort *)((char *)&g_bard_song_save + 2));
+    saved = g_bard_song_save;
     stop_bard_song();
     g_bard_song_save = (long)saved;
     g_song_was_playing = 0;
@@ -2513,7 +2513,7 @@ void start_compass(void)
     g_cCompass_turns = turns + ((byte)rand & 0xf) + '\x01';
   }
   show_panel(PANEL_COMPASS);
-  facing = (*(ushort *)((char *)&g_city_facing + 2));
+  facing = g_city_facing;
   if (g_picture_set != PICSET_CITY) {
     facing = g_facing;
   }

@@ -105,7 +105,7 @@ LAB_000217ea:
     pcMsg = "Skara Brae";
     break;
   case INPUT_KEY_UP:
-    to_col = (*(ushort *)((char *)&g_city_col + 2));
+    to_col = g_city_col;
     if (g_city_facing == 0) {
       to_row = to_row + -1;
     }
@@ -113,10 +113,10 @@ LAB_000217ea:
       to_row = to_row + 1;
     }
     else if (g_city_facing == 1) {
-      to_col = (*(ushort *)((char *)&g_city_col + 2)) + 1;
+      to_col = g_city_col + 1;
     }
     else if (g_city_facing == 3) {
-      to_col = (*(ushort *)((char *)&g_city_col + 2)) + -1;
+      to_col = g_city_col + -1;
     }
     if (g_city_map[to_row][to_col] == 0) {
       redraw_all_city_views();

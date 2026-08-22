@@ -565,7 +565,7 @@ void calc_initiative(short party_slot)
   else {
     init = 10;
   }
-  g_characters[g_party_slot_to_char[party_slot]].nAc = (*(ushort *)((char *)&init + 2));
+  g_characters[g_party_slot_to_char[party_slot]].nAc = init;
 }
 
 

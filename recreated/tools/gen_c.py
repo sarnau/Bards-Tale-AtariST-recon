@@ -1921,6 +1921,23 @@ def note_huffman_accumulator(text):
         "  byte acc;\n", 1)
 
 
+LOW_WORD = re.compile(r"\(\*\(ushort \*\)\(\(char \*\)&(\w+) \+ 2\)\)")
+
+
+def whole_long(text):
+    """Read the long, not the low half of it.
+
+    The program keeps these four as longs and the original loads only the
+    word at +2, which on a big-endian machine is the low half.  Ghidra
+    renders that faithfully as a cast through char *, but every one of them
+    feeds a short, so the narrowing happens either way and the values in
+    play never reach the high half.  Reading the whole long says what is
+    meant; it costs a longer load, which is a difference from the program
+    and the reason this is its own pass.
+    """
+    return LOW_WORD.sub(r"\1", text)
+
+
 def split_reused_slots(text):
     """Give the second meaning of a reused slot its own name."""
     for sig, decl, pairs in REUSED_SLOTS:
@@ -3395,8 +3412,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        name_input_length(note_huffman_accumulator(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))
+        name_input_length(note_huffman_accumulator(whole_long(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))
 
 
 
