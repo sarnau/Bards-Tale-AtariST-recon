@@ -1868,8 +1868,8 @@ REUSED_SLOTS = [
     ("short adjust_scroll_speed(short ticks)", "  long ready;\n", [
         # Bconstat answers whether a key is waiting, Bconin answers which
         ("    ready = Bconstat(2);", "    ready = Bconstat(2);"),
-        ("    lVar1 = Bconstat(2);", "    ready = Bconstat(2);"),
-        ("    if (lVar1 == 0) break;", "    if (ready == 0) break;")]),
+        ("    got = Bconstat(2);", "    ready = Bconstat(2);"),
+        ("    if (got == 0) break;", "    if (ready == 0) break;")]),
 ]
 
 
@@ -2590,6 +2590,28 @@ COMBAT_LOCALS = [
 
 # The rest of the modules, taken one at a time.
 MORE_LOCALS = [
+    ('void load_bpics(BT_BPIC2 pic)',
+     [('lVar1', 'res'), ('BVar2', 'retry'), ('local_a', 'offset'), ('local_6', 'fhandle')]),
+    ('void draw_city_scene(short handle)',
+     [('pbVar1', 'pBits'), ('pSVar2', 'pRow'), ('puVar3', 'pDst')]),
+    ('void draw_icon_row(void)',
+     [('sVar1', 'n'), ('local_6', 'len')]),
+    ('void step_icon_anim(void)',
+     [('sVar1', 'due'), ('pbVar2', 'pDst'), ('pvVar3', 'pScreen'), ('psVar4', 'pFrame'), ('ppvVar5', 'pSlot'), ('psVar6', 'pStep')]),
+    ('void draw_picture_by_name(char *name)',
+     [('cVar1', 'ch'), ('local_c', 'pattern'), ('local_8', 'unused')]),
+    ('short prompt_cancel_only(short count,void *printer,short a,short b,short a1)',
+     [('lVar1', 'pos'), ('BVar2', 'key'), ('uVar4', 'scale'), ('local_6', 'n')]),
+    ('void restore_mouse_form(void)',
+     [('sVar1', 'tick')]),
+    ('void update_mouse_shape(short x,short y,short exploring)',
+     [('sVar1', 'tick'), ('BVar2', 'hot'), ('BVar3', 'shape'), ('bVar4', 'fPlain')]),
+    ('short speed_slider_dialog(void)',
+     [('local_16', 'key'), ('local_8', 'pattern')]),
+    ('void draw_status_strip(void)',
+     [('sVar1', 'n'), ('sVar2', 'row'), ('puVar3', 'pSrc'), ('puVar4', 'pDst')]),
+    ('short adjust_scroll_speed(short ticks)',
+     [('lVar1', 'got')]),
     ('short open_file_with_disk_prompt(char *filename,BT_DISK flags)',
      [('iVar2', 'i'), ('local_c', 'drive2'), ('local_6', 'at')]),
     ('void save_party_members(short a1)',

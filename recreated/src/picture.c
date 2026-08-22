@@ -21,26 +21,26 @@
 void load_bpics(BT_BPIC2 pic)
 
 {
-  long lVar1;
-  BOOL16 BVar2;
-  long local_a;
-  short local_6;
+  long res;
+  BOOL16 retry;
+  long offset;
+  short fhandle;
   
-  local_6 = open_file_with_disk_prompt("BPICS",DISK_PICTURE);
+  fhandle = open_file_with_disk_prompt("BPICS",DISK_PICTURE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek((long)(short)(pic << 2), (short)local_6, (short)0);
+  Fseek((long)(short)(pic << 2), (short)fhandle, (short)0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = Fread(local_6, 4, &local_a);
-    if (-1 < lVar1) break;
-    BVar2 = disk_error_retry();
-  } while (BVar2 == FALSE);
+    res = Fread(fhandle, 4, &offset);
+    if (-1 < res) break;
+    retry = disk_error_retry();
+  } while (retry == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(local_a, local_6, 0);
+  Fseek(offset, fhandle, 0);
   g_view_flag = FALSE;
-  draw_city_scene(local_6);
+  draw_city_scene(fhandle);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose(local_6);
+  Fclose(fhandle);
 }
 
 
@@ -66,14 +66,14 @@ void load_bpics(BT_BPIC2 pic)
 void draw_city_scene(short handle)
 
 {
-  byte *pbVar1;
+  byte *pBits;
   short i;
-  SCENE_ROW *pSVar2;
-  uint *puVar3;
+  SCENE_ROW *pRow;
+  uint *pDst;
   short colors [10];
   
-  pSVar2 = g_scene_buf;
-  puVar3 = (uint *)((long)g_screen_base + 0x968);
+  pRow = g_scene_buf;
+  pDst = (uint *)((long)g_screen_base + 0x968);
   load_citytree(handle);
   huffman_decompress(colors,20);
   huffman_decompress(g_scene_buf,0x1340);
@@ -83,23 +83,23 @@ void draw_city_scene(short handle)
   }
   mouse_visibility(FALSE);
   for (i = 0; i < 88; i = i + 1) {
-    *puVar3 = *(uint *)pSVar2->pPlanes;
-    puVar3[1] = *(uint *)(pSVar2->pPlanes + 4);
-    puVar3[2] = *(uint *)(pSVar2->pPlanes + 8);
-    puVar3[3] = *(uint *)(pSVar2->pPlanes + 0xc);
-    puVar3[4] = *(uint *)(pSVar2->pPlanes + 0x10);
-    puVar3[5] = *(uint *)(pSVar2->pPlanes + 0x14);
-    puVar3[6] = *(uint *)(pSVar2->pPlanes + 0x18);
-    puVar3[7] = *(uint *)(pSVar2->pPlanes + 0x1c);
-    puVar3[8] = *(uint *)(pSVar2->pPlanes + 0x20);
-    puVar3[9] = *(uint *)(pSVar2->pPlanes + 0x24);
-    puVar3[10] = *(uint *)(pSVar2->pPlanes + 0x28);
-    puVar3[0xb] = *(uint *)(pSVar2->pPlanes + 0x2c);
-    pbVar1 = pSVar2->pPlanes;
-    puVar3[0xc] = *(uint *)(pSVar2->pPlanes + 0x30);
-    pSVar2 = pSVar2 + 1;
-    puVar3[0xd] = *(uint *)(pbVar1 + 0x34);
-    puVar3 = puVar3 + 0x28;
+    *pDst = *(uint *)pRow->pPlanes;
+    pDst[1] = *(uint *)(pRow->pPlanes + 4);
+    pDst[2] = *(uint *)(pRow->pPlanes + 8);
+    pDst[3] = *(uint *)(pRow->pPlanes + 0xc);
+    pDst[4] = *(uint *)(pRow->pPlanes + 0x10);
+    pDst[5] = *(uint *)(pRow->pPlanes + 0x14);
+    pDst[6] = *(uint *)(pRow->pPlanes + 0x18);
+    pDst[7] = *(uint *)(pRow->pPlanes + 0x1c);
+    pDst[8] = *(uint *)(pRow->pPlanes + 0x20);
+    pDst[9] = *(uint *)(pRow->pPlanes + 0x24);
+    pDst[10] = *(uint *)(pRow->pPlanes + 0x28);
+    pDst[0xb] = *(uint *)(pRow->pPlanes + 0x2c);
+    pBits = pRow->pPlanes;
+    pDst[0xc] = *(uint *)(pRow->pPlanes + 0x30);
+    pRow = pRow + 1;
+    pDst[0xd] = *(uint *)(pBits + 0x34);
+    pDst = pDst + 0x28;
   }
   mouse_visibility(TRUE);
   g_dungeon_palette[0] = colors[0];
@@ -142,22 +142,22 @@ void load_bpics_wrapper(BT_BPIC2 pic)
 void draw_icon_row(void)
 
 {
-  short sVar1;
+  short n;
   short i;
   byte *dest;
-  short local_6;
+  short len;
   
   dest = g_pPanel_icons;
-  sVar1 = 0;
+  n = 0;
   while( true ) {
-    huffman_decompress(&local_6,2);
-    if (local_6 < 1) break;
-    huffman_decompress(dest,(long)local_6);
-    g_anim_base[sVar1] = dest;
-    dest = dest + (local_6 / 2) * 2;
-    sVar1 = sVar1 + 1;
+    huffman_decompress(&len,2);
+    if (len < 1) break;
+    huffman_decompress(dest,(long)len);
+    g_anim_base[n] = dest;
+    dest = dest + (len / 2) * 2;
+    n = n + 1;
   }
-  g_anim_count = sVar1;
+  g_anim_count = n;
   for (i = 0; i < g_anim_count; i = i + 1) {
     g_anim_frames[i] = 0;
     g_anim_pos[i] = g_anim_base[i];
@@ -182,38 +182,38 @@ void draw_icon_row(void)
 void step_icon_anim(void)
 
 {
-  short sVar1;
-  byte *pbVar2;
-  void *pvVar3;
+  short due;
+  byte *pDst;
+  void *pScreen;
   short i;
-  short *psVar4;
-  void **ppvVar5;
-  short *psVar6;
+  short *pFrame;
+  void **pSlot;
+  short *pStep;
   
-  pvVar3 = g_screen_base;
+  pScreen = g_screen_base;
   g_anim_tick = g_anim_tick + 1;
   if ((6 < g_anim_tick) && (g_view_flag != FALSE)) {
     g_anim_tick = 0;
     for (i = 0; i < g_anim_count; i = i + 1) {
-      psVar6 = g_anim_pos[i];
-      psVar4 = g_anim_frames + i;
-      sVar1 = *psVar4;
-      *psVar4 = *psVar4 + 1;
-      if (sVar1 == *psVar6) {
-        ppvVar5 = g_anim_pos + i;
-        *ppvVar5 = (void *)((long)*ppvVar5 + 2);
-        for (psVar6 = *ppvVar5; 0 < *psVar6; psVar6 = psVar6 + 3) {
-          pbVar2 = (byte *)((long)*psVar6 + (long)pvVar3);
-          *pbVar2 = *(byte *)(psVar6 + 1) ^ *pbVar2;
-          pbVar2[2] = *(byte *)((long)psVar6 + 3) ^ pbVar2[2];
-          pbVar2[4] = *(byte *)(psVar6 + 2) ^ pbVar2[4];
-          pbVar2[6] = *(byte *)((long)psVar6 + 5) ^ pbVar2[6];
+      pStep = g_anim_pos[i];
+      pFrame = g_anim_frames + i;
+      due = *pFrame;
+      *pFrame = *pFrame + 1;
+      if (due == *pStep) {
+        pSlot = g_anim_pos + i;
+        *pSlot = (void *)((long)*pSlot + 2);
+        for (pStep = *pSlot; 0 < *pStep; pStep = pStep + 3) {
+          pDst = (byte *)((long)*pStep + (long)pScreen);
+          *pDst = *(byte *)(pStep + 1) ^ *pDst;
+          pDst[2] = *(byte *)((long)pStep + 3) ^ pDst[2];
+          pDst[4] = *(byte *)(pStep + 2) ^ pDst[4];
+          pDst[6] = *(byte *)((long)pStep + 5) ^ pDst[6];
         }
-        g_anim_pos[i] = psVar6;
+        g_anim_pos[i] = pStep;
         g_anim_frames[i] = 0;
-        ppvVar5 = g_anim_pos + i;
-        *ppvVar5 = (void *)((long)*ppvVar5 + 2);
-        if (*(short *)*ppvVar5 < 0) {
+        pSlot = g_anim_pos + i;
+        *pSlot = (void *)((long)*pSlot + 2);
+        if (*(short *)*pSlot < 0) {
           g_anim_pos[i] = g_anim_base[i];
         }
       }
@@ -227,15 +227,15 @@ void step_icon_anim(void)
 void draw_picture_by_name(char *name)
 
 {
-  char cVar1;
+  char ch;
   LINEA *linea;
-  short local_c [2];
-  byte local_8;
+  short pattern [2];
+  byte unused;
   short i;
   
-  local_c[0] = -1;
-  local_c[1] = -1;
-  local_8 = 0;
+  pattern[0] = -1;
+  pattern[1] = -1;
+  unused = 0;
   mouse_visibility(FALSE);
   (linea_regs.pLa_vars)->nX1 = 0x12;
   (linea_regs.pLa_vars)->nY1 = 0x69;
@@ -245,7 +245,7 @@ void draw_picture_by_name(char *name)
   (linea_regs.pLa_vars)->nColbit1 = 0;
   (linea_regs.pLa_vars)->nColbit2 = 0;
   (linea_regs.pLa_vars)->nColbit3 = 0;
-  (linea_regs.pLa_vars)->pPatptr = local_c;
+  (linea_regs.pLa_vars)->pPatptr = pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
   linea = linea_regs.pLa_vars;
@@ -274,9 +274,9 @@ void draw_picture_by_name(char *name)
       i = i + -1;
     }
     else {
-      cVar1 = *name;
-      g_title_element.pText[i] = cVar1;
-      if (cVar1 == '\0') break;
+      ch = *name;
+      g_title_element.pText[i] = ch;
+      if (ch == '\0') break;
     }
     name = name + 1;
   }
@@ -306,11 +306,11 @@ void clear_input_flag(void)
 short prompt_cancel_only(short count,void *printer,short a,short b,short a1)
 
 {
-  long lVar1;
-  BT_INPUT BVar2;
+  long pos;
+  BT_INPUT key;
   long divisor;
-  ushort uVar4;
-  short local_6;
+  ushort scale;
+  short n;
   
   clear_requester();
   g_view_flag2 = TRUE;
@@ -321,16 +321,16 @@ short prompt_cancel_only(short count,void *printer,short a,short b,short a1)
     mouse_visibility(FALSE);
     clear_requester_body();
     divisor = count + -0xb;
-    lVar1 = (long)g_list_sel * 1000;
-    lVar1 = lVar1 / divisor;
-    wind_set(g_gem_window, WF_VSLIDE, (short)lVar1);
+    pos = (long)g_list_sel * 1000;
+    pos = pos / divisor;
+    wind_set(g_gem_window, WF_VSLIDE, (short)pos);
     wind_set(g_gem_window, WF_VSLSIZE, (1000 / count) * 0xb);
-    for (local_6 = 0; (local_6 < 0xb && ((short)(g_list_sel + local_6) < count));
-        local_6 = local_6 + 1) {
-      if (local_6 != 0) {
+    for (n = 0; (n < 0xb && ((short)(g_list_sel + n) < count));
+        n = n + 1) {
+      if (n != 0) {
         print_char(10);
       }
-      ((long (*)())printer)(local_6 + g_list_sel,a,b,a1);
+      ((long (*)())printer)(n + g_list_sel,a,b,a1);
       set_valid_choices(g_text_row,g_text_row);
     }
     g_text_row = 10;
@@ -338,8 +338,8 @@ short prompt_cancel_only(short count,void *printer,short a,short b,short a1)
     set_valid_choices(0xb,0xf);
     mouse_visibility(TRUE);
     do {
-      BVar2 = wait_for_input();
-      if ((BVar2 == INPUT_MENU_12) || (BVar2 == 0x43)) {
+      key = wait_for_input();
+      if ((key == INPUT_MENU_12) || (key == 0x43)) {
         wind_close(g_gem_window);
         wind_delete(g_gem_window);
         g_fList_window = FALSE;
@@ -348,16 +348,16 @@ short prompt_cancel_only(short count,void *printer,short a,short b,short a1)
         clear_valid_choices();
         return -1;
       }
-      if ((0x10d < (short)BVar2) && ((short)BVar2 <= (short)(local_6 + 0x10d))) {
+      if ((0x10d < (short)key) && ((short)key <= (short)(n + 0x10d))) {
         wind_close(g_gem_window);
         wind_delete(g_gem_window);
         g_fList_window = FALSE;
         g_view_flag2 = FALSE;
         clear_requester();
         clear_valid_choices();
-        return BVar2 + g_list_sel + -0x10e;
+        return key + g_list_sel + -0x10e;
       }
-    } while (BVar2 != INPUT_WIND_MSG);
+    } while (key != INPUT_WIND_MSG);
     clear_valid_choices();
     if (g_wind_msg_arg < 0) {
       switch(g_wind_msg_arg) {
@@ -381,10 +381,10 @@ short prompt_cancel_only(short count,void *printer,short a,short b,short a1)
       }
     }
     else {
-      uVar4 = 1000;
-      lVar1 = (long)g_wind_msg_arg * ((long)(short)(count + -0xb));
-      lVar1 = lVar1 / uVar4;
-      g_list_sel = (short)lVar1;
+      scale = 1000;
+      pos = (long)g_wind_msg_arg * ((long)(short)(count + -0xb));
+      pos = pos / scale;
+      g_list_sel = (short)pos;
     }
   } while( true );
 }
@@ -404,11 +404,11 @@ void reset_text_x(void)
 void restore_mouse_form(void)
 
 {
-  short sVar1;
+  short tick;
   
   do {
-    sVar1 = g_frame_tick;
-  } while (sVar1 == 5);
+    tick = g_frame_tick;
+  } while (tick == 5);
   graf_mouse(g_mouse_shapes[0].nMode,g_mouse_shapes[0].pForm);
   g_cursor = CURSOR_BUSY;
 }
@@ -446,41 +446,41 @@ void nop_func3(void)
 void update_mouse_shape(short x,short y,short exploring)
 
 {
-  short sVar1;
-  BT_INPUT BVar2;
-  BT_CURSOR BVar3;
-  BOOL8 bVar4;
+  short tick;
+  BT_INPUT hot;
+  BT_CURSOR shape;
+  BOOL8 fPlain;
   
-  BVar3 = CURSOR_ARROW;
-  BVar2 = find_menu_hotspot(g_hotspots,x,y);
-  if ((BVar2 < INPUT_PARTY_1) || (INPUT_PARTY_6 < BVar2)) {
-    if (BVar2 == INPUT_S) {
+  shape = CURSOR_ARROW;
+  hot = find_menu_hotspot(g_hotspots,x,y);
+  if ((hot < INPUT_PARTY_1) || (INPUT_PARTY_6 < hot)) {
+    if (hot == INPUT_S) {
       if (g_fModal_dialog != FALSE) {
-        BVar3 = CURSOR_HAND;
+        shape = CURSOR_HAND;
       }
       if ((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) != 0)
       goto LAB_0001efe0;
       goto LAB_0001ef42;
     }
-    if ((INPUT_ENCOUNTER_ALT < BVar2) && (BVar2 < INPUT_WIND_MSG)) {
-      if ((g_valid_choice_mask & 1 << (BVar2 - INPUT_MENU_1 & 0x3f)) != 0) goto LAB_0001ef4c;
+    if ((INPUT_ENCOUNTER_ALT < hot) && (hot < INPUT_WIND_MSG)) {
+      if ((g_valid_choice_mask & 1 << (hot - INPUT_MENU_1 & 0x3f)) != 0) goto LAB_0001ef4c;
       if ((ushort)x < 0x123) goto LAB_0001efe0;
-      bVar4 = (g_valid_choice_mask & 0x8000) == 0;
+      fPlain = (g_valid_choice_mask & 0x8000) == 0;
       goto LAB_0001ef48;
     }
-    if (BVar2 != INPUT_WIND_MSG) {
+    if (hot != INPUT_WIND_MSG) {
       if (exploring != 0) {
-        if (BVar2 == INPUT_KEY_UP) {
-          BVar3 = CURSOR_FORWARD;
+        if (hot == INPUT_KEY_UP) {
+          shape = CURSOR_FORWARD;
         }
-        else if (BVar2 == INPUT_KEY_DOWN) {
-          BVar3 = CURSOR_TURN_BACK;
+        else if (hot == INPUT_KEY_DOWN) {
+          shape = CURSOR_TURN_BACK;
         }
-        else if (BVar2 == INPUT_KEY_LEFT) {
-          BVar3 = CURSOR_TURN_LEFT;
+        else if (hot == INPUT_KEY_LEFT) {
+          shape = CURSOR_TURN_LEFT;
         }
-        else if (BVar2 == INPUT_KEY_RIGHT) {
-          BVar3 = CURSOR_TURN_RIGHT;
+        else if (hot == INPUT_KEY_RIGHT) {
+          shape = CURSOR_TURN_RIGHT;
         }
       }
       goto LAB_0001efe0;
@@ -488,25 +488,25 @@ void update_mouse_shape(short x,short y,short exploring)
   }
   else {
     if (g_fModal_dialog != FALSE) {
-      BVar3 = CURSOR_HAND;
+      shape = CURSOR_HAND;
     }
-    if ((g_characters[g_party_slot_to_char[(ushort)(BVar2 - 0x30)]].status & ST_EMPTY
+    if ((g_characters[g_party_slot_to_char[(ushort)(hot - 0x30)]].status & ST_EMPTY
         ) != 0) goto LAB_0001efe0;
     if (exploring != 0) goto LAB_0001ef4c;
 LAB_0001ef42:
-    bVar4 = g_fMember_prompt == 0;
+    fPlain = g_fMember_prompt == 0;
 LAB_0001ef48:
-    if (bVar4) goto LAB_0001efe0;
+    if (fPlain) goto LAB_0001efe0;
   }
 LAB_0001ef4c:
-  BVar3 = CURSOR_HAND;
+  shape = CURSOR_HAND;
 LAB_0001efe0:
-  if (BVar3 != g_cursor) {
+  if (shape != g_cursor) {
     do {
-      sVar1 = g_frame_tick;
-    } while (sVar1 == 5);
-    g_cursor = BVar3;
-    graf_mouse(g_mouse_shapes[(short)(char)BVar3].nMode,g_mouse_shapes[(short)(char)BVar3].pForm);
+      tick = g_frame_tick;
+    } while (tick == 5);
+    g_cursor = shape;
+    graf_mouse(g_mouse_shapes[(short)(char)shape].nMode,g_mouse_shapes[(short)(char)shape].pForm);
   }
 }
 
@@ -567,11 +567,11 @@ short speed_slider_dialog(void)
   short handle;
   short col;
   ushort row;
-  BT_INPUT local_16;
-  short local_8 [2];
+  BT_INPUT key;
+  short pattern [2];
   
-  local_8[0] = -1;
-  local_8[1] = -1;
+  pattern[0] = -1;
+  pattern[1] = -1;
   g_fModal_dialog = TRUE;
   draw_status_strip();
   g_view_flag2 = TRUE;
@@ -580,8 +580,8 @@ short speed_slider_dialog(void)
   g_fSlider_dialog = TRUE;
   do {
     wind_set(handle, WF_HSLIDE, (9 - g_scroll_speed) * 0x6f);
-    local_16 = wait_for_input();
-    if (local_16 == INPUT_WIND_MSG) {
+    key = wait_for_input();
+    if (key == INPUT_WIND_MSG) {
       if (g_wind_msg_arg < 0) {
         switch(g_wind_msg_arg) {
         case -8:
@@ -609,18 +609,18 @@ short speed_slider_dialog(void)
         g_scroll_speed = 9;
       }
     }
-    if ((0x30 < (short)local_16) && ((short)local_16 < 0x37)) {
-      row = (ushort)(0x33 < (short)local_16);
+    if ((0x30 < (short)key) && ((short)key < 0x37)) {
+      row = (ushort)(0x33 < (short)key);
       col = (short)(g_click_x + -0x1f) / 0x2b;
       if ((-1 < col) &&
          ((col < 6 &&
-          (local_16 = (BT_INPUT)
+          (key = (BT_INPUT)
                       "CPBAD?NUT***LO"[(long)col + (short)row * 6],
-          local_16 == 0x2a)))) {
-        local_16 = INPUT_WIND_MSG;
+          key == 0x2a)))) {
+        key = INPUT_WIND_MSG;
       }
     }
-  } while (local_16 == INPUT_WIND_MSG);
+  } while (key == INPUT_WIND_MSG);
   wind_close(handle);
   wind_delete(handle);
   g_fSlider_dialog = FALSE;
@@ -634,7 +634,7 @@ short speed_slider_dialog(void)
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 0;
   (linea_regs.pLa_vars)->nColbit3 = 0;
-  (linea_regs.pLa_vars)->pPatptr = local_8;
+  (linea_regs.pLa_vars)->pPatptr = pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
   linea = linea_regs.pLa_vars;
@@ -643,7 +643,7 @@ short speed_slider_dialog(void)
   mouse_visibility(TRUE);
   g_fModal_dialog = FALSE;
   redraw_screen();
-  return local_16;
+  return key;
 }
 
 
@@ -652,21 +652,21 @@ short speed_slider_dialog(void)
 void draw_status_strip(void)
 
 {
-  short sVar1;
-  short sVar2;
-  uint *puVar3;
-  uint *puVar4;
+  short n;
+  short row;
+  uint *pSrc;
+  uint *pDst;
   
-  puVar3 = g_pControlp_data;
-  puVar4 = (uint *)((long)g_screen_base + 0x5330);
+  pSrc = g_pControlp_data;
+  pDst = (uint *)((long)g_screen_base + 0x5330);
   mouse_visibility(FALSE);
-  for (sVar2 = 0; sVar2 < 58; sVar2 = sVar2 + 1) {
-    for (sVar1 = 0; sVar1 < 0x20; sVar1 = sVar1 + 1) {
-      *puVar4 = *puVar3;
-      puVar3 = puVar3 + 1;
-      puVar4 = puVar4 + 1;
+  for (row = 0; row < 58; row = row + 1) {
+    for (n = 0; n < 0x20; n = n + 1) {
+      *pDst = *pSrc;
+      pSrc = pSrc + 1;
+      pDst = pDst + 1;
     }
-    puVar4 = puVar4 + 8;
+    pDst = pDst + 8;
   }
   mouse_visibility(TRUE);
 }
@@ -678,7 +678,7 @@ short adjust_scroll_speed(short ticks)
 
 {
   char *pcMsg;
-  long lVar1;
+  long got;
   short c;
   uint i;
   long ready;
@@ -695,8 +695,8 @@ LAB_0001f434:
       ready = Bconstat(2);
       if (ready == 0) break;
                     /* long Bconin(short dev)   [BIOS $02] */
-      lVar1 = Bconin(2);
-      c = (short)lVar1;
+      got = Bconin(2);
+      c = (short)got;
       if ((c == '>') || (c == '.')) {
         if (g_scroll_speed != 0) {
           g_scroll_speed = g_scroll_speed - 1;
