@@ -106,14 +106,47 @@ class Ctx:
         t = self.long_at(at)
         if t in self.is_func:
             return self.is_func[t]
-        for lo, hi, nm in self.spans:
-            if lo < t < hi:
-                return "(void *)&%s[%d]" % (nm, t - lo)
-        if t in self.strings:
+        # A named global that is not itself text keeps its name: g_apPanel_turns
+        # points at the turn counters, and those are numbers.
+        nm = self.names.get(t)
+        if nm and nm in self.decls and not self.is_text(nm):
+            return "(void *)&%s" % nm
+        # Otherwise a string is written as a string.  These tables are arrays of
+        # C strings; saying so is the whole point of having types.
+        lit = self.text_at(t)
+        if lit is not None:
             self.inlined.add(t)
-            return escape(self.strings[t])
-        if t in self.names and self.names[t] in self.decls:
-            return "(void *)&%s" % self.names[t]
+            return escape(lit)
+        for lo, hi, nm2 in self.spans:
+            if lo < t < hi:
+                return "(void *)&%s[%d]" % (nm2, t - lo)
+        if nm and nm in self.decls:
+            return "(void *)&%s" % nm
+        return None
+
+    def is_text(self, name):
+        """Is this global characters?  Array or not.
+
+        g_item_name_strings is declared as a single char and is the head of a
+        run of item names, so a table entry aiming at it means "Torch", not the
+        address of a global that happens to sit there.
+        """
+        d = self.decls.get(name, "")
+        return re.match(r"^(const\s+)?char\s+\w+\s*(\[|$)", d.strip()) is not None
+
+    def text_at(self, a, limit=250):
+        out = []
+        for i in range(limit):
+            try:
+                b = self.byte_at(a + i)
+            except IndexError:
+                return None           # points outside the image; not text
+
+            if b == 0:
+                return bytes(out) if out else None
+            if not (0x20 <= b < 0x7F or b in (9, 10, 13)):
+                return None
+            out.append(b)
         return None
 
 

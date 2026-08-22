@@ -9,8 +9,13 @@
 volatile BOOL16 g_fVbl_palette_enable = 0;
 BOOL16 g_fUi_ready = 0;
 const char *g_race_name_ptrs[7] = {
-    (void *)&g_race_name_strings, (void *)&g_race_name_strings[6], (void *)&g_race_name_strings[10], (void *)&g_race_name_strings[16],
-    (void *)&g_race_name_strings[23], (void *)&g_race_name_strings[32], (void *)&g_race_name_strings[41],
+    "Human",
+    "Elf",
+    "Dwarf",
+    "Hobbit",
+    "Half-Elf",
+    "Half-Orc",
+    "Gnome",
 };
 const byte g_class_spell_base[4] = {
     1, 0, 2, 3,
@@ -64,7 +69,7 @@ short g_party_row = 0;
 short g_party_col = 0;
 BOOL16 g_fTamper_detected = 0;
 char *g_item_name_ptrs[128] = {
-    NULL, (void *)&g_item_name_strings, "Lamp", "Broadsword",
+    NULL, "Torch", "Lamp", "Broadsword",
     "Short Sword", "Dagger", "War Axe", "Halbard",
     "Mace", "Staff", "Buckler", "Tower Shield",
     "Leather Armor", "Chain Mail", "Scale Armor", "Plate Armor",
@@ -99,21 +104,28 @@ char *g_item_name_ptrs[128] = {
 };
 char *g_item_type_name_ptrs[11] = {
     "Item",
-    (void *)&g_item_type_name_strings,
-    (void *)&g_item_type_name_strings[7],
-    (void *)&g_item_type_name_strings[14],
-    (void *)&g_item_type_name_strings[20],
-    (void *)&g_item_type_name_strings[25],
-    (void *)&g_item_type_name_strings[32],
-    (void *)&g_item_type_name_strings[43],
-    (void *)&g_item_type_name_strings[52],
-    (void *)&g_item_type_name_strings[57],
-    (void *)&g_item_type_name_strings[62],
+    "Weapon",
+    "Shield",
+    "Armor",
+    "Helm",
+    "Gloves",
+    "Instrument",
+    "Figurine",
+    "Ring",
+    "Wand",
+    "Misc. Item",
 };
 const char *g_class_name_ptrs[10] = {
-    (void *)&g_class_name_strings, (void *)&g_class_name_strings[8], (void *)&g_class_name_strings[16], (void *)&g_class_name_strings[22],
-    (void *)&g_class_name_strings[27], (void *)&g_class_name_strings[34], (void *)&g_class_name_strings[39], (void *)&g_class_name_strings[48],
-    (void *)&g_class_name_strings[57], (void *)&g_class_name_strings[66],
+    "Warrior",
+    "Paladin",
+    "Rogue",
+    "Bard",
+    "Hunter",
+    "Monk",
+    "Conjurer",
+    "Magician",
+    "Sorcerer",
+    "Wizard",
 };
 const byte g_item_class_mask[128] = {
     0, 0xff, 0xff, 0x8e, 0x9e, 0xff, 0x8e, 0x87,
@@ -364,6 +376,11 @@ const byte g_level_max_items[8] = {
 const byte g_freeze_amount[2] = {
     1, 0,
 };
+const BT_SUMMON_NPC *g_summon_npc_ptrs[3] = {
+    "Dummy           ",
+    "Joe the Sword   ",
+    "Thor            ",
+};
 const byte g_class_spell_cost[10] = {
     2, 0, 0, 0, 0, 1, 1, 2,
     2, 3,
@@ -449,7 +466,7 @@ char *g_spell_names_by_class[4][22] = {
     "MIND WARP",
     "WINDGIANT",
     "SORCERER SIGHT",
-    (void *)&g_spell_name_strings,
+    "MAGE FLAME",
     "ARC FIRE",
     "SORCERER SHIELD",
     "TRAP ZAP",
