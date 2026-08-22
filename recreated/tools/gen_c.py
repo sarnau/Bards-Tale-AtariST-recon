@@ -1848,6 +1848,32 @@ def clean_monsters_attack_party(text):
     return out
 
 
+def split_cast_spell(text):
+    """Two of cast_spell's slots each hold two unrelated things.
+
+    `roll` is a die roll everywhere except once, where it is the caster's own
+    armour class; `item` is what find_item_of_class turned up except once,
+    where it is the hunter's chance of an instant kill.
+    """
+    if "BOOL16 cast_spell(void)" not in text:
+        return text
+    text = text.replace("  short roll;\n", "  short roll;\n  short casterAc;\n"
+                                           "  ushort chance;\n")
+    for was, now in (
+            ("  roll = g_characters[g_party_slot_to_char[g_spell_caster_slot]].nAc;",
+             "  casterAc = g_characters[g_party_slot_to_char[g_spell_caster_slot]].nAc;"),
+            ("             ((roll - g_class_spell_cost",
+             "             ((casterAc - g_class_spell_cost"),
+            ("              wCriticalChance, rand = Random(), (rand & 0xff) < (uint)item)) {",
+             "              wCriticalChance, rand = Random(), (rand & 0xff) < (uint)chance)) {")):
+        assert was in text, "cast_spell: no match for %r" % was[:46]
+        text = text.replace(was, now, 1)
+    # the assignment that feeds that last test
+    text = text.replace("     (item = g_characters[g_party_slot_to_char[g_spell_caster_slot]].",
+                        "     (chance = g_characters[g_party_slot_to_char[g_spell_caster_slot]].", 1)
+    return text
+
+
 def split_choose_actions(text):
     """`next` in combat_choose_actions counts the options on the menu.
 
@@ -2366,6 +2392,14 @@ CITY_LOCALS = [
 
 # combat.c: the same, a name for each of the decompiler's scratch variables.
 COMBAT_LOCALS = [
+    ("BOOL16 cast_spell(void)",
+     [("uVar2", "item"),        # what find_item_of_class turned up, and once
+                                # the hunter's critical chance
+      ("sVar3", "roll"),        # a die roll, and once the caster's own AC
+      ("uVar1", "rand"), ("pbVar4", "pEffect"), ("local_10", "toHit"),
+      ("local_e", "targetAc"), ("local_c", "effect"),  # the damage dice code
+      ("local_a", "stBonus"), ("local_8", "bonus"),
+      ("local_6", "blow")]),
     ("void combat_choose_actions(void)",
      [("sVar3", "next"),        # the next option index, and four call results
       ("iVar1", "hit"), ("uVar5", "scope"),   # what the spell may be aimed at,
@@ -2727,8 +2761,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))
+        split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))
 
 
 
