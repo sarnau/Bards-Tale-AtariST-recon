@@ -68,7 +68,7 @@ short g_palette_saved[16] = {
     0, 0x70, 0x555, 0x333, 0, 0x31, 0x471, 0x407,
     0x37, 0x700, 0x740, 0x770, 5, 0x500, 0x600, 0x777,
 };
-TEXT_ELEMENT g_title_element = { 0xf, 0, 0x100, 0x12, 0x6a, 1, "                  ", NULL };
+TEXT_ELEMENT g_title_element = { 0xf, 0, 0x100, 0x12, 0x6a, 1, g_title_text, NULL };
 TEXT_ELEMENT g_text_elements[8] = { { 0, 2, 0x100, 0xf, 0x85, 0, g_panel_text, NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[37], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[42], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[47], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[52], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[57], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[62], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[67], NULL } };
 TEXT_ELEMENT g_cast_rows[7] = { { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text, &g_text_elements[1] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[1], &g_text_elements[2] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[2], &g_text_elements[3] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[3], &g_text_elements[4] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[4], &g_text_elements[5] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[5], &g_text_elements[6] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_cast_row_text[6], &g_text_elements[7] } };
 TEXT_ELEMENT g_cursor_element = { 0, 0xf, 0x100, 0xb0, 0x11, 1, g_cursor_char, NULL };
@@ -167,6 +167,7 @@ BOOL8 g_sound_enabled = 1;
 BOOL8 g_bInput_was_mouse = 0;
 BT_TUNE g_song_tune_copy = 0;
 BOOL8 g_fGarth_stock_read = 0;
+char g_title_text[19] = "                  ";
 char g_panel_text[72] = "                                    \0009876\000 101\000  96\000  83\000  96\000  64\000  62";
 char g_cast_row_text[7][37] = {
     "Michael Quarles LO 9876 1234 1234 Pa",

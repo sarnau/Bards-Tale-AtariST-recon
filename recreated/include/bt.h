@@ -1766,6 +1766,7 @@ extern BOOL8 g_sound_enabled;
 extern BOOL8 g_bInput_was_mouse;
 extern BT_TUNE g_song_tune_copy;
 extern BOOL8 g_fGarth_stock_read;
+extern char g_title_text[19];
 extern char g_panel_text[72];
 extern char g_cast_row_text[7][37];
 extern char g_cursor_char[2];
