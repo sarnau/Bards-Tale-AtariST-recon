@@ -1376,12 +1376,13 @@ struct VDI_RECT {
 };
 
 /* 2048 bytes -- one dungeon level, read in one piece by load_dungeon_level.
-   The two planes are flat and indexed row * 22 + col, which is how the
-   program computes it: one muls.w #22 rather than the pointer arithmetic a
-   [22][22] would ask gcc for. */
+   Each plane is 22 rows of 22, and the 28 bytes after it are never touched:
+   the program puts the second plane at +0x200, not at the end of the first. */
 struct BT_MAZE {
-    /* +0x000 */ byte                 wall[512];        /* row * 22 + col -- four 2-bit BT_WALL_TYPE fields per cell */
-    /* +0x200 */ byte                 cell[512];        /* row * 22 + col -- BT_MAZE_CELL: stairs, traps, specials */
+    /* +0x000 */ byte                 wall[22][22];     /* four 2-bit BT_WALL_TYPE fields per cell */
+    /* +0x1e4 */ byte                 pad_wall[28];
+    /* +0x200 */ byte                 cell[22][22];     /* BT_MAZE_CELL: stairs, traps, specials */
+    /* +0x3e4 */ byte                 pad_cell[28];
     /* +0x400 */ byte                 level[1024];      /* the level's own data:
                                                            +0x00  (row, col) pairs, in the lists that
                                                                   find_maze_trigger's callers name by offset

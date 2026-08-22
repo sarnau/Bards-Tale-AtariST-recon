@@ -813,7 +813,7 @@ BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 {
   BT_WALL_TYPE wall;
   
-  wall = g_maze_data->wall[col + row * 0x16] >> (shift & 0x3f) &
+  wall = g_maze_data->wall[row][col] >> (shift & 0x3f) &
             WALL_SECRET;
   if ((wall == WALL_SECRET) && (g_bSee_secret_doors != 0)) {
     wall = WALL_DOOR;
@@ -835,7 +835,7 @@ BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 BT_MAZE_CELL get_maze_cell(short row,short col)
 
 {
-  return (BT_MAZE_CELL)g_maze_data->cell[col + row * 0x16];
+  return (BT_MAZE_CELL)g_maze_data->cell[row][col];
 }
 
 
@@ -846,7 +846,7 @@ void set_maze_cell(short row,short col,byte value)
 {
   byte *pCell;
   
-  pCell = &g_maze_data->cell[col + row * 0x16];
+  pCell = &g_maze_data->cell[row][col];
   *pCell = value & *pCell;
 }
 
@@ -1402,7 +1402,7 @@ void disarm_traps_ahead(void)
     for (n = 0; n < 3; n = n + 1) {
       row = wrap_maze_coord(row + drow);
       col = wrap_maze_coord(col + dcol);
-      pCell = &g_maze_data->cell[col + row * 0x16];
+      pCell = &g_maze_data->cell[row][col];
       *pCell = *pCell & 0xef;
     }
   }
@@ -2960,7 +2960,7 @@ void clear_current_cell_bits(byte mask)
 {
   byte *pCell;
   
-  pCell = &g_maze_data->cell[g_party_col + g_party_row * 0x16];
+  pCell = &g_maze_data->cell[g_party_row][g_party_col];
   *pCell = mask & *pCell;
 }
 
@@ -2973,7 +2973,7 @@ void clear_current_cell_bits(byte mask)
 void store_maze_content(byte value,short row,short col)
 
 {
-  g_maze_data->cell[col + row * 0x16] = value;
+  g_maze_data->cell[row][col] = value;
 }
 
 
@@ -2984,5 +2984,5 @@ void store_maze_content(byte value,short row,short col)
 void store_maze_wall(byte value,short row,short col)
 
 {
-  g_maze_data->wall[col + row * 0x16] = value;
+  g_maze_data->wall[row][col] = value;
 }
