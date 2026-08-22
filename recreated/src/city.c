@@ -83,33 +83,6 @@ LAB_000217ea:
   g_fExploring = 1;
   key = wait_for_input();
   g_fExploring = 0;
-                    /* TEMPORARY -- not in the program.  Four keys in the city run
-                       the game's own entrance for a dungeon, so the maze code can
-                       be reached without walking to the door.  Nothing is invented:
-                       each one is the routine city_building_dispatch would call,
-                       answered the same way, so the state it leaves behind is the
-                       state the real entrance leaves.
-                         J  sewers      K  harkyn      L  kylearan      M  mangar
-                       Set DEBUG_DUNGEON_JUMP to 0 in gen_c.py to remove them. */
-  if (((key == (BT_INPUT)'J') || (key == (BT_INPUT)'K')) ||
-     ((key == (BT_INPUT)'L') || (key == (BT_INPUT)'M'))) {
-    if (key == (BT_INPUT)'J') {
-      scratch = sewer_entrance();
-    }
-    else if (key == (BT_INPUT)'K') {
-      scratch = harkyns_castle_entry();
-    }
-    else if (key == (BT_INPUT)'L') {
-      scratch = kylearans_tower_entry();
-    }
-    else {
-      scratch = mangars_tower_entry();
-    }
-    if (scratch != FALSE) {
-      return 1;
-    }
-    goto city_loop_top;
-  }
   if (key == INPUT_PARTY_WIPED) {
     g_fExploring = 0;
     return 0;

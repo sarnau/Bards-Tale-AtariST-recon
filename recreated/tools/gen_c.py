@@ -123,8 +123,6 @@ def load_functions():
 # name the decompiler writes the address as a constant -- *(char *)0x0002BDFEL
 # -- and the relinked program never relocates it, so the store lands wherever
 # that address happens to be now.
-DEBUG_DUNGEON_JUMP = 1     # TEMPORARY: 'J' jumps into a dungeon
-
 EXTRA_GLOBALS = [
     # clr.w at 000139EA and 00016478, and read nowhere in the program: a word
     # the game clears and never looks at.  Harmless in the original; in the
@@ -2153,46 +2151,6 @@ def picked_class_array(text):
                         "(BT_CLASS)picked[(short)key]")
 
 
-DEBUG_JUMP = """
-                    /* TEMPORARY -- not in the program.  Four keys in the city run
-                       the game's own entrance for a dungeon, so the maze code can
-                       be reached without walking to the door.  Nothing is invented:
-                       each one is the routine city_building_dispatch would call,
-                       answered the same way, so the state it leaves behind is the
-                       state the real entrance leaves.
-                         J  sewers      K  harkyn      L  kylearan      M  mangar
-                       Set DEBUG_DUNGEON_JUMP to 0 in gen_c.py to remove them. */
-  if (((key == (BT_INPUT)'J') || (key == (BT_INPUT)'K')) ||
-     ((key == (BT_INPUT)'L') || (key == (BT_INPUT)'M'))) {
-    if (key == (BT_INPUT)'J') {
-      scratch = sewer_entrance();
-    }
-    else if (key == (BT_INPUT)'K') {
-      scratch = harkyns_castle_entry();
-    }
-    else if (key == (BT_INPUT)'L') {
-      scratch = kylearans_tower_entry();
-    }
-    else {
-      scratch = mangars_tower_entry();
-    }
-    if (scratch != FALSE) {
-      return 1;
-    }
-    goto city_loop_top;
-  }
-"""
-
-
-def debug_dungeon_jump(text):
-    """A way into the maze that does not need the walk to an entrance."""
-    if not DEBUG_DUNGEON_JUMP or "short city_main_loop(void)" not in text:
-        return text
-    a = "  key = wait_for_input();\n  g_fExploring = 0;\n"
-    assert a in text, "city_main_loop: no place to put the jump"
-    return text.replace(a, a + DEBUG_JUMP.lstrip("\n"), 1)
-
-
 def split_reused_slots(text):
     """Give the second meaning of a reused slot its own name."""
     for sig, decl, pairs in REUSED_SLOTS:
@@ -3671,8 +3629,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        name_input_length(note_huffman_accumulator(whole_long(debug_dungeon_jump(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))
+        name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))
 
 
 
