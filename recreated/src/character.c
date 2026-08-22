@@ -1226,7 +1226,7 @@ LAB_0001182e:
    choose_spell_class hands this to prompt_cancel_only, which calls it once per row
    with the row index and the current g_magic_class. Copies 15 characters of
    g_spell_names_by_class[magic_class][spell_idx] into a local buffer behind
-   a leading ''~'' and prints it.
+   a leading '~' and prints it.
    
    The copy is a fixed 15 characters with no terminator check, so it reads past the
    end of every name shorter than 15 and relies on the following string data; the
@@ -1237,8 +1237,7 @@ void print_spell_name_padded(short spell_idx,ulong magic_class)
 {
   char *local_1c;
   char i;
-  char str [16];
-  byte local_6;
+  char str [18];
   
   local_1c = g_spell_names_by_class[magic_class][spell_idx];
   for (i = 1; i < 16; i = i + 1) {
@@ -1246,7 +1245,7 @@ void print_spell_name_padded(short spell_idx,ulong magic_class)
     local_1c = local_1c + 1;
   }
   str[0] = '~';
-  local_6 = 0;
+  str[0x10] = '\0';
   print_string(str);
 }
 

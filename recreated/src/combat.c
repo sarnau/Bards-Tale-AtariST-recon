@@ -395,12 +395,12 @@ void reset_combat_state(void)
 
 {
   short i;
-  byte *pbVar1;
+  byte *pHp;
   
-  pbVar1 = g_monster_hp;
+  pHp = g_monster_hp;
   for (i = 0; i < 400; i = i + 1) {
-    *pbVar1 = 0;
-    pbVar1 = pbVar1 + 1;
+    *pHp = 0;
+    pHp = pHp + 1;
   }
   for (i = 0; i < 7; i = i + 1) {
     g_slot_weapon_bonus[i] = 0;
@@ -729,22 +729,22 @@ ushort pick_random_target(ushort mask)
 void monsters_advance(void)
 
 {
-  short local_a;
+  short group;
   
-  for (local_a = 3; 0 < local_a; local_a = local_a + -1) {
-    if (g_monster_group_count[local_a] != 0) {
-      if (((g_monster_hd[g_monster_group_type[(short)(local_a + -1)]] & 0x1f) <=
-           (g_monster_hd[g_monster_group_type[local_a]] & 0x1f)) &&
-         (((g_monster_hd[g_monster_group_type[(short)(local_a + -1)]] & 0x1f) !=
-           (g_monster_hd[g_monster_group_type[local_a]] & 0x1f) ||
-          (g_monster_group_count[(short)(local_a + -1)] <= g_monster_group_count[local_a])))) {
-        memswap(g_monster_hp + local_a * 100,g_monster_hp + (short)(local_a + -1) * 100,99);
-        memswap(g_monster_group_count + local_a,g_monster_group_count + (short)(local_a + -1),1);
-        memswap(g_monster_group_type + local_a,g_monster_group_type + (short)(local_a + -1),1);
-        memswap(g_group_summoned + local_a,g_group_summoned + (short)(local_a + -1),1);
+  for (group = 3; 0 < group; group = group + -1) {
+    if (g_monster_group_count[group] != 0) {
+      if (((g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f) <=
+           (g_monster_hd[g_monster_group_type[group]] & 0x1f)) &&
+         (((g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f) !=
+           (g_monster_hd[g_monster_group_type[group]] & 0x1f) ||
+          (g_monster_group_count[(short)(group + -1)] <= g_monster_group_count[group])))) {
+        memswap(g_monster_hp + group * 100,g_monster_hp + (short)(group + -1) * 100,99);
+        memswap(g_monster_group_count + group,g_monster_group_count + (short)(group + -1),1);
+        memswap(g_monster_group_type + group,g_monster_group_type + (short)(group + -1),1);
+        memswap(g_group_summoned + group,g_group_summoned + (short)(group + -1),1);
         print_string("The ");
-        g_fPlural = g_monster_group_count[(short)(local_a + -1)] - 1;
-        print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)(local_a + -1)] - 1)]);
+        g_fPlural = g_monster_group_count[(short)(group + -1)] - 1;
+        print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)(group + -1)] - 1)]);
         print_string(" advance^s^^!");
         scroll_delay(5);
         print_string("\n\n");
@@ -1266,11 +1266,11 @@ void party_dissention(void)
 short pick_random_party_target(void)
 
 {
-  ushort uVar1;
+  ushort target;
   
-  uVar1 = pick_random_target(7);
-  g_random_target = (byte)uVar1;
-  return uVar1;
+  target = pick_random_target(7);
+  g_random_target = (byte)target;
+  return target;
 }
 
 
@@ -1279,11 +1279,11 @@ short pick_random_party_target(void)
 byte pick_random_front_target(void)
 
 {
-  ushort uVar1;
+  ushort target;
   
-  uVar1 = pick_random_target(3);
-  g_random_target = (byte)uVar1;
-  return (byte)uVar1;
+  target = pick_random_target(3);
+  g_random_target = (byte)target;
+  return (byte)target;
 }
 
 
@@ -1292,13 +1292,13 @@ byte pick_random_front_target(void)
 short party_can_act(void)
 
 {
-  short sVar1;
+  short fCanAct;
   short i;
   
   if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
      ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0)) {
 LAB_00015acc:
-    sVar1 = 1;
+    fCanAct = 1;
   }
   else {
     for (i = 1; i < 7; i = i + 1) {
@@ -1308,9 +1308,9 @@ LAB_00015acc:
           (g_characters[g_party_slot_to_char[i]].wIsDoppleganger != 0))))
       goto LAB_00015acc;
     }
-    sVar1 = 0;
+    fCanAct = 0;
   }
-  return sVar1;
+  return fCanAct;
 }
 
 
@@ -1884,22 +1884,22 @@ short find_instrument(short party_slot)
 uint check_hit_with_retry(void)
 
 {
-  uint uVar1;
+  uint hit;
   
   if (g_caster_slot < 0x80) {
-    uVar1 = resolve_hit_check();
+    hit = resolve_hit_check();
   }
   else {
     g_current_actor = 1;
-    uVar1 = resolve_hit_check();
-    if ((short)uVar1 == 0) {
-      uVar1 = uVar1 & 0xffff0000;
+    hit = resolve_hit_check();
+    if ((short)hit == 0) {
+      hit = hit & 0xffff0000;
     }
     else {
-      uVar1 = 1;
+      hit = 1;
     }
   }
-  return uVar1;
+  return hit;
 }
 
 
@@ -1959,12 +1959,12 @@ void show_party_picture(void)
 void check_bard_interrupted(void)
 
 {
-  short sVar1;
+  short saved;
   
   if (g_current_actor == g_song_bard_slot) {
-    sVar1 = (*(ushort *)((char *)&g_bard_song_save + 2));
+    saved = (*(ushort *)((char *)&g_bard_song_save + 2));
     stop_bard_song();
-    g_bard_song_save = (long)sVar1;
+    g_bard_song_save = (long)saved;
     g_song_was_playing = 0;
   }
 }
@@ -1975,17 +1975,17 @@ void check_bard_interrupted(void)
 short find_last_active_member(void)
 
 {
-  short local_6;
+  short slot;
   
-  local_6 = 6;
-  while ((local_6 != 0 &&
-         (((g_characters[g_party_slot_to_char[local_6]].status &
+  slot = 6;
+  while ((slot != 0 &&
+         (((g_characters[g_party_slot_to_char[slot]].status &
            (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
-          (g_characters[g_party_slot_to_char[local_6]].wIsDoppleganger != 0))))) {
-    local_6 = local_6 + -1;
+          (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0))))) {
+    slot = slot + -1;
   }
-  g_random_target = (byte)local_6;
-  return local_6;
+  g_random_target = (byte)slot;
+  return slot;
 }
 
 
@@ -2190,15 +2190,15 @@ void apply_poison_damage(void)
 void spell_heal_restore(void)
 
 {
-  short local_6;
+  short slot;
   
   if (g_spell_param[(short)g_spell_index] < 0x80) {
     roll_spell_damage();
   }
   else {
-    for (local_6 = 0; local_6 < 7; local_6 = local_6 + 1) {
-      g_current_actor = (byte)local_6;
-      if ((g_characters[g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
+    for (slot = 0; slot < 7; slot = slot + 1) {
+      g_current_actor = (byte)slot;
+      if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
         roll_spell_damage();
       }
     }
@@ -2303,14 +2303,14 @@ short spell_spellbind(void)
 short monster_breath_attack(void)
 
 {
-  short sVar1;
+  short result;
   
   print_string(" breathes");
-  sVar1 = spell_damage_group();
+  result = spell_damage_group();
   if (g_spell_blocked != false) {
-    sVar1 = 0xff;
+    result = 0xff;
   }
-  return sVar1;
+  return result;
 }
 
 
@@ -2422,15 +2422,15 @@ void spell_scry_site(void)
 void spell_boost_character(void)
 
 {
-  byte *pbVar1;
+  byte *pBonus;
   
   if (g_caster_slot < 0x80) {
-    pbVar1 = g_slot_attr_bonus + (g_current_actor & 0x7f);
+    pBonus = g_slot_attr_bonus + (g_current_actor & 0x7f);
   }
   else {
-    pbVar1 = g_monster_hit_bonus + (g_current_actor & 0x7f);
+    pBonus = g_monster_hit_bonus + (g_current_actor & 0x7f);
   }
-  *pbVar1 = g_boost_amount[g_spell_param[(short)g_spell_index]] + *pbVar1;
+  *pBonus = g_boost_amount[g_spell_param[(short)g_spell_index]] + *pBonus;
   redraw_status_area2();
 }
 
@@ -2756,17 +2756,17 @@ short spell_damage_one_foe(void)
 short spell_spectre_touch(void)
 
 {
-  short sVar1;
+  short roll;
   
   g_damage_total = 0;
   g_monster_special = MATK_NONE;
-  sVar1 = roll_dice(4,g_spell_param[(short)g_spell_index] + 1,0);
-  g_damage_total = (long)sVar1 + g_damage_total;
-  sVar1 = report_attack_damage();
+  roll = roll_dice(4,g_spell_param[(short)g_spell_index] + 1,0);
+  g_damage_total = (long)roll + g_damage_total;
+  roll = report_attack_damage();
   if (g_spell_blocked != false) {
-    sVar1 = 0xff;
+    roll = 0xff;
   }
-  return sVar1;
+  return roll;
 }
 
 
@@ -2884,15 +2884,15 @@ LAB_000180da:
 short spell_status_one_foe(void)
 
 {
-  short sVar1;
+  short result;
   
   g_monster_special = g_spell_param[(short)g_spell_index];
   g_damage_total = 0;
-  sVar1 = report_attack_damage();
+  result = report_attack_damage();
   if (g_spell_blocked != false) {
-    sVar1 = 0xff;
+    result = 0xff;
   }
-  return sVar1;
+  return result;
 }
 
 
@@ -2906,15 +2906,15 @@ short spell_status_one_foe(void)
 short spell_damage_all_foes(void)
 
 {
-  short sVar1;
+  short result;
   
   g_eff_all_foes = '\x01';
   g_current_actor = 0x80;
-  sVar1 = monsters_attack_party();
+  result = monsters_attack_party();
   if (g_spell_blocked != false) {
-    sVar1 = 0xff;
+    result = 0xff;
   }
-  return sVar1;
+  return result;
 }
 
 
@@ -2931,14 +2931,14 @@ short spell_damage_all_foes(void)
 short spell_damage_group(void)
 
 {
-  short sVar1;
+  short result;
   
   g_eff_all_foes = '\0';
-  sVar1 = monsters_attack_party();
+  result = monsters_attack_party();
   if (g_spell_blocked != false) {
-    sVar1 = 0xff;
+    result = 0xff;
   }
-  return sVar1;
+  return result;
 }
 
 
@@ -3767,11 +3767,11 @@ long find_item_slot(short party_slot,BT_ITEM item)
 void refresh_all_cast_rows(void)
 
 {
-  short local_6;
+  short slot;
   
-  for (local_6 = 0; local_6 < 7; local_6 = local_6 + 1) {
-    if ((g_characters[g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
-      calc_initiative(local_6);
+  for (slot = 0; slot < 7; slot = slot + 1) {
+    if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
+      calc_initiative(slot);
     }
   }
   redraw_status_area();
@@ -3797,14 +3797,14 @@ short prompt_name_input(void)
 short strlen(char *s)
 
 {
-  short sVar1;
+  short n;
   
-  sVar1 = 0;
+  n = 0;
   while (*s != '\0') {
-    sVar1 = sVar1 + 1;
+    n = n + 1;
     s = s + 1;
   }
-  return sVar1;
+  return n;
 }
 
 
@@ -3853,11 +3853,11 @@ void print_item_list(short party_slot)
 long restore_level_xp(short party_slot)
 
 {
-  byte bVar2;
+  byte level;
   BOOL16 BVar1;
   
-  bVar2 = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
-  if (bVar2 < 0xd) {
+  level = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
+  if (level < 0xd) {
                     /* Levels 1 to 12 come straight from the packed table at class * 13 + level. */
     BVar1 = check_xp_threshold(g_class_row
                                        [(ushort)((g_characters
@@ -3882,7 +3882,7 @@ long restore_level_xp(short party_slot)
                                          [g_party_slot_to_char[party_slot]].cls * 0xd
                                         + 0xc) + 10],
                        &g_characters[g_party_slot_to_char[party_slot]].dwExperience);
-    g_number_acc = ((ulong)((uint)(byte)(bVar2 - 0xb))) * ((ulong)(g_number_acc));
+    g_number_acc = ((ulong)((uint)(byte)(level - 0xb))) * ((ulong)(g_number_acc));
                     /* Then has_enough_xp against the character's own experience, using the scaled
                        value still sitting in g_number_acc. */
     BVar1 = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
@@ -4005,22 +4005,22 @@ LAB_00019930:
 short print_monster_groups(void)
 
 {
-  byte bVar1;
+  byte group;
   
-  bVar1 = 0;
-  while ((bVar1 < 4 && (g_monster_group_count[(short)bVar1] != 0))) {
-    g_empty_string[3] = bVar1 + 0x61;
+  group = 0;
+  while ((group < 4 && (g_monster_group_count[(short)group] != 0))) {
+    g_empty_string[3] = group + 0x61;
     print_string(g_empty_string + 2);
-    g_group_keys[(short)bVar1] = g_text_row;
-    print_number((uint)g_monster_group_count[(short)bVar1],0);
+    g_group_keys[(short)group] = g_text_row;
+    print_number((uint)g_monster_group_count[(short)group],0);
     print_string(" ");
-    g_fPlural = g_monster_group_count[(short)bVar1] - 1;
-    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)bVar1] - 1)]);
+    g_fPlural = g_monster_group_count[(short)group] - 1;
+    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)group] - 1)]);
     print_string("\n");
-    bVar1 = bVar1 + 1;
+    group = group + 1;
   }
-  for (; bVar1 < 4; bVar1 = bVar1 + 1) {
-    g_group_keys[(short)bVar1] = 0xff;
+  for (; group < 4; group = group + 1) {
+    g_group_keys[(short)group] = 0xff;
   }
   print_string("\n");
   return 0;
@@ -4055,7 +4055,7 @@ short print_monster_groups(void)
 void maybe_break_item(ushort item_index)
 
 {
-  uint uVar1;
+  uint roll;
   
                     /* The survival roll for everything else: one chance in 64, Random() & 0x3F ==
                        1.  Note it tests for exactly 1, not for zero, which makes no difference to
@@ -4063,7 +4063,7 @@ void maybe_break_item(ushort item_index)
                     /* long Random(void)   [XBIOS $11] */
   if ((0x2f < (g_item_power_by_id
                [g_characters[g_party_slot_to_char[g_caster_slot]].
-                pItems[item_index] & 0xff] & 0x7f)) || (uVar1 = Random(), (uVar1 & 0x3f) == 1))
+                pItems[item_index] & 0xff] & 0x7f)) || (roll = Random(), (roll & 0x3f) == 1))
   {
                     /* remove_item_at.  Reached either by the masked power being 48 or more --
                        always -- or by losing the one-in-64 roll. */
@@ -4094,12 +4094,12 @@ void maybe_break_item(ushort item_index)
 void remove_item_at(short item_index)
 
 {
-  short local_6;
+  short at;
   
-  for (local_6 = item_index; local_6 < 7; local_6 = local_6 + 1) {
-    g_characters[g_party_slot_to_char[g_caster_slot]].pItems[local_6]
+  for (at = item_index; at < 7; at = at + 1) {
+    g_characters[g_party_slot_to_char[g_caster_slot]].pItems[at]
          = g_characters[g_party_slot_to_char[g_caster_slot]].pItems
-           [(short)(local_6 + 1)];
+           [(short)(at + 1)];
   }
   g_characters[g_party_slot_to_char[g_caster_slot]].pItems[7] = 0;
 }
@@ -4110,10 +4110,10 @@ void remove_item_at(short item_index)
 void set_experience_from_acc(short party_slot)
 
 {
-  uint local_8;
+  uint slot;
   
-  local_8 = (uint)party_slot;
-  g_characters[g_party_slot_to_char[local_8]].dwExperience = g_number_acc;
+  slot = (uint)party_slot;
+  g_characters[g_party_slot_to_char[slot]].dwExperience = g_number_acc;
 }
 
 
@@ -4237,12 +4237,12 @@ void memcpy(byte *src,byte *dst,short n)
 void add_monster_to_group(byte type,short group)
 
 {
-  ushort uVar1;
+  ushort hp;
   
   g_monster_group_type[group] = type;
   g_monster_group_count[group] = g_monster_group_count[group] + 1;
-  uVar1 = roll_monster_hp(g_monster_group_type[group]);
-  g_monster_hp[group * 100] = (byte)uVar1;
+  hp = roll_monster_hp(g_monster_group_type[group]);
+  g_monster_hp[group * 100] = (byte)hp;
   g_monster_init[group * 100] = 0;
 }
 
@@ -4467,19 +4467,19 @@ void list_hostile_party_members(void)
 
 {
   char *pcMsg;
-  short local_6;
+  short group;
   
   if (g_monster_group_count[0] == 0) {
     pcMsg = "\nhostile party members!\n\n";
   }
   else {
-    for (local_6 = 0; local_6 < 4; local_6 = local_6 + 1) {
-      if (g_monster_group_count[local_6] == 0) {
+    for (group = 0; group < 4; group = group + 1) {
+      if (g_monster_group_count[group] == 0) {
         print_string(".\n\n");
         break;
       }
-      if (local_6 != 0) {
-        if ((local_6 == 3) || (g_monster_group_count[(short)(local_6 + 1)] == 0)) {
+      if (group != 0) {
+        if ((group == 3) || (g_monster_group_count[(short)(group + 1)] == 0)) {
           pcMsg = ", and ";
         }
         else {
@@ -4487,12 +4487,12 @@ void list_hostile_party_members(void)
         }
         print_string(pcMsg);
       }
-      print_number((uint)g_monster_group_count[local_6],0);
+      print_number((uint)g_monster_group_count[group],0);
       print_string(" ");
-      g_fPlural = g_monster_group_count[local_6] - 1;
-      print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[local_6] - 1)]);
+      g_fPlural = g_monster_group_count[group] - 1;
+      print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[group] - 1)]);
     }
-    if (local_6 < 4) {
+    if (group < 4) {
       return;
     }
     pcMsg = ".\n\n";

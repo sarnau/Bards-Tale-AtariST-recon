@@ -1039,10 +1039,11 @@ FIXUPS = [
     # the three tables inside g_gate_facing, read by name instead of by offset
     ("g_spell_names_by_class[magic_class].apszName[spell_idx]",
      "g_spell_names_by_class[magic_class][spell_idx]"),
-    # matched before the long-arithmetic pass turns the _ulmul into a `*`
-    ("  uVar1 = _ulmul(magic_class,0x58);\n", ""),
-    ("*(char **)(g_gate_facing + spell_idx * 4 + uVar1 + 0x3e)",
-     "g_spell_names_by_class[magic_class][spell_idx]"),
+    # print_spell_name_padded reaches the name through a row stride worked out
+    # by hand: uVar1 is magic_class * 0x58, the 22 pointers of a class's row.
+    # Matched before the long-arithmetic pass turns the _ulmul into a `*`, and
+    # the declaration goes with the assignment or it is read uninitialised.
+
     ("print_string(*(char **)(g_gate_facing + (short)attr * 4 + 0x2a));",
      "print_string(g_attribute_name_ptrs[(short)attr]);"),
     ("void set_valid_choices(ushort first,ushort last)",
@@ -2305,6 +2306,59 @@ CITY_LOCALS = [
 ]
 
 
+# combat.c: the same, a name for each of the decompiler's scratch variables.
+COMBAT_LOCALS = [
+    ('void reset_combat_state(void)',
+     [('pbVar1', 'pHp')]),
+    ('void monsters_advance(void)',
+     [('local_a', 'group')]),
+    ('short pick_random_party_target(void)',
+     [('uVar1', 'target')]),
+    ('byte pick_random_front_target(void)',
+     [('uVar1', 'target')]),
+    ('short party_can_act(void)',
+     [('sVar1', 'fCanAct')]),
+    ('uint check_hit_with_retry(void)',
+     [('uVar1', 'hit')]),
+    ('void check_bard_interrupted(void)',
+     [('sVar1', 'saved')]),
+    ('short find_last_active_member(void)',
+     [('local_6', 'slot')]),
+    ('void spell_heal_restore(void)',
+     [('local_6', 'slot')]),
+    ('short monster_breath_attack(void)',
+     [('sVar1', 'result')]),
+    ('void spell_boost_character(void)',
+     [('pbVar1', 'pBonus')]),
+    ('short spell_spectre_touch(void)',
+     [('sVar1', 'roll')]),
+    ('short spell_status_one_foe(void)',
+     [('sVar1', 'result')]),
+    ('short spell_damage_all_foes(void)',
+     [('sVar1', 'result')]),
+    ('short spell_damage_group(void)',
+     [('sVar1', 'result')]),
+    ('void refresh_all_cast_rows(void)',
+     [('local_6', 'slot')]),
+    ('short strlen(char *s)',
+     [('sVar1', 'n')]),
+    ('long restore_level_xp(short party_slot)',
+     [('bVar2', 'level')]),
+    ('short print_monster_groups(void)',
+     [('bVar1', 'group')]),
+    ('void maybe_break_item(ushort item_index)',
+     [('uVar1', 'roll')]),
+    ('void remove_item_at(short item_index)',
+     [('local_6', 'at')]),
+    ('void set_experience_from_acc(short party_slot)',
+     [('local_8', 'slot')]),
+    ('void add_monster_to_group(byte type,short group)',
+     [('uVar1', 'hp')]),
+    ('void list_hostile_party_members(void)',
+     [('local_6', 'group')]),
+]
+
+
 def code_only(text):
     """The text with comments and string literals blanked out.
 
@@ -2536,7 +2590,18 @@ def fixups(text):
             ("      list = g_text_elements;", "      row = g_text_elements;"),
             ("    draw_element_list(list,0,", "    draw_element_list(row,0,")):
             text = text.replace(was, now)
-    for sig, pairs in CITY_LOCALS:
+    if "void print_spell_name_padded(short spell_idx,ulong magic_class)" in text:
+        # The name is reached through a row stride worked out by hand: uVar1 is
+        # magic_class * 0x58, the 22 pointers of one class's row.  Say it as the
+        # subscript it is -- and the declaration has to go with the assignment,
+        # or what is left reads uVar1 uninitialised.
+        text = text.replace(
+            "local_1c = *(char **)((long)g_spell_names_by_class + spell_idx * 4 + uVar1);",
+            "local_1c = g_spell_names_by_class[magic_class][spell_idx];")
+        text = text.replace("  uVar1 = _ulmul(magic_class,0x58);\n", "")
+        text = text.replace("  ulong uVar1;\n", "")
+
+    for sig, pairs in CITY_LOCALS + COMBAT_LOCALS:
         if sig not in text:
             continue
         for was, now in pairs:
