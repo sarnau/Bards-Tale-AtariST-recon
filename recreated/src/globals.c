@@ -47,6 +47,7 @@ const void *g_spell_handlers[82] = {
     start_light, spell_summon_special,
 };
 ushort g_dir_count = 0;
+BT_RACE_ATTR g_race_attr_min[7] = { { 0xa, 6, 8, 8, 5 }, { 8, 9, 9, 6, 6 }, { 0xc, 6, 7, 0xa, 3 }, { 4, 6, 0xc, 5, 0xa }, { 9, 8, 9, 7, 6 }, { 0xb, 3, 8, 0xb, 4 }, { 9, 0xa, 7, 3, 4 } };
 long g_combat_picture = 0;
 long g_damage_seen = 0;
 short g_sky_colour = 0;

@@ -123,6 +123,12 @@ TRIMMED = [
     # clamps its index to 0x51, the last entry.  What follows is the combat
     # text: " casts a spell", " but it fizzles!", "The party disbelieves!"
     (0x2C2E0, 0x2C66E),
+    # after g_race_attr_min, which is BT_RACE_ATTR[7] -- seven races of five
+    # attributes -- and correct: roll_attribute indexes it as
+    # (&g_race_attr_min[race].bSt)[attrib], and its callers pass attrib as a
+    # literal 0 to 4, so the furthest it reaches is 6*5+4 = 34.  The tail is
+    # the guild's own text: "Thou art in the Guild of Adventurers.", the menu
+    (0x2C69B, 0x2C8FA),
 ]
 
 
@@ -345,6 +351,12 @@ def main():
     starts = sorted(names)
     ends = {a: (starts[i + 1] if i + 1 < len(starts) else data[1])
             for i, a in enumerate(starts)}
+    # a global stops where the orphaned bytes after it begin, not at the next
+    # label: the bytes between are not emitted at all any more
+    for lo, hi in TRIMMED:
+        for a in starts:
+            if a < lo < ends[a]:
+                ends[a] = lo
     decls = {}
     for m in re.finditer(r"^extern\s+([^;()]+);", (ROOT / "include" / "bt.h").read_text(), re.M):
         mm = re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1))
