@@ -3907,7 +3907,7 @@ long restore_level_xp(short party_slot)
    Two calls and no branches, so nothing to label -- but it was typed void, and it is
    not.  It ends jsr has_enough_xp / unlk / rts, so that function's D0 is still the
    return value when this one returns; the compiler needed no move because D0 was
-   already right.  restore_level_xp was reading it as extraout_D0w, which is Ghidra's
+   already right.  restore_level_xp was reading it as len, which is Ghidra's
    way of saying the same thing less clearly.  Now BOOL16.
    
    The threshold itself travels by global.  unpack_number's result goes into

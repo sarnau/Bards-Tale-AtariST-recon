@@ -1759,7 +1759,7 @@ short spidergod_statue_special(short a1)
   char *pcMsg2;
   char *pcMsg;
   byte wall;
-  short extraout_D0w;
+  short len;
   BOOL16 ok;
   long cmp;
   long slot;
@@ -2059,7 +2059,7 @@ LAB_0002898e:
       } while ((key != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != key));
       clear_requester();
       print_string("\"What say thee?\"\n\n");
-      extraout_D0w = prompt_name_input();
+      prompt_name_input();
       cmp = strcmp(g_pInput_text,"VAMPIRE");
       if ((short)cmp == 0) break;
       clear_requester();
@@ -2095,7 +2095,7 @@ LAB_0002898e:
     clear_requester();
     print_string("Past warscapes fought by men long dead, and treasures lost on bloodied fields, ");
     print_string("the One God lifts his thorn-crowned head, and lays a strength on friendly..\n\n");
-    extraout_D0w = prompt_name_input();
+    prompt_name_input();
     cmp = strcmp(g_pInput_text,"SHIELDS");
     if ((short)cmp == 0) {
       for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
@@ -2197,7 +2197,7 @@ LAB_0002898e:
       } while ((key != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != key));
       clear_requester();
       print_string("\"Speak up, youngster!\"\n\n");
-      extraout_D0w = prompt_name_input();
+      prompt_name_input();
       cmp = strcmp(g_pInput_text,"SKULL");
       if (((short)cmp == 0) || (cmp = strcmp(g_pInput_text,"SKULL TAVERN"), (short)cmp == 0))
       break;
@@ -2216,7 +2216,7 @@ LAB_0002898e:
     draw_picture_by_name("Mouth...");
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Name the one of cold, foretold twofold:\"\n\n");
-    extraout_D0w = prompt_name_input();
+    prompt_name_input();
     cmp = strcmp(g_pInput_text,"STONE GOLEM");
     if ((short)cmp == 0) {
       g_party_row = 8;
@@ -2232,7 +2232,7 @@ LAB_0002898e:
     draw_picture_by_name("Mouth...");
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Name the endless byway and your path shall be guaranteed:\"\n");
-    extraout_D0w = prompt_name_input();
+    prompt_name_input();
     cmp = strcmp(g_pInput_text,"SINISTER");
     if ((short)cmp == 0) {
       print_line_delay("\n\"Right...\"");
@@ -2362,8 +2362,8 @@ LAB_000289ac:
     draw_picture_by_name("Mouth...");
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Two shapes yours,\n  one\'s around;\n Speak the shape\n  and final found\"\n\n");
-    extraout_D0w = prompt_name_input();
-    if (extraout_D0w == 0) {
+    len = prompt_name_input();
+    if (len == 0) {
       return 6;
     }
     cmp = strcmp(g_pInput_text,"CIRCLE");
@@ -2479,7 +2479,7 @@ LAB_000289ac:
       }
       print_string("\n");
       scroll_delay(1);
-      extraout_D0w = prompt_name_input();
+      prompt_name_input();
       cmp = strcmp(g_pInput_text,g_apszSpidergod_words[n]);
       if ((short)cmp != 0) break;
       n = n + 1;
@@ -2539,7 +2539,7 @@ LAB_000285e8:
     draw_picture_by_name("Mouth...");
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Name the greatest son of Odin and win his aid.\"");
-    extraout_D0w = prompt_name_input();
+    prompt_name_input();
     cmp = strcmp(g_pInput_text,"THOR");
     if ((short)cmp == 0) {
       for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
@@ -2600,7 +2600,7 @@ LAB_000285e8:
     draw_picture_by_name("Mouth...");
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("What can bind the mightiest foes?\"\n\n");
-    extraout_D0w = prompt_name_input();
+    prompt_name_input();
     cmp = strcmp(g_pInput_text,"SPECTRE SNARE");
     if ((short)cmp != 0) {
       return 1;

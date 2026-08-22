@@ -181,7 +181,7 @@ short chest_encounter(void)
   BT_INPUT key;
   ushort slot;
   BOOL16 paid;
-  short extraout_D0w;
+  short len;
   uint roll;
   long hit;
   short n;
@@ -264,8 +264,8 @@ LAB_0001fc26:
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) goto LAB_0001f854;
         clear_requester();
         print_string("\n\nEnter trap name:\n\n");
-        extraout_D0w = prompt_name_input();
-        if (extraout_D0w == 0) goto LAB_0001f854;
+        len = prompt_name_input();
+        if (len == 0) goto LAB_0001f854;
         print_string("\n\n");
         if ((g_trap_type != CHEST_TRAP_NONE) &&
            (rand = strcmp(g_pInput_text,g_apszTrap_names[(short)g_trap_type]),

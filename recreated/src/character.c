@@ -1265,14 +1265,14 @@ void print_spell_name_padded(short spell_idx,ulong magic_class)
 BOOL16 prompt_spell_code(void)
 
 {
-  short extraout_D0w;
+  short len;
   BOOL16 found;
   char *s;
   
   clear_requester();
   print_string("\nSpell to cast:\n");
-  extraout_D0w = prompt_name_input();
-  if (extraout_D0w == 4) {
+  len = prompt_name_input();
+  if (len == 4) {
     found = lookup_spell_by_code();
     if (found == FALSE) {
       s = "No spell by that name.";
@@ -1957,6 +1957,7 @@ short bard_prompt_who_plays(void)
     }
     else {
       print_line_delay("\n\nHe can\'t sing.");
+      return 0;
     }
   }
 }
@@ -2207,15 +2208,15 @@ long input_number(void)
 
 {
   byte ch;
-  short extraout_D0w;
+  short len;
   long scaled;
   long res;
   short at;
   long value;
   
   print_char(10);
-  extraout_D0w = prompt_name_input();
-  if (extraout_D0w == 0) {
+  len = prompt_name_input();
+  if (len == 0) {
 LAB_00012f66:
     res = 0;
   }

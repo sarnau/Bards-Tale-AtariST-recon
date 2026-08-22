@@ -1033,8 +1033,19 @@ GLOBAL_TYPE = {
     "g_wrap_line": ("byte g_wrap_line[80]", "char g_wrap_line[80]", None),
 }
 
+FIXUPS_SEEN = set()
+
+
+def check_fixups_used():
+    """A fixup whose anchor has drifted stops firing without a word, and the
+    only sign is uglier output.  Renaming a local is enough to do it, so every
+    entry has to be accounted for once the whole tree is generated."""
+    dead = [old for old, _ in FIXUPS if old not in FIXUPS_SEEN]
+    assert not dead, "%d fixups never matched:\n%s" % (
+        len(dead), "\n".join("  " + repr(d[:90]) for d in dead))
+
+
 FIXUPS = [
-    ("void refresh_cast_row(ushort party_slot)", "void refresh_cast_row(short party_slot)"),
     ("long memcmp(char *a,char *b,long n)", "short memcmp(char *a,char *b,long n)"),
     # the three tables inside g_gate_facing, read by name instead of by offset
     ("g_spell_names_by_class[magic_class].apszName[spell_idx]",
@@ -1049,7 +1060,6 @@ FIXUPS = [
     ("void set_valid_choices(ushort first,ushort last)",
      "void set_valid_choices(short first,short last)"),
     ("void clear_choice_bit(ushort bit)", "void clear_choice_bit(short bit)"),
-    ("short sell_item(ushort party_slot)", "short sell_item(short party_slot)"),
     # set_cast_row_color: g_text_elements is TEXT_ELEMENT[16], twenty bytes each,
     # and the party's rows start at [8].  The decompiler lost the struct and
     # walked it as bytes, multiplying the character index by 0x14 five times over;
@@ -1182,14 +1192,9 @@ FIXUPS = [
      "  return adjust_scroll_speed(g_scroll_units_by_speed[g_scroll_speed]);\n}"),
     # speed_slider_dialog: these two are real locals, not incoming arguments --
     # the column and row of the letter grid the click landed on.
-    ("  short in_stack_ffffffe6;\n  ushort in_stack_ffffffe8;",
-     "  short col;                      /* the letter grid the click landed on */\n"
-     "  ushort row;"),
     # roll_spell_damage: the dice count is a nibble of the spell parameter, the
     # damage is the low word of a long, and the rest is register bookkeeping.
     ("uint roll_spell_damage(void)", "short roll_spell_damage(void)"),
-    ("  byte bVar1;\n  ushort uVar2;\n  uint in_D0;\n  short sides;\n  uint uVar3;\n  uint uVar4;\n",
-     "  byte bVar1;\n  short sides;\n  uint uVar3;\n"),
     ("  uVar3 = CONCAT22((short)((uint)in_D0 >> 0x10),(ushort)g_spell_param[(short)(ushort)g_spell_index])\n"
      "          & 0xffff000f;\n  sides = (short)uVar3;",
      "  sides = g_spell_param[(short)(ushort)g_spell_index] & 0xf;"),
@@ -1219,12 +1224,12 @@ FIXUPS = [
     ("node->nValue = (short)CONCAT31(extraout_var,bVar3);", "node->nValue = bVar3;"),
     # bard_prompt_who_plays answers its callers
     ("void bard_prompt_who_plays(void)", "short bard_prompt_who_plays(void)"),
-    ("      print_line_delay(\"\\n\\nHe can\'t sing.\");\n    }\n  }\n  return;",
-     "      print_line_delay(\"\\n\\nHe can\'t sing.\");\n    }\n  }\n  return 0;"),
+    (r'      print_line_delay("\n\nHe can\'t sing.");' "\n    }",
+     r'      print_line_delay("\n\nHe can\'t sing.");' "\n      return 0;\n    }"),
     ("    bard_prompt_who_plays();\n    sVar10 = extraout_D0w;",
      "    sVar10 = bard_prompt_who_plays();"),
-    ("      bard_prompt_who_plays();\n      if (extraout_D0w == 0xff) {",
-     "      if (bard_prompt_who_plays() == 0xff) {"),
+    ("    bard_prompt_who_plays();\n    if (extraout_D0w == 0xff) {",
+     "    if (bard_prompt_who_plays() == 0xff) {"),
     # resolve_hit_check answers in the low word only
     ("long resolve_hit_check(void)", "short resolve_hit_check(void)"),
     ("  ushort extraout_D0u;\n  ushort extraout_D0u_00;\n  ushort uVar1;\n"
@@ -1874,6 +1879,27 @@ REUSED_SLOTS = [
 
 
 SLOTS_SEEN = set()
+
+
+def name_input_length(text):
+    """prompt_name_input returns the length of the line it just read.
+
+    Ghidra typed it void, so every call site funnelled the value through an
+    invented extraout_D0w.  The prototype says short now, so the sites that
+    look at the length can name it and the sites that ignore it -- most of
+    them, which go on to strcmp g_pInput_text instead -- can drop the store.
+    """
+    if "extraout_D0w" not in text:
+        return text
+    lines = text.split("\n")
+    for at, line in enumerate(lines):
+        if not line.endswith("extraout_D0w = prompt_name_input();"):
+            continue
+        if any("extraout_D0w" in l for l in lines[at + 1:at + 3]):
+            continue                      # the length is read straight after
+        lines[at] = line.replace("extraout_D0w = ", "")
+    text = "\n".join(lines)
+    return text.replace("extraout_D0w", "len")
 
 
 def split_reused_slots(text):
@@ -3079,6 +3105,7 @@ def fixups(text):
         text = re.sub(r"\b%s\b" % re.escape(was), now, text)
     for old, new in FIXUPS:
         if old in text:
+            FIXUPS_SEEN.add(old)
             text = text.replace(old, new, 1)
     if "short read_name_list(BT_DIRENT *entry)" in text:
         text = re.sub(r"\ba1\b", "entry", text)   # the parameter was renamed
@@ -3349,8 +3376,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))
+        name_input_length(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))
 
 
 
@@ -4315,6 +4342,7 @@ def main():
 
 
     check_slots_used()
+    check_fixups_used()
 
 def check_slots_used():
     """Every REUSED_SLOTS entry has to have matched a routine.

@@ -53,7 +53,6 @@ short city_main_loop(void)
   short scratch;
   BT_INPUT key;
   uint to_facing;
-  short extraout_D0w;
   short to_col;
   short to_row;
   
@@ -191,8 +190,7 @@ LAB_00021a24:
     reorder_marching_order();
     goto city_loop_top;
   case 'B':
-    bard_prompt_who_plays();
-    if (extraout_D0w == 0xff) {
+    if (bard_prompt_who_plays() == 0xff) {
       return 0;
     }
     goto city_loop_top;
