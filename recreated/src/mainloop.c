@@ -11,41 +11,41 @@
 void write_char_record(ushort handle,short index,byte *buf)
 
 {
-  long lVar1;
+  long res;
   BOOL16 BVar2;
-  uint local_14;
-  byte *local_e;
-  byte *local_a;
-  short local_6;
+  uint sum;
+  byte *pDst;
+  byte *pSrc;
+  short at;
   
-  local_a = buf;
-  local_e = g_record_buf;
-  local_14 = 0;
-  for (local_6 = 0; local_6 < 0x60; local_6 = local_6 + 1) {
-    local_14 = (uint)*local_a + local_14;
-    *local_e = *local_a;
-    local_e = local_e + 1;
-    local_a = local_a + 1;
+  pSrc = buf;
+  pDst = g_record_buf;
+  sum = 0;
+  for (at = 0; at < 0x60; at = at + 1) {
+    sum = (uint)*pSrc + sum;
+    *pDst = *pSrc;
+    pDst = pDst + 1;
+    pSrc = pSrc + 1;
   }
-  local_e[0] = (byte)(local_14 >> 24);
-  local_e[1] = (byte)(local_14 >> 16);
-  local_e[2] = (byte)(local_14 >> 8);
-  local_e[3] = (byte)local_14;
-  local_a = g_record_buf;
-  for (local_6 = 0; local_6 < 0x60; local_6 = local_6 + 1) {
-    *local_a = (char)local_6 * 3 ^ (byte)index ^
-               (byte)local_14 ^ (byte)(local_14 >> 8) ^ (byte)(local_14 >> 16) ^
-               (byte)(local_14 >> 24) ^ *local_a;
-    local_a = local_a + 1;
+  pDst[0] = (byte)(sum >> 24);
+  pDst[1] = (byte)(sum >> 16);
+  pDst[2] = (byte)(sum >> 8);
+  pDst[3] = (byte)sum;
+  pSrc = g_record_buf;
+  for (at = 0; at < 0x60; at = at + 1) {
+    *pSrc = (char)at * 3 ^ (byte)index ^
+               (byte)sum ^ (byte)(sum >> 8) ^ (byte)(sum >> 16) ^
+               (byte)(sum >> 24) ^ *pSrc;
+    pSrc = pSrc + 1;
   }
   if (g_fTamper_detected == FALSE) {
-    lVar1 = (long)index * 100;
+    res = (long)index * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-    Fseek(lVar1, handle, 0);
+    Fseek(res, handle, 0);
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      lVar1 = Fwrite(handle, 100, g_record_buf);
-      if (-1 < lVar1) {
+      res = Fwrite(handle, 100, g_record_buf);
+      if (-1 < res) {
         return;
       }
       BVar2 = disk_error_retry();
@@ -59,52 +59,52 @@ void write_char_record(ushort handle,short index,byte *buf)
 void read_char_record(short handle,short index,byte *buf)
 
 {
-  byte bVar1;
-  byte bVar2;
-  byte bVar3;
-  byte bVar4;
-  long lVar5;
+  byte b0;
+  byte b1;
+  byte b2;
+  byte b3;
+  long res;
   BOOL16 BVar6;
-  long local_18;
-  uint local_14;
-  byte *local_e;
-  byte *local_a;
-  short local_6;
+  long sum;
+  uint want;
+  byte *pSrc;
+  byte *pDst;
+  short at;
   
-  lVar5 = (long)index * 100;
+  res = (long)index * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(lVar5, handle, 0);
+  Fseek(res, handle, 0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar5 = Fread(handle, 100, g_record_buf);
-    if (-1 < lVar5) break;
+    res = Fread(handle, 100, g_record_buf);
+    if (-1 < res) break;
     BVar6 = disk_error_retry();
   } while (BVar6 == FALSE);
-  local_a = buf;
-  local_e = g_record_buf;
-  for (local_6 = 0; local_6 < 0x60; local_6 = local_6 + 1) {
-    *local_a = *local_e;
-    local_e = local_e + 1;
-    local_a = local_a + 1;
+  pDst = buf;
+  pSrc = g_record_buf;
+  for (at = 0; at < 0x60; at = at + 1) {
+    *pDst = *pSrc;
+    pSrc = pSrc + 1;
+    pDst = pDst + 1;
   }
-  bVar1 = local_e[0];
-  bVar2 = local_e[1];
-  bVar3 = local_e[2];
-  bVar4 = local_e[3];
-  local_14 = ((uint)bVar1 << 24) | ((uint)bVar2 << 16) |
-             ((uint)bVar3 << 8) | (uint)bVar4;
-  local_a = buf;
-  for (local_6 = 0; local_6 < 0x60; local_6 = local_6 + 1) {
-    *local_a = (char)local_6 * 3 ^ (byte)index ^ bVar4 ^ bVar3 ^ bVar2 ^ bVar1 ^ *local_a;
-    local_a = local_a + 1;
+  b0 = pSrc[0];
+  b1 = pSrc[1];
+  b2 = pSrc[2];
+  b3 = pSrc[3];
+  want = ((uint)b0 << 24) | ((uint)b1 << 16) |
+             ((uint)b2 << 8) | (uint)b3;
+  pDst = buf;
+  for (at = 0; at < 0x60; at = at + 1) {
+    *pDst = (char)at * 3 ^ (byte)index ^ b3 ^ b2 ^ b1 ^ b0 ^ *pDst;
+    pDst = pDst + 1;
   }
-  local_a = buf;
-  local_18 = 0;
-  for (local_6 = 0; local_6 < 0x60; local_6 = local_6 + 1) {
-    local_18 = (uint)*local_a + local_18;
-    local_a = local_a + 1;
+  pDst = buf;
+  sum = 0;
+  for (at = 0; at < 0x60; at = at + 1) {
+    sum = (uint)*pDst + sum;
+    pDst = pDst + 1;
   }
-  if (local_18 != local_14) {
+  if (sum != want) {
     g_fTamper_detected = TRUE;
   }
 }
@@ -130,7 +130,7 @@ void game_main_loop(void)
 
 {
   BOOL16 BVar1;
-  short sVar2;
+  short action;
   BT_PANEL i;
   
   do {
@@ -154,12 +154,12 @@ void game_main_loop(void)
     g_fNight = false;
     g_hour = 7;
     do {
-      sVar2 = city_main_loop();
-      if ((sVar2 == 0) || (sVar2 == 0xff)) break;
-      sVar2 = dungeon_loop();
+      action = city_main_loop();
+      if ((action == 0) || (action == 0xff)) break;
+      action = dungeon_loop();
       g_bAntimagic = 0;
       g_view_flag = FALSE;
-    } while (sVar2 != 0xff);
+    } while (action != 0xff);
     g_view_flag = FALSE;
     stop_song();
     stop_bard_song();
@@ -176,23 +176,23 @@ short chest_encounter(void)
 {
   char *pcMsg2;
   char *pcMsg;
-  byte bVar1;
-  long lVar2;
+  byte level;
+  long rand;
   BT_INPUT BVar5;
-  ushort uVar6;
+  ushort slot;
   BOOL16 BVar7;
   short extraout_D0w;
-  uint uVar3;
-  long iVar4;
-  short local_8;
-  short local_6;
+  uint roll;
+  long hit;
+  short n;
+  short damage;
   
   load_bpics(BPIC_CHEST);
   draw_picture_by_name("Chest");
-  bVar1 = g_dungeon_level;
+  level = g_dungeon_level;
                     /* long Random(void)   [XBIOS $11] */
-  lVar2 = Random();
-  g_trap_type = g_level_trap[(short)((ushort)bVar1 * 4 + ((ushort)lVar2 & 3))];
+  rand = Random();
+  g_trap_type = g_level_trap[(short)((ushort)level * 4 + ((ushort)rand & 3))];
   g_party_spell[0] = 0;
 LAB_0001f854:
   do {
@@ -205,10 +205,10 @@ LAB_0001f854:
       if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_4)) break;
       if ((BVar5 == 0x4f) || (BVar5 == INPUT_MENU_5)) {
         print_string("\n\nWho will open it?");
-        uVar6 = prompt_cancel();
-        g_spell_caster_slot = (byte)uVar6;
+        slot = prompt_cancel();
+        g_spell_caster_slot = (byte)slot;
         if ((g_spell_caster_slot != 0) &&
-           ((g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
+           ((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0)) {
           g_current_actor = g_spell_caster_slot;
           if (g_trap_type == CHEST_TRAP_NONE) {
@@ -218,15 +218,15 @@ LAB_0001fc26:
           clear_requester();
           print_string("\n\nYou set off a ");
           print_line_delay(g_apszTrap_names[(short)g_trap_type]);
-          local_6 = 0;
-          for (local_8 = g_dungeon_level + 1; local_8 != 0; local_8 = local_8 + -1) {
-            local_6 = g_trap_damage[(short)g_trap_type] + local_6;
+          damage = 0;
+          for (n = g_dungeon_level + 1; n != 0; n = n + -1) {
+            damage = g_trap_damage[(short)g_trap_type] + damage;
           }
           g_damage_total = 0;
-          for (; local_6 != 0; local_6 = local_6 + -1) {
+          for (; damage != 0; damage = damage + -1) {
                     /* long Random(void)   [XBIOS $11] */
-            uVar3 = Random();
-            g_damage_total = (uVar3 & 3) + 1 + g_damage_total;
+            roll = Random();
+            g_damage_total = (roll & 3) + 1 + g_damage_total;
           }
           if (CHEST_BLADES < g_trap_type) {
             g_current_actor = 0;
@@ -235,8 +235,8 @@ LAB_0001fc26:
             g_monster_special = g_trap_effect[(short)g_trap_type];
             g_caster_slot = 0x80;
             g_monster_group_type[0] = g_dungeon_level * '\x10' + 0x10;
-            iVar4 = resolve_hit_check();
-            if ((short)iVar4 == 0) {
+            hit = resolve_hit_check();
+            if ((short)hit == 0) {
               if (g_close_call == 0) {
                 g_monster_special = MATK_NONE;
                 g_damage_total = 0;
@@ -257,10 +257,10 @@ LAB_0001fc26:
       if ((BVar5 == 0x44) || (BVar5 == INPUT_MENU_6)) {
         clear_requester();
         print_string("\n\nWho will disarm it?");
-        uVar6 = prompt_cancel();
-        g_spell_caster_slot = (byte)uVar6;
+        slot = prompt_cancel();
+        g_spell_caster_slot = (byte)slot;
         if ((g_spell_caster_slot == 0) ||
-           ((g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
+           ((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) goto LAB_0001f854;
         clear_requester();
         print_string("\n\nEnter trap name:\n\n");
@@ -268,17 +268,17 @@ LAB_0001fc26:
         if (extraout_D0w == 0) goto LAB_0001f854;
         print_string("\n\n");
         if ((g_trap_type != CHEST_TRAP_NONE) &&
-           (lVar2 = strcmp(g_pInput_text,g_apszTrap_names[(short)g_trap_type]),
-           (short)lVar2 != 0)) {
+           (rand = strcmp(g_pInput_text,g_apszTrap_names[(short)g_trap_type]),
+           (short)rand != 0)) {
           g_current_actor = g_spell_caster_slot;
-          uVar6 = g_characters
+          slot = g_characters
                   [g_party_slot_to_char[g_spell_caster_slot]].wLk;
                     /* long Random(void)   [XBIOS $11] */
-          uVar3 = Random();
-          if ((uint)uVar6 < (uVar3 & 0xff)) {
+          roll = Random();
+          if ((uint)slot < (roll & 0xff)) {
                     /* long Random(void)   [XBIOS $11] */
-            uVar3 = Random();
-            if ((uVar3 & 3) == 0) goto LAB_0001fc26;
+            roll = Random();
+            if ((roll & 3) == 0) goto LAB_0001fc26;
             clear_requester();
             pcMsg2 = "Disarm failed!";
             goto LAB_0001fa86;
@@ -293,12 +293,12 @@ LAB_0001fbae:
       if ((BVar5 == INPUT_T) || (BVar5 == INPUT_MENU_7)) {
         clear_requester();
         print_string("\n\nWho will cast it?");
-        uVar6 = prompt_cancel();
-        g_spell_caster_slot = (byte)uVar6;
+        slot = prompt_cancel();
+        g_spell_caster_slot = (byte)slot;
         if ((g_spell_caster_slot == 0) ||
-           (((g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
+           (((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
              (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
-            (g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].pSpell_level
+            (g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].pSpell_level
              [1] == 0)))) goto LAB_0001f854;
         g_spell_index = SPELL_C_TRZP;
         g_caster_slot = g_spell_caster_slot;
@@ -315,16 +315,16 @@ LAB_0001fbae:
     }
     clear_requester();
     print_string("\n\nWho will examine it?");
-    uVar6 = prompt_cancel();
-    g_spell_caster_slot = (byte)uVar6;
+    slot = prompt_cancel();
+    g_spell_caster_slot = (byte)slot;
     if (g_spell_caster_slot != 0) {
       if ((ushort)(g_party_spell[0] & 1 << (g_spell_caster_slot & 0x3f)) == 0) {
         g_party_spell[0] = (byte)(1 << (g_spell_caster_slot & 0x3f)) | g_party_spell[0];
-        if ((g_characters[g_party_slot_to_char[(short)(uVar6 & 0xff)]].status &
+        if ((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
                     /* long Random(void)   [XBIOS $11] */
-          uVar3 = Random();
-          if (((uVar3 & 3) == 0) && (g_trap_type != CHEST_TRAP_NONE)) {
+          roll = Random();
+          if (((roll & 3) == 0) && (g_trap_type != CHEST_TRAP_NONE)) {
             clear_requester();
             print_string("\n\nIt looks like a ");
             pcMsg = g_apszTrap_names[(short)g_trap_type];

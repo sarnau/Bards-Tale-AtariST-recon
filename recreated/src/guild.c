@@ -54,16 +54,16 @@ BOOL16 adventurers_guild_menu(void)
      room either side, because the code writes around it. */
   BOOL16 BVar1;
   long err;
-  byte auStack_28 [8];
-  BT_INPUT local_20;
-  BT_DIRENT *pBStack_1e;
+  byte unused [8];
+  BT_INPUT key;
+  BT_DIRENT *pFound;
   BT_DIRENT *pEntry;
   byte checksum;
   byte fChecksumValue [2];
-  short sStack_12;
-  short sStack_10;
-  BT_INPUT BStack_e;
-  short local_c;
+  short done;
+  short found;
+  BT_INPUT answer;
+  short n;
   short fhandle;
   short i;
   
@@ -133,14 +133,14 @@ LAB_0001a6b4:
   if (g_dir_count == 0) {
     restore_mouse_form();
     fhandle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
-    local_c = 0;
-    while (local_c < 100) {
+    n = 0;
+    while (n < 100) {
       do {
         err = Fread(fhandle, 0x11, g_dir_entries + g_dir_count);
         if (-1 < err) break;
         BVar1 = disk_error_retry();
       } while (BVar1 == FALSE);
-      local_c = local_c + 1;
+      n = n + 1;
       if (g_dir_entries[g_dir_count].pName[0] != '\0') {
         g_dir_count = g_dir_count + 1;
       }
@@ -161,11 +161,11 @@ LAB_0001a6b4:
     set_valid_choices(4,10);
     g_fGuild_menu = TRUE;
     g_fMember_prompt = TRUE;
-    local_20 = wait_for_input();
+    key = wait_for_input();
     g_fMember_prompt = FALSE;
     g_fGuild_menu = FALSE;
     clear_valid_choices();
-    switch (local_20) {
+    switch (key) {
   case 'A':
   case INPUT_MENU_5:
       goto guild_cmd_add;
@@ -183,19 +183,19 @@ LAB_0001a6b4:
       goto LAB_0001a6b4;
   case INPUT_S:
   case INPUT_MENU_9:
-      sStack_10 = 0;
+      found = 0;
       goto LAB_0001a854;
   case 'L':
   case INPUT_MENU_10:
       clear_requester();
       print_string("\nLeave the game?\n\nYes\nNo");
       set_valid_choices(g_text_row - 1,g_text_row);
-      local_20 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((local_20 == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == local_20)) {
+      if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
         clear_requester();
-        for (local_20 = 1; local_20 < 7; local_20 = local_20 + 1) {
-          save_party_members(local_20);
+        for (key = 1; key < 7; key = key + 1) {
+          save_party_members(key);
         }
         return TRUE;
       }
@@ -206,9 +206,9 @@ LAB_0001a6b4:
   case INPUT_PARTY_4:
   case INPUT_PARTY_5:
   case INPUT_PARTY_6:
-      if ((g_characters[g_party_slot_to_char[(ushort)(local_20 - 0x30)]].status &
+      if ((g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status &
           ST_EMPTY) == 0) {
-        view_character(local_20 - 0x30);
+        view_character(key - 0x30);
         show_guild_title();
       }
       goto LAB_0001a6b4;
@@ -248,7 +248,7 @@ LAB_0001a6b4:
     }
   } while( true );
 LAB_0001a854:
-  if (sStack_10 == 0) {
+  if (found == 0) {
     clear_requester();
     if ((g_characters[g_party_slot_to_char[1]].status & ST_EMPTY) != 0) {
       print_and_wait_continue("\nThere is no party to save!");
@@ -258,13 +258,13 @@ LAB_0001a854:
     pEntry = (BT_DIRENT *)input_string();
     if (pEntry == (BT_DIRENT *)0x0) {
 LAB_0001a99c:
-      sStack_10 = 1;
+      found = 1;
     }
     else {
       pEntry->type = DIRENT_PARTY;
       pEntry->pName[14] = '\0';
-      pBStack_1e = find_dir_entry_by_name(pEntry->pName);
-      if ((pBStack_1e == (BT_DIRENT *)0x0) || (pBStack_1e->type != DIRENT_PARTY)) {
+      pFound = find_dir_entry_by_name(pEntry->pName);
+      if ((pFound == (BT_DIRENT *)0x0) || (pFound->type != DIRENT_PARTY)) {
         check_duplicate_name(pEntry);
         goto LAB_0001a99c;
       }
@@ -272,16 +272,16 @@ LAB_0001a99c:
       print_string("That name is already in use.");
       print_string("\nDo you still want to use it?\n\nYes\nNo");
       set_valid_choices(g_text_row - 1,g_text_row);
-      sStack_12 = 0;
-      while (sStack_12 == 0) {
-        BStack_e = wait_for_input();
+      done = 0;
+      while (done == 0) {
+        answer = wait_for_input();
         clear_valid_choices();
-        if ((BStack_e == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == BStack_e)) {
-          sStack_12 = 1;
+        if ((answer == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == answer)) {
+          done = 1;
         }
-        if ((BStack_e == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == BStack_e)) {
-          sStack_12 = 1;
-          sStack_10 = 1;
+        if ((answer == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == answer)) {
+          done = 1;
+          found = 1;
           check_duplicate_name(pEntry);
         }
       }
@@ -310,11 +310,11 @@ void show_guild_title(void)
 void delete_dir_entry(short index)
 
 {
-  long local_8;
+  long at;
   
   for (index = index - 1; (ushort)index < (ushort)(g_dir_count - 1); index = index + 1) {
-    for (local_8 = 0; local_8 < 0x11; local_8 = local_8 + 1) {
-      g_dir_entries[index].pName[local_8] = g_dir_entries[index + 1].pName[local_8];
+    for (at = 0; at < 0x11; at = at + 1) {
+      g_dir_entries[index].pName[at] = g_dir_entries[index + 1].pName[at];
     }
   }
   g_dir_count = g_dir_count - 1;
@@ -365,22 +365,22 @@ void print_dir_entry(short index)
 short choose_dir_entry(BT_DIRENT *out)
 
 {
-  short sVar1;
+  short chosen;
   short i;
   
-  sVar1 = prompt_cancel_only(g_dir_count,print_dir_entry,0,0,0);
-  if (sVar1 == -1) {
-    sVar1 = 0;
+  chosen = prompt_cancel_only(g_dir_count,print_dir_entry,0,0,0);
+  if (chosen == -1) {
+    chosen = 0;
   }
   else {
     i = 0;
     while (i < 17) {
-      out->pName[i] = g_dir_entries[sVar1].pName[i];
+      out->pName[i] = g_dir_entries[chosen].pName[i];
       i = i + 1;
     }
-    sVar1 = sVar1 + 1;
+    chosen = chosen + 1;
   }
-  return sVar1;
+  return chosen;
 }
 
 
@@ -389,8 +389,8 @@ short choose_dir_entry(BT_DIRENT *out)
 void guild_add_members(void)
 
 {
-  short sVar1;
-  BT_DIRENT BStack_18;
+  short ok;
+  BT_DIRENT entry;
   
   if ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) == 0) {
     clear_requester();
@@ -399,10 +399,10 @@ void guild_add_members(void)
   }
   else {
     while ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0) {
-      sVar1 = choose_dir_entry(&BStack_18);
-      if (sVar1 == 0) break;
+      ok = choose_dir_entry(&entry);
+      if (ok == 0) break;
       clear_requester();
-      add_dir_entry_to_party(&BStack_18);
+      add_dir_entry_to_party(&entry);
     }
   }
   clear_requester();
@@ -442,86 +442,86 @@ short create_character(void)
 {
   char *name;
   BT_DIRENT *pBVar1;
-  short sVar3;
-  long lVar2;
-  uint uStack_8e;
-  short local_6e;
-  BT_RACE local_6c;
-  BT_RACE local_6a;
-  BT_CHARACTER local_68;
+  short roll;
+  long rand;
+  uint picked;
+  short nPicked;
+  BT_RACE race_at;
+  BT_RACE key;
+  BT_CHARACTER ch;
   
 LAB_0001ae36:
   clear_requester();
   print_string("Select a race for your new character:");
   g_text_row = 3;
-  for (local_6c = RACE_HUMAN; (short)local_6c < 7; local_6c = local_6c + RACE_ELF) {
+  for (race_at = RACE_HUMAN; (short)race_at < 7; race_at = race_at + RACE_ELF) {
     print_string("\n");
-    print_number((long)(short)(local_6c + RACE_ELF),1);
+    print_number((long)(short)(race_at + RACE_ELF),1);
     print_string(") ");
-    print_race_name(local_6c);
+    print_race_name(race_at);
   }
   print_string("~\n    (CANCEL)");
   set_valid_choices(4,0xb);
-  local_6a = wait_for_input();
+  key = wait_for_input();
   clear_valid_choices();
-  if (((short)local_6a < 0x112) || (0x118 < (short)local_6a)) {
-    if ((short)local_6a < 0x31) {
+  if (((short)key < 0x112) || (0x118 < (short)key)) {
+    if ((short)key < 0x31) {
       return 0;
     }
-    if (0x37 < (short)local_6a) {
+    if (0x37 < (short)key) {
       return 0;
     }
-    local_6a = local_6a - 0x31;
+    key = key - 0x31;
   }
   else {
-    local_6a = local_6a - 0x112;
+    key = key - 0x112;
   }
-  local_68.race = local_6a;
-  local_68.wSt = roll_attribute(local_6a,0);
-  local_68.wSt_base = local_68.wSt;
-  local_68.wIq = roll_attribute(local_6a,1);
-  local_68.wIq_base = local_68.wIq;
-  local_68.wDx = roll_attribute(local_6a,2);
-  local_68.wDx_base = local_68.wDx;
-  local_68.wCn = roll_attribute(local_6a,3);
-  local_68.wCn_base = local_68.wCn;
-  local_68.wLk = roll_attribute(local_6a,4);
-  local_68.wLk_base = local_68.wLk;
-  local_68.nHp_max = roll_dice(0xf,2,1);
-  local_68.nHp_max = local_68.nHp_max + 0xe;
+  ch.race = key;
+  ch.wSt = roll_attribute(key,0);
+  ch.wSt_base = ch.wSt;
+  ch.wIq = roll_attribute(key,1);
+  ch.wIq_base = ch.wIq;
+  ch.wDx = roll_attribute(key,2);
+  ch.wDx_base = ch.wDx;
+  ch.wCn = roll_attribute(key,3);
+  ch.wCn_base = ch.wCn;
+  ch.wLk = roll_attribute(key,4);
+  ch.wLk_base = ch.wLk;
+  ch.nHp_max = roll_dice(0xf,2,1);
+  ch.nHp_max = ch.nHp_max + 0xe;
   clear_requester();
-  print_char_attributes(&local_68);
-  local_6e = 0;
-  for (local_6c = CLASS_WARRIOR; (short)local_6c < 8; local_6c = local_6c + CLASS_PALADIN) {
-    (&uStack_8e)[(short)local_6c] = 0xff;
-    if ((ushort)((short)(char)g_race_class_mask[local_68.race] & 1 << (local_6c & 0x3f)) != 0) {
-      (&uStack_8e)[local_6e] = (long)(short)local_6c;
-      local_6e = local_6e + 1;
+  print_char_attributes(&ch);
+  nPicked = 0;
+  for (race_at = CLASS_WARRIOR; (short)race_at < 8; race_at = race_at + CLASS_PALADIN) {
+    (&picked)[(short)race_at] = 0xff;
+    if ((ushort)((short)(char)g_race_class_mask[ch.race] & 1 << (race_at & 0x3f)) != 0) {
+      (&picked)[nPicked] = (long)(short)race_at;
+      nPicked = nPicked + 1;
       print_string("\n");
-      print_number((long)local_6e,1);
+      print_number((long)nPicked,1);
       print_string(") ");
-      print_class_name(local_6c);
+      print_class_name(race_at);
     }
   }
   g_text_row = 10;
   print_string("~\n    (REROLL)");
   set_valid_choices(0xb,0xb);
   set_valid_choices(3,0xb);
-  local_6a = wait_for_input();
+  key = wait_for_input();
   clear_valid_choices();
-  if (((short)local_6a < 0x111) || (0x118 < (short)local_6a)) goto LAB_0001b094;
-  local_6a = local_6a - INPUT_MENU_4;
+  if (((short)key < 0x111) || (0x118 < (short)key)) goto LAB_0001b094;
+  key = key - INPUT_MENU_4;
   goto LAB_0001b0ae;
 LAB_0001b094:
-  if ((0x30 < (short)local_6a) && ((short)local_6a < 0x39)) {
-    local_6a = local_6a - INPUT_PARTY_1;
+  if ((0x30 < (short)key) && ((short)key < 0x39)) {
+    key = key - INPUT_PARTY_1;
 LAB_0001b0ae:
-    if ((&uStack_8e)[(short)local_6a] != 0xff) {
+    if ((&picked)[(short)key] != 0xff) {
       clear_requester();
-      local_68.cls = *(BT_CLASS *)((long)&uStack_8e + (short)local_6a * 4 + 2);
+      ch.cls = *(BT_CLASS *)((long)&picked + (short)key * 4 + 2);
       if (g_nMax_drive != 0) {
-        show_class_picture(local_68.cls);
-        draw_picture_by_name(g_class_name_ptrs[local_68.cls]);
+        show_class_picture(ch.cls);
+        draw_picture_by_name(g_class_name_ptrs[ch.cls]);
       }
       while( true ) {
         clear_requester();
@@ -535,50 +535,50 @@ LAB_0001b0ae:
         prompt_continue2(1);
       }
       if (name != (char *)0x0) {
-        local_68.status = 0;
-        local_68.nHp = local_68.nHp_max;
-        for (local_6c = 0; (short)local_6c < 8; local_6c = local_6c + 1) {
-          local_68.pItems[(short)local_6c] = 0;
+        ch.status = 0;
+        ch.nHp = ch.nHp_max;
+        for (race_at = 0; (short)race_at < 8; race_at = race_at + 1) {
+          ch.pItems[(short)race_at] = 0;
         }
-        local_68.dwExperience = 0;
-        sVar3 = roll_dice(0x3c,2,1);
-        local_68.dwGold = (uint)(short)(sVar3 + 0x6e);
-        local_68.wLevel = 1;
-        local_68.wLevel_base = 1;
-        local_68.nAc = 10;
-        local_68.wSp = 0;
-        local_68.wSp_max = 0;
-        local_68.pSpell_level[1] = 0;
-        local_68.pSpell_level[2] = 0;
-        local_68.pSpell_level[0] = 0;
-        local_68.pSpell_level[3] = 0;
-        local_68.wUnused_48 = 0;
-        local_68.wUnused_4a = 0;
-        local_68.wErraticChance = 0;
-        local_68.wCriticalChance = 0;
-        local_68.wSongs_left = 0;
-        local_68.wUnused_52 = 0;
-        local_68.wIsDoppleganger = 0;
-        local_68.wIsHostile = 0;
-        local_68.wPossessed_flag = 0;
-        local_68.wUnused_5a = 0;
-        local_68.wBattles = 0;
-        local_68.wUnused_5e = 0;
-        if ((local_68.cls == CLASS_CONJURER) || (local_68.cls == CLASS_MAGICIAN)) {
-          local_68.pSpell_level[2] = (ushort)(local_68.cls != CLASS_CONJURER);
-          local_68.pSpell_level[1] = (ushort)(local_68.cls == CLASS_CONJURER);
+        ch.dwExperience = 0;
+        roll = roll_dice(0x3c,2,1);
+        ch.dwGold = (uint)(short)(roll + 0x6e);
+        ch.wLevel = 1;
+        ch.wLevel_base = 1;
+        ch.nAc = 10;
+        ch.wSp = 0;
+        ch.wSp_max = 0;
+        ch.pSpell_level[1] = 0;
+        ch.pSpell_level[2] = 0;
+        ch.pSpell_level[0] = 0;
+        ch.pSpell_level[3] = 0;
+        ch.wUnused_48 = 0;
+        ch.wUnused_4a = 0;
+        ch.wErraticChance = 0;
+        ch.wCriticalChance = 0;
+        ch.wSongs_left = 0;
+        ch.wUnused_52 = 0;
+        ch.wIsDoppleganger = 0;
+        ch.wIsHostile = 0;
+        ch.wPossessed_flag = 0;
+        ch.wUnused_5a = 0;
+        ch.wBattles = 0;
+        ch.wUnused_5e = 0;
+        if ((ch.cls == CLASS_CONJURER) || (ch.cls == CLASS_MAGICIAN)) {
+          ch.pSpell_level[2] = (ushort)(ch.cls != CLASS_CONJURER);
+          ch.pSpell_level[1] = (ushort)(ch.cls == CLASS_CONJURER);
                     /* long Random(void)   [XBIOS $11] */
-          lVar2 = Random();
-          local_68.wSp_max = ((ushort)lVar2 & 7) + 10;
-          if (0xf < local_68.wIq) {
-            local_68.wSp_max = (local_68.wIq + local_68.wSp_max) - 0xf;
+          rand = Random();
+          ch.wSp_max = ((ushort)rand & 7) + 10;
+          if (0xf < ch.wIq) {
+            ch.wSp_max = (ch.wIq + ch.wSp_max) - 0xf;
           }
         }
-        else if (local_68.cls == CLASS_BARD) {
-          local_68.wSongs_left = 1;
+        else if (ch.cls == CLASS_BARD) {
+          ch.wSongs_left = 1;
         }
-        local_68.wSp = local_68.wSp_max;
-        save_member_wrapper(name,&local_68);
+        ch.wSp = ch.wSp_max;
+        save_member_wrapper(name,&ch);
         if (g_nMax_drive != 0) {
           show_guild_title();
         }
@@ -598,16 +598,16 @@ LAB_0001b0ae:
 short roll_attribute(short race,short attrib)
 
 {
-  byte bVar1;
-  short local_6;
+  byte min;
+  short value;
   
-  bVar1 = (&g_race_attr_min[race].bSt)[attrib];
-  local_6 = roll_dice(7,2,1);
-  local_6 = (char)bVar1 + local_6;
-  if (0x12 < local_6) {
-    local_6 = 0x12;
+  min = (&g_race_attr_min[race].bSt)[attrib];
+  value = roll_dice(7,2,1);
+  value = (char)min + value;
+  if (0x12 < value) {
+    value = 0x12;
   }
-  return local_6;
+  return value;
 }
 
 
@@ -631,7 +631,7 @@ void prompt_continue2(short a1)
 BT_DIRENT * find_dir_entry_by_name(char *name)
 
 {
-  long lVar1;
+  long cmp;
   ushort i;
   
   i = 0;
@@ -639,8 +639,8 @@ BT_DIRENT * find_dir_entry_by_name(char *name)
     if (g_dir_count <= i) {
       return (BT_DIRENT *)0x0;
     }
-    lVar1 = strcmp(g_dir_entries[(short)i].pName,name);
-    if ((short)lVar1 == 0) break;
+    cmp = strcmp(g_dir_entries[(short)i].pName,name);
+    if ((short)cmp == 0) break;
     i = i + 1;
   }
   return g_dir_entries + (short)i;
@@ -652,20 +652,20 @@ BT_DIRENT * find_dir_entry_by_name(char *name)
 uint find_party_member_by_name(char *name)
 
 {
-  uint uVar1;
-  short local_1a;
-  char acStack_18 [20];
+  uint cmp;
+  short slot;
+  char name_buf [20];
   
-  uVar1 = 0;
-  local_1a = 1;
+  cmp = 0;
+  slot = 1;
   while( true ) {
-    if (6 < local_1a) {
-      return uVar1 & 0xffff0000;
+    if (6 < slot) {
+      return cmp & 0xffff0000;
     }
-    format_char_name(local_1a,acStack_18);
-    uVar1 = strcmp(name,acStack_18);
-    if ((short)uVar1 == 0) break;
-    local_1a = local_1a + 1;
+    format_char_name(slot,name_buf);
+    cmp = strcmp(name,name_buf);
+    if ((short)cmp == 0) break;
+    slot = slot + 1;
   }
   return 1;
 }
