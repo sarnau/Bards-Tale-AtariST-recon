@@ -1036,6 +1036,17 @@ GLOBAL_TYPE = {
     # g_class_row[cls * 13 + level + 10], so the highest a level-12 Wizard
     # reaches is 139.  The export says sixteen bytes.
     "g_class_row": ("byte g_class_row[16]", "byte g_class_row[140]", None),
+    # Two sets of eleven, not fifteen bytes: spell_damage_undead_demon starts
+    # at 0 for the undead spells and at 0xB for the demon ones, then walks
+    # eleven entries, so the highest index is 21.  The second set is four
+    # demon types and seven 0xFF pads.
+    "g_undead_types": ("const byte g_undead_types[15]",
+                       "const byte g_undead_types[22]", None),
+    # Four traps for each of the eight dungeon levels, indexed as
+    # g_level_trap[level * 4 + (Random() & 3)], so the highest index is 31.
+    # The export says twenty.
+    "g_level_trap": ("const byte g_level_trap[20]",
+                     "const byte g_level_trap[32]", None),
     # nine sets of four, which is how every use indexes it
     "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
                         "VDI_RECT g_city_thru_src[9][4]", None),

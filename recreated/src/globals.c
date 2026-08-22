@@ -681,9 +681,10 @@ const byte g_boost_amount[3] = {
 const byte g_level_max_items[8] = {
     1, 1, 1, 1, 2, 2, 2, 2,
 };
-const byte g_undead_types[15] = {
+const byte g_undead_types[22] = {
     0xa, 0x14, 0x1e, 0x33, 0x3c, 0x41, 0x58, 0x5e,
-    0x6b, 0x6e, 0x7c, 0x4e, 0x5f, 0x6f, 0x7e,
+    0x6b, 0x6e, 0x7c, 0x4e, 0x5f, 0x6f, 0x7e, 0xff,
+    0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 };
 const byte g_freeze_amount[2] = {
     1, 0,
@@ -1051,10 +1052,11 @@ BT_MONSTER_ATTACK g_trap_effect[8] = {
 const byte g_trap_damage[8] = {
     1, 1, 2, 4, 3, 7, 1, 1,
 };
-const byte g_level_trap[20] = {
+const byte g_level_trap[32] = {
     0, 0, 1, 1, 1, 1, 2, 3,
     3, 4, 4, 5, 3, 4, 5, 5,
-    5, 6, 6, 7,
+    5, 6, 6, 7, 5, 6, 7, 7,
+    6, 5, 7, 7, 5, 6, 7, 7,
 };
 char *g_apszTrap_names[8] = {
     NULL, "POISON NEEDLE", "BLADES", "DARTS",
