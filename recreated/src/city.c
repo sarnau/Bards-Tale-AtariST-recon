@@ -49,21 +49,21 @@ short city_main_loop(void)
 
 {
   char *pcMsg;
-  char *pcVar1;
-  short sVar4;
+  char *pcWhere;
+  short fh;
   BT_INPUT BVar5;
-  uint uVar2;
+  uint to_facing;
   short extraout_D0w;
-  short sStack_8;
-  short sStack_6;
+  short to_col;
+  short to_row;
   
   restore_mouse_form();
-  sVar4 = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
-  open_compressed_file(sVar4);
+  fh = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
+  open_compressed_file(fh);
   huffman_decompress(g_city_map,900);
   huffman_decompress(g_city_map2,900);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose(sVar4);
+  Fclose(fh);
   restore_mouse_form();
   clear_requester();
   g_view_flag = FALSE;
@@ -88,8 +88,8 @@ LAB_000217ea:
     g_fExploring = 0;
     return 0;
   }
-  sVar4 = 0x19;
-  sStack_6 = (short)g_city_row;
+  fh = 0x19;
+  to_row = (short)g_city_row;
   switch (BVar5) {
   default:
     goto city_loop_top;
@@ -106,44 +106,44 @@ LAB_000217ea:
     pcMsg = "Skara Brae";
     break;
   case INPUT_KEY_UP:
-    sStack_8 = (*(ushort *)((char *)&g_city_col + 2));
+    to_col = (*(ushort *)((char *)&g_city_col + 2));
     if (g_city_facing == 0) {
-      sStack_6 = sStack_6 + -1;
+      to_row = to_row + -1;
     }
     else if (g_city_facing == 2) {
-      sStack_6 = sStack_6 + 1;
+      to_row = to_row + 1;
     }
     else if (g_city_facing == 1) {
-      sStack_8 = (*(ushort *)((char *)&g_city_col + 2)) + 1;
+      to_col = (*(ushort *)((char *)&g_city_col + 2)) + 1;
     }
     else if (g_city_facing == 3) {
-      sStack_8 = (*(ushort *)((char *)&g_city_col + 2)) + -1;
+      to_col = (*(ushort *)((char *)&g_city_col + 2)) + -1;
     }
-    if (g_city_map[sStack_6][sStack_8] == 0) {
+    if (g_city_map[to_row][to_col] == 0) {
       redraw_all_city_views();
-      if ((sStack_6 == 0x1b) && (sStack_8 == 0x19)) {
+      if ((to_row == 0x1b) && (to_col == 0x19)) {
         g_city_row = 22;
       }
       else {
-        g_city_row = (long)sStack_6;
-        g_city_col = (long)sStack_8;
+        g_city_row = (long)to_row;
+        g_city_col = (long)to_col;
       }
       goto LAB_00021878;
     }
-    if ((g_city_map[sStack_6][sStack_8] & 7) == 0) {
+    if ((g_city_map[to_row][to_col] & 7) == 0) {
       redraw_all_city_views();
     }
-    sVar4 = city_building_dispatch(sStack_6,sStack_8);
+    fh = city_building_dispatch(to_row,to_col);
                     /* 3 and 0xFF are the two that leave the city view. */
-    if (CITY_ENTER < sVar4) {
-      if (sVar4 == CITY_PARTY_LOST) {
+    if (CITY_ENTER < fh) {
+      if (fh == CITY_PARTY_LOST) {
         return 0;
       }
       return 1;
     }
-    if (sVar4 == CITY_ENTER) {
-      g_city_row = (long)sStack_6;
-      g_city_col = (long)sStack_8;
+    if (fh == CITY_ENTER) {
+      g_city_row = (long)to_row;
+      g_city_col = (long)to_col;
     }
     else {
       g_city_facing = g_city_facing + 2U & 3;
@@ -152,18 +152,18 @@ LAB_000217ea:
     draw_picture_by_name("Skara Brae");
     goto city_loop_top;
   case INPUT_KEY_DOWN:
-    uVar2 = g_city_facing + 2;
+    to_facing = g_city_facing + 2;
     goto LAB_000219fa;
   case INPUT_KEY_RIGHT:
-    uVar2 = g_city_facing + 1;
+    to_facing = g_city_facing + 1;
     goto LAB_000219fa;
   case INPUT_KEY_LEFT:
-    uVar2 = g_city_facing + 3;
+    to_facing = g_city_facing + 3;
 LAB_000219fa:
-    g_city_facing = uVar2 & 3;
+    g_city_facing = to_facing & 3;
     goto LAB_00021878;
   case 'C':
-    sVar4 = prompt_spell_target();
+    fh = prompt_spell_target();
     goto LAB_00021a24;
   case INPUT_KEY_F1:
   case INPUT_KEY_F2:
@@ -171,17 +171,17 @@ LAB_000219fa:
   case INPUT_KEY_F4:
   case INPUT_KEY_F5:
   case INPUT_KEY_F6:
-    sVar4 = do_class_action((char)BVar5 - 0x3a);
+    fh = do_class_action((char)BVar5 - 0x3a);
 LAB_00021a24:
-    if (sVar4 == 0xff) {
+    if (fh == 0xff) {
       return 0;
     }
     clear_requester();
     goto city_loop_top;
   case INPUT_P:
     g_scripted_fight = 1;
-    sVar4 = combat_round();
-    if (sVar4 == 0xff) {
+    fh = combat_round();
+    if (fh == 0xff) {
       return 0;
     }
     clear_requester();
@@ -223,8 +223,8 @@ LAB_00021a24:
   case INPUT_ENCOUNTER:
     g_scripted_fight = 0;
     g_fixed_encounter = 0;
-    sVar4 = combat_round();
-    if (sVar4 == 0xff) {
+    fh = combat_round();
+    if (fh == 0xff) {
       return 0;
     }
     clear_requester();
@@ -237,16 +237,16 @@ LAB_00021878:
 city_cmd_where_am_i:
   if (((char)g_city_map2[g_city_row][g_city_col] < '\0') ||
      ('\x13' < (char)g_city_map2[g_city_row][g_city_col])) {
-    pcVar1 = "\n\nYou're in the Grand Plaz.";
+    pcWhere = "\n\nYou're in the Grand Plaz.";
   }
   else {
     clear_requester();
     print_string("\n\nYou are on ");
     print_string(g_apszStreet_names[(short)(char)g_city_map2[g_city_row][g_city_col]]);
     print_string(" facing ");
-    pcVar1 = g_apszFacing_names[g_city_facing];
+    pcWhere = g_apszFacing_names[g_city_facing];
   }
-  print_string(pcVar1);
+  print_string(pcWhere);
   print_string("\n\nIt\'s now ");
   print_string(g_apszTime_of_day[(short)(char)g_hour_phrase[g_hour]]);
   goto LAB_000217ea;
@@ -458,9 +458,9 @@ BT_CITY_ACTION tavern(short row,short col)
   char *pcMsg;
   ushort first_row;
   BT_INPUT key;
-  /* uVar3 is the original's scratch slot: the menu's text row while
+  /* menu_row is the original's scratch slot: the menu's text row while
      the drink is chosen, and then the party member who is buying. */
-  ushort uVar3;
+  ushort menu_row;
   ushort last_row;
   short slot;
   short drink;
@@ -477,10 +477,10 @@ LAB_00021efe:
         clear_requester();
         print_string("Hail, travelers! Step to the bar and I\'ll draw you a tankard.");
         print_string("\n\nYou can:\nOrder a drink\nTalk to barkeep");
-        uVar3 = g_text_row;
+        menu_row = g_text_row;
         while( true ) {
           while( true ) {
-            set_valid_choices(uVar3 - 1,uVar3);
+            set_valid_choices(menu_row - 1,menu_row);
             g_text_row = 10;
             print_string("~\n     (EXIT)   ");
             set_valid_choices(0xb,0xb);
@@ -493,16 +493,16 @@ LAB_00021efe:
               goto LAB_00021ee6;
             }
           }
-          if ((key == 0x4f) || ((BT_INPUT)(uVar3 + INPUT_ENCOUNTER_ALT) == key)) {
+          if ((key == 0x4f) || ((BT_INPUT)(menu_row + INPUT_ENCOUNTER_ALT) == key)) {
             clear_requester();
             print_string("Who will drink?");
-            uVar3 = prompt_cancel();
-            if ((uVar3 != 0) &&
-               ((g_characters[g_party_slot_to_char[(short)uVar3]].status &
+            menu_row = prompt_cancel();
+            if ((menu_row != 0) &&
+               ((g_characters[g_party_slot_to_char[(short)menu_row]].status &
                 (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0)) {
               clear_requester();
               print_string("Seat thyself, ");
-              pick_party_member(uVar3);
+              pick_party_member(menu_row);
               print_string(". We\'ve got...\nAle\nBeer\nMead\nFoul spirits\nGinger Ale\n");
               if (((short)(29 - row) == 5) && (col == 28)) {
                 nDrinks = 6;
@@ -532,13 +532,13 @@ LAB_00021efe:
               }
               if (drink < nDrinks) {
                 clear_requester();
-                if (g_characters[g_party_slot_to_char[(short)uVar3]].dwGold <
+                if (g_characters[g_party_slot_to_char[(short)menu_row]].dwGold <
                     (uint)(short)(char)g_tavern_rows[drink]) {
                   pcMsg = "~\nNot enough gold.   ";
                   goto LAB_00022208;
                 }
-                g_characters[g_party_slot_to_char[(short)uVar3]].dwGold =
-                     g_characters[g_party_slot_to_char[(short)uVar3]].dwGold -
+                g_characters[g_party_slot_to_char[(short)menu_row]].dwGold =
+                     g_characters[g_party_slot_to_char[(short)menu_row]].dwGold -
                      (long)(short)(char)g_tavern_rows[drink];
                 if (drink == 3) {
                     /* drink 3, 'F' -- Foul spirits.  "You don't feel too well."  No effect timer
@@ -575,31 +575,31 @@ LAB_00021efe:
                        Any drink at all refills a bard's wSongs_left to his level, this one
                        included. */
                   print_string("Not bad!!");
-                  g_characters[g_party_slot_to_char[(short)uVar3]].dwEffect_timer =
-                       g_characters[g_party_slot_to_char[(short)uVar3]].
+                  g_characters[g_party_slot_to_char[(short)menu_row]].dwEffect_timer =
+                       g_characters[g_party_slot_to_char[(short)menu_row]].
                        dwEffect_timer + 10;
-                  if ((g_characters[g_party_slot_to_char[(short)uVar3]].cls ==
+                  if ((g_characters[g_party_slot_to_char[(short)menu_row]].cls ==
                        CLASS_BARD) &&
-                     (0x14 < (long)g_characters[g_party_slot_to_char[(short)uVar3]].
+                     (0x14 < (long)g_characters[g_party_slot_to_char[(short)menu_row]].
                                   dwEffect_timer)) {
                     print_string("\nYou\'ve had a few too many.");
                     print_string("  Hope it doesn\'t affect your playing.");
-                    if ((g_song_active != false) && (uVar3 == g_song_bard_slot)) {
+                    if ((g_song_active != false) && (menu_row == g_song_bard_slot)) {
                       music_set_deep_vibrato();
                     }
                   }
                 }
-                if (g_characters[g_party_slot_to_char[(short)uVar3]].cls ==
+                if (g_characters[g_party_slot_to_char[(short)menu_row]].cls ==
                     CLASS_BARD) {
-                  g_characters[g_party_slot_to_char[(short)uVar3]].wSongs_left =
-                       g_characters[g_party_slot_to_char[(short)uVar3]].wLevel;
+                  g_characters[g_party_slot_to_char[(short)menu_row]].wSongs_left =
+                       g_characters[g_party_slot_to_char[(short)menu_row]].wLevel;
                 }
                 goto LAB_00022210;
               }
             }
             goto LAB_00021efe;
           }
-          if ((key == INPUT_T) || ((BT_INPUT)(uVar3 + INPUT_MENU_1) == key)) break;
+          if ((key == INPUT_T) || ((BT_INPUT)(menu_row + INPUT_MENU_1) == key)) break;
           if ((key == 0x45) || (key == INPUT_MENU_12)) {
             return CITY_STAY;
           }
@@ -789,7 +789,7 @@ void garths_shoppe(void)
   uint value;
   short party_slot;
   BT_INPUT BVar1;
-  short sVar2;
+  short width;
   
   if (g_fNight) {
     clear_requester();
@@ -843,8 +843,8 @@ void garths_shoppe(void)
       print_string("\nDone.");
       print_string("\n\nYou have: ");
       value = g_characters[g_party_slot_to_char[party_slot]].dwGold;
-      sVar2 = number_width(value);
-      print_number(value,sVar2);
+      width = number_width(value);
+      print_number(value,width);
       print_string(" gold.");
       set_valid_choices(4,8);
       g_fMember_prompt = TRUE;
@@ -852,7 +852,7 @@ void garths_shoppe(void)
       g_fMember_prompt = FALSE;
       clear_valid_choices();
       if ((BVar1 == 0x44) || (BVar1 == INPUT_MENU_9)) break;
-      sVar2 = 0xe;
+      width = 0xe;
       switch (BVar1) {
   case 'B':
   case INPUT_MENU_5:
@@ -860,9 +860,9 @@ void garths_shoppe(void)
         break;
   case INPUT_S:
   case INPUT_MENU_6:
-        sVar2 = sell_item(party_slot);
-        if (((sVar2 != 0) && (sVar2 != -1)) && (g_saved_items[sVar2] != 0xff)) {
-          g_saved_items[sVar2] = g_saved_items[sVar2] + 1;
+        width = sell_item(party_slot);
+        if (((width != 0) && (width != -1)) && (g_saved_items[width] != 0xff)) {
+          g_saved_items[width] = g_saved_items[width] + 1;
         }
         break;
   case 'I':
@@ -910,10 +910,10 @@ short prompt_which_item(short party_slot)
 
 {
   BT_ITEM item_id;
-  long lVar1;
+  long price;
   BT_INPUT BVar2;
-  short sVar3;
-  short local_6;
+  short chosen;
+  short nItems;
   
   clear_valid_choices();
   clear_requester();
@@ -921,9 +921,9 @@ short prompt_which_item(short party_slot)
                     /* Lists the inventory, stopping at the first empty slot -- unlike
                        print_item_list, which numbers all eight regardless.  The names are drawn
                        nine columns wide rather than the 0x28 the full sheet uses. */
-  for (local_6 = 0; local_6 < 8; local_6 = local_6 + 1) {
+  for (nItems = 0; nItems < 8; nItems = nItems + 1) {
     print_char(10);
-    item_id = g_characters[g_party_slot_to_char[party_slot]].pItems[local_6];
+    item_id = g_characters[g_party_slot_to_char[party_slot]].pItems[nItems];
     if (item_id == ITEMID_NONE) break;
     print_item_entry(item_id,party_slot,9);
     reset_text_x();
@@ -931,16 +931,15 @@ short prompt_which_item(short party_slot)
                     /* The price beside each name is halved, asr.l #1, so this list shows what Garth
                        will pay rather than what the item is worth.  show_item_line, the buying
                        list, prints the same call unhalved. */
-    sVar3 = 7;
-    lVar1 = get_item_price(item_id);
-    print_number(lVar1 >> 1,sVar3);
+    price = get_item_price(item_id);
+    print_number(price >> 1,7);
   }
                     /* Clamp the count to seven, arm the digit keys and the menu lines, and add the
                        (CANCEL) line. */
-  if (7 < local_6) {
-    local_6 = 7;
+  if (7 < nItems) {
+    nItems = 7;
   }
-  set_valid_choices(2,local_6 + 2);
+  set_valid_choices(2,nItems + 2);
   g_text_row = 10;
   print_string("~\n    (CANCEL)");
   set_valid_choices(0xb,0xb);
@@ -948,21 +947,21 @@ short prompt_which_item(short party_slot)
   clear_valid_choices();
   clear_requester();
                     /* '1' upward for as many items as were listed. */
-  if (((short)BVar2 < 0x31) || ((short)(local_6 + 0x31) < (short)BVar2)) {
-    if (((short)BVar2 < 0x110) || ((short)(local_6 + 0x110) < (short)BVar2)) {
+  if (((short)BVar2 < 0x31) || ((short)(nItems + 0x31) < (short)BVar2)) {
+    if (((short)BVar2 < 0x110) || ((short)(nItems + 0x110) < (short)BVar2)) {
                     /* -1 for anything else, which is what sell_item and identify_item read as a
                        cancel. */
-      sVar3 = -1;
+      chosen = -1;
     }
     else {
                     /* Or the equivalent menu line, folded to the same 0-based index. */
-      sVar3 = BVar2 - INPUT_MENU_3;
+      chosen = BVar2 - INPUT_MENU_3;
     }
   }
   else {
-    sVar3 = BVar2 - INPUT_PARTY_1;
+    chosen = BVar2 - INPUT_PARTY_1;
   }
-  return sVar3;
+  return chosen;
 }
 
 
@@ -990,7 +989,7 @@ short sell_item(short party_slot)
 
 {
   short item_index;
-  long lVar1;
+  long price;
   BT_ITEM BVar2;
   
   item_index = prompt_which_item(party_slot);
@@ -1006,8 +1005,8 @@ short sell_item(short party_slot)
                     /* get_item_price returns the price and the very next instruction is asr.l #1,
                        so Garth pays exactly half, rounded down.  There is no confirmation step: the
                        item is gone the moment it is chosen. */
-    lVar1 = get_item_price(BVar2);
-    add_gold(party_slot,lVar1 >> 1);
+    price = get_item_price(BVar2);
+    add_gold(party_slot,price >> 1);
     unequip_item(item_index,party_slot);
     g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
     compact_inventory(party_slot);
@@ -1047,14 +1046,14 @@ void identify_item(short party_slot)
 
 {
   char *pcMsg;
-  short sVar2;
-  long lVar1;
+  short item_slot;
+  long price;
   
-  sVar2 = prompt_which_item(party_slot);
-  if (sVar2 != -1) {
+  item_slot = prompt_which_item(party_slot);
+  if (item_slot != -1) {
                     /* Bit 14 is the unidentified flag -- the one format_item_name reads to decide
                        whether to show the type name instead of the real one. */
-    if ((g_characters[g_party_slot_to_char[party_slot]].pItems[sVar2] & 0x4000) == 0)
+    if ((g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] & 0x4000) == 0)
     {
                     /* "That item is known already." -- bit 14 was clear, and nothing is charged. */
       pcMsg = "\nThat item is known already.";
@@ -1064,16 +1063,16 @@ void identify_item(short party_slot)
                        having an item identified costs exactly what Garth would pay for it.  The
                        price is taken from the item's true id, which the shop knows and the player
                        does not. */
-      lVar1 = get_item_price(g_characters[g_party_slot_to_char[party_slot]].pItems
-                             [sVar2]);
-      if ((uint)(lVar1 >> 1) <= g_characters[g_party_slot_to_char[party_slot]].dwGold
+      price = get_item_price(g_characters[g_party_slot_to_char[party_slot]].pItems
+                             [item_slot]);
+      if ((uint)(price >> 1) <= g_characters[g_party_slot_to_char[party_slot]].dwGold
          ) {
                     /* Take the gold and clear bit 14 with andi.w #$BFFF.  Nothing else changes: the
                        item was always what it was, and only its name was hidden. */
         g_characters[g_party_slot_to_char[party_slot]].dwGold =
-             g_characters[g_party_slot_to_char[party_slot]].dwGold - (lVar1 >> 1);
-        g_characters[g_party_slot_to_char[party_slot]].pItems[sVar2] =
-             g_characters[g_party_slot_to_char[party_slot]].pItems[sVar2] & 0xbfff;
+             g_characters[g_party_slot_to_char[party_slot]].dwGold - (price >> 1);
+        g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] =
+             g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] & 0xbfff;
         return;
       }
                     /* "You don't have enough gold." */
@@ -1134,24 +1133,24 @@ short buy_item(short party_slot)
   char *pcMsg;
   /* acStackY_8084: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
-  short sVar2;
-  uint uVar1;
+  short chosen;
+  uint price;
   BOOL16 BVar3;
   long i;
-  short local_86;
-  char acStack_84 [128];
+  short nItems;
+  char items [128];
   
   if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] == 0) {
     clear_input_flag();
     do {
-      local_86 = 0;
+      nItems = 0;
                     /* Walks ids 1 to 127 and collects the ones with a non-zero count in
                        g_saved_items into a stack array.  The shop's window lists only what it
                        actually holds, and the list is rebuilt after every purchase. */
       for (i = 1; i < 0x80; i = i + 1) {
         if (g_saved_items[i] != 0) {
-          acStack_84[local_86] = (char)i;
-          local_86 = local_86 + 1;
+          items[nItems] = (char)i;
+          nItems = nItems + 1;
         }
       }
       do {
@@ -1159,33 +1158,33 @@ short buy_item(short party_slot)
                        also where a failed add_item_to_inventory comes back to, which cannot happen
                        in practice -- slot 7 was checked before the list was built and again after
                        each sale. */
-        sVar2 = prompt_cancel_only(local_86,show_item_line,(short)((uint)acStack_84 >> 0x10),
-                                   (short)acStack_84,party_slot);
-        if (sVar2 == -1) {
+        chosen = prompt_cancel_only(nItems,show_item_line,(short)((uint)items >> 0x10),
+                                   (short)items,party_slot);
+        if (chosen == -1) {
           return 0;
         }
         clear_requester();
                     /* Full price on the way in.  sell_item halves it on the way out, so a
                        bought-and-sold item costs half its value. */
-        uVar1 = get_item_price((short)acStack_84[sVar2]);
-        if (g_characters[g_party_slot_to_char[party_slot]].dwGold < uVar1) {
+        price = get_item_price((short)items[chosen]);
+        if (g_characters[g_party_slot_to_char[party_slot]].dwGold < price) {
                     /* "You don't have enough gold." -- and this leaves the shop entirely rather
                        than returning to the list. */
           pcMsg = "\nYou don't have enough gold.";
           goto LAB_00022d26;
         }
-        BVar3 = add_item_to_inventory(party_slot,(short)acStack_84[sVar2]);
+        BVar3 = add_item_to_inventory(party_slot,(short)items[chosen]);
       } while (BVar3 == FALSE);
                     /* Take one off the shelf, unless the count is 0xFF.  That value is the shop's
                        infinity: sell_item saturates there and this refuses to go below it, so an
                        item stocked to 255 can be bought for ever. */
-      if (g_saved_items[(short)acStack_84[sVar2]] != 0xff) {
-        g_saved_items[(short)acStack_84[sVar2]] = g_saved_items[(short)acStack_84[sVar2]] - 1;
+      if (g_saved_items[(short)items[chosen]] != 0xff) {
+        g_saved_items[(short)items[chosen]] = g_saved_items[(short)items[chosen]] - 1;
       }
                     /* Deduct the gold, "And may it serve you well.", then round again if slot 7 is
                        still free -- one visit can fill the whole inventory. */
       g_characters[g_party_slot_to_char[party_slot]].dwGold =
-           g_characters[g_party_slot_to_char[party_slot]].dwGold - uVar1;
+           g_characters[g_party_slot_to_char[party_slot]].dwGold - price;
       reset_text_x();
       print_string("\nAnd may it serve you well.");
       scroll_delay(2);
@@ -1224,16 +1223,16 @@ LAB_00022d26:
 BT_CITY_ACTION guardian_statue(short row,short col)
 
 {
-  ushort uVar1;
+  ushort gate;
   BT_INPUT BVar2;
-  short sVar3;
+  short outcome;
   
   do {
     clear_requester();
-    uVar1 = guarded_gate(29 - row,col);
-    g_random_target = (byte)uVar1;
-    g_monster_group_type[0] = g_statue_monster[(short)(uVar1 & 0xff)];
-    if ((short)(char)g_gate_facing[(short)(uVar1 & 0xff)] == g_city_facing) break;
+    gate = guarded_gate(29 - row,col);
+    g_random_target = (byte)gate;
+    g_monster_group_type[0] = g_statue_monster[(short)(gate & 0xff)];
+    if ((short)(char)g_gate_facing[(short)(gate & 0xff)] == g_city_facing) break;
     draw_picture_by_name("Guardian");
     print_string("\n\nAttack it.\nLeave it.");
     do {
@@ -1257,8 +1256,8 @@ BT_CITY_ACTION guardian_statue(short row,short col)
     g_scripted_fight = 0;
     g_monster_group_count[0] = 1;
     g_fixed_encounter = g_fixed_encounter + 1;
-    sVar3 = combat_round();
-    if (sVar3 == 0xff) {
+    outcome = combat_round();
+    if (outcome == 0xff) {
       return CITY_PARTY_LOST;
     }
   } while (g_combat_over != 0);
@@ -1336,7 +1335,7 @@ BOOL16 iron_gate(short row,short col)
 
 {
   char *pcMsg;
-  short local_6;
+  short at;
   
                     /* Walks all six party members and all eight inventory slots looking for the
                        word 0x8078 -- item 0x78 with bit 15, the equipped bit, set.  Item 120 is the
@@ -1348,9 +1347,9 @@ BOOL16 iron_gate(short row,short col)
   for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
     if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_EMPTY) == 0) {
-      for (local_6 = 0; local_6 < 8; local_6 = local_6 + 1) {
+      for (at = 0; at < 8; at = at + 1) {
         if (g_characters[g_party_slot_to_char[g_current_actor]].pItems
-            [local_6] == 0x8078) {
+            [at] == 0x8078) {
           return TRUE;
         }
       }
@@ -1360,9 +1359,9 @@ BOOL16 iron_gate(short row,short col)
                        holds four (row, column) pairs -- (2,25), (4,27), (25,2), (27,4) -- and
                        g_iron_gate_facing, indexed by the pair number, the direction the party must
                        be facing: 3, 2, 0, 1. */
-  local_6 = 0;
+  at = 0;
   while( true ) {
-    if (7 < local_6) {
+    if (7 < at) {
                     /* Draws the gate and says whose tower is beyond it -- "Kylearan's" for a row
                        below 11, "Mangar's" otherwise, which is exactly the split between the two
                        gate pairs at rows 2 and 4 and the two at rows 25 and 27.  Returns FALSE and
@@ -1383,10 +1382,10 @@ BOOL16 iron_gate(short row,short col)
       prompt_continue();
       return FALSE;
     }
-    if (((row == (char)g_iron_gate_pos[local_6]) &&
-        (col == (char)g_iron_gate_pos[(short)(local_6 + 1)])) &&
-       ((short)(char)g_iron_gate_facing[local_6 >> 1] == g_city_facing)) break;
-    local_6 = local_6 + 2;
+    if (((row == (char)g_iron_gate_pos[at]) &&
+        (col == (char)g_iron_gate_pos[(short)(at + 1)])) &&
+       ((short)(char)g_iron_gate_facing[at >> 1] == g_city_facing)) break;
+    at = at + 2;
   }
   return TRUE;
 }
@@ -1397,10 +1396,10 @@ BOOL16 iron_gate(short row,short col)
 short temple_healing(short a1)
 
 {
-  uint local_e;
-  short local_a;
-  short local_8;
-  BT_INPUT local_6;
+  uint cost;
+  short payer;
+  short ailment;
+  BT_INPUT key;
   
   get_temple_name(a1);
 LAB_000230c6:
@@ -1411,102 +1410,102 @@ LAB_000230c6:
     print_string("~\n     (EXIT)   ");
     set_valid_choices(0xb,0xb);
     g_fMember_prompt = TRUE;
-    local_6 = wait_for_input();
+    key = wait_for_input();
     g_fMember_prompt = FALSE;
     clear_valid_choices();
-    if ((local_6 == 0x45) || (local_6 == INPUT_MENU_12)) {
+    if ((key == 0x45) || (key == INPUT_MENU_12)) {
       return 0;
     }
-  } while ((((short)local_6 < 0x31) || (0x36 < (short)local_6)) ||
-          (local_6 = local_6 - 0x30,
-          (g_characters[g_party_slot_to_char[(short)local_6]].status & ST_EMPTY) != 0
+  } while ((((short)key < 0x31) || (0x36 < (short)key)) ||
+          (key = key - 0x30,
+          (g_characters[g_party_slot_to_char[(short)key]].status & ST_EMPTY) != 0
           ));
   do {
     clear_requester();
-    pick_party_member(local_6);
-    local_8 = 0;
-    if ((g_characters[g_party_slot_to_char[(short)local_6]].status & ST_DEAD) == 0) {
-      if ((g_characters[g_party_slot_to_char[(short)local_6]].status & ST_OLD) == 0)
+    pick_party_member(key);
+    ailment = 0;
+    if ((g_characters[g_party_slot_to_char[(short)key]].status & ST_DEAD) == 0) {
+      if ((g_characters[g_party_slot_to_char[(short)key]].status & ST_OLD) == 0)
       {
-        if ((g_characters[g_party_slot_to_char[(short)local_6]].status & ST_POISONED)
+        if ((g_characters[g_party_slot_to_char[(short)key]].status & ST_POISONED)
             == 0) {
-          if ((g_characters[g_party_slot_to_char[(short)local_6]].status & ST_STONED)
+          if ((g_characters[g_party_slot_to_char[(short)key]].status & ST_STONED)
               == 0) {
-            if ((g_characters[g_party_slot_to_char[(short)local_6]].status &
+            if ((g_characters[g_party_slot_to_char[(short)key]].status &
                 ST_PARALYSED) == 0) {
-              if ((g_characters[g_party_slot_to_char[(short)local_6]].status &
+              if ((g_characters[g_party_slot_to_char[(short)key]].status &
                   ST_POSSESSED) == 0) {
-                if ((g_characters[g_party_slot_to_char[(short)local_6]].status &
+                if ((g_characters[g_party_slot_to_char[(short)key]].status &
                     ST_INSANE) != 0) {
-                  local_8 = 7;
+                  ailment = 7;
                 }
               }
               else {
-                local_8 = 1;
+                ailment = 1;
               }
             }
             else {
-              local_8 = 5;
+              ailment = 5;
             }
           }
           else {
-            local_8 = 4;
+            ailment = 4;
           }
         }
         else {
-          local_8 = 6;
+          ailment = 6;
         }
       }
       else {
-        local_8 = 2;
+        ailment = 2;
       }
     }
     else {
-      local_8 = 3;
+      ailment = 3;
     }
-    if (local_8 == 0) {
-      if (g_characters[g_party_slot_to_char[(short)local_6]].wLevel ==
-          g_characters[g_party_slot_to_char[(short)local_6]].wLevel_base) {
-        local_e = ((long)g_characters[g_party_slot_to_char[(short)local_6]].
+    if (ailment == 0) {
+      if (g_characters[g_party_slot_to_char[(short)key]].wLevel ==
+          g_characters[g_party_slot_to_char[(short)key]].wLevel_base) {
+        cost = ((long)g_characters[g_party_slot_to_char[(short)key]].
                              nHp_max -
-                        (long)g_characters[g_party_slot_to_char[(short)local_6]].nHp) * 10;
-        if (local_e == 0) {
+                        (long)g_characters[g_party_slot_to_char[(short)key]].nHp) * 10;
+        if (cost == 0) {
           print_string(" does not require any healing.");
           goto LAB_000235a4;
         }
         print_string(" has wounds which need tending. It will cost ");
-        print_number(local_e,0);
+        print_number(cost,0);
         print_string(" in gold. Who will pay?");
-        local_a = prompt_cancel();
-        if (local_a == 0) goto LAB_000230c6;
-        if (local_e <= g_characters[g_party_slot_to_char[local_a]].dwGold) {
-          g_characters[g_party_slot_to_char[local_a]].dwGold =
-               g_characters[g_party_slot_to_char[local_a]].dwGold - local_e;
-          g_characters[g_party_slot_to_char[(short)local_6]].nHp =
-               g_characters[g_party_slot_to_char[(short)local_6]].nHp_max;
+        payer = prompt_cancel();
+        if (payer == 0) goto LAB_000230c6;
+        if (cost <= g_characters[g_party_slot_to_char[payer]].dwGold) {
+          g_characters[g_party_slot_to_char[payer]].dwGold =
+               g_characters[g_party_slot_to_char[payer]].dwGold - cost;
+          g_characters[g_party_slot_to_char[(short)key]].nHp =
+               g_characters[g_party_slot_to_char[(short)key]].nHp_max;
           goto LAB_00023576;
         }
       }
       else {
         print_string(" has been drained of life force. It will cost ");
-        local_e = (uint)g_characters[g_party_slot_to_char[(short)local_6]].wLevel;
-        if (local_e < 0xd) {
-          local_e = (long)g_temple_rate * local_e;
+        cost = (uint)g_characters[g_party_slot_to_char[(short)key]].wLevel;
+        if (cost < 0xd) {
+          cost = (long)g_temple_rate * cost;
         }
         else {
-          local_e = (uint)(short)(g_temple_rate * 0xd);
+          cost = (uint)(short)(g_temple_rate * 0xd);
         }
-        print_number(local_e,0);
+        print_number(cost,0);
         print_string(" in gold. Who will pay?");
-        local_a = prompt_cancel();
-        if (local_a == 0) goto LAB_000230c6;
-        if (local_e <= g_characters[g_party_slot_to_char[local_a]].dwGold) {
-          g_characters[g_party_slot_to_char[local_a]].dwGold =
-               g_characters[g_party_slot_to_char[local_a]].dwGold - local_e;
-          g_characters[g_party_slot_to_char[(short)local_6]].wLevel =
-               g_characters[g_party_slot_to_char[(short)local_6]].wLevel_base;
-          restore_level_xp(local_6);
-          g_characters[g_party_slot_to_char[(short)local_6]].dwExperience =
+        payer = prompt_cancel();
+        if (payer == 0) goto LAB_000230c6;
+        if (cost <= g_characters[g_party_slot_to_char[payer]].dwGold) {
+          g_characters[g_party_slot_to_char[payer]].dwGold =
+               g_characters[g_party_slot_to_char[payer]].dwGold - cost;
+          g_characters[g_party_slot_to_char[(short)key]].wLevel =
+               g_characters[g_party_slot_to_char[(short)key]].wLevel_base;
+          restore_level_xp(key);
+          g_characters[g_party_slot_to_char[(short)key]].dwExperience =
                g_number_acc;
           goto LAB_00023576;
         }
@@ -1514,50 +1513,50 @@ LAB_000230c6:
     }
     else {
       print_string(" is in bad shape, indeed. It will cost ");
-      local_e = (uint)g_characters[g_party_slot_to_char[(short)local_6]].wLevel;
-      if (local_e < 0xd) {
-        local_e = (long)g_temple_price[local_8] * local_e;
+      cost = (uint)g_characters[g_party_slot_to_char[(short)key]].wLevel;
+      if (cost < 0xd) {
+        cost = (long)g_temple_price[ailment] * cost;
       }
       else {
-        local_e = (uint)(short)(g_temple_price[local_8] * 0xd);
+        cost = (uint)(short)(g_temple_price[ailment] * 0xd);
       }
-      print_number(local_e,0);
+      print_number(cost,0);
       print_string(" in gold. Who will pay?");
-      local_a = prompt_cancel();
-      if (local_a == 0) goto LAB_000230c6;
-      if (local_e <= g_characters[g_party_slot_to_char[local_a]].dwGold) break;
+      payer = prompt_cancel();
+      if (payer == 0) goto LAB_000230c6;
+      if (cost <= g_characters[g_party_slot_to_char[payer]].dwGold) break;
     }
     g_text_row = 10;
     clear_requester();
     print_string("~\nNot enough gold.   ");
     scroll_delay(4);
   } while( true );
-  g_characters[g_party_slot_to_char[local_a]].dwGold =
-       g_characters[g_party_slot_to_char[local_a]].dwGold - local_e;
-  if (local_8 == 2) {
-    g_characters[g_party_slot_to_char[(short)local_6]].wSt =
-         g_characters[g_party_slot_to_char[(short)local_6]].wSt_base;
-    g_characters[g_party_slot_to_char[(short)local_6]].wIq =
-         g_characters[g_party_slot_to_char[(short)local_6]].wIq_base;
-    g_characters[g_party_slot_to_char[(short)local_6]].wDx =
-         g_characters[g_party_slot_to_char[(short)local_6]].wDx_base;
-    g_characters[g_party_slot_to_char[(short)local_6]].wCn =
-         g_characters[g_party_slot_to_char[(short)local_6]].wCn_base;
-    g_characters[g_party_slot_to_char[(short)local_6]].wLk =
-         g_characters[g_party_slot_to_char[(short)local_6]].wLk_base;
+  g_characters[g_party_slot_to_char[payer]].dwGold =
+       g_characters[g_party_slot_to_char[payer]].dwGold - cost;
+  if (ailment == 2) {
+    g_characters[g_party_slot_to_char[(short)key]].wSt =
+         g_characters[g_party_slot_to_char[(short)key]].wSt_base;
+    g_characters[g_party_slot_to_char[(short)key]].wIq =
+         g_characters[g_party_slot_to_char[(short)key]].wIq_base;
+    g_characters[g_party_slot_to_char[(short)key]].wDx =
+         g_characters[g_party_slot_to_char[(short)key]].wDx_base;
+    g_characters[g_party_slot_to_char[(short)key]].wCn =
+         g_characters[g_party_slot_to_char[(short)key]].wCn_base;
+    g_characters[g_party_slot_to_char[(short)key]].wLk =
+         g_characters[g_party_slot_to_char[(short)key]].wLk_base;
   }
-  else if (local_8 == 6) {
-    g_characters[g_party_slot_to_char[(short)local_6]].wIsHostile = 0;
+  else if (ailment == 6) {
+    g_characters[g_party_slot_to_char[(short)key]].wIsHostile = 0;
   }
-  if (g_characters[g_party_slot_to_char[(short)local_6]].nHp == 0) {
-    g_characters[g_party_slot_to_char[(short)local_6]].nHp = 1;
+  if (g_characters[g_party_slot_to_char[(short)key]].nHp == 0) {
+    g_characters[g_party_slot_to_char[(short)key]].nHp = 1;
   }
-  if (local_8 == 3) {
-    g_characters[g_party_slot_to_char[(short)local_6]].status =
-         g_characters[g_party_slot_to_char[(short)local_6]].status & ~ST_DEAD;
+  if (ailment == 3) {
+    g_characters[g_party_slot_to_char[(short)key]].status =
+         g_characters[g_party_slot_to_char[(short)key]].status & ~ST_DEAD;
   }
   else {
-    g_characters[g_party_slot_to_char[(short)local_6]].status = 0;
+    g_characters[g_party_slot_to_char[(short)key]].status = 0;
   }
 LAB_00023576:
   clear_requester();
@@ -1646,7 +1645,7 @@ BOOL16 mad_god_temple(void)
 {
   ushort first;
   BT_INPUT BVar2;
-  long lVar1;
+  long match;
   
 mad_god_redraw:
                     /* Reloads the portrait and redraws the prompt.  Only re-entered after a party
@@ -1689,8 +1688,8 @@ mad_god_redraw:
                 "\nOnly those who know the name of the Mad One are welcome.\nWhat wilt thou say?\n\n"
                 );
     prompt_name_input();
-    lVar1 = strcmp(g_pInput_text,"TARJAN");
-    if ((short)lVar1 == 0) {
+    match = strcmp(g_pInput_text,"TARJAN");
+    if ((short)match == 0) {
                     /* The password is TARJAN -- the name of the game's own final enemy, which the
                        priest immediately tells you not to say so loudly.  Sets g_dungeon_number 1
                        and PICSET_MAD_GOD and returns TRUE, which city_building_dispatch turns into
@@ -1730,19 +1729,19 @@ short review_board(void)
      the one line that prints it. */
   char *pcMsg;
 
-  /* uStack_10, sStack_12, uVar2 and bVar1 are the original's scratch
+  /* nClasses, conBonus, at and ch are the original's scratch
      slots, each reused for more than one thing along the way: the
      magic class and then the number of classes offered, an attribute
      bonus, an index into classKeys, and a roll mask. */
-  byte bVar1;
-  ushort uVar2;
+  byte ch;
+  ushort at;
   long roll;
   short spellcaster;
   ushort *pLevel;
   byte classKeys [4];
   uint xp;
-  short sStack_12;
-  ushort uStack_10;
+  short conBonus;
+  ushort nClasses;
   ushort menu_row;
   ushort cost;
   ushort classMask;
@@ -1806,9 +1805,9 @@ review_cmd_exit:
       print_string("Which mage seeks to change his class?");
       slot = prompt_cancel();
       if (slot == 0) goto LAB_00023a66;
-      uStack_10 = msg_not_a_spellcaster(slot,1);
-      if (uStack_10 == 0xffff) goto LAB_00023a66;
-      if ((short)uStack_10 < 3) {
+      nClasses = msg_not_a_spellcaster(slot,1);
+      if (nClasses == 0xffff) goto LAB_00023a66;
+      if ((short)nClasses < 3) {
         pcMsg =
              "\nThou must know at least 3 spell levels in your present art first.";
         goto LAB_00023c0e;
@@ -1816,38 +1815,38 @@ review_cmd_exit:
       clear_requester();
       pick_party_member(slot);
       print_char(10);
-      uStack_10 = 0;
+      nClasses = 0;
       classMask = 0;
       menu_row = g_text_row + 1;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[1] == 0) {
-        uStack_10 = 1;
+        nClasses = 1;
         classKeys[0] = 'C';
         classMask = 1;
         print_string("\nConjurer");
       }
-      uVar2 = uStack_10;
+      at = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[2] == 0) {
-        uStack_10 = uStack_10 + 1;
-        classKeys[(short)uVar2] = 'M';
+        nClasses = nClasses + 1;
+        classKeys[(short)at] = 'M';
         classMask = classMask | 2;
         print_string("\nMagician");
       }
-      uVar2 = uStack_10;
+      at = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[0] == 0) {
-        uStack_10 = uStack_10 + 1;
-        classKeys[(short)uVar2] = 'S';
+        nClasses = nClasses + 1;
+        classKeys[(short)at] = 'S';
         classMask = classMask | 4;
         print_string("\nSorcerer");
       }
-      uVar2 = uStack_10;
+      at = nClasses;
       if ((g_characters[g_party_slot_to_char[slot]].pSpell_level[3] == 0) &&
-         ((short)uStack_10 < 2)) {
-        uStack_10 = uStack_10 + 1;
-        classKeys[(short)uVar2] = 'W';
+         ((short)nClasses < 2)) {
+        nClasses = nClasses + 1;
+        classKeys[(short)at] = 'W';
         classMask = classMask | 8;
         print_string("\nWizard");
       }
-      if (uStack_10 != 0) goto LAB_00023f5c;
+      if (nClasses != 0) goto LAB_00023f5c;
       pcMsg = "\n\nThou cannot change to an old class!\n";
       goto LAB_00023c0e;
   case 1:
@@ -1871,34 +1870,34 @@ review_cmd_exit:
         goto LAB_00023c0e;
       }
       print_string(" hath earned a level of advancement...");
-      bVar1 = g_party_slot_to_char[slot];
+      ch = g_party_slot_to_char[slot];
       pLevel = &g_characters[g_party_slot_to_char[slot]].wLevel;
       *pLevel = *pLevel + 1;
-      g_characters[(short)bVar1].wLevel_base = *pLevel;
-      bVar1 = g_class_hp_die[g_class_row[0]];
+      g_characters[(short)ch].wLevel_base = *pLevel;
+      ch = g_class_hp_die[g_class_row[0]];
                     /* long Random(void)   [XBIOS $11] */
       roll = Random();
-      sStack_12 = g_characters[g_party_slot_to_char[slot]].wCn - 0xe;
-      if (sStack_12 < 0) {
-        sStack_12 = 0;
+      conBonus = g_characters[g_party_slot_to_char[slot]].wCn - 0xe;
+      if (conBonus < 0) {
+        conBonus = 0;
       }
-      uStack_10 = sStack_12 + 1 + ((short)(char)bVar1 & (ushort)roll);
+      nClasses = conBonus + 1 + ((short)(char)ch & (ushort)roll);
       g_characters[g_party_slot_to_char[slot]].nHp_max =
-           uStack_10 + g_characters[g_party_slot_to_char[slot]].nHp_max;
+           nClasses + g_characters[g_party_slot_to_char[slot]].nHp_max;
       g_characters[g_party_slot_to_char[slot]].nHp =
-           uStack_10 + g_characters[g_party_slot_to_char[slot]].nHp;
+           nClasses + g_characters[g_party_slot_to_char[slot]].nHp;
       spellcaster = msg_not_a_spellcaster(slot,0);
       if (spellcaster == -1) {
         if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_ROGUE) {
                     /* long Random(void)   [XBIOS $11] */
           roll = Random();
-          sStack_12 = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
-          if (sStack_12 < 0) {
-            sStack_12 = 0;
+          conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
+          if (conBonus < 0) {
+            conBonus = 0;
           }
-          uStack_10 = sStack_12 + 1 + ((ushort)roll & 7);
+          nClasses = conBonus + 1 + ((ushort)roll & 7);
           g_characters[g_party_slot_to_char[slot]].wUnused_48 =
-               uStack_10 + g_characters[g_party_slot_to_char[slot]].wUnused_48;
+               nClasses + g_characters[g_party_slot_to_char[slot]].wUnused_48;
           if (0xff < g_characters[g_party_slot_to_char[slot]].wUnused_48) {
             pLevel = &g_characters[g_party_slot_to_char[slot]].wUnused_48;
 LAB_000244ee:
@@ -1908,13 +1907,13 @@ LAB_000244ee:
         else if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_HUNTER) {
                     /* long Random(void)   [XBIOS $11] */
           roll = Random();
-          sStack_12 = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
-          if (sStack_12 < 0) {
-            sStack_12 = 0;
+          conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
+          if (conBonus < 0) {
+            conBonus = 0;
           }
-          uStack_10 = sStack_12 + 1 + ((ushort)roll & 0x1f);
+          nClasses = conBonus + 1 + ((ushort)roll & 0x1f);
           g_characters[g_party_slot_to_char[slot]].wCriticalChance =
-               uStack_10 +
+               nClasses +
                g_characters[g_party_slot_to_char[slot]].wCriticalChance;
           if (0xff < g_characters[g_party_slot_to_char[slot]].wCriticalChance) {
             pLevel = &g_characters[g_party_slot_to_char[slot]].wCriticalChance;
@@ -1934,15 +1933,15 @@ LAB_000244ee:
       else {
                     /* long Random(void)   [XBIOS $11] */
         roll = Random();
-        sStack_12 = g_characters[g_party_slot_to_char[slot]].wIq - 0xe;
-        if (sStack_12 < 0) {
-          sStack_12 = 0;
+        conBonus = g_characters[g_party_slot_to_char[slot]].wIq - 0xe;
+        if (conBonus < 0) {
+          conBonus = 0;
         }
-        uStack_10 = sStack_12 + 1 + ((ushort)roll & 3);
+        nClasses = conBonus + 1 + ((ushort)roll & 3);
         g_characters[g_party_slot_to_char[slot]].wSp =
-             uStack_10 + g_characters[g_party_slot_to_char[slot]].wSp;
+             nClasses + g_characters[g_party_slot_to_char[slot]].wSp;
         g_characters[g_party_slot_to_char[slot]].wSp_max =
-             uStack_10 + g_characters[g_party_slot_to_char[slot]].wSp_max;
+             nClasses + g_characters[g_party_slot_to_char[slot]].wSp_max;
       }
       advance_level(slot);
       redraw_status_area();
@@ -1952,7 +1951,7 @@ LAB_000244ee:
   } while( true );
 LAB_00023f5c:
 
-  set_valid_choices(menu_row,menu_row + uStack_10 + -1);
+  set_valid_choices(menu_row,menu_row + nClasses + -1);
   g_text_row = 10;
   print_string("~\n     (EXIT)   ");
   set_valid_choices(0xb,0xb);
@@ -1960,10 +1959,10 @@ LAB_00023f5c:
   clear_valid_choices();
   if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_00023a66;
   if (((short)(menu_row + 0x10e) <= (short)key) &&
-     ((short)key <= (short)(uStack_10 + menu_row + 0x10d))) {
+     ((short)key <= (short)(nClasses + menu_row + 0x10d))) {
     key = (ushort)classKeys[(short)((key - INPUT_MENU_1) - menu_row)];
   }
-  uStack_10 = 0;
+  nClasses = 0;
   if ((key == 'C') && ((classMask & 1) != 0)) {
     g_characters[g_party_slot_to_char[slot]].cls = CLASS_CONJURER;
     pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 1;
@@ -2005,20 +2004,20 @@ review_cmd_learn_spells:
   slot = prompt_cancel();
   if (slot == 0) goto LAB_00023a66;
   clear_requester();
-  uStack_10 = msg_not_a_spellcaster(slot,1);
-  if (uStack_10 == 0xffff) goto LAB_00023a66;
-  if ((short)uStack_10 < 7) {
+  nClasses = msg_not_a_spellcaster(slot,1);
+  if (nClasses == 0xffff) goto LAB_00023a66;
+  if ((short)nClasses < 7) {
     if ((ushort)(g_characters[g_party_slot_to_char[slot]].wLevel + 1) >> 1 <=
-        uStack_10) {
+        nClasses) {
       pcMsg = "\n\nThou cannot acquire new spells yet.";
       goto LAB_00023c0e;
     }
     print_class_name(g_characters[g_party_slot_to_char[slot]].cls);
     print_string(" spell level ");
-    print_number((short)uStack_10 + 1,0);
+    print_number((short)nClasses + 1,0);
     print_string(" will cost thee ");
-    cost = g_spell_level_cost[(short)(uStack_10 + 1)];
-    print_number((long)g_spell_level_cost[(short)(uStack_10 + 1)],0);
+    cost = g_spell_level_cost[(short)(nClasses + 1)];
+    print_number((long)g_spell_level_cost[(short)(nClasses + 1)],0);
     print_string(" in gold. ");
     if (g_characters[g_party_slot_to_char[slot]].dwGold < (uint)cost) {
       pcMsg = "\n\nThe spell Sages refuse to teach you until you can pay!";
@@ -2050,54 +2049,54 @@ LAB_00023c0e:
 
 /* ---- advance_level  000246CC ---- */
 
-void advance_level(ushort a1)
+void advance_level(ushort party_slot)
 
 {
-  uint uVar1;
-  short sVar3;
-  BOOL8 bVar4;
-  ushort local_34;
-  char acStack_32 [6];
-  long aiStack_2c [10];
+  uint roll;
+  short pick;
+  BOOL8 fStrength;
+  ushort nCandidates;
+  char attribs [6];
+  long pAttr [10];
   
-  bVar4 = g_characters[g_party_slot_to_char[a1]].wSt_base < 0x12;
-  if (bVar4) {
-    aiStack_2c[0] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 6);
-    aiStack_2c[1] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 16);
-    acStack_32[0] = '\0';
+  fStrength = g_characters[g_party_slot_to_char[party_slot]].wSt_base < 0x12;
+  if (fStrength) {
+    pAttr[0] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 6);
+    pAttr[1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 16);
+    attribs[0] = '\0';
   }
-  local_34 = (ushort)bVar4;
-  if (g_characters[g_party_slot_to_char[a1]].wIq_base < 0x12) {
-    aiStack_2c[(short)local_34 * 2] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 8);
-    aiStack_2c[(short)local_34 * 2 + 1] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 18);
-    acStack_32[(short)local_34] = '\x01';
-    local_34 = local_34 + 1;
+  nCandidates = (ushort)fStrength;
+  if (g_characters[g_party_slot_to_char[party_slot]].wIq_base < 0x12) {
+    pAttr[(short)nCandidates * 2] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 8);
+    pAttr[(short)nCandidates * 2 + 1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 18);
+    attribs[(short)nCandidates] = '\x01';
+    nCandidates = nCandidates + 1;
   }
-  if (g_characters[g_party_slot_to_char[a1]].wDx_base < 0x12) {
-    aiStack_2c[(short)local_34 * 2] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 10);
-    aiStack_2c[(short)local_34 * 2 + 1] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 20);
-    acStack_32[(short)local_34] = '\x02';
-    local_34 = local_34 + 1;
+  if (g_characters[g_party_slot_to_char[party_slot]].wDx_base < 0x12) {
+    pAttr[(short)nCandidates * 2] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 10);
+    pAttr[(short)nCandidates * 2 + 1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 20);
+    attribs[(short)nCandidates] = '\x02';
+    nCandidates = nCandidates + 1;
   }
-  if (g_characters[g_party_slot_to_char[a1]].wCn_base < 0x12) {
-    aiStack_2c[(short)local_34 * 2] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 12);
-    aiStack_2c[(short)local_34 * 2 + 1] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 22);
-    acStack_32[(short)local_34] = '\x03';
-    local_34 = local_34 + 1;
+  if (g_characters[g_party_slot_to_char[party_slot]].wCn_base < 0x12) {
+    pAttr[(short)nCandidates * 2] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 12);
+    pAttr[(short)nCandidates * 2 + 1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 22);
+    attribs[(short)nCandidates] = '\x03';
+    nCandidates = nCandidates + 1;
   }
-  if (g_characters[g_party_slot_to_char[a1]].wLk_base < 0x12) {
-    aiStack_2c[(short)local_34 * 2] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 14);
-    aiStack_2c[(short)local_34 * 2 + 1] = g_party_slot_to_char[a1] * 100 + ((long)&g_characters + 24);
-    acStack_32[(short)local_34] = '\x04';
-    local_34 = local_34 + 1;
+  if (g_characters[g_party_slot_to_char[party_slot]].wLk_base < 0x12) {
+    pAttr[(short)nCandidates * 2] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 14);
+    pAttr[(short)nCandidates * 2 + 1] = g_party_slot_to_char[party_slot] * 100 + ((long)&g_characters + 24);
+    attribs[(short)nCandidates] = '\x04';
+    nCandidates = nCandidates + 1;
   }
-  if (local_34 != 0) {
+  if (nCandidates != 0) {
                     /* long Random(void)   [XBIOS $11] */
-    uVar1 = Random();
-    sVar3 = (short)(uVar1 & 7) % local_34;
-    *(short *)aiStack_2c[sVar3 * 2] = *(short *)aiStack_2c[sVar3 * 2] + 1;
-    *(short *)aiStack_2c[sVar3 * 2 + 1] = *(short *)aiStack_2c[sVar3 * 2 + 1] + 1;
-    msg_attribute_increase((short)acStack_32[sVar3]);
+    roll = Random();
+    pick = (short)(roll & 7) % nCandidates;
+    *(short *)pAttr[pick * 2] = *(short *)pAttr[pick * 2] + 1;
+    *(short *)pAttr[pick * 2 + 1] = *(short *)pAttr[pick * 2 + 1] + 1;
+    msg_attribute_increase((short)attribs[pick]);
   }
 }
 
@@ -2122,11 +2121,11 @@ void advance_level(ushort a1)
 BOOL16 roscoes_energy_emporium(void)
 
 {
-  ushort uVar1;
+  ushort missing;
   BT_INPUT BVar2;
-  short sVar3;
+  short slot;
   uint num;
-  short sVar4;
+  short payer;
   
   load_bpics(BPIC_ROSCOES);
   draw_picture_by_name("Roscoe\'s");
@@ -2151,38 +2150,38 @@ roscoe_prompt_who:
       }
     } while (((short)BVar2 < 0x31) ||
             ((0x36 < (short)BVar2 ||
-             (sVar3 = BVar2 - 0x30,
-             (g_characters[g_party_slot_to_char[sVar3]].status & ST_EMPTY) != 0))));
+             (slot = BVar2 - 0x30,
+             (g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) != 0))));
     while( true ) {
                     /* Works out wSp_max - wSp for the chosen member.  Also where
                        roscoe_not_enough_gold comes back to, so the same member can be quoted again
                        with a different payer. */
       clear_requester();
-      pick_party_member(sVar3);
-      uVar1 = g_characters[g_party_slot_to_char[sVar3]].wSp_max -
-              g_characters[g_party_slot_to_char[sVar3]].wSp;
-      if (uVar1 == 0) break;
+      pick_party_member(slot);
+      missing = g_characters[g_party_slot_to_char[slot]].wSp_max -
+              g_characters[g_party_slot_to_char[slot]].wSp;
+      if (missing == 0) break;
                     /* The price is the missing spell points times 15, and the payer is asked for
                        separately -- prompt_cancel picks any member, so one character can pay for
                        another's spell points. */
       print_string(" has some definite spell point problems. It will cost ");
-      num = (uint)uVar1 * 0xf;
+      num = (uint)missing * 0xf;
       print_number(num,0);
       print_string(" in gold. Who will pay?");
-      sVar4 = prompt_cancel();
-      if (sVar4 == 0) goto roscoe_prompt_who;
-      if (num <= g_characters[g_party_slot_to_char[sVar4]].dwGold) {
+      payer = prompt_cancel();
+      if (payer == 0) goto roscoe_prompt_who;
+      if (num <= g_characters[g_party_slot_to_char[payer]].dwGold) {
                     /* Takes the gold from the payer and sets the member's wSp to wSp_max.  Always a
                        full refill -- there is no partial purchase, and no discount for buying when
                        nearly full. */
-        g_characters[g_party_slot_to_char[sVar4]].dwGold =
-             g_characters[g_party_slot_to_char[sVar4]].dwGold - num;
-        g_characters[g_party_slot_to_char[sVar3]].wSp =
-             g_characters[g_party_slot_to_char[sVar3]].wSp_max;
+        g_characters[g_party_slot_to_char[payer]].dwGold =
+             g_characters[g_party_slot_to_char[payer]].dwGold - num;
+        g_characters[g_party_slot_to_char[slot]].wSp =
+             g_characters[g_party_slot_to_char[slot]].wSp_max;
         clear_requester();
         print_string("\n\nRoscoe re-energizes him.");
         redraw_status_area();
-        sVar3 = 4;
+        slot = 4;
         goto LAB_00024b4c;
       }
                     /* The payer cannot afford it: a four-tick pause and back to roscoe_quote, not
@@ -2196,9 +2195,9 @@ roscoe_prompt_who:
                     /* " does not require restoration." -- nothing to sell, a six-tick pause, back
                        to the prompt. */
     print_string(" does not require restoration.");
-    sVar3 = 6;
+    slot = 6;
 LAB_00024b4c:
-    scroll_delay(sVar3);
+    scroll_delay(slot);
   } while( true );
 }
 
@@ -2443,22 +2442,22 @@ void show_title(void)
 void learn_next_spell_level(short party_slot)
 
 {
-  ushort *puVar1;
+  ushort *pLevel;
   
   if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_CONJURER) {
-    puVar1 = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 1;
+    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 1;
   }
   else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_MAGICIAN) {
-    puVar1 = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 2;
+    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 2;
   }
   else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_SORCERER) {
-    puVar1 = g_characters[g_party_slot_to_char[party_slot]].pSpell_level;
+    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level;
   }
   else {
     if (g_characters[g_party_slot_to_char[party_slot]].cls != CLASS_WIZARD) {
       return;
     }
-    puVar1 = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 3;
+    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 3;
   }
-  *puVar1 = *puVar1 + 1;
+  *pLevel = *pLevel + 1;
 }

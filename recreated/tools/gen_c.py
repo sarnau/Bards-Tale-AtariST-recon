@@ -2247,6 +2247,57 @@ def drop_trailing_return(text):
 SPELL_CLASS_CASTS = [('\\(long\\)\\(short\\)nCount', '(short)nCount'), ('\\(ushort\\)fSorcerer', 'fSorcerer'), ('\\(BT_INPUT\\)keys\\[', 'keys['), ('\\(ushort\\)g_spell_index', 'g_spell_index'), ('\\(char\\)g_characters', 'g_characters'), ('\\(short\\)key\\b', 'key'), ('key == 0x43', "key == 'C'"), ('key == 0x4d', "key == 'M'"), ('key == 0x57', "key == 'W'"), ("\\* '\\\\x16'", '* 22'), ('\\(BT_SPELL\\)prompt_cancel_only', 'prompt_cancel_only')]
 
 
+# city.c: a name for each of the decompiler's scratch variables, taken from
+# what the routine does with it.  Renames only -- none of these change the code.
+CITY_LOCALS = [
+    ("short city_main_loop(void)",
+     [("pcVar1", "pcWhere"), ("sVar4", "fh"), ("uVar2", "to_facing"),
+      ("sStack_8", "to_col"), ("sStack_6", "to_row")]),
+    ("short temple_healing(short",
+     [("local_e", "cost"), ("local_a", "payer"),
+      ("local_8", "ailment"),        # a tier read off the status flags
+      ("local_6", "key")]),
+    ("short buy_item(short",
+     [("sVar2", "chosen"), ("uVar1", "price"),
+      ("local_86", "nItems"), ("acStack_84", "items")]),
+    ("BOOL16 roscoes_energy_emporium(void)",
+     [("uVar1", "missing"),          # spell points short of the maximum
+      ("sVar3", "slot"), ("sVar4", "payer")]),
+    ("BT_CITY_ACTION guardian_statue(short",
+     [("uVar1", "gate"), ("sVar3", "outcome")]),
+    ("BT_CITY_ACTION tavern(short", [("uVar3", "menu_row")]),
+    ("short sell_item(short", [("lVar1", "price")]),
+    ("BOOL16 mad_god_temple(void)", [("lVar1", "match")]),
+    ("void learn_next_spell_level(", [("puVar1", "pLevel")]),
+    ("BOOL16 iron_gate(short", [("local_6", "at")]),
+    ("void garths_shoppe(void)", [("sVar2", "width")]),
+    ("void advance_level(ushort",
+     [("a1", "party_slot"), ("bVar4", "fStrength"),
+      ("local_34", "nCandidates"), ("acStack_32", "attribs"),
+      ("aiStack_2c", "pAttr"),      # [i*2] current field, [i*2+1] base field
+      ("uVar1", "roll"), ("sVar3", "pick")]),
+    ("short review_board(void)",
+     [("bVar1", "ch"), ("uVar2", "at"), ("sStack_12", "conBonus"),
+      ("uStack_10", "nClasses")]),
+    ("void identify_item(short party_slot)",
+     [("sVar2", "item_slot"), ("lVar1", "price")]),
+    ("short prompt_which_item(short party_slot)",
+     [("lVar1", "price"), ("sVar3", "chosen"),
+      ("local_6", "nItems")]),       # the loop stops at the first empty slot
+]
+
+
+def code_only(text):
+    """The text with comments and string literals blanked out.
+
+    Asking "is this name already used" has to ignore prose: temple_healing
+    prints "It will cost " and sell_item's comment talks about the price.
+    """
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", " ", text)
+    return re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', text)
+
+
 def fixups(text):
     text = text_element_arrays(slot_params(city_map_2d(city_action_enum(text))))
     if "in_stack_ffffffe6" in text:               # named above; rename the uses too
@@ -2467,6 +2518,23 @@ def fixups(text):
             ("      list = g_text_elements;", "      row = g_text_elements;"),
             ("    draw_element_list(list,0,", "    draw_element_list(row,0,")):
             text = text.replace(was, now)
+    for sig, pairs in CITY_LOCALS:
+        if sig not in text:
+            continue
+        for was, now in pairs:
+            # a name the routine already uses would give it two declarations,
+            # which the compiler only refuses after the file is written
+            assert not re.search(r"\b%s\b" % now, code_only(text)), \
+                "%s: %s is already taken" % (sig, now)
+            text = re.sub(r"\b%s\b" % was, now, text)
+    if "short prompt_which_item(short party_slot)" in text:
+        # sVar3 was two things: the width print_number pads to, and the answer.
+        # The width is a constant, so it goes inline and the name can be honest.
+        text = text.replace("    chosen = 7;\n    price = get_item_price(item_id);\n"
+                            "    print_number(price >> 1,chosen);",
+                            "    price = get_item_price(item_id);\n"
+                            "    print_number(price >> 1,7);")
+
     if "short choose_spell_class(void)" in text:
         # The four spell levels, the class the player picked, and the menu it
         # was picked from.  Which name goes with which comes from the arms
