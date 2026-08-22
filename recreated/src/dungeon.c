@@ -60,22 +60,22 @@
 short dungeon_loop(void)
 
 {
-  byte bVar1;
-  byte bVar2;
-  uint uVar3;
-  long lVar4;
+  byte b;
+  byte mask;
+  uint at;
+  long rand;
   BT_FACING BVar5;
   BT_MAZE_CELL BVar6;
-  ushort uVar7;
-  ushort uVar8;
-  ushort uVar9;
-  short sVar10;
-  short local_2c;
-  short local_2a;
-  byte abStack_28 [30];
-  ushort local_a;
-  ushort local_8;
-  short local_6;
+  ushort who_hp;
+  ushort who_max;
+  ushort hp;
+  short result;
+  short saved_col;
+  short saved_row;
+  byte pic_name [30];
+  ushort src_at;
+  ushort n;
+  short key;
   
   g_view_flag = FALSE;
   load_dungeon_pics();
@@ -99,17 +99,17 @@ LAB_00025eac:
   g_bPhase_door = false;
   g_dungeon_level = *(byte *)((long)g_maze_data + 0x410);
   g_fDarkness = false;
-  local_8 = 0;
-  local_a = 0x416;
+  n = 0;
+  src_at = 0x416;
   do {
-    uVar3 = (uint)local_8;
-    bVar1 = *(byte *)((long)g_maze_data + (uint)local_a) & 0x7f;
-    local_a = local_a + 1;
-    local_8 = local_8 + 1;
-    abStack_28[uVar3] = bVar1;
-  } while (bVar1 != 0x5c);
-  abStack_28[(ushort)(local_8 - 1)] = 0;
-  draw_picture_by_name((char *)abStack_28);
+    at = (uint)n;
+    b = *(byte *)((long)g_maze_data + (uint)src_at) & 0x7f;
+    src_at = src_at + 1;
+    n = n + 1;
+    pic_name[at] = b;
+  } while (b != 0x5c);
+  pic_name[(ushort)(n - 1)] = 0;
+  draw_picture_by_name((char *)pic_name);
 dungeon_loop_top:
                     /* default -- the table's last entry, reached by exhausting the search,
                        dungeon_loop_top
@@ -118,8 +118,8 @@ dungeon_loop_top:
                        comes back here, and so does any key not in the table. */
   if (g_fEnter_level != false) {
     g_fEnter_level = false;
-    local_2a = g_party_row;
-    local_2c = g_party_col;
+    saved_row = g_party_row;
+    saved_col = g_party_col;
     goto LAB_00026146;
   }
   if ((g_fDarkness != false) && (g_light_radius != 0)) {
@@ -128,15 +128,15 @@ dungeon_loop_top:
     refresh_dungeon_view();
   }
   g_fExploring = 1;
-  local_6 = wait_for_input();
+  key = wait_for_input();
   g_fExploring = 0;
-  if (local_6 != INPUT_PARTY_WIPED) {
-    sVar10 = 0x1b;
+  if (key != INPUT_PARTY_WIPED) {
+    result = 0x1b;
     goto code_r0x00025fc0;
   }
   goto LAB_00025fa0;
 code_r0x00025fc0:
-  switch (local_6) {
+  switch (key) {
   default:
     goto dungeon_loop_top;
   case 49:
@@ -145,19 +145,19 @@ code_r0x00025fc0:
   case 52:
   case 53:
   case 54:
-    if ((g_characters[g_party_slot_to_char[(ushort)(local_6 - 0x30)]].status &
+    if ((g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status &
         ST_EMPTY) != 0) goto dungeon_loop_top;
-    view_character(local_6 - 0x30);
-    draw_picture_by_name((char *)abStack_28);
+    view_character(key - 0x30);
+    draw_picture_by_name((char *)pic_name);
     refresh_dungeon_view();
     goto LAB_0002601c;
   case 4168:
     clear_requester();
     if (g_fApport_square != false) goto dungeon_loop_top;
     g_step_row = g_party_row;
-    local_2a = g_party_row;
+    saved_row = g_party_row;
     g_step_col = g_party_col;
-    local_2c = g_party_col;
+    saved_col = g_party_col;
     if ((g_view_cells[3] & 3) == 1) {
       print_string("\n\nOuch!!");
       goto dungeon_loop_top;
@@ -216,7 +216,7 @@ code_r0x00025fc0:
   case 67:
                     /* case 'C'   -- dungeon_cmd_cast
                        'C' -- cast a spell out of combat. */
-    sVar10 = prompt_spell_target();
+    result = prompt_spell_target();
     goto joined_r0x000262ec;
   case 4155:
   case 4156:
@@ -228,39 +228,39 @@ code_r0x00025fc0:
                        INPUT_KEY_F6   -- dungeon_cmd_class_action
                        F1..F6 -- the class action of that party slot: do_class_action(key - 0x3A)
                        turns the function key straight into a slot number. */
-    sVar10 = do_class_action((char)local_6 - 0x3a);
+    result = do_class_action((char)key - 0x3a);
 joined_r0x000262ec:
-    if (sVar10 == 0xff) goto LAB_00025fa0;
+    if (result == 0xff) goto LAB_00025fa0;
     if (g_fEnter_level != false) goto code_r0x000262cc;
 LAB_00026146:
     while( true ) {
       refresh_dungeon_view();
-      local_6 = get_maze_cell(g_party_row,g_party_col);
-      if (local_6 == 0) break;
-      local_6 = dungeon_move(g_party_row,g_party_col,local_6);
-      if (local_6 == 0xff) goto LAB_00025fa0;
-      if (local_6 != 1) {
-        if ((local_6 == 2) || (local_6 == 3)) {
-          if (local_6 == 2) goto LAB_000261bc;
+      key = get_maze_cell(g_party_row,g_party_col);
+      if (key == 0) break;
+      key = dungeon_move(g_party_row,g_party_col,key);
+      if (key == 0xff) goto LAB_00025fa0;
+      if (key != 1) {
+        if ((key == 2) || (key == 3)) {
+          if (key == 2) goto LAB_000261bc;
           goto LAB_00026392;
         }
-        if (local_6 == 4) goto LAB_00025e90;
-        if (local_6 == 5) goto LAB_000261cc;
-        if (local_6 == 6) {
-          g_party_row = local_2a;
-          g_party_col = local_2c;
-          draw_picture_by_name((char *)abStack_28);
+        if (key == 4) goto LAB_00025e90;
+        if (key == 5) goto LAB_000261cc;
+        if (key == 6) {
+          g_party_row = saved_row;
+          g_party_col = saved_col;
+          draw_picture_by_name((char *)pic_name);
           refresh_dungeon_view();
         }
         if (g_fSpinner != false) {
                     /* long Random(void)   [XBIOS $11] */
-          lVar4 = Random();
-          g_facing = (BT_FACING)lVar4 & FACE_WEST;
+          rand = Random();
+          g_facing = (BT_FACING)rand & FACE_WEST;
           goto LAB_00026230;
         }
         break;
       }
-      draw_picture_by_name((char *)abStack_28);
+      draw_picture_by_name((char *)pic_name);
     }
     goto dungeon_loop_top;
   case 80:
@@ -279,7 +279,7 @@ LAB_00026146:
   case 66:
                     /* case 'B'   -- dungeon_cmd_bard_song
                        'B' -- ask which bard plays, and which tune. */
-    sVar10 = bard_prompt_who_plays();
+    result = bard_prompt_who_plays();
     goto LAB_00026296;
   case 65:
                     /* case 'A'   -- dungeon_cmd_ascend
@@ -294,9 +294,9 @@ LAB_00026146:
   case 68:
     BVar6 = get_maze_cell(g_party_row,g_party_col);
     if ((BVar6 & MC_FEATURE_LOW) == 0) goto dungeon_loop_top;
-    if ((g_cLevitation_turns == '\0') && (sVar10 = damage_party_by_level(), sVar10 == 0xff)) {
+    if ((g_cLevitation_turns == '\0') && (result = damage_party_by_level(), result == 0xff)) {
 LAB_00025fa0:
-      sVar10 = 0xff;
+      result = 0xff;
     }
     else {
       if ((*(byte *)((long)g_maze_data + 0x415) & 1) == 0) {
@@ -309,9 +309,9 @@ LAB_00026392:
       }
       if (g_dungeon_number != 0) goto LAB_00025e90;
 LAB_000261cc:
-      sVar10 = 0;
+      result = 0;
     }
-    return sVar10;
+    return result;
   case 85:
     use_item();
     goto LAB_00026230;
@@ -340,10 +340,10 @@ LAB_0002601c:
     g_scripted_fight = 0;
     g_fixed_encounter = 0;
 LAB_00026426:
-    sVar10 = combat_round();
-    if (sVar10 == 0xff) goto LAB_00025fa0;
+    result = combat_round();
+    if (result == 0xff) goto LAB_00025fa0;
 LAB_00026434:
-    draw_picture_by_name((char *)abStack_28);
+    draw_picture_by_name((char *)pic_name);
     goto LAB_00026230;
   case 269:
                     /* case INPUT_ENCOUNTER_ALT   -- dungeon_cmd_wandering_offer
@@ -353,11 +353,11 @@ LAB_00026434:
                        above accepts -- which rolls its hit points and race attributes into party
                        slot
                        0's character record. */
-    bVar1 = g_level_type_base[g_dungeon_level];
-    bVar2 = g_level_type_mask[g_dungeon_level];
+    b = g_level_type_base[g_dungeon_level];
+    mask = g_level_type_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-    lVar4 = Random();
-    g_monster_group_type[0] = bVar1 + (bVar2 & (byte)lVar4);
+    rand = Random();
+    g_monster_group_type[0] = b + (mask & (byte)rand);
     if (g_monster_group_type[0] == 0) {
       g_monster_group_type[0] = 1;
     }
@@ -366,31 +366,31 @@ LAB_00026434:
     g_combat_picture = 0;
     show_party_picture();
     print_string("A wandering creature offers to join your party. You can:\n\nAllow it to join\nFight it");
-    local_8 = g_text_row;
+    n = g_text_row;
     g_text_row = 10;
     print_string("~\n     (EXIT)   ");
     do {
-      set_valid_choices(local_8 - 1,local_8);
+      set_valid_choices(n - 1,n);
       set_valid_choices(0xb,0xb);
-      local_6 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((local_6 == 0x45) || (local_6 == 0x119)) {
+      if ((key == 0x45) || (key == 0x119)) {
         clear_requester();
         g_monster_group_type[0] = 0;
         g_monster_group_count[0] = 0;
         goto LAB_00026434;
       }
-      if ((local_6 == 0x46) || ((ushort)(local_8 + 0x10e) == local_6)) {
+      if ((key == 0x46) || ((ushort)(n + 0x10e) == key)) {
         g_group_count = 0;
         g_fixed_encounter = 1;
         goto LAB_00026426;
       }
-    } while ((local_6 != 0x41) && ((ushort)(local_8 + 0x10d) != local_6));
-    uVar7 = g_party_slot_to_char[0];
-    uVar8 = g_party_slot_to_char[0];
-    uVar9 = roll_monster_hp(g_monster_group_type[0]);
-    g_characters[(short)uVar8].nHp_max = uVar9;
-    g_characters[(short)uVar7].nHp = uVar9;
+    } while ((key != 0x41) && ((ushort)(n + 0x10d) != key));
+    who_hp = g_party_slot_to_char[0];
+    who_max = g_party_slot_to_char[0];
+    hp = roll_monster_hp(g_monster_group_type[0]);
+    g_characters[(short)who_max].nHp_max = hp;
+    g_characters[(short)who_hp].nHp = hp;
     roll_attributes_for_race(g_monster_group_type[0]);
     redraw_status_area();
     clear_requester();
@@ -401,13 +401,13 @@ LAB_00026434:
   clear_requester();
   if (g_fSpinner != false) {
                     /* long Random(void)   [XBIOS $11] */
-    lVar4 = Random();
-    g_facing = (BT_FACING)lVar4 & FACE_WEST;
+    rand = Random();
+    g_facing = (BT_FACING)rand & FACE_WEST;
   }
   if (g_fDamage_square != false) {
-    sVar10 = damage_party_by_level();
+    result = damage_party_by_level();
 LAB_00026296:
-    if (sVar10 == 0xff) goto LAB_00025fa0;
+    if (result == 0xff) goto LAB_00025fa0;
   }
 LAB_00026230:
   refresh_dungeon_view();
@@ -473,54 +473,54 @@ LAB_00026626:
 void detect_nearby_features(short a1,short a2)
 
 {
-  BOOL8 bVar1;
-  BOOL8 bVar2;
-  BOOL8 bVar3;
-  BT_MAZE_CELL BVar4;
-  short local_a;
-  short local_8;
-  short local_6;
+  BOOL8 fStairs;
+  BOOL8 fTrap;
+  BOOL8 fSpecial;
+  BT_MAZE_CELL cell;
+  short n;
+  short dcol;
+  short drow;
   
-  local_8 = 0;
-  local_6 = 0;
+  dcol = 0;
+  drow = 0;
   if (g_facing == FACE_NORTH) {
-    local_6 = 1;
+    drow = 1;
   }
   else if (g_facing == FACE_SOUTH) {
-    local_6 = -1;
+    drow = -1;
   }
   else if (g_facing == FACE_EAST) {
-    local_8 = 1;
+    dcol = 1;
   }
   else if (g_facing == FACE_WEST) {
-    local_8 = -1;
+    dcol = -1;
   }
-  bVar3 = false;
-  bVar2 = false;
-  bVar1 = false;
-  for (local_a = 0; local_a < 3; local_a = local_a + 1) {
-    a1 = wrap_maze_coord(a1 + local_6);
-    a2 = wrap_maze_coord(a2 + local_8);
-    BVar4 = get_maze_cell(a1,a2);
-    if (BVar4 != 0) {
-      if (((BVar4 & MC_STAIRS_MASK) != 0) && (g_bDetect_level != 0)) {
-        bVar1 = true;
+  fSpecial = false;
+  fTrap = false;
+  fStairs = false;
+  for (n = 0; n < 3; n = n + 1) {
+    a1 = wrap_maze_coord(a1 + drow);
+    a2 = wrap_maze_coord(a2 + dcol);
+    cell = get_maze_cell(a1,a2);
+    if (cell != 0) {
+      if (((cell & MC_STAIRS_MASK) != 0) && (g_bDetect_level != 0)) {
+        fStairs = true;
       }
-      if (((BVar4 & MC_TRAP) != 0) && (g_bDetect_level != 1)) {
-        bVar2 = true;
+      if (((cell & MC_TRAP) != 0) && (g_bDetect_level != 1)) {
+        fTrap = true;
       }
-      if (((BVar4 & MC_SPECIAL) != 0) && (g_bDetect_level == 2)) {
-        bVar3 = true;
+      if (((cell & MC_SPECIAL) != 0) && (g_bDetect_level == 2)) {
+        fSpecial = true;
       }
     }
   }
-  if (bVar1) {
+  if (fStairs) {
     print_string("\nThere are stairs near.\n");
   }
-  if (bVar2) {
+  if (fTrap) {
     print_string("\nThere is a trap near.\n");
   }
-  if (bVar3) {
+  if (fSpecial) {
     print_string("\nThere is something special near.\n");
   }
 }
@@ -565,28 +565,28 @@ void load_dungeon_level(void)
 void load_levs(short a1)
 
 {
-  long lVar1;
+  long res;
   BOOL16 BVar2;
-  long local_c;
-  short local_8;
-  short local_6;
+  long offset;
+  short handle;
+  short index;
   
-  local_6 = a1 + (char)g_picset_level_base[(short)g_picture_set] + -1;
-  local_8 = open_file_with_disk_prompt("levs",DISK_PICTURE);
+  index = a1 + (char)g_picset_level_base[(short)g_picture_set] + -1;
+  handle = open_file_with_disk_prompt("levs",DISK_PICTURE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek((long)(short)(local_6 << 2), (short)local_8, (short)0);
+  Fseek((long)(short)(index << 2), (short)handle, (short)0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = Fread(local_8, 4, &local_c);
-    if (-1 < lVar1) break;
+    res = Fread(handle, 4, &offset);
+    if (-1 < res) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(local_c, local_8, 0);
-  open_compressed_file(local_8);
+  Fseek(offset, handle, 0);
+  open_compressed_file(handle);
   huffman_decompress(g_maze_data,0x800);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose(local_8);
+  Fclose(handle);
 }
 
 
@@ -694,81 +694,81 @@ void draw_dungeon_view(short dx,short dy,BT_WALL_DIR shift_left,BT_WALL_DIR shif
                       BT_WALL_DIR shift_right)
 
 {
-  short sVar1;
-  short sVar2;
-  ushort uVar3;
-  BT_MAZE_CELL BVar4;
-  BT_WALL_TYPE BVar5;
-  short local_a;
-  short local_8;
-  short local_6;
+  short row;
+  short col;
+  ushort ahead;
+  BT_MAZE_CELL cell;
+  BT_WALL_TYPE wall;
+  short col0;
+  short row0;
+  short depth;
   
-  local_8 = g_party_row;
-  local_a = g_party_col;
-  for (local_6 = 0; local_6 < 5; local_6 = local_6 + 1) {
-    sVar1 = wrap_maze_coord(local_8 + dy * 3);
-    sVar2 = wrap_maze_coord(local_a + dx * -3);
-    uVar3 = get_wall_type_flagged(sVar1,sVar2,shift_ahead);
-    BVar4 = get_maze_cell(sVar1,sVar2);
-    sVar1 = wrap_maze_coord(sVar1 - dy);
-    sVar2 = wrap_maze_coord(sVar2 + dx);
-    BVar5 = get_wall_type(sVar1,sVar2,shift_left);
-    g_view_cells[local_6 * 7] = (byte)BVar5;
-    if ((byte)BVar5 == 0) {
-      g_view_cells[local_6 * 7] = (byte)BVar4 & 0x60 | (byte)uVar3;
+  row0 = g_party_row;
+  col0 = g_party_col;
+  for (depth = 0; depth < 5; depth = depth + 1) {
+    row = wrap_maze_coord(row0 + dy * 3);
+    col = wrap_maze_coord(col0 + dx * -3);
+    ahead = get_wall_type_flagged(row,col,shift_ahead);
+    cell = get_maze_cell(row,col);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    wall = get_wall_type(row,col,shift_left);
+    g_view_cells[depth * 7] = (byte)wall;
+    if ((byte)wall == 0) {
+      g_view_cells[depth * 7] = (byte)cell & 0x60 | (byte)ahead;
     }
-    uVar3 = get_wall_type_flagged(sVar1,sVar2,shift_ahead);
-    BVar4 = get_maze_cell(sVar1,sVar2);
-    sVar1 = wrap_maze_coord(sVar1 - dy);
-    sVar2 = wrap_maze_coord(sVar2 + dx);
-    BVar5 = get_wall_type(sVar1,sVar2,shift_left);
-    g_view_cells[local_6 * 7 + 1] = (byte)BVar5;
-    if ((byte)BVar5 == 0) {
-      g_view_cells[local_6 * 7 + 1] = (byte)BVar4 & 0x60 | (byte)uVar3;
+    ahead = get_wall_type_flagged(row,col,shift_ahead);
+    cell = get_maze_cell(row,col);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    wall = get_wall_type(row,col,shift_left);
+    g_view_cells[depth * 7 + 1] = (byte)wall;
+    if ((byte)wall == 0) {
+      g_view_cells[depth * 7 + 1] = (byte)cell & 0x60 | (byte)ahead;
     }
-    uVar3 = get_wall_type_flagged(sVar1,sVar2,shift_ahead);
-    BVar4 = get_maze_cell(sVar1,sVar2);
-    sVar1 = wrap_maze_coord(sVar1 - dy);
-    sVar2 = wrap_maze_coord(sVar2 + dx);
-    BVar5 = get_wall_type(sVar1,sVar2,shift_left);
-    g_view_cells[local_6 * 7 + 2] = (byte)BVar5;
-    if ((byte)BVar5 == 0) {
-      g_view_cells[local_6 * 7 + 2] = (byte)BVar4 & 0x60 | (byte)uVar3;
+    ahead = get_wall_type_flagged(row,col,shift_ahead);
+    cell = get_maze_cell(row,col);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    wall = get_wall_type(row,col,shift_left);
+    g_view_cells[depth * 7 + 2] = (byte)wall;
+    if ((byte)wall == 0) {
+      g_view_cells[depth * 7 + 2] = (byte)cell & 0x60 | (byte)ahead;
     }
-    BVar4 = get_maze_cell(sVar1,sVar2);
-    BVar5 = get_wall_type(sVar1,sVar2,shift_ahead);
-    g_view_cells[local_6 * 7 + 3] = (byte)BVar4 & 0x60 | (byte)BVar5;
-    BVar5 = get_wall_type(sVar1,sVar2,shift_right);
-    sVar1 = wrap_maze_coord(sVar1 - dy);
-    sVar2 = wrap_maze_coord(sVar2 + dx);
-    BVar4 = get_maze_cell(sVar1,sVar2);
-    uVar3 = get_wall_type_flagged(sVar1,sVar2,shift_ahead);
-    g_view_cells[local_6 * 7 + 4] = (byte)BVar4 & 0x60 | (byte)uVar3;
-    if (BVar5 != WALL_NONE) {
-      g_view_cells[local_6 * 7 + 4] = (byte)BVar5;
+    cell = get_maze_cell(row,col);
+    wall = get_wall_type(row,col,shift_ahead);
+    g_view_cells[depth * 7 + 3] = (byte)cell & 0x60 | (byte)wall;
+    wall = get_wall_type(row,col,shift_right);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    cell = get_maze_cell(row,col);
+    ahead = get_wall_type_flagged(row,col,shift_ahead);
+    g_view_cells[depth * 7 + 4] = (byte)cell & 0x60 | (byte)ahead;
+    if (wall != WALL_NONE) {
+      g_view_cells[depth * 7 + 4] = (byte)wall;
     }
-    BVar5 = get_wall_type(sVar1,sVar2,shift_right);
-    sVar1 = wrap_maze_coord(sVar1 - dy);
-    sVar2 = wrap_maze_coord(sVar2 + dx);
-    BVar4 = get_maze_cell(sVar1,sVar2);
-    uVar3 = get_wall_type_flagged(sVar1,sVar2,shift_ahead);
-    g_view_cells[local_6 * 7 + 5] = (byte)BVar4 & 0x60 | (byte)uVar3;
-    if (BVar5 != WALL_NONE) {
-      g_view_cells[local_6 * 7 + 5] = (byte)BVar5;
+    wall = get_wall_type(row,col,shift_right);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    cell = get_maze_cell(row,col);
+    ahead = get_wall_type_flagged(row,col,shift_ahead);
+    g_view_cells[depth * 7 + 5] = (byte)cell & 0x60 | (byte)ahead;
+    if (wall != WALL_NONE) {
+      g_view_cells[depth * 7 + 5] = (byte)wall;
     }
-    BVar5 = get_wall_type(sVar1,sVar2,shift_right);
-    sVar1 = wrap_maze_coord(sVar1 - dy);
-    sVar2 = wrap_maze_coord(sVar2 + dx);
-    BVar4 = get_maze_cell(sVar1,sVar2);
-    uVar3 = get_wall_type_flagged(sVar1,sVar2,shift_ahead);
-    g_view_cells[local_6 * 7 + 6] = (byte)BVar4 & 0x60 | (byte)uVar3;
-    if (BVar5 != WALL_NONE) {
-      g_view_cells[local_6 * 7 + 6] = (byte)BVar5;
+    wall = get_wall_type(row,col,shift_right);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    cell = get_maze_cell(row,col);
+    ahead = get_wall_type_flagged(row,col,shift_ahead);
+    g_view_cells[depth * 7 + 6] = (byte)cell & 0x60 | (byte)ahead;
+    if (wall != WALL_NONE) {
+      g_view_cells[depth * 7 + 6] = (byte)wall;
     }
-    sVar1 = wrap_maze_coord(sVar1 + dy * 3);
-    sVar2 = wrap_maze_coord(sVar2 + dx * -3);
-    local_8 = wrap_maze_coord(sVar1 + dx);
-    local_a = wrap_maze_coord(sVar2 + dy);
+    row = wrap_maze_coord(row + dy * 3);
+    col = wrap_maze_coord(col + dx * -3);
+    row0 = wrap_maze_coord(row + dx);
+    col0 = wrap_maze_coord(col + dy);
   }
 }
 
@@ -811,22 +811,22 @@ ushort get_wall_type_flagged(short row,short col,BT_WALL_DIR shift)
 BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 
 {
-  BT_WALL_TYPE local_6;
+  BT_WALL_TYPE wall;
   
-  local_6 = *(byte *)((long)g_maze_data + (long)(short)(col + row * 0x16)) >> (shift & 0x3f) &
+  wall = *(byte *)((long)g_maze_data + (long)(short)(col + row * 0x16)) >> (shift & 0x3f) &
             WALL_SECRET;
-  if ((local_6 == WALL_SECRET) && (g_bSee_secret_doors != 0)) {
-    local_6 = WALL_DOOR;
+  if ((wall == WALL_SECRET) && (g_bSee_secret_doors != 0)) {
+    wall = WALL_DOOR;
   }
   if (g_fWalls_swapped) {
-    if (local_6 == WALL_SOLID) {
-      local_6 = WALL_DOOR;
+    if (wall == WALL_SOLID) {
+      wall = WALL_DOOR;
     }
-    else if (local_6 == WALL_DOOR) {
-      local_6 = WALL_SOLID;
+    else if (wall == WALL_DOOR) {
+      wall = WALL_SOLID;
     }
   }
-  return local_6;
+  return wall;
 }
 
 
@@ -844,10 +844,10 @@ BT_MAZE_CELL get_maze_cell(short row,short col)
 void set_maze_cell(short row,short col,byte value)
 
 {
-  byte *pbVar1;
+  byte *pCell;
   
-  pbVar1 = (byte *)((long)g_maze_data + (long)(short)(col + row * 0x16 + 0x200));
-  *pbVar1 = value & *pbVar1;
+  pCell = (byte *)((long)g_maze_data + (long)(short)(col + row * 0x16 + 0x200));
+  *pCell = value & *pCell;
 }
 
 
@@ -880,61 +880,61 @@ void set_maze_cell(short row,short col,byte value)
 void prepare_dungeon_view(void)
 
 {
-  ushort uVar1;
+  ushort cell;
   ushort depth;
   short col;
-  ushort local_6;
+  ushort far;
   
   g_view_flag = FALSE;
   reset_dungeon_view();
   if (g_light_radius != 0) {
-    local_6 = 0;
-    while (((short)local_6 < 4 && (((short)(char)g_view_cells[(short)local_6 * 7 + 3] & 0x9fU) == 0)
+    far = 0;
+    while (((short)far < 4 && (((short)(char)g_view_cells[(short)far * 7 + 3] & 0x9fU) == 0)
            )) {
-      local_6 = local_6 + 1;
+      far = far + 1;
     }
-    if (g_light_radius <= local_6) {
-      local_6 = g_light_radius - 1;
+    if (g_light_radius <= far) {
+      far = g_light_radius - 1;
     }
-    for (depth = local_6; -1 < (short)depth; depth = depth - 1) {
+    for (depth = far; -1 < (short)depth; depth = depth - 1) {
       for (col = 2; -1 < col; col = col + -1) {
-        uVar1 = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
-        if (uVar1 != 0) {
-          if ((uVar1 & 0x60) != 0) {
-            draw_wall_feature(depth,col,uVar1);
+        cell = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
+        if (cell != 0) {
+          if ((cell & 0x60) != 0) {
+            draw_wall_feature(depth,col,cell);
           }
-          if ((uVar1 & 0x9f) != 0) {
-            if ((uVar1 & 0x80) == 0) {
-              draw_wall_ahead(depth,col,(ushort)(uVar1 == 2));
+          if ((cell & 0x9f) != 0) {
+            if ((cell & 0x80) == 0) {
+              draw_wall_ahead(depth,col,(ushort)(cell == 2));
               break;
             }
-            draw_wall_side(depth,col,(ushort)((uVar1 & 0xf) == 2));
+            draw_wall_side(depth,col,(ushort)((cell & 0xf) == 2));
           }
         }
       }
       for (col = 4; col < 7; col = col + 1) {
-        uVar1 = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
-        if (uVar1 != 0) {
-          if ((uVar1 & 0x60) != 0) {
-            draw_wall_feature(depth,col,uVar1);
+        cell = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
+        if (cell != 0) {
+          if ((cell & 0x60) != 0) {
+            draw_wall_feature(depth,col,cell);
           }
-          if ((uVar1 & 0x80) == 0) {
-            draw_wall_ahead(depth,col,(ushort)(uVar1 == 2));
+          if ((cell & 0x80) == 0) {
+            draw_wall_ahead(depth,col,(ushort)(cell == 2));
             break;
           }
-          draw_wall_side(depth,col,(ushort)((uVar1 & 0xf) == 2));
+          draw_wall_side(depth,col,(ushort)((cell & 0xf) == 2));
         }
       }
     }
     mirror_view_rows();
-    for (depth = local_6; -1 < (short)depth; depth = depth - 1) {
-      uVar1 = (ushort)(char)g_view_cells[(short)depth * 7 + 3];
-      if (uVar1 != 0) {
-        if ((uVar1 & 0x60) != 0) {
-          draw_wall_feature(depth,3,uVar1);
+    for (depth = far; -1 < (short)depth; depth = depth - 1) {
+      cell = (ushort)(char)g_view_cells[(short)depth * 7 + 3];
+      if (cell != 0) {
+        if ((cell & 0x60) != 0) {
+          draw_wall_feature(depth,3,cell);
         }
-        if ((uVar1 & 0x9f) != 0) {
-          draw_wall_side(depth,3,(ushort)((uVar1 & 0xf) == 2));
+        if ((cell & 0x9f) != 0) {
+          draw_wall_side(depth,3,(ushort)((cell & 0xf) == 2));
         }
       }
     }
@@ -966,32 +966,32 @@ void prepare_dungeon_view(void)
 void clear_view_on_screen(void)
 
 {
-  short sVar1;
-  uint *puVar2;
+  short tick;
+  uint *pRow;
   
-  puVar2 = (uint *)((long)g_screen_base + 0x968);
+  pRow = (uint *)((long)g_screen_base + 0x968);
   do {
-    sVar1 = g_frame_tick;
-  } while (sVar1 != 4);
+    tick = g_frame_tick;
+  } while (tick != 4);
   do {
-    sVar1 = g_frame_tick;
-  } while (sVar1 == 4);
-  for (sVar1 = 0; sVar1 < 0x58; sVar1 = sVar1 + 1) {
-    *puVar2 = 0;
-    puVar2[1] = 0;
-    puVar2[2] = 0;
-    puVar2[3] = 0;
-    puVar2[4] = 0;
-    puVar2[5] = 0;
-    puVar2[6] = 0;
-    puVar2[7] = 0;
-    puVar2[8] = 0;
-    puVar2[9] = 0;
-    puVar2[10] = 0;
-    puVar2[0xb] = 0;
-    puVar2[0xc] = 0;
-    puVar2[0xd] = 0;
-    puVar2 = puVar2 + 0x28;
+    tick = g_frame_tick;
+  } while (tick == 4);
+  for (tick = 0; tick < 0x58; tick = tick + 1) {
+    *pRow = 0;
+    pRow[1] = 0;
+    pRow[2] = 0;
+    pRow[3] = 0;
+    pRow[4] = 0;
+    pRow[5] = 0;
+    pRow[6] = 0;
+    pRow[7] = 0;
+    pRow[8] = 0;
+    pRow[9] = 0;
+    pRow[10] = 0;
+    pRow[0xb] = 0;
+    pRow[0xc] = 0;
+    pRow[0xd] = 0;
+    pRow = pRow + 0x28;
   }
 }
 
@@ -1018,65 +1018,65 @@ void clear_view_on_screen(void)
 void reset_dungeon_view(void)
 
 {
-  byte bVar1;
+  byte last;
   ushort j;
   ushort i;
-  byte *pbVar2;
-  byte *pbVar3;
-  byte *pbVar4;
-  byte *pbVar5;
-  byte *pbVar6;
-  byte *puVar7;
-  byte *local_8;
+  byte *pEven;
+  byte *pTmp;
+  byte *pRow;
+  byte *pSrc7;
+  byte *pSrc;
+  byte *pClip;
+  byte *pOdd;
   
-  pbVar6 = g_pDpics_base;
+  pSrc = g_pDpics_base;
   for (i = 0; i < 90; i = i + 1) {
-    pbVar4 = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
-    pbVar2 = pbVar4 + 0x19;
-    local_8 = pbVar4 + 0x20;
+    pRow = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
+    pEven = pRow + 0x19;
+    pOdd = pRow + 0x20;
     for (j = 0; j < 3; j = j + 1) {
-      *pbVar4 = *pbVar6;
-      *pbVar2 = *pbVar6;
-      pbVar4[1] = pbVar6[1];
-      *local_8 = pbVar6[1];
-      pbVar4[2] = pbVar6[2];
-      pbVar2[2] = pbVar6[2];
-      pbVar4[3] = pbVar6[3];
-      local_8[2] = pbVar6[3];
-      pbVar4[4] = pbVar6[4];
-      pbVar2[4] = pbVar6[4];
-      pbVar4[5] = pbVar6[5];
-      local_8[4] = pbVar6[5];
-      pbVar3 = pbVar4 + 7;
-      pbVar4[6] = pbVar6[6];
-      pbVar5 = pbVar6 + 7;
-      pbVar2[6] = pbVar6[6];
-      pbVar2 = pbVar2 + 8;
-      pbVar4 = pbVar4 + 8;
-      *pbVar3 = *pbVar5;
-      pbVar6 = pbVar6 + 8;
-      local_8[6] = *pbVar5;
-      local_8 = local_8 + 8;
+      *pRow = *pSrc;
+      *pEven = *pSrc;
+      pRow[1] = pSrc[1];
+      *pOdd = pSrc[1];
+      pRow[2] = pSrc[2];
+      pEven[2] = pSrc[2];
+      pRow[3] = pSrc[3];
+      pOdd[2] = pSrc[3];
+      pRow[4] = pSrc[4];
+      pEven[4] = pSrc[4];
+      pRow[5] = pSrc[5];
+      pOdd[4] = pSrc[5];
+      pTmp = pRow + 7;
+      pRow[6] = pSrc[6];
+      pSrc7 = pSrc + 7;
+      pEven[6] = pSrc[6];
+      pEven = pEven + 8;
+      pRow = pRow + 8;
+      *pTmp = *pSrc7;
+      pSrc = pSrc + 8;
+      pOdd[6] = *pSrc7;
+      pOdd = pOdd + 8;
     }
-    *pbVar4 = *pbVar6;
-    *pbVar2 = *pbVar6;
-    pbVar4[2] = pbVar6[1];
-    pbVar2[2] = pbVar6[1];
-    pbVar4[4] = pbVar6[2];
-    pbVar3 = pbVar6 + 3;
-    pbVar2[4] = pbVar6[2];
-    pbVar4[6] = *pbVar3;
-    pbVar6 = pbVar6 + 4;
-    pbVar2[6] = *pbVar3;
+    *pRow = *pSrc;
+    *pEven = *pSrc;
+    pRow[2] = pSrc[1];
+    pEven[2] = pSrc[1];
+    pRow[4] = pSrc[2];
+    pTmp = pSrc + 3;
+    pEven[4] = pSrc[2];
+    pRow[6] = *pTmp;
+    pSrc = pSrc + 4;
+    pEven[6] = *pTmp;
   }
   if (g_light_radius < 4) {
     i = g_light_clip[g_light_radius * 2] - 0xf;
-    bVar1 = g_light_clip[g_light_radius * 2 + 1];
-    puVar7 = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
-    for (; i <= (ushort)(bVar1 - 0xf); i = i + 1) {
+    last = g_light_clip[g_light_radius * 2 + 1];
+    pClip = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
+    for (; i <= (ushort)(last - 0xf); i = i + 1) {
       for (j = 0; j < 0x38; j = j + 1) {
-        *puVar7 = 0;
-        puVar7 = puVar7 + 1;
+        *pClip = 0;
+        pClip = pClip + 1;
       }
     }
   }
@@ -1127,22 +1127,22 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
 
 {
   char *pcMsg;
-  short sVar2;
+  short res;
   ushort a1;
-  uint uVar1;
+  uint rand;
   BT_INPUT BVar3;
-  short local_a;
+  short action;
   
-  local_a = 0;
+  action = 0;
   if ((cell & MC_ENCOUNTER) != 0) {
     g_scripted_fight = 0;
     g_fixed_encounter = 0;
-    sVar2 = combat_round();
-    if (sVar2 == 0xff) {
+    res = combat_round();
+    if (res == 0xff) {
       return 0xff;
     }
     set_maze_cell(row,col,0x7f);
-    local_a = 1;
+    action = 1;
   }
   if (((cell & MC_DARKNESS) != 0) && ((g_bSquare_msg_shown & 1) == 0)) {
     g_bSquare_msg_shown = g_bSquare_msg_shown | 1;
@@ -1152,13 +1152,13 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     refresh_dungeon_view();
   }
   if ((cell & MC_SPECIAL) != 0) {
-    sVar2 = find_maze_trigger(0x20,8);
-    if (sVar2 != 0xff) {
-      a1 = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
+    res = find_maze_trigger(0x20,8);
+    if (res != 0xff) {
+      a1 = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(res + 0x410));
       goto LAB_000273fa;
     }
-    sVar2 = find_maze_trigger(0x40,0x10);
-    if (sVar2 != 0xff) {
+    res = find_maze_trigger(0x40,0x10);
+    if (res != 0xff) {
       g_bAntimagic = g_bAntimagic + 1;
       if (g_cLevitation_turns != '\0') {
         g_cLevitation_turns = '\0';
@@ -1179,8 +1179,8 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
         redraw_status_area();
       }
     }
-    sVar2 = find_maze_trigger(0x90,8);
-    if ((sVar2 != 0xff) && ((g_bSquare_msg_shown & 2) == 0)) {
+    res = find_maze_trigger(0x90,8);
+    if ((res != 0xff) && ((g_bSquare_msg_shown & 2) == 0)) {
       g_bSquare_msg_shown = g_bSquare_msg_shown | 2;
       if (g_light_radius != 0) {
         g_light_radius = 1;
@@ -1188,61 +1188,61 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
       print_string("\nSmoke in your eyes!");
       refresh_dungeon_view();
     }
-    sVar2 = find_maze_trigger(0x60,8);
-    if (sVar2 != 0xff) {
-      g_party_row = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
-      g_party_col = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x411));
+    res = find_maze_trigger(0x60,8);
+    if (res != 0xff) {
+      g_party_row = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(res + 0x410));
+      g_party_col = (ushort)*(byte *)((long)g_maze_data + (uint)(ushort)(res + 0x411));
       return 1;
     }
-    sVar2 = find_maze_trigger(0x80,8);
-    if (sVar2 != 0xff) {
+    res = find_maze_trigger(0x80,8);
+    if (res != 0xff) {
       g_fSpinner = true;
     }
-    sVar2 = find_maze_trigger(0xa0,0x10);
-    if (sVar2 != 0xff) {
-      sVar2 = damage_party_by_level();
-      if (sVar2 == 0xff) {
+    res = find_maze_trigger(0xa0,0x10);
+    if (res != 0xff) {
+      res = damage_party_by_level();
+      if (res == 0xff) {
         return 0xff;
       }
       g_fDamage_square = true;
     }
-    sVar2 = find_maze_trigger(0xc0,8);
-    if (sVar2 != 0xff) {
+    res = find_maze_trigger(0xc0,8);
+    if (res != 0xff) {
       g_fSp_regen_square = true;
     }
-    sVar2 = find_maze_trigger(0xd0,8);
-    if (sVar2 != 0xff) {
+    res = find_maze_trigger(0xd0,8);
+    if (res != 0xff) {
       g_fApport_square = true;
     }
-    sVar2 = find_maze_trigger(0xe0,8);
-    if ((sVar2 != 0xff) && ((g_bSquare_msg_shown & 4) == 0)) {
+    res = find_maze_trigger(0xe0,8);
+    if ((res != 0xff) && ((g_bSquare_msg_shown & 4) == 0)) {
       g_bSquare_msg_shown = g_bSquare_msg_shown | 4;
       print_obfuscated_message
-                ((byte *)((uint)(ushort)((*(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x431)
+                ((byte *)((uint)(ushort)((*(byte *)((long)g_maze_data + (uint)(ushort)(res + 0x431)
                                                    ) - 0xf8) * 0x100 +
                                         (ushort)*(byte *)((long)g_maze_data +
-                                                         (uint)(ushort)(sVar2 + 0x430))) +
+                                                         (uint)(ushort)(res + 0x430))) +
                          (long)g_maze_data));
     }
-    sVar2 = find_maze_trigger(0xf0,8);
-    if (sVar2 != 0xff) {
-      g_monster_group_type[0] = *(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x410));
-      g_monster_group_count[0] = *(byte *)((long)g_maze_data + (uint)(ushort)(sVar2 + 0x411));
+    res = find_maze_trigger(0xf0,8);
+    if (res != 0xff) {
+      g_monster_group_type[0] = *(byte *)((long)g_maze_data + (uint)(ushort)(res + 0x410));
+      g_monster_group_count[0] = *(byte *)((long)g_maze_data + (uint)(ushort)(res + 0x411));
       g_group_count = 0;
       g_fixed_encounter = 1;
-      sVar2 = combat_round();
-      if (sVar2 == 0xff) {
+      res = combat_round();
+      if (res == 0xff) {
         return 0xff;
       }
       set_maze_cell(row,col,0xfb);
-      local_a = 1;
+      action = 1;
     }
   }
                     /* long Random(void)   [XBIOS $11] */
   if (((cell & MC_TRAP) == 0) ||
-     ((g_cLevitation_turns != '\0' && (uVar1 = Random(), (uVar1 & 3) != 0)))) {
+     ((g_cLevitation_turns != '\0' && (rand = Random(), (rand & 3) != 0)))) {
     if ((cell & MC_STAIRS_MASK) == 0) {
-      return local_a;
+      return action;
     }
     if ((g_bSquare_msg_shown & 8) == 0) {
       g_bSquare_msg_shown = g_bSquare_msg_shown | 8;
@@ -1261,24 +1261,24 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
         clear_valid_choices();
         if ((BVar3 == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == BVar3)) {
           clear_requester();
-          return local_a;
+          return action;
         }
       } while ((BVar3 != INPUT_Y) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != BVar3));
       return (cell & 1) + 2;
     }
-    return local_a;
+    return action;
   }
   set_maze_cell(row,col,0xef);
-  if (local_a == 1) {
+  if (action == 1) {
     refresh_dungeon_view();
   }
   a1 = 10;
 LAB_000273fa:
-  sVar2 = spidergod_statue_special(a1);
-  if (sVar2 != 0) {
-    local_a = sVar2;
+  res = spidergod_statue_special(a1);
+  if (res != 0) {
+    action = res;
   }
-  return local_a;
+  return action;
 }
 
 
@@ -1293,23 +1293,23 @@ LAB_000273fa:
 void print_obfuscated_message(byte *msg)
 
 {
-  byte bVar1;
-  byte *pbVar2;
-  byte abStack_cc [200];
+  byte ch;
+  byte *pDst;
+  byte buf [200];
   
-  pbVar2 = abStack_cc;
+  pDst = buf;
   while( true ) {
-    bVar1 = *msg & 0x7f;
-    if (bVar1 == 0x5c) break;
-    if (bVar1 == 0) {
-      bVar1 = 10;
+    ch = *msg & 0x7f;
+    if (ch == 0x5c) break;
+    if (ch == 0) {
+      ch = 10;
     }
-    *pbVar2 = bVar1;
-    pbVar2 = pbVar2 + 1;
+    *pDst = ch;
+    pDst = pDst + 1;
     msg = msg + 1;
   }
-  *pbVar2 = 0;
-  print_string((char *)abStack_cc);
+  *pDst = 0;
+  print_string((char *)buf);
 }
 
 
@@ -1350,7 +1350,7 @@ short damage_party_by_level(void)
 
 {
   ushort target;
-  short sVar1;
+  short result;
   
   g_monster_special = MATK_NONE;
   g_current_actor = 0;
@@ -1362,8 +1362,8 @@ short damage_party_by_level(void)
     }
     target = g_current_actor;
     g_current_actor = g_current_actor + 1;
-    sVar1 = apply_status_effect(target);
-  } while (sVar1 != 0xff);
+    result = apply_status_effect(target);
+  } while (result != 0xff);
   return 0xff;
 }
 
@@ -1378,35 +1378,35 @@ short damage_party_by_level(void)
 void disarm_traps_ahead(void)
 
 {
-  byte *pbVar1;
-  short local_e;
-  short local_c;
-  short local_a;
-  short local_8;
-  short local_6;
+  byte *pCell;
+  short col;
+  short row;
+  short n;
+  short dcol;
+  short drow;
   
   if (g_picture_set != PICSET_CITY) {
-    local_8 = 0;
-    local_6 = 0;
-    local_c = g_party_row;
-    local_e = g_party_col;
+    dcol = 0;
+    drow = 0;
+    row = g_party_row;
+    col = g_party_col;
     if (g_facing == FACE_NORTH) {
-      local_6 = 1;
+      drow = 1;
     }
     else if (g_facing == FACE_SOUTH) {
-      local_6 = -1;
+      drow = -1;
     }
     else if (g_facing == FACE_EAST) {
-      local_8 = 1;
+      dcol = 1;
     }
     else if (g_facing == FACE_WEST) {
-      local_8 = -1;
+      dcol = -1;
     }
-    for (local_a = 0; local_a < 3; local_a = local_a + 1) {
-      local_c = wrap_maze_coord(local_c + local_6);
-      local_e = wrap_maze_coord(local_e + local_8);
-      pbVar1 = (byte *)((long)g_maze_data + (long)(short)(local_e + local_c * 0x16 + 0x200));
-      *pbVar1 = *pbVar1 & 0xef;
+    for (n = 0; n < 3; n = n + 1) {
+      row = wrap_maze_coord(row + drow);
+      col = wrap_maze_coord(col + dcol);
+      pCell = (byte *)((long)g_maze_data + (long)(short)(col + row * 0x16 + 0x200));
+      *pCell = *pCell & 0xef;
     }
   }
 }
@@ -1628,9 +1628,9 @@ void draw_wall_ahead(short depth,short col,BOOL16 is_door)
 void load_dungeon_pics(void)
 
 {
-  short sVar1;
-  short sVar2;
-  long iVar3;
+  short wall_words;
+  short feature_words;
+  long offset;
   short i;
   char fname_char;
   short fh;
@@ -1674,11 +1674,11 @@ void load_dungeon_pics(void)
     Fclose(fh);
   }
   g_view_mfdb.pFd_addr = g_pView_buf;
-  iVar3 = 2520;
+  offset = 2520;
   for (i = 0; i < 11; i = i + 1) {
-    sVar1 = (short)(g_side_wall_src_dx[i] + g_side_wall_src[i].nX2 + 0xf) / 0x10;
-    g_pic_mfdb[i].nFd_wdwidth = sVar1;
-    g_pic_mfdb[i].nFd_w = sVar1 << 4;
+    wall_words = (short)(g_side_wall_src_dx[i] + g_side_wall_src[i].nX2 + 0xf) / 0x10;
+    g_pic_mfdb[i].nFd_wdwidth = wall_words;
+    g_pic_mfdb[i].nFd_w = wall_words << 4;
     g_pic_mfdb[i].nFd_nplanes = 4;
     g_pic_mfdb[i].nFd_stand = 1;
     g_pic_mfdb[i].nFd_r1 = 0;
@@ -1686,32 +1686,32 @@ void load_dungeon_pics(void)
     g_pic_mfdb[i].nFd_r3 = 0;
     g_pic_mfdb[i].nFd_h = g_side_wall_src[i].nY2 + 1;
     if (i < 4) {
-      g_pic_mfdb[(short)(i + 4)].pFd_addr = g_pDpics_base + iVar3;
-      g_pic_mfdb[i].pFd_addr = g_pDpics_base + iVar3;
-      iVar3 = (short)(sVar1 * 8 * g_pic_mfdb[i].nFd_h) + iVar3;
+      g_pic_mfdb[(short)(i + 4)].pFd_addr = g_pDpics_base + offset;
+      g_pic_mfdb[i].pFd_addr = g_pDpics_base + offset;
+      offset = (short)(wall_words * 8 * g_pic_mfdb[i].nFd_h) + offset;
     }
   }
   g_pic_mfdb[8].pFd_addr = g_pic_mfdb[2].pFd_addr;
   g_pic_mfdb[9].pFd_addr = g_pic_mfdb[3].pFd_addr;
   g_pic_mfdb[10].pFd_addr = g_pic_mfdb[3].pFd_addr;
   for (i = 0; i < 6; i = i + 1) {
-    sVar2 = (short)(g_feature_src_dx[i] + g_feature_src[i].nX2 + 0xf) / 0x10;
-    g_pic_mfdb2[i].nFd_wdwidth = sVar2;
-    g_pic_mfdb2[i].nFd_w = sVar2 << 4;
+    feature_words = (short)(g_feature_src_dx[i] + g_feature_src[i].nX2 + 0xf) / 0x10;
+    g_pic_mfdb2[i].nFd_wdwidth = feature_words;
+    g_pic_mfdb2[i].nFd_w = feature_words << 4;
     g_pic_mfdb2[i].nFd_nplanes = 4;
     g_pic_mfdb2[i].nFd_stand = 1;
     g_pic_mfdb2[i].nFd_r1 = 0;
     g_pic_mfdb2[i].nFd_r2 = 0;
     g_pic_mfdb2[i].nFd_r3 = 0;
-    g_pic_mfdb2[i].pFd_addr = g_pDpics_base + iVar3;
-    sVar1 = g_feature_src[i].nY2 + 1;
-    g_pic_mfdb2[i].nFd_h = sVar1;
-    iVar3 = (short)(sVar2 * 8 * sVar1) + iVar3;
+    g_pic_mfdb2[i].pFd_addr = g_pDpics_base + offset;
+    wall_words = g_feature_src[i].nY2 + 1;
+    g_pic_mfdb2[i].nFd_h = wall_words;
+    offset = (short)(feature_words * 8 * wall_words) + offset;
   }
   for (i = 0; i < 10; i = i + 1) {
-    sVar1 = (short)(g_ahead_wall_src_dx[i] + g_ahead_wall_src[i].nX2 + 0xf) / 0x10;
-    g_pic_mfdb3[i].nFd_wdwidth = sVar1;
-    g_pic_mfdb3[i].nFd_w = sVar1 << 4;
+    wall_words = (short)(g_ahead_wall_src_dx[i] + g_ahead_wall_src[i].nX2 + 0xf) / 0x10;
+    g_pic_mfdb3[i].nFd_wdwidth = wall_words;
+    g_pic_mfdb3[i].nFd_w = wall_words << 4;
     g_pic_mfdb3[i].nFd_nplanes = 4;
     g_pic_mfdb3[i].nFd_stand = 1;
     g_pic_mfdb3[i].nFd_r1 = 0;
@@ -1719,8 +1719,8 @@ void load_dungeon_pics(void)
     g_pic_mfdb3[i].nFd_r3 = 0;
     g_pic_mfdb3[i].nFd_h = g_ahead_wall_src[i].nY2 + 1;
     if (i < 8) {
-      g_pic_mfdb3[i].pFd_addr = g_pDpics_base + iVar3;
-      iVar3 = (short)(sVar1 * 8 * g_pic_mfdb3[i].nFd_h) + iVar3;
+      g_pic_mfdb3[i].pFd_addr = g_pDpics_base + offset;
+      offset = (short)(wall_words * 8 * g_pic_mfdb3[i].nFd_h) + offset;
     }
   }
   g_pic_mfdb3[8].pFd_addr = g_pic_mfdb3[5].pFd_addr;
@@ -1758,16 +1758,16 @@ short spidergod_statue_special(short a1)
 {
   char *pcMsg2;
   char *pcMsg;
-  byte bVar7;
+  byte wall;
   short extraout_D0w;
   BOOL16 BVar3;
-  long lVar1;
-  long iVar2;
-  ushort uVar4;
+  long cmp;
+  long slot;
+  ushort row;
   BT_INPUT BVar5;
-  short sVar6;
-  ushort local_8;
-  short local_6;
+  short result;
+  ushort who;
+  short n;
   
   switch(a1) {
   case 10:
@@ -1794,24 +1794,24 @@ short spidergod_statue_special(short a1)
     draw_picture_by_name("Spidergod");
     clear_requester();
     print_string("There is a statue of a large spider here. you can\n\nSearch it");
-    uVar4 = g_text_row;
+    row = g_text_row;
     g_text_row = 10;
     print_string("~\n     (EXIT)   ");
     do {
       set_valid_choices(0xb,0xb);
-      set_valid_choices(uVar4,uVar4);
+      set_valid_choices(row,row);
       BVar5 = wait_for_input();
       clear_valid_choices();
       if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-    } while ((BVar5 != INPUT_S) && ((BT_INPUT)(uVar4 + INPUT_MENU_1) != BVar5));
+    } while ((BVar5 != INPUT_S) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
     print_string("\n\nThat was not a wise move!");
     scroll_delay(8);
     g_monster_group_type[0] = 0x28;
     g_monster_group_count[0] = 1;
     g_group_count = 0;
     g_fixed_encounter = 1;
-    sVar6 = combat_round();
-    if (sVar6 == 0xff) {
+    result = combat_round();
+    if (result == 0xff) {
       return 0xff;
     }
     if (g_combat_over != 0) goto LAB_0002841a;
@@ -1826,11 +1826,11 @@ short spidergod_statue_special(short a1)
     print_string(
                 "A light beam from the surface is mirrored down here and focused to a burning ray, blocking the corridor. Do you wish to:\n\nTry crossing"
                 );
-    uVar4 = g_text_row;
+    row = g_text_row;
     g_text_row = 10;
     print_string("~\n     (EXIT)   ");
     do {
-      set_valid_choices(uVar4,uVar4);
+      set_valid_choices(row,row);
       set_valid_choices(0xb,0xb);
       BVar5 = wait_for_input();
       clear_valid_choices();
@@ -1840,12 +1840,12 @@ short spidergod_statue_special(short a1)
       if (BVar5 == INPUT_MENU_12) {
         return 6;
       }
-    } while ((BVar5 != INPUT_T) && ((BT_INPUT)(uVar4 + INPUT_MENU_1) != BVar5));
-    for (local_8 = 0; (short)local_8 < 7; local_8 = local_8 + 1) {
+    } while ((BVar5 != INPUT_T) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
+    for (who = 0; (short)who < 7; who = who + 1) {
       g_damage_total = 0x1e;
       g_monster_special = MATK_NONE;
-      sVar6 = apply_status_effect(local_8);
-      if (sVar6 == 0xff) {
+      result = apply_status_effect(who);
+      if (result == 0xff) {
         return 0xff;
       }
     }
@@ -1907,16 +1907,16 @@ LAB_000285be:
     g_monster_group_count[0] = 1;
     g_fixed_encounter = 1;
     g_group_count = 0;
-    sVar6 = combat_round();
-    if (sVar6 == 0xff) {
+    result = combat_round();
+    if (result == 0xff) {
       return 0xff;
     }
     if (g_combat_over != 0) {
       return 6;
     }
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-      iVar2 = find_item_slot(g_current_actor,ITEMID_EYE);
-      if ((short)iVar2 != 0) {
+      slot = find_item_slot(g_current_actor,ITEMID_EYE);
+      if ((short)slot != 0) {
         clear_requester();
         pick_party_member(g_current_actor);
         pcMsg = " has found an eye.";
@@ -1934,8 +1934,8 @@ LAB_000285be:
       clear_requester();
       draw_picture_by_name("Throne");
       print_string("You are at the Baron\'s throne. Who wishes to sit on it?");
-      sVar6 = prompt_cancel();
-      g_current_actor = (byte)sVar6;
+      result = prompt_cancel();
+      g_current_actor = (byte)result;
       if (g_current_actor == 0) {
         return 6;
       }
@@ -1944,8 +1944,8 @@ LAB_000285be:
           CLASS_BARD) break;
       g_damage_total = 0xf;
       g_monster_special = MATK_NONE;
-      sVar6 = apply_status_effect(g_current_actor);
-      if (sVar6 == 0xff) {
+      result = apply_status_effect(g_current_actor);
+      if (result == 0xff) {
         return 0xff;
       }
       print_string("\n\nOuch! That hurt!");
@@ -1954,10 +1954,10 @@ LAB_000285be:
     }
     print_string("\n\nThe sound of grating stone is heard.");
     scroll_delay(6);
-    bVar7 = 0x52;
-    sVar6 = g_party_row;
+    wall = 0x52;
+    result = g_party_row;
 LAB_000287a8:
-    store_maze_wall(bVar7,sVar6,g_party_col);
+    store_maze_wall(wall,result,g_party_col);
     break;
   case 0x19:
                     /* code 25 -- the Captain of the Guard, who attacks */
@@ -1986,21 +1986,21 @@ LAB_000287a8:
     g_monster_group_count[0] = 6;
     g_fixed_encounter = 6;
     g_group_count = 0;
-    sVar6 = combat_round();
-    if (sVar6 == 0xff) {
+    result = combat_round();
+    if (result == 0xff) {
       return 0xff;
     }
     if (g_combat_over != 0) {
       return 6;
     }
-    local_6 = 0;
+    n = 0;
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-      iVar2 = find_item_slot(g_current_actor,ITEMID_ROBES);
-      if ((short)iVar2 != 0) {
-        local_6 = local_6 + 1;
+      slot = find_item_slot(g_current_actor,ITEMID_ROBES);
+      if ((short)slot != 0) {
+        n = n + 1;
       }
     }
-    if (local_6 != 0) {
+    if (n != 0) {
       clear_requester();
       pcMsg = "You found some robes.";
 LAB_000286f4:
@@ -2014,8 +2014,8 @@ LAB_000286f4:
     BVar3 = party_has_item(ITEMID_CRYSTAL_SWORD);
     if (BVar3 == FALSE) {
       for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-        iVar2 = find_item_slot(g_current_actor,ITEMID_CRYSTAL_SWORD);
-        if ((short)iVar2 != 0) {
+        slot = find_item_slot(g_current_actor,ITEMID_CRYSTAL_SWORD);
+        if ((short)slot != 0) {
           clear_requester();
           pick_party_member(g_current_actor);
           pcMsg = " has found a Crystal sword.";
@@ -2041,11 +2041,11 @@ LAB_0002898e:
                 ("\"Once man alive\nNow living death\nIt drinketh blood\nN\' stealeth breath.\"");
       clear_requester();
       print_string("Will you:\n\nAnswer riddle\nFight him");
-      uVar4 = g_text_row;
+      row = g_text_row;
       g_text_row = 10;
       print_string("~\n     (EXIT)   ");
       do {
-        set_valid_choices(uVar4 - 1,uVar4);
+        set_valid_choices(row - 1,row);
         set_valid_choices(0xb,0xb);
         BVar5 = wait_for_input();
         clear_valid_choices();
@@ -2055,13 +2055,13 @@ LAB_0002898e:
         if (BVar5 == INPUT_MENU_12) {
           return 6;
         }
-        if ((BVar5 == 0x46) || ((BT_INPUT)(uVar4 + INPUT_MENU_1) == BVar5)) goto LAB_000285be;
-      } while ((BVar5 != 0x41) && ((BT_INPUT)(uVar4 + INPUT_ENCOUNTER_ALT) != BVar5));
+        if ((BVar5 == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == BVar5)) goto LAB_000285be;
+      } while ((BVar5 != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != BVar5));
       clear_requester();
       print_string("\"What say thee?\"\n\n");
       extraout_D0w = prompt_name_input();
-      lVar1 = strcmp(g_pInput_text,"VAMPIRE");
-      if ((short)lVar1 == 0) break;
+      cmp = strcmp(g_pInput_text,"VAMPIRE");
+      if ((short)cmp == 0) break;
       clear_requester();
       print_line_delay("\"Wrong,\" he says.");
     }
@@ -2077,8 +2077,8 @@ LAB_0002898e:
       return 0;
     }
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-      iVar2 = find_item_slot(g_current_actor,ITEMID_SILVR_SQUARE);
-      if ((short)iVar2 != 0) {
+      slot = find_item_slot(g_current_actor,ITEMID_SILVR_SQUARE);
+      if ((short)slot != 0) {
         clear_requester();
         pick_party_member(g_current_actor);
         pcMsg = " has found a silver square.";
@@ -2096,11 +2096,11 @@ LAB_0002898e:
     print_string("Past warscapes fought by men long dead, and treasures lost on bloodied fields, ");
     print_string("the One God lifts his thorn-crowned head, and lays a strength on friendly..\n\n");
     extraout_D0w = prompt_name_input();
-    lVar1 = strcmp(g_pInput_text,"SHIELDS");
-    if ((short)lVar1 == 0) {
+    cmp = strcmp(g_pInput_text,"SHIELDS");
+    if ((short)cmp == 0) {
       for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-        iVar2 = find_item_slot(g_current_actor,ITEMID_YBARRASHIELD);
-        if ((short)iVar2 != 0) {
+        slot = find_item_slot(g_current_actor,ITEMID_YBARRASHIELD);
+        if ((short)slot != 0) {
           clear_requester();
           pick_party_member(g_current_actor);
           pcMsg = " found a shield.";
@@ -2121,13 +2121,13 @@ LAB_0002898e:
       }
       if ((g_characters[g_party_slot_to_char[g_current_actor]].status
           & ST_EMPTY) != 0) break;
-      local_6 = 0;
-      while ((local_6 < 8 &&
+      n = 0;
+      while ((n < 8 &&
              ((g_characters[g_party_slot_to_char[g_current_actor]].
-               pItems[local_6] & 0xff) != 0x10))) {
-        local_6 = local_6 + 1;
+               pItems[n] & 0xff) != 0x10))) {
+        n = n + 1;
       }
-      if (7 < local_6) {
+      if (7 < n) {
         return robed_men_encounter();
       }
       g_current_actor = g_current_actor + 1;
@@ -2144,16 +2144,16 @@ LAB_0002898e:
       print_string(
                   "An old statue of a fifteen foot tall warrior stands before you. Will you:\n\nApproach it"
                   );
-      uVar4 = g_text_row;
+      row = g_text_row;
       g_text_row = 10;
       print_string("~\n     (EXIT)   ");
       do {
-        set_valid_choices(uVar4,uVar4);
+        set_valid_choices(row,row);
         set_valid_choices(0xb,0xb);
         BVar5 = wait_for_input();
         clear_valid_choices();
         if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-      } while ((BVar5 != 0x41) && ((BT_INPUT)(uVar4 + INPUT_MENU_1) != BVar5));
+      } while ((BVar5 != 0x41) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
       BVar3 = party_has_item(ITEMID_EYE);
       if (BVar3 != FALSE) {
         return eye_statue_teleport();
@@ -2176,16 +2176,16 @@ LAB_0002898e:
         clear_requester();
         print_string("Will you:");
         print_string("\n\nAnswer question\nFight him");
-        bVar7 = g_text_row;
-        uVar4 = g_text_row;
+        wall = g_text_row;
+        row = g_text_row;
         g_text_row = 10;
         print_string("~\n     (EXIT)   ");
         set_valid_choices(0xb,0xb);
-        set_valid_choices(uVar4 - 1,(ushort)bVar7);
+        set_valid_choices(row - 1,(ushort)wall);
         BVar5 = wait_for_input();
         clear_valid_choices();
         if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-        if ((BVar5 == 0x46) || ((BT_INPUT)(uVar4 + INPUT_MENU_1) == BVar5)) {
+        if ((BVar5 == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == BVar5)) {
           g_monster_group_type[0] = 0x7f;
           g_monster_group_type[2] = 0x4e;
           g_monster_group_type[1] = 0x4e;
@@ -2194,12 +2194,12 @@ LAB_0002898e:
           g_group_count = 2;
           goto LAB_000285da;
         }
-      } while ((BVar5 != 0x41) && ((BT_INPUT)(uVar4 + INPUT_ENCOUNTER_ALT) != BVar5));
+      } while ((BVar5 != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != BVar5));
       clear_requester();
       print_string("\"Speak up, youngster!\"\n\n");
       extraout_D0w = prompt_name_input();
-      lVar1 = strcmp(g_pInput_text,"SKULL");
-      if (((short)lVar1 == 0) || (lVar1 = strcmp(g_pInput_text,"SKULL TAVERN"), (short)lVar1 == 0))
+      cmp = strcmp(g_pInput_text,"SKULL");
+      if (((short)cmp == 0) || (cmp = strcmp(g_pInput_text,"SKULL TAVERN"), (short)cmp == 0))
       break;
       clear_requester();
       print_line_delay("\"Wrong,\" the old man says.");
@@ -2217,8 +2217,8 @@ LAB_0002898e:
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Name the one of cold, foretold twofold:\"\n\n");
     extraout_D0w = prompt_name_input();
-    lVar1 = strcmp(g_pInput_text,"STONE GOLEM");
-    if ((short)lVar1 == 0) {
+    cmp = strcmp(g_pInput_text,"STONE GOLEM");
+    if ((short)cmp == 0) {
       g_party_row = 8;
       g_party_col = 9;
       goto LAB_00028ff2;
@@ -2233,13 +2233,13 @@ LAB_0002898e:
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Name the endless byway and your path shall be guaranteed:\"\n");
     extraout_D0w = prompt_name_input();
-    lVar1 = strcmp(g_pInput_text,"SINISTER");
-    if ((short)lVar1 == 0) {
+    cmp = strcmp(g_pInput_text,"SINISTER");
+    if ((short)cmp == 0) {
       print_line_delay("\n\"Right...\"");
       clear_requester();
       pcMsg = "m^an^en^";
-      bVar7 = 0x58;
-      sVar6 = 6;
+      wall = 0x58;
+      result = 6;
       goto LAB_000287a8;
     }
     pcMsg = "\n\"Wrong...\"";
@@ -2256,8 +2256,8 @@ LAB_0002841a:
       return 0;
     }
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-      iVar2 = find_item_slot(g_current_actor,ITEMID_SILVR_TRIANG);
-      if ((short)iVar2 != 0) {
+      slot = find_item_slot(g_current_actor,ITEMID_SILVR_TRIANG);
+      if ((short)slot != 0) {
         clear_requester();
         pick_party_member(g_current_actor);
         pcMsg = " has found a silver triangle.";
@@ -2276,28 +2276,28 @@ LAB_000289ac:
       print_string(
                   "A crystal statue comes to life before you, ready to attack! Will you:\n\nFight it"
                   );
-      uVar4 = g_text_row;
+      row = g_text_row;
       g_text_row = 10;
       print_string("~\n     (EXIT)   ");
       do {
-        set_valid_choices(uVar4,uVar4);
+        set_valid_choices(row,row);
         set_valid_choices(0xb,0xb);
         BVar5 = wait_for_input();
         clear_valid_choices();
         if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-      } while ((BVar5 != 0x46) && ((BT_INPUT)(uVar4 + INPUT_MENU_1) != BVar5));
+      } while ((BVar5 != 0x46) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
       g_monster_group_type[0] = 0x77;
       g_monster_group_count[0] = 1;
       g_fixed_encounter = 1;
       g_group_count = 0;
-      sVar6 = combat_round();
-      if (sVar6 == 0xff) {
+      result = combat_round();
+      if (result == 0xff) {
         return 0xff;
       }
       if (g_combat_over != 0) break;
       for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-        sVar6 = find_equipped_item_of_power(g_current_actor,9);
-        if (sVar6 != 0) goto LAB_00028408;
+        result = find_equipped_item_of_power(g_current_actor,9);
+        if (result != 0) goto LAB_00028408;
       }
       print_line_delay("Something is happening to the golem\'s shattered body...");
     }
@@ -2329,8 +2329,8 @@ LAB_000289ac:
     clear_requester();
     print_line_delay("Good luck, and remember, seeing is not always believing.\n\n");
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-      iVar2 = find_item_slot(g_current_actor,ITEMID_ONYX_KEY);
-      if ((short)iVar2 != 0) {
+      slot = find_item_slot(g_current_actor,ITEMID_ONYX_KEY);
+      if ((short)slot != 0) {
         clear_requester();
         pick_party_member(g_current_actor);
         print_string(" got a key.\n\n");
@@ -2366,16 +2366,16 @@ LAB_000289ac:
     if (extraout_D0w == 0) {
       return 6;
     }
-    lVar1 = strcmp(g_pInput_text,"CIRCLE");
-    if ((short)lVar1 != 0) {
+    cmp = strcmp(g_pInput_text,"CIRCLE");
+    if ((short)cmp != 0) {
       clear_requester();
       print_line_delay("\"Wrong!\"");
       return 6;
     }
     clear_requester();
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-      iVar2 = find_item_slot(g_current_actor,ITEMID_SILVR_CIRCLE);
-      if ((short)iVar2 != 0) {
+      slot = find_item_slot(g_current_actor,ITEMID_SILVR_CIRCLE);
+      if ((short)slot != 0) {
         pick_party_member(g_current_actor);
         pcMsg = " has found a silver circle.";
         goto LAB_000286f4;
@@ -2399,12 +2399,12 @@ LAB_000289ac:
       do {
         clear_requester();
         print_string("Will you:\n\nBuy item\nFight him");
-        uVar4 = g_text_row;
+        row = g_text_row;
         g_text_row = 10;
         print_string("~\n     (EXIT)   ");
         while( true ) {
           set_valid_choices(0xb,0xb);
-          set_valid_choices(uVar4 - 1,uVar4);
+          set_valid_choices(row - 1,row);
           clear_current_cell_bits(0xfb);
           BVar5 = wait_for_input();
           clear_valid_choices();
@@ -2414,8 +2414,8 @@ LAB_000289ac:
           if (BVar5 == INPUT_MENU_12) {
             return 1;
           }
-          if ((BVar5 == 0x42) || ((BT_INPUT)(uVar4 + INPUT_ENCOUNTER_ALT) == BVar5)) break;
-          if ((BVar5 == 0x46) || ((BT_INPUT)(uVar4 + INPUT_MENU_1) == BVar5)) {
+          if ((BVar5 == 0x42) || ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) == BVar5)) break;
+          if ((BVar5 == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == BVar5)) {
             clear_requester();
             print_and_wait_continue
                       (
@@ -2429,8 +2429,8 @@ LAB_000289ac:
             g_monster_group_count[1] = 3;
             g_monster_group_count[0] = 3;
             g_group_count = 2;
-            sVar6 = combat_round();
-            if (sVar6 == 0xff) {
+            result = combat_round();
+            if (result == 0xff) {
               return 0xff;
             }
             if (g_combat_over == 0) {
@@ -2441,15 +2441,15 @@ LAB_000289ac:
         }
         clear_requester();
         print_string("Who will pay?");
-        sVar6 = prompt_cancel();
-      } while (sVar6 == 0);
+        result = prompt_cancel();
+      } while (result == 0);
       clear_requester();
-      if (g_characters[g_party_slot_to_char[sVar6]].pItems[7] == 0) {
-        if (49999 < g_characters[g_party_slot_to_char[sVar6]].dwGold) {
-          add_item_to_inventory(sVar6,ITEMID_MASTER_KEY);
-          g_characters[g_party_slot_to_char[sVar6]].dwGold =
-               g_characters[g_party_slot_to_char[sVar6]].dwGold - 50000;
-          print_cast_list_entry(sVar6);
+      if (g_characters[g_party_slot_to_char[result]].pItems[7] == 0) {
+        if (49999 < g_characters[g_party_slot_to_char[result]].dwGold) {
+          add_item_to_inventory(result,ITEMID_MASTER_KEY);
+          g_characters[g_party_slot_to_char[result]].dwGold =
+               g_characters[g_party_slot_to_char[result]].dwGold - 50000;
+          print_cast_list_entry(result);
           pcMsg = " got a key.";
           goto LAB_00028af6;
         }
@@ -2469,9 +2469,9 @@ LAB_000289ac:
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Speak the seven of the One God, in Sequence, and seek the lost stairs:\"");
     clear_current_cell_bits(0xfb);
-    local_6 = 0;
+    n = 0;
     while( true ) {
-      if (6 < local_6) {
+      if (6 < n) {
         clear_requester();
         print_line_delay("\"Well done, oh faithful one.\"");
         store_maze_content(2,9,3);
@@ -2480,25 +2480,25 @@ LAB_000289ac:
       print_string("\n");
       scroll_delay(1);
       extraout_D0w = prompt_name_input();
-      lVar1 = strcmp(g_pInput_text,g_apszSpidergod_words[local_6]);
-      if ((short)lVar1 != 0) break;
-      local_6 = local_6 + 1;
+      cmp = strcmp(g_pInput_text,g_apszSpidergod_words[n]);
+      if ((short)cmp != 0) break;
+      n = n + 1;
     }
     goto LAB_00028ff2;
   case 0x2f:
                     /* code 47 -- a large black coffin; open it and a Vampire Lord rises */
     clear_requester();
     print_string("There is a large black coffin in this tomb. Do you wish to:\n\nOpen it");
-    uVar4 = g_text_row;
+    row = g_text_row;
     g_text_row = 10;
     print_string("~\n     (EXIT)   ");
     do {
       set_valid_choices(0xb,0xb);
-      set_valid_choices(uVar4,uVar4);
+      set_valid_choices(row,row);
       BVar5 = wait_for_input();
       clear_valid_choices();
       if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_12)) goto LAB_0002841a;
-    } while ((BVar5 != 0x4f) && ((BT_INPUT)(uVar4 + INPUT_MENU_1) != BVar5));
+    } while ((BVar5 != 0x4f) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
     clear_requester();
     print_and_wait_continue("A Vampire Lord rises from the coffin. He seems rather disturbed.");
     g_monster_group_type[0] = 0x6e;
@@ -2507,8 +2507,8 @@ LAB_000285d4:
 LAB_000285da:
     g_monster_group_count[0] = 1;
     g_fixed_encounter = 1;
-    sVar6 = combat_round();
-    if (sVar6 == 0xff) {
+    result = combat_round();
+    if (result == 0xff) {
       return 0xff;
     }
 LAB_000285e8:
@@ -2540,11 +2540,11 @@ LAB_000285e8:
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Name the greatest son of Odin and win his aid.\"");
     extraout_D0w = prompt_name_input();
-    lVar1 = strcmp(g_pInput_text,"THOR");
-    if ((short)lVar1 == 0) {
+    cmp = strcmp(g_pInput_text,"THOR");
+    if ((short)cmp == 0) {
       for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-        iVar2 = find_item_slot(g_current_actor,ITEMID_THOR_FGN);
-        if ((short)iVar2 != 0) {
+        slot = find_item_slot(g_current_actor,ITEMID_THOR_FGN);
+        if ((short)slot != 0) {
           clear_requester();
           pick_party_member(g_current_actor);
           pcMsg = " has found a figurine.";
@@ -2587,9 +2587,9 @@ LAB_000285e8:
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
       if ((g_characters[g_party_slot_to_char[g_current_actor]].status
           & ST_EMPTY) == 0) {
-        for (local_8 = 0; (short)local_8 < 8; local_8 = local_8 + 1) {
+        for (who = 0; (short)who < 8; who = who + 1) {
           if ((g_characters[g_party_slot_to_char[g_current_actor]].
-               pItems[(short)local_8] & 0xff) == 0x7f) {
+               pItems[(short)who] & 0xff) == 0x7f) {
             return 1;
           }
         }
@@ -2601,8 +2601,8 @@ LAB_000285e8:
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("What can bind the mightiest foes?\"\n\n");
     extraout_D0w = prompt_name_input();
-    lVar1 = strcmp(g_pInput_text,"SPECTRE SNARE");
-    if ((short)lVar1 != 0) {
+    cmp = strcmp(g_pInput_text,"SPECTRE SNARE");
+    if ((short)cmp != 0) {
       return 1;
     }
     g_current_actor = 1;
@@ -2610,8 +2610,8 @@ LAB_000285e8:
       if (6 < g_current_actor) {
         return 1;
       }
-      iVar2 = find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE);
-      if ((short)iVar2 != 0) break;
+      slot = find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE);
+      if ((short)slot != 0) break;
       g_current_actor = g_current_actor + 1;
     }
     clear_requester();
@@ -2624,12 +2624,12 @@ LAB_00028af6:
                     /* code 54 -- a pool of boiling liquid: dive in, or not */
     clear_requester();
     print_string("There is a pool of boiling liquid here. Will you:\n\nDive in");
-    uVar4 = g_text_row;
+    row = g_text_row;
     g_text_row = 10;
     print_string("~\n     (EXIT)   ");
     do {
       set_valid_choices(0xb,0xb);
-      set_valid_choices(uVar4,uVar4);
+      set_valid_choices(row,row);
       BVar5 = wait_for_input();
       clear_valid_choices();
       if (BVar5 == 0x45) {
@@ -2638,12 +2638,12 @@ LAB_00028af6:
       if (BVar5 == INPUT_MENU_12) {
         return 6;
       }
-    } while ((BVar5 != 0x44) && ((BT_INPUT)(uVar4 + INPUT_MENU_1) != BVar5));
-    for (local_8 = 0; (short)local_8 < 7; local_8 = local_8 + 1) {
+    } while ((BVar5 != 0x44) && ((BT_INPUT)(row + INPUT_MENU_1) != BVar5));
+    for (who = 0; (short)who < 7; who = who + 1) {
       g_damage_total = 5;
       g_monster_special = MATK_NONE;
-      sVar6 = apply_status_effect(local_8);
-      if (sVar6 == 0xff) {
+      result = apply_status_effect(who);
+      if (result == 0xff) {
         return 0xff;
       }
     }
@@ -2674,17 +2674,17 @@ LAB_00028ff2:
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_line_delay("Death to those who would attack the mighty one!\"");
     g_monster_special = MATK_NONE;
-    local_8 = 0;
+    who = 0;
     while( true ) {
-      if (6 < (short)local_8) {
+      if (6 < (short)who) {
         clear_current_cell_bits(0xfb);
         redraw_screen();
         return 1;
       }
       g_damage_total = 0xf;
-      sVar6 = apply_status_effect(local_8);
-      if (sVar6 == 0xff) break;
-      local_8 = local_8 + 1;
+      result = apply_status_effect(who);
+      if (result == 0xff) break;
+      who = who + 1;
     }
     return 0xff;
   case 0x39:
@@ -2695,14 +2695,14 @@ LAB_00028ff2:
     } while (g_current_actor == 0);
     g_monster_special = MATK_POSSESS;
     g_damage_total = 0;
-    sVar6 = apply_status_effect(g_current_actor);
-    if (sVar6 == 0xff) {
+    result = apply_status_effect(g_current_actor);
+    if (result == 0xff) {
       return 0xff;
     }
     redraw_status_area();
     g_scripted_fight = 1;
-    sVar6 = combat_round();
-    if (sVar6 == 0xff) {
+    result = combat_round();
+    if (result == 0xff) {
       return 0xff;
     }
     break;
@@ -2729,8 +2729,8 @@ LAB_00028ff2:
     g_monster_group_count[1] = 3;
     g_monster_group_count[2] = 1;
     g_fixed_encounter = 1;
-    sVar6 = combat_round();
-    if (sVar6 == 0xff) {
+    result = combat_round();
+    if (result == 0xff) {
       return 0xff;
     }
     if (g_combat_over != 0) {
@@ -2769,7 +2769,7 @@ LAB_00028408:
 short eye_statue_teleport(void)
 
 {
-  short sVar1;
+  short result;
   short i;
   
   clear_requester();
@@ -2785,21 +2785,21 @@ LAB_00029f42:
       g_monster_group_count[0] = 1;
       g_fixed_encounter = 1;
       g_group_count = 0;
-      sVar1 = combat_round();
-      if (sVar1 == 0xff) {
-        sVar1 = 0xff;
+      result = combat_round();
+      if (result == 0xff) {
+        result = 0xff;
       }
       else if (g_combat_over == 0) {
         clear_requester();
         print_line_delay("You are being teleported!");
         g_city_row = 2;
         g_city_col = 28;
-        sVar1 = 5;
+        result = 5;
       }
       else {
-        sVar1 = 6;
+        result = 6;
       }
-      return sVar1;
+      return result;
     }
     if ((g_characters[g_party_slot_to_char[g_current_actor]].pItems[i]
         & 0xff) == 0x77) {
@@ -2818,7 +2818,7 @@ LAB_00029f42:
 short robed_men_encounter(void)
 
 {
-  short sVar1;
+  short result;
   short i;
   
   clear_requester();
@@ -2834,18 +2834,18 @@ short robed_men_encounter(void)
   }
   g_fixed_encounter = 1;
   g_group_count = 3;
-  sVar1 = combat_round();
-  if (sVar1 == 0xff) {
-    sVar1 = 0xff;
+  result = combat_round();
+  if (result == 0xff) {
+    result = 0xff;
   }
   else if (g_combat_over == 0) {
     clear_current_cell_bits(0xfb);
-    sVar1 = 1;
+    result = 1;
   }
   else {
-    sVar1 = 6;
+    result = 6;
   }
-  return sVar1;
+  return result;
 }
 
 
@@ -2860,16 +2860,16 @@ short robed_men_encounter(void)
 BOOL16 party_has_item(BT_ITEM item_id)
 
 {
-  short local_6;
+  short at;
   
   g_current_actor = 1;
   do {
     if (6 < g_current_actor) {
       return FALSE;
     }
-    for (local_6 = 0; local_6 < 8; local_6 = local_6 + 1) {
+    for (at = 0; at < 8; at = at + 1) {
       if ((g_characters[g_party_slot_to_char[g_current_actor]].pItems
-           [local_6] & 0xff) == item_id) {
+           [at] & 0xff) == item_id) {
         return TRUE;
       }
     }
@@ -2883,25 +2883,25 @@ BOOL16 party_has_item(BT_ITEM item_id)
 short trap_triggered(void)
 
 {
-  long lVar1;
-  long iVar2;
-  short sVar3;
-  short local_8;
-  short local_6;
+  long rand;
+  long hit;
+  short result;
+  short n;
+  short damage;
   
   clear_requester();
                     /* long Random(void)   [XBIOS $11] */
-  lVar1 = Random();
-  g_trap_type = (BT_CHEST_TRAP)lVar1 & CHEST_MINDTRAP;
+  rand = Random();
+  g_trap_type = (BT_CHEST_TRAP)rand & CHEST_MINDTRAP;
   print_string("TRAP! You\'ve hit a ");
   print_string(g_trap_name_ptrs[(short)g_trap_type]);
   scroll_delay(4);
-  local_6 = 0;
-  for (local_8 = g_trap_damage_dice[(short)g_trap_type] * g_dungeon_level +
-                 1; 0 < local_8; local_8 = local_8 + -1) {
+  damage = 0;
+  for (n = g_trap_damage_dice[(short)g_trap_type] * g_dungeon_level +
+                 1; 0 < n; n = n + -1) {
                     /* long Random(void)   [XBIOS $11] */
-    lVar1 = Random();
-    local_6 = ((ushort)lVar1 & 3) + 1 + local_6;
+    rand = Random();
+    damage = ((ushort)rand & 3) + 1 + damage;
   }
   g_current_actor = 0;
   if (g_trap_is_area[(short)g_trap_type] == 0) {
@@ -2909,11 +2909,11 @@ short trap_triggered(void)
   }
   while( true ) {
     g_caster_slot = 0x80;
-    g_damage_total = (uint)local_6;
+    g_damage_total = (uint)damage;
     g_monster_group_type[0] = g_dungeon_level * '\x10' + 1;
     g_monster_special = MATK_NONE;
-    iVar2 = resolve_hit_check();
-    if ((short)iVar2 == 0) {
+    hit = resolve_hit_check();
+    if ((short)hit == 0) {
       if (g_close_call != 0) {
         g_damage_total = (long)g_damage_total >> 1;
       }
@@ -2921,8 +2921,8 @@ short trap_triggered(void)
     else {
       g_damage_total = 0;
     }
-    sVar3 = apply_status_effect(g_current_actor);
-    if (sVar3 == 0xff) break;
+    result = apply_status_effect(g_current_actor);
+    if (result == 0xff) break;
     if ((g_trap_is_area[(short)g_trap_type] == 0) ||
        (g_current_actor = g_current_actor + 1, 6 < g_current_actor)) {
       redraw_status_area();
@@ -2961,10 +2961,10 @@ BOOL16 prompt_yes_no(void)
 void clear_current_cell_bits(byte mask)
 
 {
-  byte *pbVar1;
+  byte *pCell;
   
-  pbVar1 = (byte *)((long)g_maze_data + (long)(short)(g_party_col + g_party_row * 0x16 + 0x200));
-  *pbVar1 = mask & *pbVar1;
+  pCell = (byte *)((long)g_maze_data + (long)(short)(g_party_col + g_party_row * 0x16 + 0x200));
+  *pCell = mask & *pCell;
 }
 
 
