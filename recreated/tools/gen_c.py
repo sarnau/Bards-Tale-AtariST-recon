@@ -2085,7 +2085,14 @@ def maze_pointer(text):
     text = text.replace("+ 0x408)]", "+ 8)]")
     text = text.replace("g_maze_data[(long)(short)(n % (short)(char)g_apport_offset",
                         "g_maze_data->level[(long)(short)(n % (short)(char)g_apport_offset")
-    text = text.replace("    src_at = 0x416;\n", "    src_at = 0x16;\n")
+    # The picture-name walk starts at 0x416 in the whole maze, which is 0x16
+    # into the level block it now indexes.  Rebasing it is not optional: left
+    # at 0x416 it reads 0x400 further on, past the end of the 2048 bytes, and
+    # the name comes back as heap with no backslash to stop it.
+    if "short dungeon_loop(void)" in text:
+        was = "src_at = 0x416;"
+        assert was in text, "maze picture-name walk: nothing to rebase"
+        text = text.replace(was, "src_at = 0x16;", 1)
     text = text.replace("g_maze_data[(uint)src_at]", "g_maze_data->level[(uint)src_at]")
     # the one site that adds the base on the right rather than the left
     text = re.sub(r"\(byte \*\)\((\(uint\)\(ushort\)\(.*?\))\s*\+\s*\(long\)g_maze_data\)",

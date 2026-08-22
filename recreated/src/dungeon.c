@@ -100,7 +100,7 @@ LAB_00025eac:
   g_dungeon_level = g_maze_data->level[0x10];
   g_fDarkness = false;
   n = 0;
-  src_at = 0x416;
+  src_at = 0x16;
   do {
     at = (uint)n;
     b = g_maze_data->level[(uint)src_at] & 0x7f;
