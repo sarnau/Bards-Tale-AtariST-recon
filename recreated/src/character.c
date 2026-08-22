@@ -1373,7 +1373,6 @@ short choose_spell_class(void)
   char nMagician;
   char nWizard;
   ushort nSpell;
-  long at;
   BOOL8 fSorcerer;
   char nLevel;
   char keys [4];
@@ -1436,27 +1435,19 @@ short choose_spell_class(void)
       nCount = 0;
       if ((nMask & 2) != 0) {
         print_string("\nConjurer");
-        at = (short)nCount;
-        nCount = nCount + 1;
-        keys[at] = 'C';
+        keys[nCount++] = 'C';
       }
       if ((nMask & 4) != 0) {
         print_string("\nMagician");
-        at = (short)nCount;
-        nCount = nCount + 1;
-        keys[at] = 'M';
+        keys[nCount++] = 'M';
       }
       if ((nMask & 1) != 0) {
         print_string("\nSorcerer");
-        at = (short)nCount;
-        nCount = nCount + 1;
-        keys[at] = 'S';
+        keys[nCount++] = 'S';
       }
       if ((nMask & 8) != 0) {
         print_string("\nWizard");
-        at = (short)nCount;
-        nCount = nCount + 1;
-        keys[at] = 'W';
+        keys[nCount++] = 'W';
       }
       set_valid_choices((g_text_row - nCount) + 1,g_text_row);
       key = wait_for_input();

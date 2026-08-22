@@ -2457,6 +2457,16 @@ def fixups(text):
             text = re.sub(r"\b%s\b" % was, now, text)
         for was, now in SPELL_CLASS_CASTS:
             text = re.sub(was, now, text)
+        # `at` is the old value of nCount and nothing else.  This is the first
+        # change in the C that does not compile to the same bytes: dropping the
+        # local drops its stack slot, so the frame goes from -0x1c to -0x18 and
+        # the subscript narrows from the long `at` to a 16-bit int.  Same
+        # behaviour, 94 of 1202 bytes different, and readability wins.
+        text = re.sub(r"        at = \(short\)nCount;\n"
+                      r"        nCount = nCount \+ 1;\n"
+                      r"        keys\[at\] = '(\w)';",
+                      r"        keys[nCount++] = '\1';", text)
+        text = text.replace("  long at;\n", "")
 
     if "short guarded_gate(short mirror_row" in text:
         text = re.sub(r"\blocal_6\b", "gate", text)   # the one slot, after renaming
