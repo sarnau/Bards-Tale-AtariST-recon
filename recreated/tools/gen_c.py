@@ -1848,6 +1848,31 @@ def clean_monsters_attack_party(text):
     return out
 
 
+def split_choose_actions(text):
+    """`next` in combat_choose_actions counts the options on the menu.
+
+    It also catches four call results, which is a different thing entirely and
+    reads as nonsense once the counting has a name.  Run late: the casts on
+    these lines come from passes above.
+    """
+    if "void combat_choose_actions(void)" not in text:
+        return text
+    text = text.replace("  short next;\n", "  short next;\n  short result;\n")
+    for was, now in (
+            ("(next = party_can_act(), next == 0)", "(result = party_can_act(), result == 0)"),
+            ("(next = find_instrument(slot), next != 0)",
+             "(result = find_instrument(slot), result != 0)"),
+            ("next = choose_spell_class();", "result = choose_spell_class();"),
+            ("next = find_equipped_item_of_power(slot,6);",
+             "result = find_equipped_item_of_power(slot,6);")):
+        assert was in text, "combat_choose_actions: no match for %r" % was[:44]
+        text = text.replace(was, now, 1)
+    # the two tests that read those results
+    text = text.replace("                    if (next != 0) {", "                    if (result != 0) {", 1)
+    text = text.replace("                        if ((next != 0) &&", "                        if ((result != 0) &&", 1)
+    return text
+
+
 def split_award_treasure(text):
     """Three of award_treasure_and_xp's slots each do two jobs.
 
@@ -2341,6 +2366,14 @@ CITY_LOCALS = [
 
 # combat.c: the same, a name for each of the decompiler's scratch variables.
 COMBAT_LOCALS = [
+    ("void combat_choose_actions(void)",
+     [("sVar3", "next"),        # the next option index, and four call results
+      ("iVar1", "hit"), ("uVar5", "scope"),   # what the spell may be aimed at,
+                                              # and once the erratic chance
+      ("uVar2", "roll"), ("local_1a", "nOptions"), ("acStack_18", "keys"),
+      ("local_10", "item"), ("local_e", "action"), ("local_c", "power"),
+      ("local_a", "mask"),      # which options this character is offered
+      ("local_8", "slot"), ("local_6", "key")]),
     ("void award_treasure_and_xp(void)",
      [("bVar1", "from_level"),   # a per-level table value: the gold mask, then
                                  # the item-type base
@@ -2694,7 +2727,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        split_award_treasure(collapse_temp_return(bool_locals(text))))
+        split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))
 
 
 

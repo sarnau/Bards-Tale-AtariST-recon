@@ -1368,43 +1368,44 @@ void combat_choose_actions(void)
 
 {
   char *pcMsg;
-  short sVar3;
-  long iVar1;
+  short next;
+  short result;
+  long hit;
   BOOL16 BVar4;
-  ushort uVar5;
-  uint uVar2;
+  ushort scope;
+  uint roll;
   BT_COMBAT_ACTION BVar6;
   BT_COMBAT_ACTION *pBVar7;
-  short local_1a;
-  char acStack_18 [8];
-  ushort local_10;
-  short local_e;
-  ushort local_c;
-  ushort local_a;
-  short local_8;
-  BT_INPUT local_6;
+  short nOptions;
+  char keys [8];
+  ushort item;
+  short action;
+  ushort power;
+  ushort mask;
+  short slot;
+  BT_INPUT key;
   
   g_combat_over = 0;
-  if ((g_scripted_fight == 0) && (sVar3 = party_can_act(), sVar3 == 0)) {
+  if ((g_scripted_fight == 0) && (result = party_can_act(), result == 0)) {
     print_string("Will your stalwart band choose to\nFight or\nRun?");
     set_valid_choices(g_text_row - 1,g_text_row);
     do {
-      local_6 = wait_for_input();
-      if (local_6 == 0x52) break;
-      if (((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == local_6) || (local_6 == 0x46)) {
+      key = wait_for_input();
+      if (key == 0x52) break;
+      if (((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key) || (key == 0x46)) {
         clear_valid_choices();
         goto LAB_00015c82;
       }
-    } while ((BT_INPUT)(g_text_row + INPUT_MENU_1) != local_6);
+    } while ((BT_INPUT)(g_text_row + INPUT_MENU_1) != key);
     clear_valid_choices();
     g_caster_slot = 0x80;
     g_current_actor = 1;
-    iVar1 = resolve_hit_check();
+    hit = resolve_hit_check();
                     /* long Random(void)   [XBIOS $11] */
                     /* long Random(void)   [XBIOS $11] */
-    if ((((short)iVar1 != 0) || (uVar2 = Random(), (uVar2 & 7) == 0)) ||
+    if ((((short)hit != 0) || (roll = Random(), (roll & 7) == 0)) ||
        ((g_picture_set == PICSET_CITY &&
-        ((g_fNight == false && (uVar2 = Random(), (uVar2 & 3) == 0)))))) {
+        ((g_fNight == false && (roll = Random(), (roll & 3) == 0)))))) {
       g_combat_over = 1;
       return;
     }
@@ -1414,102 +1415,102 @@ void combat_choose_actions(void)
   }
 LAB_00015c82:
   do {
-    local_8 = 1;
+    slot = 1;
 LAB_00015c88:
-    if (local_8 < 7) {
+    if (slot < 7) {
 LAB_00015c92:
-      *(byte *)((long)vdi_ptsin + local_8 + 0x100) = 0;
+      *(byte *)((long)vdi_ptsin + slot + 0x100) = 0;
       clear_requester();
-      local_a = 0;
-      if ((g_characters[g_party_slot_to_char[local_8]].status & ST_EMPTY) == 0) {
-        if ((((g_characters[g_party_slot_to_char[local_8]].status & ST_DEAD) != 0) ||
-            ((g_characters[g_party_slot_to_char[local_8]].status & ST_STONED) != 0))
-           || ((g_characters[g_party_slot_to_char[local_8]].status & ST_PARALYSED) !=
+      mask = 0;
+      if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
+        if ((((g_characters[g_party_slot_to_char[slot]].status & ST_DEAD) != 0) ||
+            ((g_characters[g_party_slot_to_char[slot]].status & ST_STONED) != 0))
+           || ((g_characters[g_party_slot_to_char[slot]].status & ST_PARALYSED) !=
                0)) goto LAB_0001644c;
-        if (((g_characters[g_party_slot_to_char[local_8]].status & ST_POSSESSED) == 0
-            ) && ((g_characters[g_party_slot_to_char[local_8]].status & ST_INSANE) ==
+        if (((g_characters[g_party_slot_to_char[slot]].status & ST_POSSESSED) == 0
+            ) && ((g_characters[g_party_slot_to_char[slot]].status & ST_INSANE) ==
                   0)) {
-          pick_party_member(local_8);
+          pick_party_member(slot);
           print_string(" has these options this battle round:\n\n");
-          local_1a = 1;
-          acStack_18[0] = 'P';
+          nOptions = 1;
+          keys[0] = 'P';
           print_string("Party attack\n");
-          sVar3 = 1;
+          next = 1;
           if (((g_scripted_fight == 0) &&
-              ((sVar3 = local_1a, g_monster_group_count[0] != 0 && (g_monster_group_type[0] != 0))))
-             && (local_8 < 4)) {
-            local_a = local_a | 1;
-            acStack_18[1] = 0x41;
+              ((next = nOptions, g_monster_group_count[0] != 0 && (g_monster_group_type[0] != 0))))
+             && (slot < 4)) {
+            mask = mask | 1;
+            keys[1] = 0x41;
             print_string("Attack foes\n");
-            sVar3 = 2;
+            next = 2;
           }
-          local_1a = sVar3;
-          acStack_18[local_1a] = 'D';
+          nOptions = next;
+          keys[nOptions] = 'D';
           print_string("Defend\n");
-          sVar3 = local_1a + 1;
-          if (g_characters[g_party_slot_to_char[local_8]].wSp != 0) {
-            acStack_18[(short)(local_1a + 1)] = 'C';
+          next = nOptions + 1;
+          if (g_characters[g_party_slot_to_char[slot]].wSp != 0) {
+            keys[(short)(nOptions + 1)] = 'C';
             print_string("Cast a spell\n");
-            local_a = local_a | 2;
-            sVar3 = local_1a + 2;
+            mask = mask | 2;
+            next = nOptions + 2;
           }
-          local_1a = sVar3;
-          acStack_18[local_1a] = 'U';
+          nOptions = next;
+          keys[nOptions] = 'U';
           print_string("Use an item\n");
-          sVar3 = local_1a + 1;
-          if (g_characters[g_party_slot_to_char[local_8]].cls == CLASS_ROGUE) {
-            acStack_18[(short)(local_1a + 1)] = 'H';
+          next = nOptions + 1;
+          if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_ROGUE) {
+            keys[(short)(nOptions + 1)] = 'H';
             print_string("Hide in shadows\n");
-            local_a = local_a | 4;
-            sVar3 = local_1a + 2;
+            mask = mask | 4;
+            next = nOptions + 2;
           }
-          local_1a = sVar3;
-          if ((g_characters[g_party_slot_to_char[local_8]].cls == CLASS_BARD) &&
-             (sVar3 = find_instrument(local_8), sVar3 != 0)) {
-            acStack_18[local_1a] = 'B';
+          nOptions = next;
+          if ((g_characters[g_party_slot_to_char[slot]].cls == CLASS_BARD) &&
+             (result = find_instrument(slot), result != 0)) {
+            keys[nOptions] = 'B';
             print_string("Bard song\n");
-            local_a = local_a | 8;
-            local_1a = local_1a + 1;
+            mask = mask | 8;
+            nOptions = nOptions + 1;
           }
           print_string("\nSelect an option.");
           do {
-            set_valid_choices((g_text_row - local_1a) - 1,g_text_row - 2);
-            local_6 = wait_for_input();
+            set_valid_choices((g_text_row - nOptions) - 1,g_text_row - 2);
+            key = wait_for_input();
             clear_valid_choices();
-            if ((local_6 <= (ushort)(g_text_row + INPUT_ENCOUNTER)) &&
-               ((ushort)((g_text_row - local_1a) + INPUT_ENCOUNTER_ALT) <= local_6)) {
-              local_6 = (local_1a - ((g_text_row - 2) - (local_6 - INPUT_MENU_1))) + -1;
-              local_6 = (BT_INPUT)acStack_18[(short)local_6];
+            if ((key <= (ushort)(g_text_row + INPUT_ENCOUNTER)) &&
+               ((ushort)((g_text_row - nOptions) + INPUT_ENCOUNTER_ALT) <= key)) {
+              key = (nOptions - ((g_text_row - 2) - (key - INPUT_MENU_1))) + -1;
+              key = (BT_INPUT)keys[(short)key];
             }
-            for (local_e = 0; local_e < 7; local_e = local_e + 1) {
-              if (local_6 == g_action_keys[local_e]) {
-                if ((g_action_mask[local_e] == 0) || ((local_a & g_action_mask[local_e]) != 0)) {
-                  local_e = local_e + 1;
-                  g_party_action[local_8] = (BT_COMBAT_ACTION)local_e;
-                  if (g_party_action[local_8] == ACT_USE_ITEM) {
+            for (action = 0; action < 7; action = action + 1) {
+              if (key == g_action_keys[action]) {
+                if ((g_action_mask[action] == 0) || ((mask & g_action_mask[action]) != 0)) {
+                  action = action + 1;
+                  g_party_action[slot] = (BT_COMBAT_ACTION)action;
+                  if (g_party_action[slot] == ACT_USE_ITEM) {
                     clear_requester();
-                    print_item_list(local_8);
+                    print_item_list(slot);
                     print_string("\n\nUse item #(1-8)\n");
                     g_text_row = 10;
                     print_string("~\n    (CANCEL)");
                     goto LAB_00016084;
                   }
-                  if (g_party_action[local_8] == ACT_CAST) {
-                    g_spell_caster_slot = (byte)local_8;
-                    sVar3 = choose_spell_class();
-                    if (sVar3 != 0) {
+                  if (g_party_action[slot] == ACT_CAST) {
+                    g_spell_caster_slot = (byte)slot;
+                    result = choose_spell_class();
+                    if (result != 0) {
                       if ((g_spell_flags[(short)g_spell_index] & 8) == 0) {
                         pcMsg = "\nNot a combat spell.";
                       }
                       else {
                         if (g_spell_cost[(short)g_spell_index] <=
-                            g_characters[g_party_slot_to_char[local_8]].wSp) {
-                          g_party_cast_spell[local_8] = g_spell_index;
+                            g_characters[g_party_slot_to_char[slot]].wSp) {
+                          g_party_cast_spell[slot] = g_spell_index;
                           g_random_target = g_spell_flags[(short)g_spell_index] & 7;
                           if (g_random_target < 4) {
                             clear_requester();
                             print_string("Use on:\n");
-                            uVar5 = g_random_target;
+                            scope = g_random_target;
                             goto LAB_00016336;
                           }
                           goto LAB_00016346;
@@ -1521,42 +1522,42 @@ LAB_00015c92:
                     }
                     goto LAB_00015c92;
                   }
-                  if (g_party_action[local_8] == ACT_ATTACK_FOES) {
+                  if (g_party_action[slot] == ACT_ATTACK_FOES) {
                     if (g_monster_group_count[1] != 0) {
                       clear_requester();
                       print_string("Attack:");
                     }
-                    uVar5 = 4;
+                    scope = 4;
                   }
                   else {
-                    if (g_party_action[local_8] != ACT_PARTY_ATTACK) {
-                      if (g_party_action[local_8] == ACT_HIDE) {
-                        *(byte *)((long)vdi_ptsin + local_8 + 0x100) = 0;
-                        sVar3 = find_equipped_item_of_power(local_8,6);
+                    if (g_party_action[slot] != ACT_PARTY_ATTACK) {
+                      if (g_party_action[slot] == ACT_HIDE) {
+                        *(byte *)((long)vdi_ptsin + slot + 0x100) = 0;
+                        result = find_equipped_item_of_power(slot,6);
                     /* long Random(void)   [XBIOS $11] */
-                        if ((sVar3 != 0) &&
-                           (uVar5 = g_characters[g_party_slot_to_char[local_8]].
-                                    wErraticChance, uVar2 = Random(), uVar2 < uVar5))
+                        if ((result != 0) &&
+                           (scope = g_characters[g_party_slot_to_char[slot]].
+                                    wErraticChance, roll = Random(), roll < scope))
                         goto LAB_0001644c;
-                        pBVar7 = (BT_COMBAT_ACTION *)((long)vdi_ptsin + local_8 + 0x100);
+                        pBVar7 = (BT_COMBAT_ACTION *)((long)vdi_ptsin + slot + 0x100);
                         BVar6 = ACT_ATTACK_FOES;
                         goto LAB_0001644a;
                       }
-                      if (g_party_action[local_8] != ACT_BARD_SONG) goto LAB_0001644c;
-                      local_6 = bard_choose_tune();
-                      if (local_6 == ~INPUT_NONE) goto LAB_00015c92;
-                      pBVar7 = g_party_spell + local_8;
+                      if (g_party_action[slot] != ACT_BARD_SONG) goto LAB_0001644c;
+                      key = bard_choose_tune();
+                      if (key == ~INPUT_NONE) goto LAB_00015c92;
+                      pBVar7 = g_party_spell + slot;
                       goto LAB_00016446;
                     }
                     clear_requester();
                     print_string("Attack:\n");
-                    uVar5 = 1;
+                    scope = 1;
                   }
 LAB_00016336:
-                  BVar4 = prompt_member_number(uVar5);
+                  BVar4 = prompt_member_number(scope);
                   if (BVar4 == FALSE) goto LAB_00015c92;
 LAB_00016346:
-                  pBVar7 = g_party_spell + local_8;
+                  pBVar7 = g_party_spell + slot;
                   BVar6 = g_random_target;
                   goto LAB_0001644a;
                 }
@@ -1565,7 +1566,7 @@ LAB_00016346:
             }
           } while( true );
         }
-        pBVar7 = g_party_action + local_8;
+        pBVar7 = g_party_action + slot;
         BVar6 = 8;
         goto LAB_0001644a;
       }
@@ -1575,14 +1576,14 @@ LAB_00016346:
     print_string("Use these attack commands?\n\nYes\nNo");
     while( true ) {
       set_valid_choices(g_text_row - 1,g_text_row);
-      local_6 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((local_6 == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == local_6)) break;
-      if ((local_6 == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == local_6)) {
+      if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) break;
+      if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
         clear_requester();
-        for (local_e = 0; local_e < 7; local_e = local_e + 1) {
-          if (g_party_action[local_e] == ACT_PARTY_ATTACK) {
-            g_party_action[local_e] = ACT_ATTACK_FOES;
+        for (action = 0; action < 7; action = action + 1) {
+          if (g_party_action[action] == ACT_PARTY_ATTACK) {
+            g_party_action[action] = ACT_ATTACK_FOES;
           }
         }
         return;
@@ -1593,35 +1594,35 @@ LAB_00016084:
   do {
     set_valid_choices(0xb,0xb);
     set_valid_choices(1,8);
-    local_6 = wait_for_input();
+    key = wait_for_input();
     clear_valid_choices();
-    if (((short)local_6 < 0x31) || (0x38 < (short)local_6)) {
-      if (((short)local_6 < 0x10f) || (0x116 < (short)local_6)) goto LAB_00015c92;
-      local_6 = local_6 - INPUT_MENU_2;
+    if (((short)key < 0x31) || (0x38 < (short)key)) {
+      if (((short)key < 0x10f) || (0x116 < (short)key)) goto LAB_00015c92;
+      key = key - INPUT_MENU_2;
     }
     else {
-      local_6 = local_6 - INPUT_PARTY_1;
+      key = key - INPUT_PARTY_1;
     }
-    local_10 = g_characters[g_party_slot_to_char[local_8]].pItems[(short)local_6];
-  } while (local_10 == 0);
-  if ((local_10 & 0xff) == 0x29) {
-    g_party_spell[local_8] = 0xff;
+    item = g_characters[g_party_slot_to_char[slot]].pItems[(short)key];
+  } while (item == 0);
+  if ((item & 0xff) == 0x29) {
+    g_party_spell[slot] = 0xff;
     g_spell_index = ~SPELL_C_MAFL;
-    pBVar7 = g_party_item_slot + local_8;
+    pBVar7 = g_party_item_slot + slot;
 LAB_00016446:
-    BVar6 = (BT_COMBAT_ACTION)local_6;
+    BVar6 = (BT_COMBAT_ACTION)key;
     goto LAB_0001644a;
   }
-  local_c = g_item_power_by_id[(short)(local_10 & 0xff)] & 0x7f;
-  if ((((local_c < 0x10) || ((local_10 & 0x2000) != 0)) || ((local_10 & 0x1000) != 0)) ||
-     ((local_10 & 0x8000) == 0)) {
+  power = g_item_power_by_id[(short)(item & 0xff)] & 0x7f;
+  if ((((power < 0x10) || ((item & 0x2000) != 0)) || ((item & 0x1000) != 0)) ||
+     ((item & 0x8000) == 0)) {
     clear_requester();
     print_line_delay("\nYou can\'t use that.");
     goto LAB_00015c92;
   }
-  g_spell_index = g_power_spell_id[(short)local_c];
-  g_party_spell[local_8] = g_spell_index;
-  g_party_item_slot[local_8] = (byte)local_6;
+  g_spell_index = g_power_spell_id[(short)power];
+  g_party_spell[slot] = g_spell_index;
+  g_party_item_slot[slot] = (byte)key;
   g_random_target = g_spell_flags[(short)g_spell_index] & 7;
   if (3 < g_random_target) goto LAB_00016228;
   clear_requester();
@@ -1630,17 +1631,17 @@ LAB_00016446:
   if (BVar4 != FALSE) goto LAB_00016228;
   goto LAB_00015c92;
 LAB_00016228:
-  pBVar7 = g_party_target + local_8;
+  pBVar7 = g_party_target + slot;
   BVar6 = g_random_target;
 LAB_0001644a:
   *pBVar7 = BVar6;
 LAB_0001644c:
-  if (g_characters[g_party_slot_to_char[local_8]].wIsDoppleganger != 0) {
-    g_party_action[local_8] = 8;
+  if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {
+    g_party_action[slot] = 8;
   }
 LAB_00016478:
   g_unread_word = 0;
-  local_8 = local_8 + 1;
+  slot = slot + 1;
   goto LAB_00015c88;
 }
 
