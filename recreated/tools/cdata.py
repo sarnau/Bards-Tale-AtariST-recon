@@ -21,6 +21,10 @@ SCALAR = {"char": 1, "signed char": 1, "byte": 1, "undefined": 1, "BOOL8": 1,
           "long": 4, "uint": 4, "ulong": 4}
 SIGNED = {"char", "signed char", "short", "long"}
 
+# Structs whose fields are positions and sizes on the screen.  0x19 is a poor
+# way to write 25 rows.
+DECIMAL = {"VDI_RECT", "HOTSPOT", "PANEL_DESC", "MFDB"}
+
 
 def parse_decl(text, name):
     """An extern declaration split into (qualifiers, element type, dimensions)."""
@@ -110,19 +114,34 @@ class Ctx:
         # points at the turn counters, and those are numbers.
         nm = self.names.get(t)
         if nm and nm in self.decls and not self.is_text(nm):
-            return "(void *)&%s" % nm
+            return self.address_of(nm)
         # Otherwise a string is written as a string.  These tables are arrays of
         # C strings; saying so is the whole point of having types.
         lit = self.text_at(t)
         if lit is not None:
             self.inlined.add(t)
             return escape(lit)
-        for lo, hi, nm2 in self.spans:
-            if lo < t < hi:
-                return "(void *)&%s[%d]" % (nm2, t - lo)
+        for lo, hi, nm2, elem in self.spans:
+            if not lo < t < hi:
+                continue
+            if elem and (t - lo) % elem == 0:
+                # the subscript counts elements, not bytes: &g_hotspot_recs[1]
+                # is twenty bytes in, not one
+                return "&%s[%d]" % (nm2, (t - lo) // elem)
+            # part way into an element -- a field of a struct, say
+            return "(char *)&%s + %d" % (nm2, t - lo)
         if nm and nm in self.decls:
-            return "(void *)&%s" % nm
+            return self.address_of(nm)
         return None
+
+    def address_of(self, name):
+        """How to write a pointer to this global.
+
+        An array is already a pointer to its first element; taking its address
+        gives a pointer to the whole array, which is a different type.
+        """
+        d = self.decls.get(name, "")
+        return name if re.search(r"\[\d+\]\s*$", d.strip()) else "&" + name
 
     def is_text(self, name):
         """Is this global characters?  Array or not.
@@ -221,7 +240,7 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
 
 
 FIELD = re.compile(
-    r"^\s*/\* \+0x([0-9a-fA-F]+) \*/\s+([A-Za-z_][\w ]*?)\s+(\*?)\s*(\w+)((?:\[\d+\])*)\s*;")
+    r"^\s*/\* \+0x([0-9a-fA-F]+) \*/\s+([A-Za-z_][\w ]*?)\s+(\**)\s*(\w+)((?:\[\d+\])*)\s*;")
 
 
 def parse_structs(hdr):
@@ -230,10 +249,18 @@ def parse_structs(hdr):
     for m in re.finditer(r"^struct (\w+) \{(.*?)^\};", hdr, re.M | re.S):
         fields = []
         for line in m.group(2).splitlines():
+            if not line.strip() or line.lstrip().startswith("/*") and ";" not in line:
+                continue
             f = FIELD.match(line)
-            if f:
-                fields.append((int(f.group(1), 16), f.group(2).strip(), f.group(3),
-                               f.group(4), [int(d) for d in re.findall(r"\[(\d+)\]", f.group(5))]))
+            if not f:
+                # A field this cannot read would be dropped, and the fields
+                # after it would take its place in the initialiser.  Refuse the
+                # struct instead: PANEL_DESC's void **pPapFrames was doing
+                # exactly that, silently.
+                fields = None
+                break
+            fields.append((int(f.group(1), 16), f.group(2).strip(), f.group(3),
+                           f.group(4), [int(d) for d in re.findall(r"\[(\d+)\]", f.group(5))]))
         if fields:
             out[m.group(1)] = fields
     return out
@@ -270,14 +297,14 @@ class Types:
                        for off, ft, st, _, dims in self.structs[b])
         return None
 
-    def value(self, t, stars, dims, at, ctx, depth=0):
+    def value(self, t, stars, dims, at, ctx, depth=0, dec=False):
         """The C initialiser for one object of this type at this address."""
         if dims:
             n, rest = dims[0], dims[1:]
             w = self.width(t, stars) * prod(rest)
             if w is None:
                 return None
-            items = [self.value(t, stars, rest, at + i * w, ctx, depth + 1)
+            items = [self.value(t, stars, rest, at + i * w, ctx, depth + 1, dec)
                      for i in range(n)]
             if any(v is None for v in items):
                 return None
@@ -288,7 +315,8 @@ class Types:
         if b in self.structs:
             items = []
             for off, ft, st, _, fd in self.structs[b]:
-                v = self.value(ft, st, fd, at + off, ctx, depth + 1)
+                v = self.value(ft, st, fd, at + off, ctx, depth + 1,
+                               dec or b in DECIMAL)
                 if v is None:
                     return None
                 items.append(v)
@@ -298,7 +326,9 @@ class Types:
             if any(at - (at % 4) + k in ctx.relocs for k in (0,)) and w == 4 and at in ctx.relocs:
                 return None                   # a number field holding an address
             v = int.from_bytes(ctx.bytes(at, w), "big", signed=b in SIGNED)
-            return "%d" % v if -9 <= v <= 9 else ("-0x%x" % -v if v < 0 else "0x%x" % v)
+            if dec or -9 <= v <= 9:
+                return "%d" % v
+            return "-0x%x" % -v if v < 0 else "0x%x" % v
         return None
 
 

@@ -280,6 +280,31 @@ def main():
     # A pointer can land on a string the database never named.  Those get a
     # label of their own so the table that points at them still can.
     em = Emitter(image, names, is_func, relocs, sizes, spans)
+    decls = {}
+    for m in re.finditer(r"^extern\s+([^;()]+);", (ROOT / "include" / "bt.h").read_text(), re.M):
+        mm = re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1))
+        if mm:
+            decls[mm.group(1)] = m.group(1)
+    funcs = {a: n for a, n, _ in gen_c.load_functions()}
+    types = cdata.Types((ROOT / "include" / "bt.h").read_text())
+    # where each declared global starts and stops, so a pointer into the middle
+    # of one is written as an offset into it
+    cspans = []
+    for a, n in names.items():
+        d = decls.get(n)
+        if not d:
+            continue
+        parsed = cdata.parse_decl(d, n)
+        if not parsed:
+            continue
+        _, base, dims, stars = parsed
+        w = types.width(base, "*" if stars else "")
+        if w and dims:
+            span = w
+            for k in dims:
+                span *= k
+            if span > 1:
+                cspans.append((a, a + span, n, w))
     extra = 0
     for site in sorted(relocs):
         target = em.long(site)
@@ -287,6 +312,11 @@ def main():
             continue
         if any(a <= target < b for a, b in holes) or data[0] <= target < data[1]:
             # an anonymous label the C side has since given a real name
+            # a target inside a global C declares is written as an offset into
+            # it, so it does not need a label -- and inventing one here would
+            # cut that global short and stop it being written as C at all
+            if any(lo < target < hi for lo, hi, _, _ in cspans):
+                continue
             names[target] = (gen_c.RENAME[target][1] if target in gen_c.RENAME
                              else "d_%08X" % target)
             extra += 1
@@ -357,39 +387,39 @@ def main():
         for a in starts:
             if a < lo < ends[a]:
                 ends[a] = lo
-    decls = {}
-    for m in re.finditer(r"^extern\s+([^;()]+);", (ROOT / "include" / "bt.h").read_text(), re.M):
-        mm = re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1))
-        if mm:
-            decls[mm.group(1)] = m.group(1)
-    funcs = {a: n for a, n, _ in gen_c.load_functions()}
     strs = {}
     for a in starts:
         if data[0] <= a < data[1] and ANON.match(names[a]):
             bs = bytes(em.byte(x) for x in range(a, ends[a]))
             if cdata.is_string(bs):
                 strs[a] = bs[:bs.index(0) + 1][:-1] if 0 in bs else bs
-    types = cdata.Types((ROOT / "include" / "bt.h").read_text())
-    # where each declared global starts and stops, so a pointer into the middle
-    # of one is written as an offset into it
-    spans = []
-    for a, n in names.items():
-        d = decls.get(n)
-        if not d:
-            continue
-        parsed = cdata.parse_decl(d, n)
-        if not parsed:
-            continue
-        _, base, dims, stars = parsed
-        w = types.width(base, "*" if stars else "")
-        if w and dims:
-            span = w
-            for k in dims:
-                span *= k
-            if span > 1:
-                spans.append((a, a + span, n))
     cdefs, handled, inlined = cdata.build(em.byte, em.long, names, ends, relocs, decls,
-                                 funcs, dead_head, data[1], strs, types, spans)
+                                 funcs, dead_head, data[1], strs, types, cspans)
+    # A run of names whose only readers were tables is dead now that those
+    # tables carry the text inline: emitting it would put every race name in
+    # the program twice.  Nothing names it, so nothing needs it.
+    # not named_elsewhere(): that reads globals.c, where the definition itself
+    # would count as a use
+    used = set()
+    for f in sorted(SRC.glob("*.c")):
+        if f.name == "globals.c":
+            continue
+        body = re.sub(r"/\*.*?\*/", " ", f.read_text(), flags=re.S)
+        used |= set(re.findall(r"[A-Za-z_]\w*", re.sub(r"//[^\n]*", " ", body)))
+    for n in ("isr.s", "digi.s", "library.s", "start.s"):
+        used |= set(re.findall(r"[A-Za-z_]\w*", "\n".join(
+            l.partition("|")[0] for l in (SRC / n).read_text().splitlines())))
+    used |= set(re.findall(r"[A-Za-z_]\w*",
+                           "\n".join(d.split("=", 1)[1] for d in cdefs if "=" in d)))
+    keep, dropped = [], 0
+    for d in cdefs:
+        m = re.match(r"^(?:const |volatile )*char\s+(\w+)\s*\[", d)
+        if m and m.group(1) not in used:
+            dropped += 1
+            continue
+        keep.append(d)
+    cdefs = keep
+
     banner = [
         "/* The Bard's Tale (Atari ST) -- the initialised globals, as C.",
         " *",
@@ -460,6 +490,9 @@ def main():
           % (trimmed, len(TRIMMED), "" if len(TRIMMED) == 1 else "s"))
     print("  globals.c %d globals written as C, %d bytes moved out of data.s"
           % (len(cdefs), sum(b - a for a, b in handled.items())))
+    if dropped:
+        print("           %d name runs left out; their tables carry the text now"
+              % dropped)
     print("  bss.s    %d bytes, %d labels" % (bss[1] - bss[0], len(labelled)))
 
 

@@ -21,8 +21,8 @@ const byte g_class_spell_base[4] = {
     1, 0, 2, 3,
 };
 char *g_apPanel_turns[5] = {
-    (void *)&g_cLight_turns, (void *)&g_cLevitation_turns, (void *)&g_cCompass_turns, (void *)&g_cDetect_turns,
-    (void *)&g_cArmor_turns,
+    &g_cLight_turns, &g_cLevitation_turns, &g_cCompass_turns, &g_cDetect_turns,
+    &g_cArmor_turns,
 };
 short g_unread_word = 0;
 byte g_apport_offset[8] = {
@@ -53,13 +53,15 @@ const void *g_spell_handlers[82] = {
 };
 ushort g_dir_count = 0;
 BT_RACE_ATTR g_race_attr_min[7] = { { 0xa, 6, 8, 8, 5 }, { 8, 9, 9, 6, 6 }, { 0xc, 6, 7, 0xa, 3 }, { 4, 6, 0xc, 5, 0xa }, { 9, 8, 9, 7, 6 }, { 0xb, 3, 8, 0xb, 4 }, { 9, 0xa, 7, 3, 4 } };
+TEXT_ELEMENT g_text_elements[8] = { { 0, 2, 0x100, 0xf, 0x85, 0, "                                    ", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "9876", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, " 101", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  96", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  83", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  96", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  64", NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, "  62", NULL } };
+HOTSPOT g_hotspot_recs[24] = { { 15, 133, 304, 140, 0, 83 }, { 15, 141, 304, 148, 0, 49 }, { 15, 149, 304, 156, 0, 50 }, { 15, 157, 304, 164, 0, 51 }, { 15, 165, 304, 172, 0, 52 }, { 15, 173, 304, 180, 0, 53 }, { 15, 181, 304, 188, 0, 54 }, { 17, 15, 115, 40, 0, 4168 }, { 17, 70, 115, 100, 0, 4176 }, { 67, 41, 115, 69, 0, 4173 }, { 17, 41, 66, 69, 0, 4171 }, { 173, 17, 292, 24, 0, 270 }, { 173, 25, 292, 32, 0, 271 }, { 173, 33, 292, 40, 0, 272 }, { 173, 41, 292, 48, 0, 273 }, { 173, 49, 292, 56, 0, 274 }, { 173, 57, 292, 64, 0, 275 }, { 173, 65, 292, 72, 0, 276 }, { 173, 73, 292, 80, 0, 277 }, { 173, 81, 292, 88, 0, 278 }, { 173, 89, 292, 96, 0, 279 }, { 173, 97, 292, 104, 0, 280 }, { 173, 105, 292, 112, 0, 281 }, { 293, 15, 304, 113, 0, 282 } };
 HOTSPOT *g_hotspots[25] = {
-    (void *)&g_hotspot_recs, (void *)&g_hotspot_recs[20], (void *)&g_hotspot_recs[40], (void *)&g_hotspot_recs[60],
-    (void *)&g_hotspot_recs[80], (void *)&g_hotspot_recs[100], (void *)&g_hotspot_recs[120], (void *)&g_hotspot_recs[140],
-    (void *)&g_hotspot_recs[160], (void *)&g_hotspot_recs[180], (void *)&g_hotspot_recs[200], (void *)&g_hotspot_recs[220],
-    (void *)&g_hotspot_recs[240], (void *)&g_hotspot_recs[260], (void *)&g_hotspot_recs[280], (void *)&g_hotspot_recs[300],
-    (void *)&g_hotspot_recs[320], (void *)&g_hotspot_recs[340], (void *)&g_hotspot_recs[360], (void *)&g_hotspot_recs[380],
-    (void *)&g_hotspot_recs[400], (void *)&g_hotspot_recs[420], (void *)&g_hotspot_recs[440], (void *)&g_hotspot_recs[460],
+    g_hotspot_recs, &g_hotspot_recs[1], &g_hotspot_recs[2], &g_hotspot_recs[3],
+    &g_hotspot_recs[4], &g_hotspot_recs[5], &g_hotspot_recs[6], &g_hotspot_recs[7],
+    &g_hotspot_recs[8], &g_hotspot_recs[9], &g_hotspot_recs[10], &g_hotspot_recs[11],
+    &g_hotspot_recs[12], &g_hotspot_recs[13], &g_hotspot_recs[14], &g_hotspot_recs[15],
+    &g_hotspot_recs[16], &g_hotspot_recs[17], &g_hotspot_recs[18], &g_hotspot_recs[19],
+    &g_hotspot_recs[20], &g_hotspot_recs[21], &g_hotspot_recs[22], &g_hotspot_recs[23],
     NULL,
 };
 long g_combat_picture = 0;
@@ -301,6 +303,12 @@ const byte g_group_size_mask[8] = {
 const byte g_level_type_base[8] = {
     0, 8, 8, 0x10, 0x20, 0x30, 0x40, 0x51,
 };
+byte g_class_hit_dice[26] = {
+    1, 3, 2, 2, 2, 1, 1, 3,
+    1, 1, 1, 1, 2, 2, 2, 3,
+    3, 3, 3, 4, 4, 4, 4, 5,
+    5, 6,
+};
 const byte g_level_poison[8] = {
     1, 2, 4, 6, 8, 0xa, 0x10, 0x14,
 };
@@ -357,6 +365,29 @@ byte g_pic_impersonal[52] = {
     0, 0, 0, 0xff, 0xff, 0, 0, 0,
     0, 0, 0, 0, 1, 0, 1, 0,
     0, 1, 0, 0,
+};
+const char *g_damage_msg_ptrs[21] = {
+    " and fries it for ",
+    " and froze it for ",
+    " and shocks it for ",
+    " and drains it for ",
+    " and burns it for ",
+    " and chokes it for ",
+    " and steams it for ",
+    " and fries him for ",
+    " and froze him for ",
+    " and shocks him for ",
+    " and drains him for ",
+    " and burns him for ",
+    " and chokes him for ",
+    " and steams him for ",
+    "is fried for ",
+    "is frozen for ",
+    "is shocked for ",
+    "is drained for ",
+    "is burnt for ",
+    "is choked for ",
+    "is steamed for ",
 };
 const byte g_fear_amount[2] = {
     1, 3,
@@ -551,19 +582,24 @@ short g_temple_price[8] = {
 short g_temple_rate = 0x384;
 BOOL16 g_view_flag = 0;
 void *g_light_frames[4] = {
-    (void *)&g_icons_data, (void *)&g_icons_data[500], (void *)&g_icons_data[1000], (void *)&g_icons_data[1500],
+    g_icons_data, &g_icons_data[500], &g_icons_data[1000], &g_icons_data[1500],
 };
 void *g_levitation_frames[4] = {
-    (void *)&g_icons_data[2000], (void *)&g_icons_data[2420], (void *)&g_icons_data[2840], (void *)&g_icons_data[3260],
+    &g_icons_data[2000], &g_icons_data[2420], &g_icons_data[2840], &g_icons_data[3260],
 };
 void *g_detect_frames[4] = {
-    (void *)&g_icons_data[3680], (void *)&g_icons_data[3980], (void *)&g_icons_data[4280], (void *)&g_icons_data[4580],
+    &g_icons_data[3680], &g_icons_data[3980], &g_icons_data[4280], &g_icons_data[4580],
 };
 void *g_compass_frames[4] = {
-    (void *)&g_icons_data[4880], (void *)&g_icons_data[5420], (void *)&g_icons_data[5960], (void *)&g_icons_data[6500],
+    &g_icons_data[4880], &g_icons_data[5420], &g_icons_data[5960], &g_icons_data[6500],
 };
 void *g_armor_frames[1] = {
-    (void *)&g_icons_data[7040],
+    &g_icons_data[7040],
+};
+PANEL_DESC g_panel_desc[5] = { { g_light_frames, 25, 10 }, { g_levitation_frames, 21, 35 }, { g_compass_frames, 27, 56 }, { g_detect_frames, 15, 85 }, { g_armor_frames, 19, 103 } };
+short g_dungeon_palette[9] = {
+    0, 0x111, 0x222, 0x333, 0x444, 0x555, 0x666, 0x777,
+    0x770,
 };
 short g_split_palette[9] = {
     0x200, 0x407, 0x37, 0x700, 0x740, 0x770, 5, 0x500,
@@ -611,6 +647,7 @@ BOOL16 g_fModal_dialog = 0;
 short g_scroll_delay = 0;
 short g_mouse_hide_depth = 0;
 short g_anim_count = 0;
+MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, &g_mform_arrow_up }, { 0xff, &g_mform_arrow_down }, { 0xff, &g_mform_arrow_left }, { 0xff, &g_mform_arrow_right }, { 3, NULL }, { 0xff, &g_mform_default }, { 7, NULL } };
 ushort g_valid_choice_mask = 0;
 long g_last_hour_tick = 0;
 long g_last_spell_tick = 0;
@@ -858,21 +895,28 @@ char *g_apszCredits[9] = {
     "Joe Ybarra\n(Producer)",
     NULL,
 };
-MFDB g_view_mfdb = { NULL, 0x70, 0x58, 7, 1, 4, 0, 0, 0 };
-VDI_RECT g_city_thru_dst[9] = { { 0x18, 0x1c, 0x2f, 0x34 }, { 0x10, 0x1a, 0x2f, 0x35 }, { 8, 0x19, 0x2f, 0x36 }, { 8, 0x15, 0x27, 0x39 }, { 0, 0x10, 0x27, 0x3b }, { 0, 0xd, 0x27, 0x3e }, { 0, 9, 0x1f, 0x40 }, { 0, 2, 0x17, 0x46 }, { 0, 0, 0xf, 0x4c } };
-VDI_RECT g_city_tile_dst[13] = { { 0x2e, 0x20, 0x32, 0x31 }, { 0x2c, 0x1f, 0x32, 0x35 }, { 0x2b, 0x1c, 0x32, 0x35 }, { 0x28, 0x1a, 0x30, 0x38 }, { 0x25, 0x16, 0x2d, 0x3a }, { 0x22, 0x14, 0x2b, 0x3e }, { 0x1f, 0x11, 0x2a, 0x40 }, { 0x16, 8, 0x27, 0x46 }, { 0x10, 2, 0x24, 0x4b }, { 0, 0, 0x21, 0x57 }, { 0, 0, 0x1e, 0x57 }, { 0, 0, 0x15, 0x57 }, { 0, 0, 0xf, 0x57 } };
-VDI_RECT g_city_ahead_dst[9] = { { 0x33, 0x25, 0x3c, 0x30 }, { 0x33, 0x25, 0x3c, 0x30 }, { 0x31, 0x22, 0x3e, 0x31 }, { 0x2e, 0x20, 0x41, 0x33 }, { 0x2c, 0x1f, 0x43, 0x35 }, { 0x2b, 0x1e, 0x44, 0x36 }, { 0x28, 0x1b, 0x47, 0x38 }, { 0x23, 0x18, 0x4a, 0x3b }, { 0, 0, 0x6f, 0x57 } };
+MFDB g_view_mfdb = { NULL, 112, 88, 7, 1, 4, 0, 0, 0 };
+VDI_RECT g_city_thru_dst[9] = { { 24, 28, 47, 52 }, { 16, 26, 47, 53 }, { 8, 25, 47, 54 }, { 8, 21, 39, 57 }, { 0, 16, 39, 59 }, { 0, 13, 39, 62 }, { 0, 9, 31, 64 }, { 0, 2, 23, 70 }, { 0, 0, 15, 76 } };
+VDI_RECT g_city_thru_src[9][4] = { { { 0, 0, 23, 24 }, { 24, 0, 47, 24 }, { 48, 0, 71, 24 }, { 72, 0, 95, 24 } }, { { 0, 0, 31, 27 }, { 32, 0, 63, 27 }, { 64, 0, 95, 27 }, { 96, 0, 127, 27 } }, { { 0, 0, 39, 29 }, { 40, 0, 79, 29 }, { 80, 0, 119, 29 }, { 120, 0, 159, 29 } }, { { 0, 0, 31, 36 }, { 32, 0, 63, 36 }, { 64, 0, 95, 36 }, { 96, 0, 127, 36 } }, { { 0, 0, 39, 43 }, { 40, 0, 79, 43 }, { 80, 0, 119, 43 }, { 120, 0, 159, 43 } }, { { 0, 0, 39, 49 }, { 40, 0, 79, 49 }, { 80, 0, 119, 49 }, { 120, 0, 159, 49 } }, { { 0, 0, 31, 55 }, { 32, 0, 63, 55 }, { 64, 0, 95, 55 }, { 96, 0, 126, 55 } }, { { 0, 0, 23, 68 }, { 24, 0, 47, 68 }, { 48, 0, 71, 68 }, { 72, 0, 94, 68 } }, { { 0, 0, 15, 76 }, { 16, 0, 31, 76 }, { 32, 0, 47, 76 }, { 48, 0, 62, 76 } } };
+VDI_RECT g_city_tile_dst[13] = { { 46, 32, 50, 49 }, { 44, 31, 50, 53 }, { 43, 28, 50, 53 }, { 40, 26, 48, 56 }, { 37, 22, 45, 58 }, { 34, 20, 43, 62 }, { 31, 17, 42, 64 }, { 22, 8, 39, 70 }, { 16, 2, 36, 75 }, { 0, 0, 33, 87 }, { 0, 0, 30, 87 }, { 0, 0, 21, 87 }, { 0, 0, 15, 87 } };
+VDI_RECT g_city_tile_src[52] = { { 6, 0, 10, 17 }, { 14, 0, 18, 17 }, { 22, 0, 26, 17 }, { 30, 0, 34, 17 }, { 4, 0, 10, 22 }, { 12, 0, 18, 22 }, { 20, 0, 26, 22 }, { 28, 0, 34, 22 }, { 3, 0, 10, 25 }, { 11, 0, 18, 25 }, { 19, 0, 26, 25 }, { 27, 0, 34, 25 }, { 0, 0, 8, 30 }, { 16, 0, 24, 30 }, { 32, 0, 40, 30 }, { 48, 0, 56, 30 }, { 5, 0, 13, 36 }, { 21, 0, 29, 36 }, { 37, 0, 45, 36 }, { 53, 0, 61, 36 }, { 3, 0, 12, 42 }, { 18, 0, 27, 42 }, { 34, 0, 43, 42 }, { 50, 0, 59, 42 }, { 7, 0, 18, 47 }, { 23, 0, 34, 47 }, { 39, 0, 50, 47 }, { 55, 0, 66, 47 }, { 6, 0, 23, 62 }, { 30, 0, 47, 62 }, { 54, 0, 71, 62 }, { 78, 0, 95, 62 }, { 0, 0, 20, 73 }, { 24, 0, 44, 73 }, { 48, 0, 68, 73 }, { 72, 0, 92, 73 }, { 0, 0, 33, 87 }, { 40, 0, 73, 87 }, { 80, 0, 113, 87 }, { 120, 0, 153, 87 }, { 0, 0, 30, 87 }, { 32, 0, 62, 87 }, { 64, 0, 94, 87 }, { 96, 0, 126, 87 }, { 0, 0, 21, 87 }, { 24, 0, 45, 87 }, { 48, 0, 69, 87 }, { 72, 0, 93, 87 }, { 0, 0, 15, 87 }, { 16, 0, 31, 87 }, { 32, 0, 47, 87 }, { 48, 0, 63, 87 } };
+VDI_RECT g_city_ahead_dst[9] = { { 51, 37, 60, 48 }, { 51, 37, 60, 48 }, { 49, 34, 62, 49 }, { 46, 32, 65, 51 }, { 44, 31, 67, 53 }, { 43, 30, 68, 54 }, { 40, 27, 71, 56 }, { 35, 24, 74, 59 }, { 0, 0, 111, 87 } };
+VDI_RECT g_city_ahead_src[36] = { { 3, 0, 12, 11 }, { 19, 0, 28, 11 }, { 35, 0, 44, 11 }, { 51, 0, 60, 11 }, { 3, 0, 12, 11 }, { 19, 0, 28, 11 }, { 35, 0, 44, 11 }, { 51, 0, 60, 11 }, { 1, 0, 14, 15 }, { 17, 0, 30, 15 }, { 33, 0, 46, 15 }, { 49, 0, 62, 15 }, { 6, 0, 25, 19 }, { 38, 0, 57, 19 }, { 70, 0, 89, 19 }, { 102, 0, 121, 19 }, { 4, 0, 27, 22 }, { 36, 0, 59, 22 }, { 68, 0, 91, 22 }, { 100, 0, 123, 22 }, { 3, 0, 28, 24 }, { 35, 0, 60, 24 }, { 67, 0, 92, 24 }, { 99, 0, 124, 24 }, { 0, 0, 31, 29 }, { 32, 0, 63, 29 }, { 64, 0, 95, 29 }, { 96, 0, 127, 29 }, { 3, 0, 42, 35 }, { 51, 0, 90, 35 }, { 99, 0, 138, 35 }, { 147, 0, 186, 35 }, { 0, 0, 111, 87 }, { 112, 0, 223, 87 }, { 224, 0, 335, 87 }, { 336, 0, 447, 87 } };
 short g_step_row = 0;
 short g_step_col = 0;
 byte g_picset_level_base[8] = {
     0, 0, 1, 4, 7, 0xa, 0xb, 0,
+};
+const byte g_light_clip[8] = {
+    0xf, 0x66, 0x14, 0x61, 0x1c, 0x51, 0x27, 0x47,
 };
 const short g_feature_sprite[20] = {
     -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, 3, 4, 5, -1, -1,
     0, 1, 2, -1,
 };
-VDI_RECT g_feature_dst[6] = { { 0x30, 0x48, 0x3f, 0x4e }, { 0x30, 0x3d, 0x3f, 0x3f }, { 0x30, 0x34, 0x3f, 0x35 }, { 0, 0x48, 7, 0x4d }, { 8, 0x3c, 0x17, 0x3e }, { 0x18, 0x34, 0x27, 0x35 } };
+VDI_RECT g_feature_dst[6] = { { 48, 72, 63, 78 }, { 48, 61, 63, 63 }, { 48, 52, 63, 53 }, { 0, 72, 7, 77 }, { 8, 60, 23, 62 }, { 24, 52, 39, 53 } };
+VDI_RECT g_feature_src[6] = { { 0, 0, 15, 6 }, { 0, 0, 15, 2 }, { 0, 0, 15, 1 }, { 0, 0, 7, 5 }, { 0, 0, 15, 2 }, { 0, 0, 15, 1 } };
 const short g_feature_src_dx[6] = {
     0x10, 0x10, 0x10, 8, 0x10, 0x10,
 };
@@ -884,7 +928,8 @@ const short g_side_wall_sprite[20] = {
     9, -1, 4, 5, 6, 7, -1, 0,
     1, 2, 3, -1,
 };
-VDI_RECT g_side_wall_dst[11] = { { 9, 0, 0x67, 0x55 }, { 0x1d, 0xd, 0x53, 0x42 }, { 0x28, 0x18, 0x48, 0x38 }, { 0x30, 0x21, 0x40, 0x31 }, { 0, 0, 8, 0x55 }, { 0, 0xd, 0x1c, 0x42 }, { 7, 0x18, 0x27, 0x38 }, { 0x1f, 0x21, 0x2f, 0x31 }, { 0, 0x18, 6, 0x38 }, { 0xe, 0x21, 0x1e, 0x31 }, { 0, 0x21, 0xd, 0x31 } };
+VDI_RECT g_side_wall_dst[11] = { { 9, 0, 103, 85 }, { 29, 13, 83, 66 }, { 40, 24, 72, 56 }, { 48, 33, 64, 49 }, { 0, 0, 8, 85 }, { 0, 13, 28, 66 }, { 7, 24, 39, 56 }, { 31, 33, 47, 49 }, { 0, 24, 6, 56 }, { 14, 33, 30, 49 }, { 0, 33, 13, 49 } };
+VDI_RECT g_side_wall_src[11] = { { 1, 0, 95, 85 }, { 5, 0, 59, 53 }, { 0, 0, 32, 32 }, { 0, 0, 16, 16 }, { 87, 0, 95, 85 }, { 31, 0, 59, 53 }, { 0, 0, 32, 32 }, { 0, 0, 16, 16 }, { 26, 0, 32, 32 }, { 0, 0, 16, 16 }, { 3, 0, 16, 16 } };
 const short g_side_wall_src_dx[11] = {
     0x60, 0x38, 0x28, 0x18, 0x60, 0x38, 0x28, 0x18,
     0x28, 0x18, 0x18,
@@ -894,7 +939,8 @@ const short g_ahead_wall_sprite[20] = {
     5, 6, 0, 1, 2, 3, 4, -1,
     -1, -1, -1, -1,
 };
-VDI_RECT g_ahead_wall_dst[10] = { { 0, 0, 8, 0x58 }, { 9, 0, 0x1c, 0x54 }, { 0x1d, 0xe, 0x27, 0x41 }, { 0x28, 0x19, 0x2f, 0x37 }, { 0x30, 0x22, 0x33, 0x30 }, { 8, 0x18, 0x1d, 0x37 }, { 0x1e, 0x20, 0x2a, 0x31 }, { 0, 0x15, 7, 0x3c }, { 0, 0x18, 0xd, 0x37 }, { 0xe, 0x20, 0x1a, 0x31 } };
+VDI_RECT g_ahead_wall_dst[10] = { { 0, 0, 8, 88 }, { 9, 0, 28, 84 }, { 29, 14, 39, 65 }, { 40, 25, 47, 55 }, { 48, 34, 51, 48 }, { 8, 24, 29, 55 }, { 30, 32, 42, 49 }, { 0, 21, 7, 60 }, { 0, 24, 13, 55 }, { 14, 32, 26, 49 } };
+VDI_RECT g_ahead_wall_src[10] = { { 0, 0, 8, 88 }, { 1, 0, 20, 84 }, { 5, 0, 15, 51 }, { 0, 0, 7, 30 }, { 0, 0, 3, 14 }, { 0, 0, 21, 31 }, { 6, 0, 18, 17 }, { 0, 0, 7, 39 }, { 8, 0, 21, 31 }, { 6, 0, 18, 17 } };
 const short g_ahead_wall_src_dx[10] = {
     0x10, 0x18, 0x10, 8, 8, 0x18, 0x10, 8,
     0x18, 0x10,
@@ -928,6 +974,7 @@ const short g_anNote_periods[12] = {
     0x8e1, 0x861, 0x7e9, 0x777, 0x70c, 0x6a7, 0x647, 0x5ed,
     0x598, 0x547, 0x4fc, 0x4b4,
 };
+SND_CHANNEL g_snd_channels[3] = { { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL } };
 const short g_tune_tempo[6] = {
     6, 6, 6, 5, 7, 6,
 };
