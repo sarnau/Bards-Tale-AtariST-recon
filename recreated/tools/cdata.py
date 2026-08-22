@@ -88,6 +88,9 @@ class Ctx:
         self.byte_at, self.long_at = byte_at, long_at
         self.relocs, self.is_func = relocs, is_func
         self.strings, self.names, self.decls = strings, names, decls
+        # every string this writes out as a literal: the C carries those bytes
+        # now, so the copy in data.s is a duplicate and can be left out
+        self.inlined = set()
 
     def bytes(self, at, n):
         return bytes(self.byte_at(at + i) for i in range(n))
@@ -99,6 +102,7 @@ class Ctx:
         if t in self.is_func:
             return self.is_func[t]
         if t in self.strings:
+            self.inlined.add(t)
             return escape(self.strings[t])
         if t in self.names and self.names[t] in self.decls:
             return "(void *)&%s" % self.names[t]
@@ -108,7 +112,7 @@ class Ctx:
 def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings,
           types=None):
     """(list of C definitions, set of addresses handled)."""
-    defs, done = [], {}
+    defs, done, inlined = [], {}, set()
     for addr in sorted(names):
         if not lo <= addr < hi:
             continue
@@ -133,6 +137,8 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
                 ctx = Ctx(byte_at, long_at, relocs, is_func, strings, names, decls)
                 v = types.value(base, "", dims or [], addr, ctx)
                 if v is not None:
+                    inlined |= ctx.inlined
+                if v is not None:
                     defs.append("%s = %s;" % (text.strip(),
                                               v if dims else v))
                     done[addr] = ends[addr]
@@ -151,6 +157,7 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
                 if t in is_func:
                     items.append(is_func[t])
                 elif t in strings:
+                    inlined.add(t)
                     items.append(escape(strings[t]))
                 elif t in names and names[t] in decls:
                     # &name is an address constant whatever the target is
@@ -189,7 +196,7 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
                 8 if all(len(b) <= 6 for b in body) else 4)
             defs.append("%s = {\n%s\n};" % (decl, "\n".join(wrap(body, per))))
         done[addr] = ends[addr]
-    return defs, done
+    return defs, done, inlined
 
 
 FIELD = re.compile(

@@ -370,7 +370,7 @@ def main():
             if cdata.is_string(bs):
                 strs[a] = bs[:bs.index(0) + 1][:-1] if 0 in bs else bs
     types = cdata.Types((ROOT / "include" / "bt.h").read_text())
-    cdefs, handled = cdata.build(em.byte, em.long, names, ends, relocs, decls,
+    cdefs, handled, inlined = cdata.build(em.byte, em.long, names, ends, relocs, decls,
                                  funcs, dead_head, data[1], strs, types)
     banner = [
         "/* The Bard's Tale (Atari ST) -- the initialised globals, as C.",
@@ -386,6 +386,7 @@ def main():
     # globals.c did not exist when the emitter worked out what to export, and a
     # table that moved into it still names the labels it points at
     em.exported |= set(re.findall(r"[A-Za-z_]\w*", "\n".join(cdefs)))
+
 
     # what is left is whatever falls between the pieces that went elsewhere;
     # each surviving run gets its own opening label, because Emitter.run leaves
