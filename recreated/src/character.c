@@ -1367,136 +1367,136 @@ BOOL16 lookup_spell_by_code(void)
 short choose_spell_class(void)
 
 {
-  BOOL16 BVar1;
-  char cVar3;
-  char cVar4;
-  char cVar5;
-  char cVar6;
-  ushort uVar7;
-  long iVar8;
-  BOOL8 bVar9;
-  char local_1a;
-  char acStack_10 [4];
-  BT_INPUT local_c;
-  short local_a;
-  ushort local_8;
-  ushort local_6;
+  BOOL16 fDone;
+  char nSorcerer;
+  char nConjurer;
+  char nMagician;
+  char nWizard;
+  ushort nSpell;
+  long at;
+  BOOL8 fSorcerer;
+  char nLevel;
+  char keys [4];
+  BT_INPUT key;
+  short nFirstRow;
+  ushort nCount;
+  ushort nMask;
   
   if (!g_bInput_was_mouse) {
-    BVar1 = prompt_spell_code();
-    return BVar1;
+    fDone = prompt_spell_code();
+    return fDone;
   }
   clear_requester();
-  cVar3 = (char)g_characters
+  nSorcerer = g_characters
                 [g_party_slot_to_char[g_spell_caster_slot]].
                 pSpell_level[0];
-  bVar9 = cVar3 != '\0';
-  if (bVar9) {
+  fSorcerer = nSorcerer != '\0';
+  if (fSorcerer) {
     g_magic_class = 0;
-    local_1a = cVar3;
+    nLevel = nSorcerer;
   }
-  local_8 = (ushort)bVar9;
-  local_6 = (ushort)bVar9;
-  cVar4 = (char)g_characters
+  nCount = fSorcerer;
+  nMask = fSorcerer;
+  nConjurer = g_characters
                 [g_party_slot_to_char[g_spell_caster_slot]].
                 pSpell_level[1];
-  if (cVar4 != '\0') {
-    local_6 = local_6 | 2;
+  if (nConjurer != '\0') {
+    nMask = nMask | 2;
     g_magic_class = 1;
-    local_8 = local_8 + 1;
-    local_1a = cVar4;
+    nCount = nCount + 1;
+    nLevel = nConjurer;
   }
-  cVar5 = (char)g_characters
+  nMagician = g_characters
                 [g_party_slot_to_char[g_spell_caster_slot]].
                 pSpell_level[2];
-  if (cVar5 != '\0') {
-    local_6 = local_6 | 4;
+  if (nMagician != '\0') {
+    nMask = nMask | 4;
     g_magic_class = 2;
-    local_8 = local_8 + 1;
-    local_1a = cVar5;
+    nCount = nCount + 1;
+    nLevel = nMagician;
   }
-  cVar6 = (char)g_characters
+  nWizard = g_characters
                 [g_party_slot_to_char[g_spell_caster_slot]].
                 pSpell_level[3];
-  if (cVar6 != '\0') {
-    local_6 = local_6 | 8;
+  if (nWizard != '\0') {
+    nMask = nMask | 8;
     g_magic_class = 3;
-    local_8 = local_8 + 1;
-    local_1a = cVar6;
+    nCount = nCount + 1;
+    nLevel = nWizard;
   }
-  if (local_8 == 0) {
+  if (nCount == 0) {
     print_string("He has no magic powers!!");
     scroll_delay(3);
     clear_requester();
   }
   else {
-    if (1 < local_8) {
+    if (1 < nCount) {
       print_string("\n\nWhat type of spell:\n");
-      local_a = g_text_row + 1;
-      local_8 = 0;
-      if ((local_6 & 2) != 0) {
+      nFirstRow = g_text_row + 1;
+      nCount = 0;
+      if ((nMask & 2) != 0) {
         print_string("\nConjurer");
-        iVar8 = (long)(short)local_8;
-        local_8 = local_8 + 1;
-        acStack_10[iVar8] = 'C';
+        at = (short)nCount;
+        nCount = nCount + 1;
+        keys[at] = 'C';
       }
-      if ((local_6 & 4) != 0) {
+      if ((nMask & 4) != 0) {
         print_string("\nMagician");
-        iVar8 = (long)(short)local_8;
-        local_8 = local_8 + 1;
-        acStack_10[iVar8] = 'M';
+        at = (short)nCount;
+        nCount = nCount + 1;
+        keys[at] = 'M';
       }
-      if ((local_6 & 1) != 0) {
+      if ((nMask & 1) != 0) {
         print_string("\nSorcerer");
-        iVar8 = (long)(short)local_8;
-        local_8 = local_8 + 1;
-        acStack_10[iVar8] = 'S';
+        at = (short)nCount;
+        nCount = nCount + 1;
+        keys[at] = 'S';
       }
-      if ((local_6 & 8) != 0) {
+      if ((nMask & 8) != 0) {
         print_string("\nWizard");
-        iVar8 = (long)(short)local_8;
-        local_8 = local_8 + 1;
-        acStack_10[iVar8] = 'W';
+        at = (short)nCount;
+        nCount = nCount + 1;
+        keys[at] = 'W';
       }
-      set_valid_choices((g_text_row - local_8) + 1,g_text_row);
-      local_c = wait_for_input();
+      set_valid_choices((g_text_row - nCount) + 1,g_text_row);
+      key = wait_for_input();
       clear_valid_choices();
       clear_requester();
-      if (((short)(local_a + 0x10e) <= (short)local_c) &&
-         ((short)local_c < (short)(local_8 + local_a + 0x10e))) {
-        local_c = (BT_INPUT)acStack_10[(short)((local_c - INPUT_MENU_1) - local_a)];
+      if (((short)(nFirstRow + 0x10e) <= key) &&
+         (key < (short)(nCount + nFirstRow + 0x10e))) {
+        key = keys[(short)((key - INPUT_MENU_1) - nFirstRow)];
       }
-      if ((local_c == INPUT_S) && ((local_6 & 1) != 0)) {
+      if ((key == INPUT_S) && ((nMask & 1) != 0)) {
         g_magic_class = 0;
-        local_1a = cVar3;
+        nLevel = nSorcerer;
       }
-      else if ((local_c == 0x43) && ((local_6 & 2) != 0)) {
+      else if ((key == 'C') && ((nMask & 2) != 0)) {
         g_magic_class = 1;
-        local_1a = cVar4;
+        nLevel = nConjurer;
       }
-      else if ((local_c == 0x4d) && ((local_6 & 4) != 0)) {
+      else if ((key == 'M') && ((nMask & 4) != 0)) {
         g_magic_class = 2;
-        local_1a = cVar5;
+        nLevel = nMagician;
       }
       else {
-        if (local_c != 0x57) {
+        if (key != 0x57) {
           return 0;
         }
-        if ((local_6 & 8) == 0) {
+        if ((nMask & 8) == 0) {
           return 0;
         }
         g_magic_class = 3;
-        local_1a = cVar6;
+        nLevel = nWizard;
       }
     }
     clear_input_flag();
-    local_6 = g_abSpells_thru_level[(long)(short)(local_1a + -1) + (g_magic_class / 3) * 7];
-    g_spell_index = (BT_SPELL)prompt_cancel_only(local_6,print_spell_name_padded,0,g_magic_class,0);
+    nMask = g_abSpells_thru_level[(long)(short)(nLevel + -1) + (g_magic_class / 3) * 7];
+    g_spell_index = prompt_cancel_only(nMask,print_spell_name_padded,0,g_magic_class,0);
     clear_requester();
     if (g_spell_index != ~SPELL_C_MAFL) {
-      uVar7 = (ushort)g_spell_index;
-      g_spell_index = g_spell_index + g_class_spell_base[g_magic_class] * '\x16';
-      g_bSpell_level_req = g_spell_menu_level[(long)(short)uVar7 + (g_magic_class / 3) * 0x16] + 1;
+      nSpell = g_spell_index;
+      g_spell_index = g_spell_index + g_class_spell_base[g_magic_class] * 22;
+      g_bSpell_level_req = g_spell_menu_level[(long)(short)nSpell + (g_magic_class / 3) * 0x16] + 1;
       return 1;
     }
   }

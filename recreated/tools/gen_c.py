@@ -2217,6 +2217,12 @@ def drop_trailing_return(text):
     return text
 
 
+# Casts in choose_spell_class the decompiler writes that say nothing: the
+# assignment or the comparison already does that conversion.  Each was checked
+# against the compiled bytes on its own before going in.
+SPELL_CLASS_CASTS = [('\\(long\\)\\(short\\)nCount', '(short)nCount'), ('\\(ushort\\)fSorcerer', 'fSorcerer'), ('\\(BT_INPUT\\)keys\\[', 'keys['), ('\\(ushort\\)g_spell_index', 'g_spell_index'), ('\\(char\\)g_characters', 'g_characters'), ('\\(short\\)key\\b', 'key'), ('key == 0x43', "key == 'C'"), ('key == 0x4d', "key == 'M'"), ('key == 0x57', "key == 'W'"), ("\\* '\\\\x16'", '* 22'), ('\\(BT_SPELL\\)prompt_cancel_only', 'prompt_cancel_only')]
+
+
 def fixups(text):
     text = text_element_arrays(slot_params(city_map_2d(city_action_enum(text))))
     if "in_stack_ffffffe6" in text:               # named above; rename the uses too
@@ -2437,6 +2443,21 @@ def fixups(text):
             ("      list = g_text_elements;", "      row = g_text_elements;"),
             ("    draw_element_list(list,0,", "    draw_element_list(row,0,")):
             text = text.replace(was, now)
+    if "short choose_spell_class(void)" in text:
+        # The four spell levels, the class the player picked, and the menu it
+        # was picked from.  Which name goes with which comes from the arms
+        # below: 'S' with bit 1 and class 0 is pSpell_level[0], and so on.
+        for was, now in (("cVar3", "nSorcerer"), ("cVar4", "nConjurer"),
+                         ("cVar5", "nMagician"), ("cVar6", "nWizard"),
+                         ("bVar9", "fSorcerer"), ("local_1a", "nLevel"),
+                         ("local_8", "nCount"), ("local_6", "nMask"),
+                         ("local_a", "nFirstRow"), ("local_c", "key"),
+                         ("acStack_10", "keys"), ("iVar8", "at"),
+                         ("uVar7", "nSpell"), ("BVar1", "fDone")):
+            text = re.sub(r"\b%s\b" % was, now, text)
+        for was, now in SPELL_CLASS_CASTS:
+            text = re.sub(was, now, text)
+
     if "short guarded_gate(short mirror_row" in text:
         text = re.sub(r"\blocal_6\b", "gate", text)   # the one slot, after renaming
     text = decimal_coordinates(drop_trailing_return(drop_redundant_casts(
