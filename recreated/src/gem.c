@@ -43,30 +43,30 @@ void draw_panel(BT_PANEL panel,short frame)
 
 {
   ushort i;
-  ushort *puVar1;
-  ushort *puVar2;
-  byte *puVar3;
+  ushort *pDst;
+  ushort *pSrc;
+  byte *pTail;
   ushort height;
   
-  puVar2 = g_panel_desc[(short)panel].pPapFrames[frame];
-  puVar1 = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
+  pSrc = g_panel_desc[(short)panel].pPapFrames[frame];
+  pDst = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
   height = g_panel_desc[(short)panel].nHeight;
   for (i = 0; i < height; i = i + 1) {
-    *puVar1 = *puVar2;
-    puVar1[1] = puVar2[1];
-    puVar1[2] = puVar2[2];
-    puVar1[3] = puVar2[3];
-    puVar1[4] = puVar2[4];
-    puVar1[5] = puVar2[5];
-    puVar1[6] = puVar2[6];
-    puVar1[7] = puVar2[7];
-    *(byte *)(puVar1 + 8) = *(byte *)(puVar2 + 8);
-    *(byte *)(puVar1 + 9) = *(byte *)((long)puVar2 + 0x11);
-    puVar3 = (byte *)((long)puVar2 + 0x13);
-    *(byte *)(puVar1 + 10) = *(byte *)(puVar2 + 9);
-    puVar2 = puVar2 + 10;
-    *(byte *)(puVar1 + 0xb) = *puVar3;
-    puVar1 = puVar1 + 80;
+    *pDst = *pSrc;
+    pDst[1] = pSrc[1];
+    pDst[2] = pSrc[2];
+    pDst[3] = pSrc[3];
+    pDst[4] = pSrc[4];
+    pDst[5] = pSrc[5];
+    pDst[6] = pSrc[6];
+    pDst[7] = pSrc[7];
+    *(byte *)(pDst + 8) = *(byte *)(pSrc + 8);
+    *(byte *)(pDst + 9) = *(byte *)((long)pSrc + 0x11);
+    pTail = (byte *)((long)pSrc + 0x13);
+    *(byte *)(pDst + 10) = *(byte *)(pSrc + 9);
+    pSrc = pSrc + 10;
+    *(byte *)(pDst + 0xb) = *pTail;
+    pDst = pDst + 80;
   }
 }
 
@@ -103,10 +103,10 @@ void redraw_panel(BT_PANEL panel)
 
 {
   LINEA *linea;
-  short local_8 [2];
+  short pattern [2];
   
-  local_8[0] = -1;
-  local_8[1] = -1;
+  pattern[0] = -1;
+  pattern[1] = -1;
   if (g_anPanel_active[(short)panel] != 0) {
     g_anPanel_active[(short)panel] = 0;
     mouse_visibility(FALSE);
@@ -119,7 +119,7 @@ void redraw_panel(BT_PANEL panel)
     (linea_regs.pLa_vars)->nColbit1 = 1;
     (linea_regs.pLa_vars)->nColbit2 = 0;
     (linea_regs.pLa_vars)->nColbit3 = 0;
-    (linea_regs.pLa_vars)->pPatptr = local_8;
+    (linea_regs.pLa_vars)->pPatptr = pattern;
     (linea_regs.pLa_vars)->nPatmsk = 1;
     (linea_regs.pLa_vars)->nWmode = 0;
     linea = linea_regs.pLa_vars;
@@ -135,40 +135,40 @@ void redraw_panel(BT_PANEL panel)
 void next_animation_frame(void)
 
 {
-  short local_6;
+  short frame;
   
   g_anim_frame = g_anim_frames + 1;
   if (0xb < g_anim_frame) {
     g_anim_frame = 0;
     if (g_anPanel_active[0] != 0) {
-      local_6 = g_anPanel_frame[0] + 1;
-      if (g_anim_seq_light[local_6] < 0) {
-        local_6 = 0;
+      frame = g_anPanel_frame[0] + 1;
+      if (g_anim_seq_light[frame] < 0) {
+        frame = 0;
       }
-      if (g_anim_seq_light[local_6] != g_anim_seq_light[g_anPanel_frame[0]]) {
-        draw_panel(PANEL_LIGHT,g_anim_seq_light[local_6]);
+      if (g_anim_seq_light[frame] != g_anim_seq_light[g_anPanel_frame[0]]) {
+        draw_panel(PANEL_LIGHT,g_anim_seq_light[frame]);
       }
-      g_anPanel_frame[0] = local_6;
+      g_anPanel_frame[0] = frame;
     }
     if (g_anPanel_active[1] != 0) {
-      local_6 = g_anPanel_frame[1] + 1;
-      if (g_anim_seq_levit[local_6] < 0) {
-        local_6 = 0;
+      frame = g_anPanel_frame[1] + 1;
+      if (g_anim_seq_levit[frame] < 0) {
+        frame = 0;
       }
-      if (g_anim_seq_levit[local_6] != g_anim_seq_levit[g_anPanel_frame[1]]) {
-        draw_panel(PANEL_LEVITATION,g_anim_seq_levit[local_6]);
+      if (g_anim_seq_levit[frame] != g_anim_seq_levit[g_anPanel_frame[1]]) {
+        draw_panel(PANEL_LEVITATION,g_anim_seq_levit[frame]);
       }
-      g_anPanel_frame[1] = local_6;
+      g_anPanel_frame[1] = frame;
     }
     if (g_anPanel_active[3] != 0) {
-      local_6 = g_anPanel_frame[3] + 1;
-      if (g_anim_seq_detect[local_6] < 0) {
-        local_6 = 0;
+      frame = g_anPanel_frame[3] + 1;
+      if (g_anim_seq_detect[frame] < 0) {
+        frame = 0;
       }
-      if (g_anim_seq_detect[local_6] != g_anim_seq_detect[g_anPanel_frame[3]]) {
-        draw_panel(PANEL_DETECT,g_anim_seq_detect[local_6]);
+      if (g_anim_seq_detect[frame] != g_anim_seq_detect[g_anPanel_frame[3]]) {
+        draw_panel(PANEL_DETECT,g_anim_seq_detect[frame]);
       }
-      g_anPanel_frame[3] = local_6;
+      g_anPanel_frame[3] = frame;
     }
   }
 }
@@ -215,35 +215,35 @@ void update_compass_panel(BT_FACING facing)
 BT_MOUSE_EVENT poll_mouse_buttons(void)
 
 {
-  ushort uVar1;
+  ushort pressed;
   BT_MOUSE_EVENT BVar2;
-  ushort uVar3;
-  short local_a;
-  short sStack_8;
-  short sStack_6;
+  ushort wanted;
+  short buttons;
+  short my;
+  short mx;
   
-  vq_mouse(g_nVdi_handle,&local_a,&sStack_6,&sStack_8);
-  if (g_mouse_buttons == local_a) {
+  vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
+  if (g_mouse_buttons == buttons) {
     BVar2 = MOUSE_NONE;
   }
   else {
-    if (((local_a ^ g_mouse_buttons) & 1U) == 0) {
-      uVar3 = 2;
+    if (((buttons ^ g_mouse_buttons) & 1U) == 0) {
+      wanted = 2;
     }
     else {
-      uVar3 = 1;
+      wanted = 1;
     }
-    uVar1 = g_mouse_buttons & uVar3;
-    g_mouse_buttons = local_a;
-    if ((local_a & uVar3) == 0) {
-      if ((uVar1 & 1) == 0) {
+    pressed = g_mouse_buttons & wanted;
+    g_mouse_buttons = buttons;
+    if ((buttons & wanted) == 0) {
+      if ((pressed & 1) == 0) {
         BVar2 = MOUSE_RIGHT_UP;
       }
       else {
         BVar2 = MOUSE_LEFT_UP;
       }
     }
-    else if ((local_a & uVar3 & 1) == 0) {
+    else if ((buttons & wanted & 1) == 0) {
       BVar2 = MOUSE_RIGHT_DOWN;
     }
     else {
@@ -301,21 +301,21 @@ void gem_selftest(void)
 short mouse_in_area(void)
 
 {
-  short sVar1;
-  short sStack_a;
+  short result;
+  short buttons;
   short my;
   short mx;
   
-  vq_mouse(g_nVdi_handle,&sStack_a,&mx,&my);
+  vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
   if ((mx == g_nMouse_x) && (my == g_nMouse_y)) {
-    sVar1 = 0;
+    result = 0;
   }
   else {
     g_nMouse_x = mx;
     g_nMouse_y = my;
-    sVar1 = -1;
+    result = -1;
   }
-  return sVar1;
+  return result;
 }
 
 
@@ -324,14 +324,14 @@ short mouse_in_area(void)
 long read_system_timer(void)
 
 {
-  long lVar1;
+  long now;
   
                     /* long Super(void *stack)   [GEMDOS $20] */
   g_pSuper_ssp = (void *)Super(0x0);
-  lVar1 = *g_pHz200;
+  now = *g_pHz200;
                     /* long Super(void *stack)   [GEMDOS $20] */
   Super(g_pSuper_ssp);
-  return lVar1;
+  return now;
 }
 
 
@@ -340,13 +340,13 @@ long read_system_timer(void)
 void delay_ticks(short n)
 
 {
-  long lVar1;
-  long lVar2;
+  long start;
+  long now;
   
-  lVar1 = read_system_timer();
+  start = read_system_timer();
   do {
-    lVar2 = read_system_timer();
-  } while (lVar2 < (short)(n * 7) + lVar1);
+    now = read_system_timer();
+  } while (now < (short)(n * 7) + start);
 }
 
 
@@ -411,9 +411,9 @@ void install_critical_handler(void)
 void load_icons_and_cursor(void)
 
 {
-  short sVar1;
-  long lVar2;
-  long lVar3;
+  short drives;
+  long fh;
+  long res;
   BOOL16 BVar4;
   short bit;
   byte bbyte;
@@ -422,30 +422,30 @@ void load_icons_and_cursor(void)
   g_pHz200 = &_hz_200;
                     /* long Super(void *stack)   [GEMDOS $20] */
   g_pSuper_ssp = (void *)Super(0x0);
-  sVar1 = _nflops;
-  g_nMax_drive = sVar1 + -1;
+  drives = _nflops;
+  g_nMax_drive = drives + -1;
   conterm = 2;
                     /* long Super(void *stack)   [GEMDOS $20] */
   Super(g_pSuper_ssp);
   gem_init();
   install_critical_handler();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar2 = Fopen("icons", 0);
-  open_compressed_file((short)lVar2);
+  fh = Fopen("icons", 0);
+  open_compressed_file((short)fh);
   huffman_decompress(g_icons_data,0x1cfc);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose((short)lVar2);
+  Fclose((short)fh);
   load_font();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar2 = Fopen("curs", 0);
+  fh = Fopen("curs", 0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar3 = Fread((short)lVar2, 0x172, &g_mform_arrow_up);
-    if (-1 < lVar3) break;
+    res = Fread((short)fh, 0x172, &g_mform_arrow_up);
+    if (-1 < res) break;
     BVar4 = disk_error_retry();
   } while (BVar4 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose((short)lVar2);
+  Fclose((short)fh);
   linea_init();
   g_pCur_font = &g_game_font;
   (linea_regs.pLa_vars)->pFbase = (short *)g_game_font.pDat_table;
