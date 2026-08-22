@@ -84,13 +84,18 @@ def wrap(items, per_line, indent="    "):
 class Ctx:
     """What Types.value needs to read the program and name what it points at."""
 
-    def __init__(self, byte_at, long_at, relocs, is_func, strings, names, decls):
+    def __init__(self, byte_at, long_at, relocs, is_func, strings, names, decls,
+                 spans=()):
         self.byte_at, self.long_at = byte_at, long_at
         self.relocs, self.is_func = relocs, is_func
         self.strings, self.names, self.decls = strings, names, decls
         # every string this writes out as a literal: the C carries those bytes
         # now, so the copy in data.s is a duplicate and can be left out
         self.inlined = set()
+        # (start, end, name) for each declared global, so a pointer landing in
+        # the middle of one is written as an offset into it rather than as a
+        # second copy of the text
+        self.spans = sorted(spans)
 
     def bytes(self, at, n):
         return bytes(self.byte_at(at + i) for i in range(n))
@@ -101,6 +106,9 @@ class Ctx:
         t = self.long_at(at)
         if t in self.is_func:
             return self.is_func[t]
+        for lo, hi, nm in self.spans:
+            if lo < t < hi:
+                return "(void *)&%s[%d]" % (nm, t - lo)
         if t in self.strings:
             self.inlined.add(t)
             return escape(self.strings[t])
@@ -110,9 +118,10 @@ class Ctx:
 
 
 def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings,
-          types=None):
+          types=None, spans=()):
     """(list of C definitions, set of addresses handled)."""
     defs, done, inlined = [], {}, set()
+    ctx = Ctx(byte_at, long_at, relocs, is_func, strings, names, decls, spans)
     for addr in sorted(names):
         if not lo <= addr < hi:
             continue
@@ -134,7 +143,6 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
         if types is not None and not stars and types.base(base) in types.structs:
             w = types.width(base)
             if w and count * w == room:
-                ctx = Ctx(byte_at, long_at, relocs, is_func, strings, names, decls)
                 v = types.value(base, "", dims or [], addr, ctx)
                 if v is not None:
                     inlined |= ctx.inlined
@@ -146,28 +154,8 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
         if stars and dims:                       # a table of pointers
             if count * 4 != room:
                 continue
-            items, ok = [], True
-            for i in range(count):
-                at = addr + i * 4
-                if at not in relocs:
-                    if long_at(at) == 0:
-                        items.append("NULL"); continue
-                    ok = False; break
-                t = long_at(at)
-                if t in is_func:
-                    items.append(is_func[t])
-                elif t in strings:
-                    inlined.add(t)
-                    items.append(escape(strings[t]))
-                elif t in names and names[t] in decls:
-                    # &name is an address constant whatever the target is
-                    # declared as; plain name is only one when it is an array.
-                    # A label C has no declaration for cannot be named at all,
-                    # so that table stays in data.s until its target has a type
-                    items.append("(void *)&%s" % names[t])
-                else:
-                    ok = False; break
-            if not ok:
+            items = [ctx.pointer(addr + i * 4) for i in range(count)]
+            if any(v is None for v in items):
                 continue
             body = items
         elif not stars and base in SCALAR:
@@ -196,7 +184,7 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
                 8 if all(len(b) <= 6 for b in body) else 4)
             defs.append("%s = {\n%s\n};" % (decl, "\n".join(wrap(body, per))))
         done[addr] = ends[addr]
-    return defs, done, inlined
+    return defs, done, inlined | ctx.inlined
 
 
 FIELD = re.compile(

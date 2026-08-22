@@ -370,8 +370,26 @@ def main():
             if cdata.is_string(bs):
                 strs[a] = bs[:bs.index(0) + 1][:-1] if 0 in bs else bs
     types = cdata.Types((ROOT / "include" / "bt.h").read_text())
+    # where each declared global starts and stops, so a pointer into the middle
+    # of one is written as an offset into it
+    spans = []
+    for a, n in names.items():
+        d = decls.get(n)
+        if not d:
+            continue
+        parsed = cdata.parse_decl(d, n)
+        if not parsed:
+            continue
+        _, base, dims, stars = parsed
+        w = types.width(base, "*" if stars else "")
+        if w and dims:
+            span = w
+            for k in dims:
+                span *= k
+            if span > 1:
+                spans.append((a, a + span, n))
     cdefs, handled, inlined = cdata.build(em.byte, em.long, names, ends, relocs, decls,
-                                 funcs, dead_head, data[1], strs, types)
+                                 funcs, dead_head, data[1], strs, types, spans)
     banner = [
         "/* The Bard's Tale (Atari ST) -- the initialised globals, as C.",
         " *",

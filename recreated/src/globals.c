@@ -9,8 +9,8 @@
 volatile BOOL16 g_fVbl_palette_enable = 0;
 BOOL16 g_fUi_ready = 0;
 const char *g_race_name_ptrs[7] = {
-    (void *)&g_race_name_strings, "Elf", "Dwarf", "Hobbit",
-    "Half-Elf", "Half-Orc", "Gnome",
+    (void *)&g_race_name_strings, (void *)&g_race_name_strings[6], (void *)&g_race_name_strings[10], (void *)&g_race_name_strings[16],
+    (void *)&g_race_name_strings[23], (void *)&g_race_name_strings[32], (void *)&g_race_name_strings[41],
 };
 const byte g_class_spell_base[4] = {
     1, 0, 2, 3,
@@ -48,6 +48,15 @@ const void *g_spell_handlers[82] = {
 };
 ushort g_dir_count = 0;
 BT_RACE_ATTR g_race_attr_min[7] = { { 0xa, 6, 8, 8, 5 }, { 8, 9, 9, 6, 6 }, { 0xc, 6, 7, 0xa, 3 }, { 4, 6, 0xc, 5, 0xa }, { 9, 8, 9, 7, 6 }, { 0xb, 3, 8, 0xb, 4 }, { 9, 0xa, 7, 3, 4 } };
+HOTSPOT *g_hotspots[25] = {
+    (void *)&g_hotspot_recs, (void *)&g_hotspot_recs[20], (void *)&g_hotspot_recs[40], (void *)&g_hotspot_recs[60],
+    (void *)&g_hotspot_recs[80], (void *)&g_hotspot_recs[100], (void *)&g_hotspot_recs[120], (void *)&g_hotspot_recs[140],
+    (void *)&g_hotspot_recs[160], (void *)&g_hotspot_recs[180], (void *)&g_hotspot_recs[200], (void *)&g_hotspot_recs[220],
+    (void *)&g_hotspot_recs[240], (void *)&g_hotspot_recs[260], (void *)&g_hotspot_recs[280], (void *)&g_hotspot_recs[300],
+    (void *)&g_hotspot_recs[320], (void *)&g_hotspot_recs[340], (void *)&g_hotspot_recs[360], (void *)&g_hotspot_recs[380],
+    (void *)&g_hotspot_recs[400], (void *)&g_hotspot_recs[420], (void *)&g_hotspot_recs[440], (void *)&g_hotspot_recs[460],
+    NULL,
+};
 long g_combat_picture = 0;
 long g_damage_seen = 0;
 short g_sky_colour = 0;
@@ -91,20 +100,20 @@ char *g_item_name_ptrs[128] = {
 char *g_item_type_name_ptrs[11] = {
     "Item",
     (void *)&g_item_type_name_strings,
-    "Shield",
-    "Armor",
-    "Helm",
-    "Gloves",
-    "Instrument",
-    "Figurine",
-    "Ring",
-    "Wand",
-    "Misc. Item",
+    (void *)&g_item_type_name_strings[7],
+    (void *)&g_item_type_name_strings[14],
+    (void *)&g_item_type_name_strings[20],
+    (void *)&g_item_type_name_strings[25],
+    (void *)&g_item_type_name_strings[32],
+    (void *)&g_item_type_name_strings[43],
+    (void *)&g_item_type_name_strings[52],
+    (void *)&g_item_type_name_strings[57],
+    (void *)&g_item_type_name_strings[62],
 };
 const char *g_class_name_ptrs[10] = {
-    (void *)&g_class_name_strings, "Paladin", "Rogue", "Bard",
-    "Hunter", "Monk", "Conjurer", "Magician",
-    "Sorcerer", "Wizard",
+    (void *)&g_class_name_strings, (void *)&g_class_name_strings[8], (void *)&g_class_name_strings[16], (void *)&g_class_name_strings[22],
+    (void *)&g_class_name_strings[27], (void *)&g_class_name_strings[34], (void *)&g_class_name_strings[39], (void *)&g_class_name_strings[48],
+    (void *)&g_class_name_strings[57], (void *)&g_class_name_strings[66],
 };
 const byte g_item_class_mask[128] = {
     0, 0xff, 0xff, 0x8e, 0x9e, 0xff, 0x8e, 0x87,
@@ -524,6 +533,21 @@ short g_temple_price[8] = {
 };
 short g_temple_rate = 0x384;
 BOOL16 g_view_flag = 0;
+void *g_light_frames[4] = {
+    (void *)&g_icons_data, (void *)&g_icons_data[500], (void *)&g_icons_data[1000], (void *)&g_icons_data[1500],
+};
+void *g_levitation_frames[4] = {
+    (void *)&g_icons_data[2000], (void *)&g_icons_data[2420], (void *)&g_icons_data[2840], (void *)&g_icons_data[3260],
+};
+void *g_detect_frames[4] = {
+    (void *)&g_icons_data[3680], (void *)&g_icons_data[3980], (void *)&g_icons_data[4280], (void *)&g_icons_data[4580],
+};
+void *g_compass_frames[4] = {
+    (void *)&g_icons_data[4880], (void *)&g_icons_data[5420], (void *)&g_icons_data[5960], (void *)&g_icons_data[6500],
+};
+void *g_armor_frames[1] = {
+    (void *)&g_icons_data[7040],
+};
 short g_split_palette[9] = {
     0x200, 0x407, 0x37, 0x700, 0x740, 0x770, 5, 0x500,
     0x600,

@@ -988,6 +988,14 @@ GLOBAL_TYPE = {
     # Declared [128] it swallowed the four globals that follow it, and the C
     # reached the one at +10 by indexing past the end.
     "g_gate_facing": ("byte g_gate_facing[128]", "byte g_gate_facing[10]", None),
+    # Runs of NUL-separated names, declared as a single char.  g_race_name_ptrs
+    # has seven entries and the last is "Gnome" at +41, so the run is 47 bytes;
+    # g_item_type_name_ptrs has ten and gives 73.  Declared as one char, a
+    # pointer into the run has nothing to be an offset from.
+    "g_race_name_strings": ("const char g_race_name_strings",
+                            "const char g_race_name_strings[47]", None),
+    "g_item_type_name_strings": ("const char g_item_type_name_strings",
+                                 "const char g_item_type_name_strings[73]", None),
     # nine sets of four, which is how every use indexes it
     "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
                         "VDI_RECT g_city_thru_src[9][4]", None),
