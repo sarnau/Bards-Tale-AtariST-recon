@@ -29,50 +29,50 @@
 void load_font(void)
 
 {
-  long lVar1;
+  long res;
   BOOL16 BVar2;
   short i;
-  byte *pbVar3;
+  byte *pFont;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar1 = Fopen("font.bin", 2);
-  i = (short)lVar1;
+  res = Fopen("font.bin", 2);
+  i = (short)res;
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = Fread(i, 0x58, &g_game_font);
-    if (-1 < lVar1) break;
+    res = Fread(i, 0x58, &g_game_font);
+    if (-1 < res) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = Fread(i, 0x580, g_font_data);
-    if (-1 < lVar1) break;
+    res = Fread(i, 0x580, g_font_data);
+    if (-1 < res) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar1 = Fread(i, 0x1c0, g_font_offsets);
-    if (-1 < lVar1) break;
+    res = Fread(i, 0x1c0, g_font_offsets);
+    if (-1 < res) break;
     BVar2 = disk_error_retry();
   } while (BVar2 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(i);
   g_game_font.pDat_table = (ushort *)g_font_data;
   g_game_font.pOff_table = (ushort *)g_font_offsets;
-  pbVar3 = g_font_data;
+  pFont = g_font_data;
   for (i = 0; i < 0x580; i = i + 1) {
-    g_font_checksum = (uint)*pbVar3 + g_font_checksum;
-    pbVar3 = pbVar3 + 1;
+    g_font_checksum = (uint)*pFont + g_font_checksum;
+    pFont = pFont + 1;
   }
-  pbVar3 = (byte *)g_font_offsets;
+  pFont = (byte *)g_font_offsets;
   for (i = 0; i < 0xe0; i = i + 1) {
-    g_font_checksum = (uint)*pbVar3 + g_font_checksum;
-    pbVar3 = pbVar3 + 1;
+    g_font_checksum = (uint)*pFont + g_font_checksum;
+    pFont = pFont + 1;
   }
-  pbVar3 = g_icons_data;
+  pFont = g_icons_data;
   for (i = 0; i < 0x1cfc; i = i + 1) {
-    g_font_checksum = (uint)*pbVar3 + g_font_checksum;
-    pbVar3 = pbVar3 + 1;
+    g_font_checksum = (uint)*pFont + g_font_checksum;
+    pFont = pFont + 1;
   }
 }
 
@@ -97,9 +97,9 @@ void load_font(void)
 void blit_glyph(short x,short y,char *text,long spacing)
 
 {
-  ushort *puVar1;
-  ushort uVar2;
-  ushort uVar3;
+  ushort *pOff;
+  ushort srcx;
+  ushort glyph;
   FONT_HDR *font;
   LINEA *lineav;
   
@@ -118,13 +118,13 @@ void blit_glyph(short x,short y,char *text,long spacing)
   lineav->nDesty = y;
   lineav->nWmode = 7;
   for (; *text != 0; text = text + 1) {
-    uVar3 = (ushort)(byte)*text - font->wFirst_ade;
-    uVar2 = font->pOff_table[uVar3];
-    lineav->nSourcex = uVar2;
-    puVar1 = font->pOff_table;
-    lineav->nDelx = ((LINEA *)(puVar1 + (ushort)(uVar3 + 1)))->nV_planes - uVar2;
+    glyph = (ushort)(byte)*text - font->wFirst_ade;
+    srcx = font->pOff_table[glyph];
+    lineav->nSourcex = srcx;
+    pOff = font->pOff_table;
+    lineav->nDelx = ((LINEA *)(pOff + (ushort)(glyph + 1)))->nV_planes - srcx;
     lineav->nDestx = x;
-    linea_text_blt((LINEA *)(puVar1 + (ushort)(uVar3 + 1)));
+    linea_text_blt((LINEA *)(pOff + (ushort)(glyph + 1)));
     x = (short)spacing + lineav->nDelx + x;
   }
 }

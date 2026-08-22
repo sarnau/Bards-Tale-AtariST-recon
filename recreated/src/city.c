@@ -749,7 +749,7 @@ void get_tavern_name(short tavern_index)
 long get_item_price(BT_ITEM item_id)
 
 {
-  long lVar1;
+  long price;
   
   return unpack_number((short)(char)g_item_price_packed[(short)(item_id & 0xff)]);
 }

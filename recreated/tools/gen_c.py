@@ -2588,6 +2588,23 @@ COMBAT_LOCALS = [
 ]
 
 
+# The rest of the modules, taken one at a time.
+MORE_LOCALS = [
+    ('long get_item_price(BT_ITEM item_id)',
+     [('lVar1', 'price')]),
+    ('void load_font(void)',
+     [('lVar1', 'res'), ('pbVar3', 'pFont')]),
+    ('void blit_glyph(short x,short y,char *text,long spacing)',
+     [('puVar1', 'pOff'), ('uVar2', 'srcx'), ('uVar3', 'glyph')]),
+    ('void sound_driver_tick(void)',
+     [('pbVar1', 'pNote'), ('bVar3', 'done'), ('sVar4', 'phase'), ('uVar5', 'octave'), ('bVar6', 'cmd'), ('uVar7', 'op')]),
+    ('void load_instruments(void)',
+     [('lVar1', 'fh'), ('lVar2', 'res')]),
+    ('void wait_for_sound_driver(void)',
+     [('sVar1', 'tick')]),
+]
+
+
 def code_only(text):
     """The text with comments and string literals blanked out.
 
@@ -2830,7 +2847,7 @@ def fixups(text):
         text = text.replace("  uVar1 = _ulmul(magic_class,0x58);\n", "")
         text = text.replace("  ulong uVar1;\n", "")
 
-    for sig, pairs in CITY_LOCALS + COMBAT_LOCALS:
+    for sig, pairs in CITY_LOCALS + COMBAT_LOCALS + MORE_LOCALS:
         if sig not in text:
             continue
         for was, now in pairs:

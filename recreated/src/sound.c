@@ -11,14 +11,14 @@
 void sound_driver_tick(void)
 
 {
-  byte *pbVar1;
+  byte *pNote;
   SND_CHANNEL *pSVar2;
-  BOOL8 bVar3;
-  short sVar4;
-  ushort uVar5;
-  byte bVar6;
+  BOOL8 done;
+  short phase;
+  ushort octave;
+  byte cmd;
   short ch;
-  ushort uVar7;
+  ushort op;
   
   for (ch = 0; ch < 3; ch = ch + 1) {
     pSVar2 = g_snd_channels + ch;
@@ -49,44 +49,44 @@ void sound_driver_tick(void)
     }
     if (g_snd_channels[ch].nNote_timer < 1) {
       if (g_snd_channels[ch].pScore != (byte *)0x0) {
-        bVar3 = false;
-        while (!bVar3) {
-          pbVar1 = g_snd_channels[ch].pScore;
+        done = false;
+        while (!done) {
+          pNote = g_snd_channels[ch].pScore;
           g_snd_channels[ch].pScore = g_snd_channels[ch].pScore + 1;
-          bVar6 = *pbVar1;
-          uVar7 = (ushort)bVar6;
-          if ((bVar6 & 0x80) == 0) {
-            if (uVar7 == 1) {
+          cmd = *pNote;
+          op = (ushort)cmd;
+          if ((cmd & 0x80) == 0) {
+            if (op == 1) {
               g_snd_channels[ch].pScore = g_snd_channels[ch].pScore_start;
             }
-            else if (uVar7 == 2) {
+            else if (op == 2) {
               g_snd_channels[ch].pScore = (byte *)0x0;
               g_snd_channels[ch].nNote_timer = 0;
-              bVar3 = true;
+              done = true;
             }
           }
-          else if ((bVar6 & 0x40) == 0) {
+          else if ((cmd & 0x40) == 0) {
             g_snd_channels[ch].nNote_timer = g_snd_channels[ch].nNote_len;
             pSVar2->nVolume = 0;
-            bVar3 = true;
-            if ((bVar6 & 0x3f) == 0) {
-              sVar4 = 3;
+            done = true;
+            if ((cmd & 0x3f) == 0) {
+              phase = 3;
             }
             else {
-              uVar5 = (g_snd_channels[ch].pInstrument)->nOctave_shift +
-                      (short)((uint)(short)(uVar7 & 0x3f) / 0xc);
-              if ((short)uVar5 < 0) {
-                uVar5 = 0;
+              octave = (g_snd_channels[ch].pInstrument)->nOctave_shift +
+                      (short)((uint)(short)(op & 0x3f) / 0xc);
+              if ((short)octave < 0) {
+                octave = 0;
               }
               g_snd_channels[ch].nBase_period =
-                   g_anNote_periods[(short)((uint)(short)(uVar7 & 0x3f) % 0xc)] >>
-                   (uVar5 & 0x3f);
-              sVar4 = 1;
+                   g_anNote_periods[(short)((uint)(short)(op & 0x3f) % 0xc)] >>
+                   (octave & 0x3f);
+              phase = 1;
             }
-            g_snd_channels[ch].nPhase = sVar4;
+            g_snd_channels[ch].nPhase = phase;
           }
           else {
-            g_snd_channels[ch].nNote_len = (uVar7 & 0x3f) * g_nTempo;
+            g_snd_channels[ch].nNote_len = (op & 0x3f) * g_nTempo;
           }
         }
       }
@@ -119,34 +119,34 @@ void sound_driver_tick(void)
     }
   }
   PSG_SELECT = 7;
-  bVar6 = PSG_SELECT;
-  bVar6 = bVar6 | 0x3f;
+  cmd = PSG_SELECT;
+  cmd = cmd | 0x3f;
   if (((g_snd_channels[0].pInstrument)->nTone_enable != 0) &&
      (g_snd_channels[0].pScore != (byte *)0x0)) {
-    bVar6 = bVar6 & 0xfe;
+    cmd = cmd & 0xfe;
   }
   if (((g_snd_channels[1].pInstrument)->nTone_enable != 0) &&
      (g_snd_channels[0].pScore != (byte *)0x0)) {
-    bVar6 = bVar6 & 0xfd;
+    cmd = cmd & 0xfd;
   }
   if (((g_snd_channels[2].pInstrument)->nTone_enable != 0) &&
      (g_snd_channels[0].pScore != (byte *)0x0)) {
-    bVar6 = bVar6 & 0xfb;
+    cmd = cmd & 0xfb;
   }
   if (((g_snd_channels[0].pInstrument)->nNoise_enable != 0) &&
      (g_snd_channels[0].pScore != (byte *)0x0)) {
-    bVar6 = bVar6 & 0xf7;
+    cmd = cmd & 0xf7;
   }
   if (((g_snd_channels[1].pInstrument)->nNoise_enable != 0) &&
      (g_snd_channels[0].pScore != (byte *)0x0)) {
-    bVar6 = bVar6 & 0xef;
+    cmd = cmd & 0xef;
   }
   if (((g_snd_channels[2].pInstrument)->nNoise_enable != 0) &&
      (g_snd_channels[0].pScore != (byte *)0x0)) {
-    bVar6 = bVar6 & 0xdf;
+    cmd = cmd & 0xdf;
   }
   PSG_SELECT = 7;
-  PSG_WRITE = bVar6;
+  PSG_WRITE = cmd;
   PSG_SELECT = 0;
   PSG_WRITE = (byte)g_snd_channels[0].nPeriod;
   PSG_SELECT = 1;
@@ -173,20 +173,20 @@ void sound_driver_tick(void)
 void load_instruments(void)
 
 {
-  long lVar1;
-  long lVar2;
+  long fh;
+  long res;
   BOOL16 BVar3;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  lVar1 = Fopen("instrums", 2);
+  fh = Fopen("instrums", 2);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar2 = Fread((short)lVar1, 0x58, g_instruments);
-    if (-1 < lVar2) break;
+    res = Fread((short)fh, 0x58, g_instruments);
+    if (-1 < res) break;
     BVar3 = disk_error_retry();
   } while (BVar3 == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose((short)lVar1);
+  Fclose((short)fh);
 }
 
 
@@ -228,7 +228,7 @@ void load_song_voices(BT_TUNE2 tune,short oneshot)
 void wait_for_sound_driver(void)
 
 {
-  short sVar1;
+  short tick;
   
   g_snd_driver_on = FALSE;
   g_snd_channels[0].nNote_timer = 0;
@@ -239,10 +239,10 @@ void wait_for_sound_driver(void)
   g_snd_channels[2].pScore = (byte *)0x0;
   g_snd_driver_on = TRUE;
   do {
-    sVar1 = g_frame_tick;
-  } while (sVar1 != 5);
+    tick = g_frame_tick;
+  } while (tick != 5);
   do {
-    sVar1 = g_frame_tick;
-  } while (4 < sVar1);
+    tick = g_frame_tick;
+  } while (4 < tick);
   g_snd_driver_on = FALSE;
 }
