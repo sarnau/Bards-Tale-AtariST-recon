@@ -139,6 +139,13 @@ EXTRA_GLOBALS = [
     # -- but they are buffers the game writes, not text: 37 bytes a row, seven
     # rows, ending exactly where the cursor's own buffer starts.  Without names
     # the TEXT_ELEMENT that points at them cannot be written in C at all.
+    # The status panel's own text: 37 bytes for the message line, then seven
+    # five-byte slots the HP column is written into, one per party slot.  Ghidra
+    # sees eight separate strings and the digits left in them from whenever the
+    # disk was imaged, so C got eight string literals -- and two of them read
+    # "  96", which the compiler folds onto one address, leaving two party rows
+    # sharing a buffer.  One block, and the elements point into it.
+    (0x2CE11, "g_panel_text", "char[72]", 72, ""),
     (0x2CE59, "g_cast_row_text", "char[7][37]", 259, ""),
     (0x2CF5C, "g_cursor_char", "char[2]", 2, ""),
 ]
@@ -1004,6 +1011,27 @@ GLOBAL_TYPE = {
                             "const char g_race_name_strings[47]", None),
     "g_item_type_name_strings": ("const char g_item_type_name_strings",
                                  "const char g_item_type_name_strings[73]", None),
+    # The export says sixteen bytes, but the next symbol is 0x80 further on and
+    # calc_initiative indexes it with an item id -- g_level_bonus[item & 0xff].
+    # The first sixteen are the level table; the rest is the per-item armour
+    # bonus, and declared short the C read whatever globals.c happened to put
+    # next, so every character's AC came out wrong.
+    "g_level_bonus": ("const byte g_level_bonus[16]",
+                      "const byte g_level_bonus[128]", None),
+    # Four more the export cut short, all of them indexed by an eight-bit id.
+    # resolve_melee_attack reads g_race_attack_spell[pick + type * 4] with a
+    # monster type of up to 127, so the table is 128 sets of four and not
+    # sixteen bytes; g_level_bonus2 and g_race_attack_msg are indexed by an
+    # item id and a race the same way; and g_class_item_mask is followed by a
+    # 128-byte tail that slot 0's summon reaches through its class.
+    "g_race_attack_spell": ("byte g_race_attack_spell[64]",
+                            "byte g_race_attack_spell[512]", None),
+    "g_level_bonus2": ("const byte g_level_bonus2[16]",
+                       "const byte g_level_bonus2[128]", None),
+    "g_race_attack_msg": ("byte g_race_attack_msg[16]",
+                          "byte g_race_attack_msg[128]", None),
+    "g_class_item_mask": ("const byte g_class_item_mask[10]",
+                          "const byte g_class_item_mask[138]", None),
     # nine sets of four, which is how every use indexes it
     "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
                         "VDI_RECT g_city_thru_src[9][4]", None),
