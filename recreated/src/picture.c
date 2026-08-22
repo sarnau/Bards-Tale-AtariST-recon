@@ -681,6 +681,7 @@ short adjust_scroll_speed(short ticks)
   long lVar1;
   short c;
   uint i;
+  long ready;
   
   i = 0;
   do {
@@ -691,8 +692,8 @@ LAB_0001f434:
     delay_ticks(3);
     while( true ) {
                     /* long Bconstat(short dev)   [BIOS $01] */
-      lVar1 = Bconstat(2);
-      if (lVar1 == 0) break;
+      ready = Bconstat(2);
+      if (ready == 0) break;
                     /* long Bconin(short dev)   [BIOS $02] */
       lVar1 = Bconin(2);
       c = (short)lVar1;

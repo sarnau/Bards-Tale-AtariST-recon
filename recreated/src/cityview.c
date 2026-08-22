@@ -543,6 +543,7 @@ void load_citypics(void)
   short sVar2;
   long count;
   short i;
+  short fh;
   
   count = 0;
   g_view_mfdb.pFd_addr = g_pView_buf;
@@ -588,11 +589,11 @@ void load_citypics(void)
     g_city_ahead_mfdb[i].nFd_r2 = 0;
     g_city_ahead_mfdb[i].nFd_r3 = 0;
   }
-  i = open_file_with_disk_prompt("citypics",DISK_PROGRAM);
-  open_compressed_file(i);
+  fh = open_file_with_disk_prompt("citypics",DISK_PROGRAM);
+  open_compressed_file(fh);
   huffman_decompress(g_pHeap_base,count);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose(i);
+  Fclose(fh);
 }
 
 

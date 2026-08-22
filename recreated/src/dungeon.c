@@ -1633,6 +1633,7 @@ void load_dungeon_pics(void)
   long iVar3;
   short i;
   char fname_char;
+  short fh;
   
   g_pDpics_base = g_pDpics_data;
   g_dungeon_palette_ptr = g_anDpics_header;
@@ -1665,12 +1666,12 @@ void load_dungeon_pics(void)
                         */
   if (fname_char != g_dpics_filename[5]) {
     g_dpics_filename[5] = fname_char;
-    i = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);
-    open_compressed_file(i);
+    fh = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);
+    open_compressed_file(fh);
     huffman_decompress(g_anDpics_header,0x14);
     huffman_decompress(g_pDpics_data,0x57c0);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-    Fclose(i);
+    Fclose(fh);
   }
   g_view_mfdb.pFd_addr = g_pView_buf;
   iVar3 = 2520;

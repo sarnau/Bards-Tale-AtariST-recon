@@ -1848,6 +1848,49 @@ def clean_monsters_attack_party(text):
     return out
 
 
+# Slots that hold two unrelated things, one entry per routine: the declaration
+# to add, and the replacements that move the second meaning onto it.  Reported
+# by tools/reused_slots.py, then read to see which are a real reuse and which
+# are one value fetched two ways.
+REUSED_SLOTS = [
+    ("void load_citypics(void)", "  short fh;\n", [
+        # i counts three tables of MFDBs; it is also the file the tiles come
+        # out of, which is not an index into anything
+        ('  i = open_file_with_disk_prompt("citypics",DISK_PROGRAM);',
+         '  fh = open_file_with_disk_prompt("citypics",DISK_PROGRAM);'),
+        ("  open_compressed_file(i);", "  open_compressed_file(fh);"),
+        ("  Fclose(i);", "  Fclose(fh);")]),
+    ("void load_dungeon_pics(void)", "  short fh;\n", [
+        ("  i = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);",
+         "  fh = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);"),
+        ("  open_compressed_file(i);", "  open_compressed_file(fh);"),
+        ("  Fclose(i);", "  Fclose(fh);")]),
+    ("short adjust_scroll_speed(short ticks)", "  long ready;\n", [
+        # Bconstat answers whether a key is waiting, Bconin answers which
+        ("    ready = Bconstat(2);", "    ready = Bconstat(2);"),
+        ("    lVar1 = Bconstat(2);", "    ready = Bconstat(2);"),
+        ("    if (lVar1 == 0) break;", "    if (ready == 0) break;")]),
+]
+
+
+SLOTS_SEEN = set()
+
+
+def split_reused_slots(text):
+    """Give the second meaning of a reused slot its own name."""
+    for sig, decl, pairs in REUSED_SLOTS:
+        if sig not in text:
+            continue
+        SLOTS_SEEN.add(sig)
+        hit = False
+        for was, now in pairs:
+            if was in text:
+                text = text.replace(was, now, 1); hit = True
+        assert hit, "%s: no replacement matched" % sig
+        text = text.replace("\n  \n", "\n" + decl + "  \n", 1)
+    return text
+
+
 def split_initiative(text):
     """roll_combat_initiative walks the party and then the monster groups.
 
@@ -2839,8 +2882,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))
+        split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))
 
 
 
@@ -3802,6 +3845,18 @@ def main():
     for name, n in counts.items():
         print("  %-14s %3d functions" % (name, n))
 
+
+
+    check_slots_used()
+
+def check_slots_used():
+    """Every REUSED_SLOTS entry has to have matched a routine.
+
+    A signature that matches nothing is skipped in silence, which looks
+    exactly like a slot that needed no fixing.
+    """
+    missed = [sig for sig, _, _ in REUSED_SLOTS if sig not in SLOTS_SEEN]
+    assert not missed, "REUSED_SLOTS never matched: %s" % missed
 
 
 if __name__ == "__main__":
