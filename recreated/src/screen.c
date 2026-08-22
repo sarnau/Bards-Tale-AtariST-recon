@@ -26,7 +26,7 @@ void update_cast_class_label(short party_slot)
 BOOL16 disk_error_retry(void)
 
 {
-  BOOL16 BVar1;
+  BOOL16 again;
   char cmd_pause [2];
   BT_INPUT key;
   
@@ -42,12 +42,12 @@ BOOL16 disk_error_retry(void)
     clear_valid_choices();
     if (((key == INPUT_RETURN) || (key == 0x52)) ||
        ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
-      BVar1 = FALSE;
+      again = FALSE;
     }
     else {
-      BVar1 = TRUE;
+      again = TRUE;
     }
-    return BVar1;
+    return again;
   }
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
   Ikbdws(0, cmd_pause);
@@ -104,10 +104,10 @@ BT_INPUT wait_for_input(void)
   long mark;
   short res;
   uint secs;
-  BT_INPUT BVar5;
+  BT_INPUT hot;
   long keyCode;
   ushort events;
-  BT_MOUSE_EVENT BVar7;
+  BT_MOUSE_EVENT event;
   BOOL8 expired;
   ushort divisor;
   short dragged;
@@ -217,8 +217,8 @@ LAB_0001ca5c:
       }
       res = mouse_in_area();
       if ((res != 0) && (dragged != 0)) {
-        BVar5 = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
-        if ((BVar5 < INPUT_PARTY_1) || (INPUT_PARTY_6 < BVar5)) {
+        hot = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
+        if ((hot < INPUT_PARTY_1) || (INPUT_PARTY_6 < hot)) {
           if (over != 0) {
             if (dragged != over) {
               get_cast_row_elements(over);
@@ -228,9 +228,9 @@ LAB_0001ca5c:
         }
         else {
           if ((g_fExploring == 0) && (g_fGuild_menu == 0)) {
-            if ((BT_INPUT)(BVar5 - 0x2f) == dragged) {
+            if ((BT_INPUT)(hot - 0x2f) == dragged) {
 LAB_0001ce7a:
-              row = BVar5 - 0x2f;
+              row = hot - 0x2f;
               set_cast_row_color(row);
             }
             else {
@@ -238,14 +238,14 @@ LAB_0001ce7a:
             }
           }
           else {
-            if ((BT_INPUT)(BVar5 - 0x2f) == over) goto LAB_0001cecc;
+            if ((BT_INPUT)(hot - 0x2f) == over) goto LAB_0001cecc;
             if (dragged != over) {
               get_cast_row_elements(over);
             }
-            if ((g_characters[g_party_slot_to_char[(ushort)(BVar5 - 0x30)]].status &
+            if ((g_characters[g_party_slot_to_char[(ushort)(hot - 0x30)]].status &
                 ST_EMPTY) == 0) goto LAB_0001ce7a;
           }
-          row = BVar5 - 0x2f;
+          row = hot - 0x2f;
           over = row;
         }
       }
@@ -284,30 +284,30 @@ LAB_0001cecc:
           return INPUT_WIND_MSG;
         }
       }
-      BVar7 = poll_mouse_buttons();
-    } while (BVar7 == MOUSE_NONE);
-    if (BVar7 == MOUSE_LEFT_DOWN) {
+      event = poll_mouse_buttons();
+    } while (event == MOUSE_NONE);
+    if (event == MOUSE_LEFT_DOWN) {
       update_mouse_shape(g_nMouse_x,g_nMouse_y,(short)(char)g_fExploring);
       if ((g_cursor == CURSOR_ARROW) && (g_fSlider_dialog == 0)) {
         return INPUT_MOUSE_MOVED;
       }
       g_click_x = g_nMouse_x;
       g_click_y = g_nMouse_y;
-      BVar5 = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
-      if (((BVar5 < INPUT_PARTY_1) || (INPUT_PARTY_6 < BVar5)) || (g_fModal_dialog != FALSE)) {
-        if (BVar5 != INPUT_WIND_MSG) {
+      hot = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
+      if (((hot < INPUT_PARTY_1) || (INPUT_PARTY_6 < hot)) || (g_fModal_dialog != FALSE)) {
+        if (hot != INPUT_WIND_MSG) {
           g_bInput_was_mouse = true;
-          return BVar5;
+          return hot;
         }
       }
       else {
-        dragged = BVar5 - 0x2f;
+        dragged = hot - 0x2f;
         set_cast_row_color(dragged);
         over = dragged;
       }
       goto LAB_0001ca5c;
     }
-    if ((BVar7 == MOUSE_LEFT_UP) && (dragged != 0)) {
+    if ((event == MOUSE_LEFT_UP) && (dragged != 0)) {
       if (over == 0) {
         if (dragged == 0) goto LAB_0001ca5c;
         get_cast_row_elements(dragged);
@@ -326,7 +326,7 @@ LAB_0001cecc:
       dragged = 0;
       goto LAB_0001ca5c;
     }
-    if (BVar7 == MOUSE_RIGHT_DOWN) {
+    if (event == MOUSE_RIGHT_DOWN) {
       if (dragged != 0) {
         get_cast_row_elements(dragged);
       }
@@ -335,9 +335,9 @@ LAB_0001cecc:
       }
       if (g_fExploring != 0) {
         g_fExploring = 0;
-        BVar5 = speed_slider_dialog();
-        if (BVar5 != INPUT_NONE) {
-          return BVar5;
+        hot = speed_slider_dialog();
+        if (hot != INPUT_NONE) {
+          return hot;
         }
       }
       return 0x11b;
@@ -575,7 +575,7 @@ void refresh_cast_list(void)
 
 {
   char *pcMsg;
-  BT_STATUS BVar1;
+  BT_STATUS st;
   short i;
   char *sp;
   
@@ -584,8 +584,8 @@ void refresh_cast_list(void)
     if (6 < i) {
       return;
     }
-    BVar1 = g_characters[g_party_slot_to_char[i]].status;
-    if ((BVar1 & ST_EMPTY) == 0) {
+    st = g_characters[g_party_slot_to_char[i]].status;
+    if ((st & ST_EMPTY) == 0) {
       sp = g_cast_rows[g_party_slot_to_char[i]].pText;
       calc_initiative(i);
       if (g_characters[g_party_slot_to_char[i]].nAc < -9) {
@@ -594,28 +594,28 @@ void refresh_cast_list(void)
       else {
         format_number((long)g_characters[g_party_slot_to_char[i]].nAc,sp + 0x10,2,0);
       }
-      if ((BVar1 & ST_DEAD) == 0) {
-        if ((BVar1 & ST_STONED) != 0) {
+      if ((st & ST_DEAD) == 0) {
+        if ((st & ST_STONED) != 0) {
           pcMsg = "STON";
           goto LAB_0001d7c2;
         }
-        if ((BVar1 & ST_POISONED) != 0) {
+        if ((st & ST_POISONED) != 0) {
           pcMsg = "POIS";
           goto LAB_0001d7c2;
         }
-        if ((BVar1 & ST_INSANE) != 0) {
+        if ((st & ST_INSANE) != 0) {
           pcMsg = "NUTS";
           goto LAB_0001d7c2;
         }
-        if ((BVar1 & ST_POSSESSED) != 0) {
+        if ((st & ST_POSSESSED) != 0) {
           pcMsg = "POSS";
           goto LAB_0001d7c2;
         }
-        if ((BVar1 & ST_OLD) != 0) {
+        if ((st & ST_OLD) != 0) {
           pcMsg = " OLD";
           goto LAB_0001d7c2;
         }
-        if ((BVar1 & ST_PARALYSED) != 0) {
+        if ((st & ST_PARALYSED) != 0) {
           pcMsg = "PARA";
           goto LAB_0001d7c2;
         }

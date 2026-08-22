@@ -12,7 +12,7 @@ void open_compressed_file(short fhandle)
 
 {
   long res;
-  BOOL16 BVar2;
+  BOOL16 retry;
   
   g_fHuff_active = false;
   g_res.pBuf_start = g_res.pBuf;
@@ -23,8 +23,8 @@ void open_compressed_file(short fhandle)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
     if (-1 < res) break;
-    BVar2 = disk_error_retry();
-  } while (BVar2 == FALSE);
+    retry = disk_error_retry();
+  } while (retry == FALSE);
   g_huff_node_count = 0;
   g_res.pBit_pos = g_res.pBuf_start + 8;
   g_res.bBit_mask = 0x80;
@@ -38,7 +38,7 @@ void load_citytree(short a1)
 
 {
   long res;
-  BOOL16 BVar2;
+  BOOL16 retry;
   
   if (!g_fHuff_active) {
     g_res.pBuf_start = g_res.pBuf;
@@ -49,8 +49,8 @@ void load_citytree(short a1)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
       res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
       if (-1 < res) break;
-      BVar2 = disk_error_retry();
-    } while (BVar2 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
     g_huff_node_count = 0;
     g_res.bBit_mask = 0x80;
     g_res.pBit_pos = g_res.pBuf_start + 8;
@@ -71,12 +71,12 @@ short huffman_decompress(void *dest,long count)
 {
   byte *pEnd;
   long res;
-  BOOL16 BVar3;
+  BOOL16 retry;
   byte bits;
   byte mask;
   long done;
   byte *pAt;
-  HUFF_NODE *pHVar8;
+  HUFF_NODE *pNode;
   
   pEnd = g_res.pBuf_end;
   bits = *g_res.pBit_pos;
@@ -89,24 +89,24 @@ short huffman_decompress(void *dest,long count)
       g_res.pBit_pos = pAt;
       return (short)done;
     }
-    pHVar8 = &g_huff_root;
-    while (pHVar8->pLeft != (void *)0x0) {
+    pNode = &g_huff_root;
+    while (pNode->pLeft != (void *)0x0) {
       if (pAt == pEnd) {
         do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
           res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
           if (-1 < res) break;
-          BVar3 = disk_error_retry();
-        } while (BVar3 == FALSE);
+          retry = disk_error_retry();
+        } while (retry == FALSE);
         mask = 0x80;
         bits = *g_res.pBuf_start;
         pAt = g_res.pBuf_start;
       }
       if ((bits & mask) == 0) {
-        pHVar8 = pHVar8->pLeft;
+        pNode = pNode->pLeft;
       }
       else {
-        pHVar8 = pHVar8->pRight;
+        pNode = pNode->pRight;
       }
       mask = mask >> 1;
       if (mask == 0) {
@@ -115,7 +115,7 @@ short huffman_decompress(void *dest,long count)
         bits = *pAt;
       }
     }
-    *(char *)dest = (char)pHVar8->nValue;
+    *(char *)dest = (char)pNode->nValue;
     done = done + 1;
     dest = (void *)((long)dest + 1);
   } while( true );
@@ -137,10 +137,10 @@ short huffman_decompress(void *dest,long count)
 void build_huffman_tree(HUFF_NODE *node)
 
 {
-  BOOL16 BVar2;
+  BOOL16 bit;
   
-  BVar2 = huffman_read_bit();
-  if (BVar2 == FALSE) {
+  bit = huffman_read_bit();
+  if (bit == FALSE) {
     node->pLeft = huffman_alloc_node();
     build_huffman_tree(node->pLeft);
     huffman_read_bit();
@@ -164,15 +164,15 @@ BOOL16 huffman_read_bit(void)
 {
   byte bit;
   long res;
-  BOOL16 BVar3;
+  BOOL16 retry;
   
   if (g_res.pBit_pos == g_res.pBuf_end) {
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
       res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
       if (-1 < res) break;
-      BVar3 = disk_error_retry();
-    } while (BVar3 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
     g_res.bBit_mask = 0x80;
     g_res.pBit_pos = g_res.pBuf_start;
   }
@@ -197,13 +197,13 @@ BOOL16 huffman_read_bit(void)
 byte huffman_read_byte(void)
 
 {
-  BOOL16 BVar1;
+  BOOL16 bit;
   char n;
   byte unaff_D7b;
   
   for (n = '\0'; n != '\b'; n = n + '\x01') {
-    BVar1 = huffman_read_bit();
-    unaff_D7b = (byte)BVar1 | unaff_D7b << 1;
+    bit = huffman_read_bit();
+    unaff_D7b = (byte)bit | unaff_D7b << 1;
   }
   return unaff_D7b;
 }
@@ -228,22 +228,22 @@ HUFF_NODE * huffman_alloc_node(void)
 
 {
   long a;
-  HUFF_NODE *pHVar1;
+  HUFF_NODE *pNode;
   ulong off;
   
   a = g_huff_node_count;
   if (g_huff_node_count < 0x300) {
     g_huff_node_count = g_huff_node_count + 1;
     off = a * 10;
-    pHVar1 = (HUFF_NODE *)((long)&g_huff_nodes[0].pLeft + off);
+    pNode = (HUFF_NODE *)((long)&g_huff_nodes[0].pLeft + off);
     *(uint *)((long)&g_huff_nodes[0].pRight + off) = 0;
-    pHVar1->pLeft = (void *)0x0;
+    pNode->pLeft = (void *)0x0;
   }
   else {
     print_string("\nout of nodes for Huffman");
                     /* long Cconin(void)   [GEMDOS $01] */
     Cconin();
-    pHVar1 = (HUFF_NODE *)0x0;
+    pNode = (HUFF_NODE *)0x0;
   }
-  return pHVar1;
+  return pNode;
 }

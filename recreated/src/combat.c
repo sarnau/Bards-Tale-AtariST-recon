@@ -1373,11 +1373,11 @@ void combat_choose_actions(void)
   short next;
   short result;
   long hit;
-  BOOL16 BVar4;
+  BOOL16 ok;
   ushort scope;
   uint roll;
-  BT_COMBAT_ACTION BVar6;
-  BT_COMBAT_ACTION *pBVar7;
+  BT_COMBAT_ACTION value;
+  BT_COMBAT_ACTION *pField;
   short nOptions;
   char keys [8];
   ushort item;
@@ -1541,14 +1541,14 @@ LAB_00015c92:
                            (scope = g_characters[g_party_slot_to_char[slot]].
                                     wErraticChance, roll = Random(), roll < scope))
                         goto LAB_0001644c;
-                        pBVar7 = (BT_COMBAT_ACTION *)((long)vdi_ptsin + slot + 0x100);
-                        BVar6 = ACT_ATTACK_FOES;
+                        pField = (BT_COMBAT_ACTION *)((long)vdi_ptsin + slot + 0x100);
+                        value = ACT_ATTACK_FOES;
                         goto LAB_0001644a;
                       }
                       if (g_party_action[slot] != ACT_BARD_SONG) goto LAB_0001644c;
                       key = bard_choose_tune();
                       if (key == ~INPUT_NONE) goto LAB_00015c92;
-                      pBVar7 = g_party_spell + slot;
+                      pField = g_party_spell + slot;
                       goto LAB_00016446;
                     }
                     clear_requester();
@@ -1556,11 +1556,11 @@ LAB_00015c92:
                     scope = 1;
                   }
 LAB_00016336:
-                  BVar4 = prompt_member_number(scope);
-                  if (BVar4 == FALSE) goto LAB_00015c92;
+                  ok = prompt_member_number(scope);
+                  if (ok == FALSE) goto LAB_00015c92;
 LAB_00016346:
-                  pBVar7 = g_party_spell + slot;
-                  BVar6 = g_random_target;
+                  pField = g_party_spell + slot;
+                  value = g_random_target;
                   goto LAB_0001644a;
                 }
                 break;
@@ -1568,8 +1568,8 @@ LAB_00016346:
             }
           } while( true );
         }
-        pBVar7 = g_party_action + slot;
-        BVar6 = 8;
+        pField = g_party_action + slot;
+        value = 8;
         goto LAB_0001644a;
       }
       goto LAB_00016478;
@@ -1610,9 +1610,9 @@ LAB_00016084:
   if ((item & 0xff) == 0x29) {
     g_party_spell[slot] = 0xff;
     g_spell_index = ~SPELL_C_MAFL;
-    pBVar7 = g_party_item_slot + slot;
+    pField = g_party_item_slot + slot;
 LAB_00016446:
-    BVar6 = (BT_COMBAT_ACTION)key;
+    value = (BT_COMBAT_ACTION)key;
     goto LAB_0001644a;
   }
   power = g_item_power_by_id[(short)(item & 0xff)] & 0x7f;
@@ -1629,14 +1629,14 @@ LAB_00016446:
   if (3 < g_random_target) goto LAB_00016228;
   clear_requester();
   print_string("Use on:\n");
-  BVar4 = prompt_member_number(g_random_target);
-  if (BVar4 != FALSE) goto LAB_00016228;
+  ok = prompt_member_number(g_random_target);
+  if (ok != FALSE) goto LAB_00016228;
   goto LAB_00015c92;
 LAB_00016228:
-  pBVar7 = g_party_target + slot;
-  BVar6 = g_random_target;
+  pField = g_party_target + slot;
+  value = g_random_target;
 LAB_0001644a:
-  *pBVar7 = BVar6;
+  *pField = value;
 LAB_0001644c:
   if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {
     g_party_action[slot] = 8;
@@ -2787,7 +2787,7 @@ short report_attack_damage(void)
   BOOL8 fSeen;
   long hit;
   short res;
-  char **ppcVar4;
+  char **ppMsg;
   uint type;
   byte pic;
   
@@ -2835,14 +2835,14 @@ LAB_00017f66:
       goto LAB_00017f66;
     }
     if (pic == 0) {
-      ppcVar4 = g_damage_msg_ptrs +
+      ppMsg = g_damage_msg_ptrs +
                 (short)(g_spell_flags[(short)g_spell_index] >> 5) + 7;
     }
     else {
-      ppcVar4 = g_damage_msg_ptrs +
+      ppMsg = g_damage_msg_ptrs +
                 (short)(g_spell_flags[(short)g_spell_index] >> 5);
     }
-    print_string(*ppcVar4);
+    print_string(*ppMsg);
     g_fPlural = (char)g_damage_total - 1;
     print_number(g_damage_total,0);
     print_string(" point^^s^ of damage");
@@ -3475,7 +3475,7 @@ short spell_apport_arcane(void)
 {
   BOOL8 done;
   ushort a1;
-  BT_INPUT BVar2;
+  BT_INPUT key;
   short step;
   short n;
   short at;
@@ -3517,11 +3517,11 @@ LAB_00018e3a:
         print_padded_number(pos[2],4);
         set_valid_choices(2,4);
         set_valid_choices(0xb,0xb);
-        BVar2 = wait_for_input();
+        key = wait_for_input();
         clear_valid_choices();
-        if (((BVar2 == INPUT_MENU_12) || (BVar2 == 0x44)) || (BVar2 == 0x43)) {
+        if (((key == INPUT_MENU_12) || (key == 0x44)) || (key == 0x43)) {
           clear_requester();
-          if ((0xcc < g_click_x) && (BVar2 != 0x44)) {
+          if ((0xcc < g_click_x) && (key != 0x44)) {
             return 0;
           }
           if (pos[2] == 0) {
@@ -3557,7 +3557,7 @@ LAB_00018e3a:
           g_fEnter_level = true;
           return 0;
         }
-        if (((BVar2 != INPUT_MENU_3) || (g_click_x < 0x118)) && (BVar2 != INPUT_KEY_RIGHT)) break;
+        if (((key != INPUT_MENU_3) || (g_click_x < 0x118)) && (key != INPUT_KEY_RIGHT)) break;
         pos[at] = pos[at] + 1;
         if (0x15 < pos[at]) {
           step = 0x15;
@@ -3565,7 +3565,7 @@ LAB_0001901a:
           pos[at] = step;
         }
       }
-      if (((BVar2 == INPUT_MENU_5) && (0x117 < g_click_x)) || (BVar2 == INPUT_KEY_LEFT)) {
+      if (((key == INPUT_MENU_5) && (0x117 < g_click_x)) || (key == INPUT_KEY_LEFT)) {
         pos[at] = pos[at] + -1;
         if (pos[at] < -0x15) {
           step = -0x15;
@@ -3573,22 +3573,22 @@ LAB_0001901a:
         }
         goto LAB_00018e3a;
       }
-      if ((BVar2 == INPUT_MENU_3) || (BVar2 == INPUT_N)) {
+      if ((key == INPUT_MENU_3) || (key == INPUT_N)) {
 LAB_00019078:
         at = 0;
         goto LAB_00018db4;
       }
-      if ((BVar2 == INPUT_MENU_4) || (BVar2 == 0x45)) {
+      if ((key == INPUT_MENU_4) || (key == 0x45)) {
         at = 1;
         goto LAB_00018db4;
       }
-      if ((BVar2 == INPUT_MENU_5) || (BVar2 == 0x55)) goto LAB_000190aa;
-      if (BVar2 == INPUT_KEY_DOWN) {
+      if ((key == INPUT_MENU_5) || (key == 0x55)) goto LAB_000190aa;
+      if (key == INPUT_KEY_DOWN) {
         at = at + 1;
         if (2 < at) goto LAB_00019078;
         goto LAB_00018db4;
       }
-    } while (BVar2 != INPUT_KEY_UP);
+    } while (key != INPUT_KEY_UP);
     done = at < 1;
     at = at + -1;
     if (done) {
@@ -3621,7 +3621,7 @@ short resolve_melee_attack(ushort a1)
 
 {
   char *pcMsg;
-  BOOL16 BVar3;
+  BOOL16 ok;
   byte type;
   uint rand;
   short res;
@@ -3661,8 +3661,8 @@ short resolve_melee_attack(ushort a1)
         monster_breath_attack();
         return 0;
       }
-      BVar3 = doppleganger_joins_party();
-      type = (byte)BVar3;
+      ok = doppleganger_joins_party();
+      type = (byte)ok;
       if (type != 0) {
         g_random_target = type;
         return 0;
@@ -3684,8 +3684,8 @@ LAB_00019382:
                           [g_monster_group_type[g_attacker_group]] * 2
                    ]);
       print_actor_name();
-      BVar3 = resolve_monster_attack();
-      if (BVar3 == FALSE) {
+      ok = resolve_monster_attack();
+      if (ok == FALSE) {
         print_string(", but misses!\n\n");
       }
       else {
@@ -3862,12 +3862,12 @@ long restore_level_xp(short party_slot)
 
 {
   byte level;
-  BOOL16 BVar1;
+  BOOL16 enough;
   
   level = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
   if (level < 0xd) {
                     /* Levels 1 to 12 come straight from the packed table at class * 13 + level. */
-    BVar1 = check_xp_threshold(g_class_row
+    enough = check_xp_threshold(g_class_row
                                        [(ushort)((g_characters
                                                   [g_party_slot_to_char[party_slot]].
                                                   wLevel & 0xff) +
@@ -3893,10 +3893,10 @@ long restore_level_xp(short party_slot)
     g_number_acc = ((ulong)((uint)(byte)(level - 0xb))) * ((ulong)(g_number_acc));
                     /* Then has_enough_xp against the character's own experience, using the scaled
                        value still sitting in g_number_acc. */
-    BVar1 = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
+    enough = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
                            dwExperience);
   }
-  return (long)(short)BVar1;
+  return (long)(short)enough;
 }
 
 
@@ -3918,7 +3918,7 @@ long restore_level_xp(short party_slot)
 BOOL16 check_xp_threshold(ushort packed,uint *exp)
 
 {
-  BOOL16 BVar1;
+  BOOL16 unused;
   
   g_number_acc = unpack_number(packed);
   return has_enough_xp(exp);
@@ -3952,7 +3952,7 @@ BOOL16 has_enough_xp(uint *exp)
 void regen_spell_points_tick(void)
 
 {
-  BT_STATUS BVar1;
+  BT_STATUS st;
   uint rate;
   short regen;
   ushort item;
@@ -3989,10 +3989,10 @@ void regen_spell_points_tick(void)
     }
     else {
 LAB_00019930:
-      BVar1 = g_characters[g_party_slot_to_char[(short)slot]].status &
+      st = g_characters[g_party_slot_to_char[(short)slot]].status &
               (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY);
-      rate = (uint)BVar1;
-      if ((BVar1 == 0) &&
+      rate = (uint)st;
+      if ((st == 0) &&
          (rate = (uint)(ushort)g_characters[g_party_slot_to_char[(short)slot]].
                                 nHp_max,
          g_characters[g_party_slot_to_char[(short)slot]].nHp <
@@ -4171,7 +4171,7 @@ void nop_func2(void)
 BOOL16 doppleganger_joins_party(void)
 
 {
-  BOOL16 BVar2;
+  BOOL16 joined;
   short slot;
   uint rand;
   short i;
@@ -4203,12 +4203,12 @@ BOOL16 doppleganger_joins_party(void)
     print_string("A Doppleganger jumps into your party!\n\n");
     redraw_status_area();
     restore_scroll_speed();
-    BVar2 = TRUE;
+    joined = TRUE;
   }
   else {
-    BVar2 = FALSE;
+    joined = FALSE;
   }
-  return BVar2;
+  return joined;
 }
 
 

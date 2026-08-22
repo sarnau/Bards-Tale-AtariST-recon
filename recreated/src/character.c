@@ -192,7 +192,7 @@ void view_character(short party_slot)
 
 {
   char *pcMsg;
-  BT_INPUT BVar2;
+  BT_INPUT key;
   ushort slot;
   short i;
   short at;
@@ -228,10 +228,10 @@ LAB_00010460:
     print_string("~\n   (CONTINUE)");
     while( true ) {
       set_valid_choices(9,0xb);
-      BVar2 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((BVar2 == INPUT_MENU_10) || (BVar2 == INPUT_P)) break;
-      if ((BVar2 == INPUT_MENU_11) || (BVar2 == INPUT_T)) {
+      if ((key == INPUT_MENU_10) || (key == INPUT_P)) break;
+      if ((key == INPUT_MENU_11) || (key == INPUT_T)) {
         clear_requester();
         print_string("Trade gold to who?");
         slot = prompt_cancel();
@@ -254,7 +254,7 @@ LAB_00010460:
         }
         goto LAB_00010460;
       }
-      if ((BVar2 == INPUT_MENU_12) || (BVar2 == 0x43)) goto LAB_00010748;
+      if ((key == INPUT_MENU_12) || (key == 0x43)) goto LAB_00010748;
     }
     pool_gold(party_slot);
     g_text_row = 7;
@@ -281,16 +281,16 @@ LAB_00010748:
     print_string("~\n     (DONE)   ");
     set_valid_choices(1,8);
     set_valid_choices(0xb,0xb);
-    BVar2 = wait_for_input();
+    key = wait_for_input();
     clear_valid_choices();
-    if (((short)BVar2 < 0x10f) || (0x116 < (short)BVar2)) {
-      if (((short)BVar2 < 0x31) || (0x38 < (short)BVar2)) {
+    if (((short)key < 0x10f) || (0x116 < (short)key)) {
+      if (((short)key < 0x31) || (0x38 < (short)key)) {
         return;
       }
-      at = BVar2 - INPUT_PARTY_1;
+      at = key - INPUT_PARTY_1;
     }
     else {
-      at = BVar2 - INPUT_MENU_2;
+      at = key - INPUT_MENU_2;
     }
     slot = g_characters[g_party_slot_to_char[(ushort)party_slot]].pItems[at];
   } while (slot == 0);
@@ -319,8 +319,8 @@ LAB_00010748:
                        view_item_menu_top
                        The top of the item menu's input loop, and the table's default: every command
                        returns here, and so does any key not in the table. */
-    BVar2 = wait_for_input();
-    switch (BVar2) {
+    key = wait_for_input();
+    switch (key) {
   case INPUT_T:
   case INPUT_MENU_5:
       give_item_to(at,party_slot);
@@ -729,7 +729,7 @@ BOOL16 format_number(long value,char *buf,short width,short terminate)
 
 {
   long digit;
-  BOOL16 BVar2;
+  BOOL16 ok;
   char pad;
   long at;
   
@@ -758,16 +758,16 @@ BOOL16 format_number(long value,char *buf,short width,short terminate)
     }
   }
   if ((value < 10) && (pad != '-')) {
-    BVar2 = FALSE;
+    ok = FALSE;
   }
   else {
     for (at = 0; at < width; at = at + 1) {
       *buf = '*';
       buf = buf + 1;
     }
-    BVar2 = TRUE;
+    ok = TRUE;
   }
-  return BVar2;
+  return ok;
 }
 
 
@@ -947,8 +947,8 @@ short number_width(long value)
 void give_item_to(short item_index,ushort from_slot)
 
 {
-  BT_INPUT BVar1;
-  BOOL16 BVar2;
+  BT_INPUT key;
+  BOOL16 added;
   
   clear_requester();
   print_string("\nWho does ");
@@ -961,26 +961,26 @@ void give_item_to(short item_index,ushort from_slot)
   g_text_row = 10;
   print_string("~\n    (CANCEL)");
   set_valid_choices(0xb,0xb);
-  BVar1 = wait_for_input();
+  key = wait_for_input();
   clear_valid_choices();
   g_fMember_prompt = FALSE;
                     /* Four tests on the key: it must be '1' to '6', it must not be the giver's own
                        slot, and that member must not be empty.  A failed test simply falls out --
                        the item stays put and nothing is said. */
-  if ((((0x30 < (short)BVar1) && ((short)BVar1 < 0x37)) && ((BT_INPUT)(BVar1 - 0x30) != from_slot))
-     && ((g_characters[g_party_slot_to_char[(short)(BVar1 - 0x30)]].status & ST_EMPTY
+  if ((((0x30 < (short)key) && ((short)key < 0x37)) && ((BT_INPUT)(key - 0x30) != from_slot))
+     && ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status & ST_EMPTY
          ) == 0)) {
                     /* add_item_to_inventory on the recipient, passing the whole inventory word.
                        Note the order: the item is offered before it is taken away, so a full
                        recipient costs nothing. */
-    BVar2 = add_item_to_inventory
-                      (BVar1 - 0x30,
+    added = add_item_to_inventory
+                      (key - 0x30,
                        g_characters[g_party_slot_to_char[(short)from_slot]].pItems
                        [item_index]);
-    if (BVar2 == FALSE) {
+    if (added == FALSE) {
                     /* " has no room for that item!" -- the recipient's eight slots are full. */
       clear_requester();
-      print_cast_list_entry(BVar1 - 0x30);
+      print_cast_list_entry(key - 0x30);
       print_string(" has no room for that item!");
       scroll_delay(6);
     }
@@ -1168,7 +1168,7 @@ short check_can_cast_spell(void)
 {
   char *pcMsg;
   short res;
-  BOOL16 BVar2;
+  BOOL16 ok;
   
   clear_requester();
   if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].status
@@ -1185,8 +1185,8 @@ short check_can_cast_spell(void)
       if (g_random_target < 4) {
         clear_requester();
         print_string("Use on:\n");
-        BVar2 = prompt_member_number(g_random_target);
-        if (BVar2 == FALSE) goto LAB_0001182e;
+        ok = prompt_member_number(g_random_target);
+        if (ok == FALSE) goto LAB_0001182e;
       }
       clear_requester();
       g_current_actor = g_random_target;
@@ -1266,15 +1266,15 @@ BOOL16 prompt_spell_code(void)
 
 {
   short extraout_D0w;
-  BOOL16 BVar1;
+  BOOL16 found;
   char *s;
   
   clear_requester();
   print_string("\nSpell to cast:\n");
   extraout_D0w = prompt_name_input();
   if (extraout_D0w == 4) {
-    BVar1 = lookup_spell_by_code();
-    if (BVar1 == FALSE) {
+    found = lookup_spell_by_code();
+    if (found == FALSE) {
       s = "No spell by that name.";
     }
     else {
@@ -1553,7 +1553,7 @@ void reorder_marching_order(void)
 
 {
   ushort from;
-  BT_INPUT BVar1;
+  BT_INPUT key;
   
   clear_requester();
   print_string("Move who?");
@@ -1562,10 +1562,10 @@ void reorder_marching_order(void)
     clear_requester();
     print_string("\n\nTo where?");
     g_fMember_prompt = TRUE;
-    BVar1 = wait_for_input();
+    key = wait_for_input();
     g_fMember_prompt = FALSE;
-    if ((0x30 < BVar1) && (BVar1 < 0x37)) {
-      move_party_member(from,BVar1 - 0x30);
+    if ((0x30 < key) && (key < 0x37)) {
+      move_party_member(from,key - 0x30);
     }
   }
   clear_requester();
@@ -1587,7 +1587,7 @@ void reorder_marching_order(void)
 short bard_choose_tune(void)
 
 {
-  BT_INPUT BVar1;
+  BT_INPUT key;
   short tune;
   
   clear_requester();
@@ -1602,18 +1602,18 @@ short bard_choose_tune(void)
   print_string("~\n    (CANCEL)");
   set_valid_choices(0xb,0xb);
   set_valid_choices(2,7);
-  BVar1 = wait_for_input();
+  key = wait_for_input();
   clear_valid_choices();
-  if (((short)BVar1 < 0x31) || (0x36 < (short)BVar1)) {
-    if (((short)BVar1 < 0x110) || (0x115 < (short)BVar1)) {
+  if (((short)key < 0x31) || (0x36 < (short)key)) {
+    if (((short)key < 0x110) || (0x115 < (short)key)) {
       tune = -1;
     }
     else {
-      tune = BVar1 - INPUT_MENU_3;
+      tune = key - INPUT_MENU_3;
     }
   }
   else {
-    tune = BVar1 - INPUT_PARTY_1;
+    tune = key - INPUT_PARTY_1;
   }
   return tune;
 }
@@ -1624,7 +1624,7 @@ short bard_choose_tune(void)
 char * input_string(void)
 
 {
-  BT_INPUT BVar2;
+  BT_INPUT key;
   char *pText;
   short at;
   
@@ -1635,9 +1635,9 @@ char * input_string(void)
   print_char(0x5f);
   at = 0;
   do {
-    BVar2 = wait_for_input();
-    g_input_buffer.pName[at] = (char)BVar2;
-    if (BVar2 == INPUT_RETURN) {
+    key = wait_for_input();
+    g_input_buffer.pName[at] = (char)key;
+    if (key == INPUT_RETURN) {
 LAB_00012334:
       g_input_buffer.pName[at] = '\0';
       if (at == 0) {
@@ -1742,8 +1742,8 @@ short use_item(void)
   char *pcMsg;
   ushort item;
   short party_slot;
-  BT_INPUT BVar2;
-  BOOL16 BVar3;
+  BT_INPUT key;
+  BOOL16 ok;
   ushort at;
   
   clear_requester();
@@ -1762,14 +1762,14 @@ short use_item(void)
                        repeats the prompt rather than complaining. */
       set_valid_choices(0xb,0xb);
       set_valid_choices(1,8);
-      BVar2 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((BVar2 < INPUT_PARTY_1) || (0x38 < BVar2)) {
-        if ((BVar2 < INPUT_MENU_2) || (INPUT_MENU_9 < BVar2)) goto use_item_done;
-        at = BVar2 - INPUT_MENU_2;
+      if ((key < INPUT_PARTY_1) || (0x38 < key)) {
+        if ((key < INPUT_MENU_2) || (INPUT_MENU_9 < key)) goto use_item_done;
+        at = key - INPUT_MENU_2;
       }
       else {
-        at = BVar2 - INPUT_PARTY_1;
+        at = key - INPUT_PARTY_1;
       }
       item = g_characters[g_party_slot_to_char[party_slot]].pItems[at];
     } while (item == 0);
@@ -1804,8 +1804,8 @@ short use_item(void)
         if (g_random_target < 4) {
           clear_requester();
           print_string("Use on:\n");
-          BVar3 = prompt_member_number(g_random_target);
-          if (BVar3 == FALSE) goto use_item_done;
+          ok = prompt_member_number(g_random_target);
+          if (ok == FALSE) goto use_item_done;
         }
         g_current_actor = g_random_target;
         g_spell_caster_slot = (byte)party_slot;
@@ -1855,23 +1855,23 @@ use_item_done:
 short prompt_cancel(void)
 
 {
-  BT_INPUT BVar1;
+  BT_INPUT key;
   short slot;
   
   g_text_row = 10;
   print_string("~\n    (CANCEL)");
   set_valid_choices(0xb,0xb);
   g_fMember_prompt = TRUE;
-  BVar1 = wait_for_input();
+  key = wait_for_input();
   g_fMember_prompt = FALSE;
   clear_choice_bit(0xb);
-  if ((((short)BVar1 < 0x31) || (0x36 < (short)BVar1)) ||
-     ((g_characters[g_party_slot_to_char[(short)(BVar1 - 0x30)]].status & ST_EMPTY)
+  if ((((short)key < 0x31) || (0x36 < (short)key)) ||
+     ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status & ST_EMPTY)
       != 0)) {
     slot = 0;
   }
   else {
-    slot = BVar1 - 0x30;
+    slot = key - 0x30;
   }
   return slot;
 }
