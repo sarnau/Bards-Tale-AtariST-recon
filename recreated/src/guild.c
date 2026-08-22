@@ -52,7 +52,7 @@ BOOL16 adventurers_guild_menu(void)
   /* Stack slots the routine reaches by address rather than by
      name; the switch above left the frame open.  Each is given
      room either side, because the code writes around it. */
-  BOOL16 BVar1;
+  BOOL16 retry;
   long err;
   byte unused [8];
   BT_INPUT key;
@@ -82,14 +82,14 @@ BOOL16 adventurers_guild_menu(void)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
       err = Fread(fhandle, 0x80, g_saved_items);
       if (-1 < err) break;
-      BVar1 = disk_error_retry();
-    } while (BVar1 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
       err = Fread(fhandle, 1, fChecksumValue);
       if (-1 < err) break;
-      BVar1 = disk_error_retry();
-    } while (BVar1 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
     for (i = 0; i < 0x80; i = i + 1) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
     }
@@ -113,14 +113,14 @@ BOOL16 adventurers_guild_menu(void)
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
       err = Fwrite(fhandle, 0x80, g_saved_items);
       if (-1 < err) break;
-      BVar1 = disk_error_retry();
-    } while (BVar1 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
       err = Fwrite(fhandle, 0x140, fChecksumValue);
       if (-1 < err) break;
-      BVar1 = disk_error_retry();
-    } while (BVar1 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
     for (i = 0; i < 0x80; i = i + 1) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
     }
@@ -138,8 +138,8 @@ LAB_0001a6b4:
       do {
         err = Fread(fhandle, 0x11, g_dir_entries + g_dir_count);
         if (-1 < err) break;
-        BVar1 = disk_error_retry();
-      } while (BVar1 == FALSE);
+        retry = disk_error_retry();
+      } while (retry == FALSE);
       n = n + 1;
       if (g_dir_entries[g_dir_count].pName[0] != '\0') {
         g_dir_count = g_dir_count + 1;
@@ -414,7 +414,7 @@ void guild_add_members(void)
 void remove_member_to_disk(void)
 
 {
-  BT_INPUT BVar1;
+  BT_INPUT key;
   
   clear_requester();
   print_string("\nPick the party member to save to disk and remove from the party.");
@@ -422,13 +422,13 @@ void remove_member_to_disk(void)
   print_string("~\n    (CANCEL)");
   set_valid_choices(0xb,0xb);
   g_fMember_prompt = TRUE;
-  BVar1 = wait_for_input();
+  key = wait_for_input();
   g_fMember_prompt = FALSE;
-  if ((0x30 < BVar1) && (BVar1 < 0x37)) {
+  if ((0x30 < key) && (key < 0x37)) {
     clear_requester();
-    save_party_members(BVar1 - 0x30);
-    g_characters[g_party_slot_to_char[(ushort)(BVar1 - 0x30)]].status =
-         g_characters[g_party_slot_to_char[(ushort)(BVar1 - 0x30)]].status | ST_EMPTY
+    save_party_members(key - 0x30);
+    g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status =
+         g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status | ST_EMPTY
     ;
     redraw_screen();
   }
@@ -441,7 +441,7 @@ short create_character(void)
 
 {
   char *name;
-  BT_DIRENT *pBVar1;
+  BT_DIRENT *pFound;
   short roll;
   long rand;
   uint picked;
@@ -529,7 +529,7 @@ LAB_0001b0ae:
         print_char(10);
         name = input_string();
         if ((name == (char *)0x0) ||
-           (pBVar1 = find_dir_entry_by_name(name), pBVar1 == (BT_DIRENT *)0x0)) break;
+           (pFound = find_dir_entry_by_name(name), pFound == (BT_DIRENT *)0x0)) break;
         clear_requester();
         print_string("\n\nThere is already a person by that name on the disk.");
         prompt_continue2(1);

@@ -30,7 +30,7 @@ void load_font(void)
 
 {
   long res;
-  BOOL16 BVar2;
+  BOOL16 retry;
   short i;
   byte *pFont;
   
@@ -41,20 +41,20 @@ void load_font(void)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(i, 0x58, &g_game_font);
     if (-1 < res) break;
-    BVar2 = disk_error_retry();
-  } while (BVar2 == FALSE);
+    retry = disk_error_retry();
+  } while (retry == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(i, 0x580, g_font_data);
     if (-1 < res) break;
-    BVar2 = disk_error_retry();
-  } while (BVar2 == FALSE);
+    retry = disk_error_retry();
+  } while (retry == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(i, 0x1c0, g_font_offsets);
     if (-1 < res) break;
-    BVar2 = disk_error_retry();
-  } while (BVar2 == FALSE);
+    retry = disk_error_retry();
+  } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(i);
   g_game_font.pDat_table = (ushort *)g_font_data;

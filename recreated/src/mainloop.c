@@ -12,7 +12,7 @@ void write_char_record(ushort handle,short index,byte *buf)
 
 {
   long res;
-  BOOL16 BVar2;
+  BOOL16 retry;
   uint sum;
   byte *pDst;
   byte *pSrc;
@@ -48,8 +48,8 @@ void write_char_record(ushort handle,short index,byte *buf)
       if (-1 < res) {
         return;
       }
-      BVar2 = disk_error_retry();
-    } while (BVar2 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
   }
 }
 
@@ -64,7 +64,7 @@ void read_char_record(short handle,short index,byte *buf)
   byte b2;
   byte b3;
   long res;
-  BOOL16 BVar6;
+  BOOL16 retry;
   long sum;
   uint want;
   byte *pSrc;
@@ -78,8 +78,8 @@ void read_char_record(short handle,short index,byte *buf)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(handle, 100, g_record_buf);
     if (-1 < res) break;
-    BVar6 = disk_error_retry();
-  } while (BVar6 == FALSE);
+    retry = disk_error_retry();
+  } while (retry == FALSE);
   pDst = buf;
   pSrc = g_record_buf;
   for (at = 0; at < 0x60; at = at + 1) {
@@ -129,7 +129,7 @@ void read_char_record(short handle,short index,byte *buf)
 void game_main_loop(void)
 
 {
-  BOOL16 BVar1;
+  BOOL16 played;
   short action;
   BT_PANEL i;
   
@@ -140,8 +140,8 @@ void game_main_loop(void)
     for (i = PANEL_LIGHT; (short)i < 5; i = i + PANEL_LEVITATION) {
       close_panel(i);
     }
-    BVar1 = adventurers_guild_menu();
-    if (BVar1 == TRUE) {
+    played = adventurers_guild_menu();
+    if (played == TRUE) {
       g_view_flag = FALSE;
       stop_song();
       return;
@@ -178,9 +178,9 @@ short chest_encounter(void)
   char *pcMsg;
   byte level;
   long rand;
-  BT_INPUT BVar5;
+  BT_INPUT key;
   ushort slot;
-  BOOL16 BVar7;
+  BOOL16 paid;
   short extraout_D0w;
   uint roll;
   long hit;
@@ -200,10 +200,10 @@ LAB_0001f854:
     print_string("There is a chest here. Will you:\n\nExamine it\nOpen chest\nDisarm it\nTrap Zap\nLeave chest");
     while( true ) {
       set_valid_choices(3,7);
-      BVar5 = wait_for_input();
+      key = wait_for_input();
       clear_valid_choices();
-      if ((BVar5 == 0x45) || (BVar5 == INPUT_MENU_4)) break;
-      if ((BVar5 == 0x4f) || (BVar5 == INPUT_MENU_5)) {
+      if ((key == 0x45) || (key == INPUT_MENU_4)) break;
+      if ((key == 0x4f) || (key == INPUT_MENU_5)) {
         print_string("\n\nWho will open it?");
         slot = prompt_cancel();
         g_spell_caster_slot = (byte)slot;
@@ -254,7 +254,7 @@ LAB_0001fc26:
         }
         goto LAB_0001f854;
       }
-      if ((BVar5 == 0x44) || (BVar5 == INPUT_MENU_6)) {
+      if ((key == 0x44) || (key == INPUT_MENU_6)) {
         clear_requester();
         print_string("\n\nWho will disarm it?");
         slot = prompt_cancel();
@@ -290,7 +290,7 @@ LAB_0001fbae:
         g_trap_type = CHEST_TRAP_NONE;
         return 0;
       }
-      if ((BVar5 == INPUT_T) || (BVar5 == INPUT_MENU_7)) {
+      if ((key == INPUT_T) || (key == INPUT_MENU_7)) {
         clear_requester();
         print_string("\n\nWho will cast it?");
         slot = prompt_cancel();
@@ -302,13 +302,13 @@ LAB_0001fbae:
              [1] == 0)))) goto LAB_0001f854;
         g_spell_index = SPELL_C_TRZP;
         g_caster_slot = g_spell_caster_slot;
-        BVar7 = deduct_spell_points();
-        if (BVar7 != FALSE) goto LAB_0001fbae;
+        paid = deduct_spell_points();
+        if (paid != FALSE) goto LAB_0001fbae;
         clear_requester();
         pcMsg2 = "\n\nNot enough spell points.";
         goto LAB_0001fa86;
       }
-      if ((BVar5 == 0x4c) || (BVar5 == INPUT_MENU_8)) {
+      if ((key == 0x4c) || (key == INPUT_MENU_8)) {
         g_trap_type = g_trap_type + CHEST_POISON_NEEDLE;
         return 0;
       }

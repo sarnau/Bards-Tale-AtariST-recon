@@ -216,7 +216,7 @@ BT_MOUSE_EVENT poll_mouse_buttons(void)
 
 {
   ushort pressed;
-  BT_MOUSE_EVENT BVar2;
+  BT_MOUSE_EVENT event;
   ushort wanted;
   short buttons;
   short my;
@@ -224,7 +224,7 @@ BT_MOUSE_EVENT poll_mouse_buttons(void)
   
   vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
   if (g_mouse_buttons == buttons) {
-    BVar2 = MOUSE_NONE;
+    event = MOUSE_NONE;
   }
   else {
     if (((buttons ^ g_mouse_buttons) & 1U) == 0) {
@@ -237,20 +237,20 @@ BT_MOUSE_EVENT poll_mouse_buttons(void)
     g_mouse_buttons = buttons;
     if ((buttons & wanted) == 0) {
       if ((pressed & 1) == 0) {
-        BVar2 = MOUSE_RIGHT_UP;
+        event = MOUSE_RIGHT_UP;
       }
       else {
-        BVar2 = MOUSE_LEFT_UP;
+        event = MOUSE_LEFT_UP;
       }
     }
     else if ((buttons & wanted & 1) == 0) {
-      BVar2 = MOUSE_RIGHT_DOWN;
+      event = MOUSE_RIGHT_DOWN;
     }
     else {
-      BVar2 = MOUSE_LEFT_DOWN;
+      event = MOUSE_LEFT_DOWN;
     }
   }
-  return BVar2;
+  return event;
 }
 
 
@@ -414,7 +414,7 @@ void load_icons_and_cursor(void)
   short drives;
   long fh;
   long res;
-  BOOL16 BVar4;
+  BOOL16 retry;
   short bit;
   byte bbyte;
   byte i;
@@ -442,8 +442,8 @@ void load_icons_and_cursor(void)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread((short)fh, 0x172, &g_mform_arrow_up);
     if (-1 < res) break;
-    BVar4 = disk_error_retry();
-  } while (BVar4 == FALSE);
+    retry = disk_error_retry();
+  } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose((short)fh);
   linea_init();

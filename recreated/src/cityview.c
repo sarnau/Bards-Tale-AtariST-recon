@@ -360,7 +360,7 @@ void redraw_city_view(BT_WALK_STEP step)
 {
   BOOL8 fPlain;
   ushort shape;
-  BOOL16 BVar3;
+  BOOL16 loaded;
   BT_WALK_STEP slot;
   ushort tile;
   
@@ -435,7 +435,7 @@ void redraw_city_view(BT_WALK_STEP step)
   }
   else {
     if (((g_city_view[1].bCentre & 0xf8) != 0) &&
-       (BVar3 = load_city_background((ushort)g_city_view[1].bCentre), BVar3 != FALSE)) {
+       (loaded = load_city_background((ushort)g_city_view[1].bCentre), loaded != FALSE)) {
       fPlain = false;
       goto LAB_000259a0;
     }
@@ -473,14 +473,14 @@ LAB_000259a0:
 BOOL16 load_city_background(short cell)
 
 {
-  BT_BPIC BVar1;
+  BT_BPIC pic;
   
-  BVar1 = g_city_bg_pic[cell >> 3];
-  if (BVar1 != BPIC_WARRIOR) {
-    load_bpics((short)(char)BVar1);
+  pic = g_city_bg_pic[cell >> 3];
+  if (pic != BPIC_WARRIOR) {
+    load_bpics((short)(char)pic);
     apply_time_of_day_color();
   }
-  return (ushort)(BVar1 != BPIC_WARRIOR);
+  return (ushort)(pic != BPIC_WARRIOR);
 }
 
 

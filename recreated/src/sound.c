@@ -12,7 +12,7 @@ void sound_driver_tick(void)
 
 {
   byte *pNote;
-  SND_CHANNEL *pSVar2;
+  SND_CHANNEL *pCh;
   BOOL8 done;
   short phase;
   ushort octave;
@@ -21,7 +21,7 @@ void sound_driver_tick(void)
   ushort op;
   
   for (ch = 0; ch < 3; ch = ch + 1) {
-    pSVar2 = g_snd_channels + ch;
+    pCh = g_snd_channels + ch;
     if ((g_snd_channels[ch].pInstrument)->nVibrato_rate == 0) {
       g_snd_channels[ch].nVibrato_pos = 0;
     }
@@ -67,7 +67,7 @@ void sound_driver_tick(void)
           }
           else if ((cmd & 0x40) == 0) {
             g_snd_channels[ch].nNote_timer = g_snd_channels[ch].nNote_len;
-            pSVar2->nVolume = 0;
+            pCh->nVolume = 0;
             done = true;
             if ((cmd & 0x3f) == 0) {
               phase = 3;
@@ -92,22 +92,22 @@ void sound_driver_tick(void)
       }
     }
     else if (g_snd_channels[ch].nPhase == 1) {
-      pSVar2->nVolume = (g_snd_channels[ch].pInstrument)->nAttack_rate + pSVar2->nVolume;
-      if ((g_snd_channels[ch].pInstrument)->nPeak_volume < pSVar2->nVolume) {
-        pSVar2->nVolume = (g_snd_channels[ch].pInstrument)->nPeak_volume;
+      pCh->nVolume = (g_snd_channels[ch].pInstrument)->nAttack_rate + pCh->nVolume;
+      if ((g_snd_channels[ch].pInstrument)->nPeak_volume < pCh->nVolume) {
+        pCh->nVolume = (g_snd_channels[ch].pInstrument)->nPeak_volume;
         g_snd_channels[ch].nPhase = g_snd_channels[ch].nPhase + 1;
       }
     }
     else if (g_snd_channels[ch].nPhase == 2) {
-      pSVar2->nVolume = pSVar2->nVolume - (g_snd_channels[ch].pInstrument)->nDecay_rate;
-      if (pSVar2->nVolume < (g_snd_channels[ch].pInstrument)->nSustain_level) {
-        pSVar2->nVolume = (g_snd_channels[ch].pInstrument)->nSustain_level;
+      pCh->nVolume = pCh->nVolume - (g_snd_channels[ch].pInstrument)->nDecay_rate;
+      if (pCh->nVolume < (g_snd_channels[ch].pInstrument)->nSustain_level) {
+        pCh->nVolume = (g_snd_channels[ch].pInstrument)->nSustain_level;
       }
     }
     else if ((g_snd_channels[ch].nPhase == 3) &&
-            (pSVar2->nVolume = pSVar2->nVolume - (g_snd_channels[ch].pInstrument)->nRelease_rate,
-            pSVar2->nVolume < 0)) {
-      pSVar2->nVolume = 0;
+            (pCh->nVolume = pCh->nVolume - (g_snd_channels[ch].pInstrument)->nRelease_rate,
+            pCh->nVolume < 0)) {
+      pCh->nVolume = 0;
     }
     g_snd_channels[ch].nPeriod =
          (short)*(char *)&g_snd_channels[ch].nVibrato_pos + g_snd_channels[ch].nBase_period;
@@ -175,7 +175,7 @@ void load_instruments(void)
 {
   long fh;
   long res;
-  BOOL16 BVar3;
+  BOOL16 retry;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
   fh = Fopen("instrums", 2);
@@ -183,8 +183,8 @@ void load_instruments(void)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread((short)fh, 0x58, g_instruments);
     if (-1 < res) break;
-    BVar3 = disk_error_retry();
-  } while (BVar3 == FALSE);
+    retry = disk_error_retry();
+  } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose((short)fh);
 }

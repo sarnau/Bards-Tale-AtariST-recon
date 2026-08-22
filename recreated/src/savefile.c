@@ -136,7 +136,7 @@ short read_name_list(BT_DIRENT *entry)
 
 {
   long res;
-  BOOL16 BVar2;
+  BOOL16 retry;
   char rec [18];
   short n;
   short handle;
@@ -149,8 +149,8 @@ short read_name_list(BT_DIRENT *entry)
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
       res = Fread(handle, 0x11, rec);
       if (-1 < res) break;
-      BVar2 = disk_error_retry();
-    } while (BVar2 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
   } while ((n < 100) && (rec[0] != '\0'));
   if (rec[0] == '\0') {
     n = n + -1;
@@ -161,8 +161,8 @@ short read_name_list(BT_DIRENT *entry)
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
       res = Fwrite(handle, 0x11, entry);
       if (-1 < res) break;
-      BVar2 = disk_error_retry();
-    } while (BVar2 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
     Fclose(handle);
     add_dir_entry(entry);
@@ -182,15 +182,15 @@ void save_member_to_disk(char *name,BT_CHARACTER *ch)
 
 {
   char *pcMsg;
-  BT_DIRENT *pBVar1;
+  BT_DIRENT *pFound;
   short slot;
   short handle;
   
   if ((ch->status & ST_EMPTY) != 0) {
     return;
   }
-  pBVar1 = find_dir_entry_by_name(name);
-  if (pBVar1 == (BT_DIRENT *)0x0) {
+  pFound = find_dir_entry_by_name(name);
+  if (pFound == (BT_DIRENT *)0x0) {
     ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;
     slot = read_name_list((BT_DIRENT *)name);
     if (-1 < slot) {
@@ -201,9 +201,9 @@ void save_member_to_disk(char *name,BT_CHARACTER *ch)
     pcMsg = "No room left";
   }
   else {
-    if (pBVar1->type == DIRENT_CHARACTER) {
+    if (pFound->type == DIRENT_CHARACTER) {
       handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-      slot = (short)(char)pBVar1->bSlot;
+      slot = (short)(char)pFound->bSlot;
 LAB_0001c1fa:
       ((long (*)())g_pfnWrite_record)(handle,slot,ch);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
@@ -257,7 +257,7 @@ void save_party_roster(BT_DIRENT *entry)
   short handle;
   long res;
   BT_DIRENT *buf;
-  BOOL16 BVar2;
+  BOOL16 retry;
   short mode;
   char name [18];
   short slot;
@@ -282,8 +282,8 @@ void save_party_roster(BT_DIRENT *entry)
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
       res = Fwrite(fhandle, 0x10, buf);
       if (-1 < res) break;
-      BVar2 = disk_error_retry();
-    } while (BVar2 == FALSE);
+      retry = disk_error_retry();
+    } while (retry == FALSE);
     slot = slot + 1;
   } while( true );
 }
@@ -383,7 +383,7 @@ void load_member_from_disk(char *name,short party_slot)
   long next;
   short fhandle;
   long res;
-  BOOL16 BVar5;
+  BOOL16 retry;
   long at;
   char rec [18];
   char *pName;
@@ -396,8 +396,8 @@ LAB_0001c570:
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(fhandle, 0x11, rec);
     if (res < 0) {
-      BVar5 = disk_error_retry();
-      if (BVar5 == FALSE) goto LAB_0001c570;
+      retry = disk_error_retry();
+      if (retry == FALSE) goto LAB_0001c570;
     }
     res = strcmp(rec,name);
     if (((short)res == 0) ||
@@ -463,7 +463,7 @@ void delete_member_from_disk(void)
   uint found;
   short handle;
   long res;
-  BOOL16 BVar3;
+  BOOL16 retry;
   short mode;
   char rec [20];
   BT_INPUT key;
@@ -504,8 +504,8 @@ void delete_member_from_disk(void)
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
             res = Fwrite(fhandle, 0x11, rec);
             if (-1 < res) break;
-            BVar3 = disk_error_retry();
-          } while (BVar3 == FALSE);
+            retry = disk_error_retry();
+          } while (retry == FALSE);
           delete_dir_entry(chosen);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
           Fclose(fhandle);
