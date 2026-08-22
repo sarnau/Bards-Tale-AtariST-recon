@@ -118,6 +118,10 @@ TRIMMED = [
     # after g_trap_name_ptrs, which is char *[8] and correct: the trap and
     # magic-mouth text, 53 runs, every one of them already in the program twice
     (0x31FC2, 0x3303E),
+    # after g_spell_handlers, which is void *[82] and correct -- dispatch_spell
+    # clamps its index to 0x51, the last entry.  What follows is the combat
+    # text: " casts a spell", " but it fizzles!", "The party disbelieves!"
+    (0x2C2E0, 0x2C66E),
 ]
 
 
