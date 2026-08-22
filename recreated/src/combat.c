@@ -1109,22 +1109,25 @@ short check_special_slot(void)
 void award_treasure_and_xp(void)
 
 {
-  byte bVar1;
-  byte bVar2;
-  long lVar3;
-  uint uVar4;
-  short sVar6;
-  long num;
-  long iVar5;
-  char **ppcVar7;
-  short local_1a;
-  ushort local_16;
-  ushort local_14;
-  short local_12;
-  BT_ITEM local_10;
-  ushort local_e;
-  long local_c;
-  long local_8;
+  byte from_level;
+  byte type_mask;
+  long roll;
+  long xp_each;
+  ushort n;
+  short tries;
+  uint chance;
+  short nAlive;
+  long gold_each;
+  long item_slot;
+  char **pName;
+  short target;
+  ushort xp;
+  ushort slot;
+  short at;
+  BT_ITEM item;
+  ushort nItems;
+  long xp_total;
+  long gold_total;
   
   restore_scroll_speed();
   g_trap_type = CHEST_TRAP_NONE;
@@ -1133,102 +1136,102 @@ void award_treasure_and_xp(void)
   }
   load_bpics(BPIC_TREASURE);
   draw_picture_by_name("Treasure!");
-  for (local_12 = 0; local_12 < 7; local_12 = local_12 + 1) {
-    *(byte *)((long)vdi_ptsin + local_12 + 0x100) = 0;
+  for (at = 0; at < 7; at = at + 1) {
+    *(byte *)((long)vdi_ptsin + at + 0x100) = 0;
   }
-  local_8 = 0;
-  local_c = 0;
-  local_e = 0;
-  for (local_12 = 0; local_12 < 0x10; local_12 = local_12 + 1) {
-    if ((g_kill_type[local_12] != 0) && (g_kill_count[local_12] != 0)) {
-      local_16 = g_monster_xp[g_kill_type[local_12]];
-      if (0xf < g_kill_type[local_12]) {
-        local_16 = local_16 << 8;
+  gold_total = 0;
+  xp_total = 0;
+  nItems = 0;
+  for (at = 0; at < 0x10; at = at + 1) {
+    if ((g_kill_type[at] != 0) && (g_kill_count[at] != 0)) {
+      xp = g_monster_xp[g_kill_type[at]];
+      if (0xf < g_kill_type[at]) {
+        xp = xp << 8;
       }
-      bVar1 = g_level_gold_mask[g_dungeon_level];
+      from_level = g_level_gold_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-      lVar3 = Random();
-      for (local_14 = 1; local_14 <= g_kill_count[local_12]; local_14 = local_14 + 1) {
+      roll = Random();
+      for (n = 1; n <= g_kill_count[at]; n = n + 1) {
                     /* long Random(void)   [XBIOS $11] */
-        uVar4 = Random();
-        if ((uVar4 & 7) == 0) {
-          local_e = local_e + 1;
+        chance = Random();
+        if ((chance & 7) == 0) {
+          nItems = nItems + 1;
         }
-        local_c = (short)local_16 + local_c;
+        xp_total = (short)xp + xp_total;
         if (g_trap_type == CHEST_TRAP_NONE) {
-          local_8 = (short)((ushort)bVar1 & (ushort)lVar3) + local_8;
+          gold_total = (short)((ushort)from_level & (ushort)roll) + gold_total;
         }
       }
     }
   }
   clear_requester();
-  sVar6 = find_last_active_member();
+  nAlive = find_last_active_member();
   print_string("Each character receives ");
-  lVar3 = local_c / (long)sVar6;
-  print_number(lVar3,0);
+  xp_each = xp_total / (long)nAlive;
+  print_number(xp_each,0);
   print_string(" experience points for valor and battle knowledge, and ");
-  num = local_8 / (long)sVar6;
-  for (local_14 = 1; (short)local_14 < 7; local_14 = local_14 + 1) {
-    if ((g_characters[g_party_slot_to_char[(short)local_14]].status &
+  gold_each = gold_total / (long)nAlive;
+  for (slot = 1; (short)slot < 7; slot = slot + 1) {
+    if ((g_characters[g_party_slot_to_char[(short)slot]].status &
         (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
-      add_experience(local_14,lVar3);
-      add_gold(local_14,num);
-      if (g_characters[g_party_slot_to_char[(short)local_14]].wBattles != 0xffff) {
-        g_characters[g_party_slot_to_char[(short)local_14]].wBattles =
-             g_characters[g_party_slot_to_char[(short)local_14]].wBattles + 1;
+      add_experience(slot,xp_each);
+      add_gold(slot,gold_each);
+      if (g_characters[g_party_slot_to_char[(short)slot]].wBattles != 0xffff) {
+        g_characters[g_party_slot_to_char[(short)slot]].wBattles =
+             g_characters[g_party_slot_to_char[(short)slot]].wBattles + 1;
       }
     }
   }
-  print_number(num,0);
+  print_number(gold_each,0);
   print_string(" pieces of gold.\n\n");
   if (g_trap_type == CHEST_TRAP_NONE) {
-    if ((local_e == 0) && (3 < g_dungeon_level)) {
-      local_e = 1;
+    if ((nItems == 0) && (3 < g_dungeon_level)) {
+      nItems = 1;
     }
-    if (g_level_max_items[g_dungeon_level] < local_e) {
-      local_e = g_level_max_items[g_dungeon_level];
+    if (g_level_max_items[g_dungeon_level] < nItems) {
+      nItems = g_level_max_items[g_dungeon_level];
     }
-    for (; local_e != 0; local_e = local_e - 1) {
+    for (; nItems != 0; nItems = nItems - 1) {
       scroll_delay(5);
-      bVar1 = g_level_type_base[g_dungeon_level];
-      bVar2 = g_level_type_mask[g_dungeon_level];
+      from_level = g_level_type_base[g_dungeon_level];
+      type_mask = g_level_type_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-      lVar3 = Random();
-      local_10 = (ushort)bVar1 + ((ushort)bVar2 & (ushort)lVar3);
-      if (local_10 == ITEMID_NONE) {
-        local_10 = ITEMID_TORCH;
+      roll = Random();
+      item = (ushort)from_level + ((ushort)type_mask & (ushort)roll);
+      if (item == ITEMID_NONE) {
+        item = ITEMID_TORCH;
       }
                     /* long Random(void)   [XBIOS $11] */
-      uVar4 = Random();
-      if ((uVar4 & 7) == 7) {
-        local_10 = local_10 | 0x4000;
+      chance = Random();
+      if ((chance & 7) == 7) {
+        item = item | 0x4000;
       }
       do {
-        local_1a = pick_random_party_target();
-      } while (local_1a == 0);
-      local_12 = 1;
-      while (((g_characters[g_party_slot_to_char[local_1a]].status &
+        target = pick_random_party_target();
+      } while (target == 0);
+      tries = 1;
+      while (((g_characters[g_party_slot_to_char[target]].status &
               (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
-             (iVar5 = find_item_slot(local_1a,local_10), (short)iVar5 == 0))) {
-        local_1a = local_1a + -1;
-        if (local_1a == 0) {
-          local_1a = 6;
+             (item_slot = find_item_slot(target,item), (short)item_slot == 0))) {
+        target = target + -1;
+        if (target == 0) {
+          target = 6;
         }
-        if (local_12 == 6) {
+        if (tries == 6) {
           return;
         }
-        local_12 = local_12 + 1;
+        tries = tries + 1;
       }
       print_string("\n");
-      pick_party_member(local_1a);
+      pick_party_member(target);
       print_string(" found a ");
-      if ((local_10 & 0x4000) == ITEMID_NONE) {
-        ppcVar7 = g_item_name_ptrs + (short)(local_10 & 0xff);
+      if ((item & 0x4000) == ITEMID_NONE) {
+        pName = g_item_name_ptrs + (short)(item & 0xff);
       }
       else {
-        ppcVar7 = g_item_type_name_ptrs + (g_item_type_by_id[(short)(local_10 & 0xff)] & 0xf);
+        pName = g_item_type_name_ptrs + (g_item_type_by_id[(short)(item & 0xff)] & 0xf);
       }
-      print_string(*ppcVar7);
+      print_string(*pName);
     }
     scroll_delay(8);
   }

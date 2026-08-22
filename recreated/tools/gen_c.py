@@ -1848,6 +1848,39 @@ def clean_monsters_attack_party(text):
     return out
 
 
+def split_award_treasure(text):
+    """Three of award_treasure_and_xp's slots each do two jobs.
+
+    Splitting them costs a little stack and says what the routine is doing.
+    Run last, because the casts these lines carry are put there by the passes
+    above.
+    """
+    if "void award_treasure_and_xp(void)" not in text:
+        return text
+    # Three of the original's slots each do two jobs.  Splitting them costs
+    # a little stack and says what the routine is actually doing.
+    text = text.replace("  long roll;\n",
+                        "  long roll;\n  long xp_each;\n  ushort n;\n"
+                        "  short tries;\n")
+    for was, now in (
+            # the share of the experience, not a die roll
+            ("  roll = xp_total / (long)nAlive;", "  xp_each = xp_total / (long)nAlive;"),
+            ("  print_number(roll,0);", "  print_number(xp_each,0);"),
+            ("      add_experience(slot,roll);", "      add_experience(slot,xp_each);"),
+            # counting the kills of one type, not a party slot
+            ("    for (slot = 1; slot <= g_kill_count[at]; slot = slot + 1) {",
+             "    for (n = 1; n <= g_kill_count[at]; n = n + 1) {"),
+            # how many slots have been tried for somewhere to put the item
+            ("      at = 1;\n      while (((g_characters[g_party_slot_to_char[target]].status &",
+             "      tries = 1;\n      while (((g_characters[g_party_slot_to_char[target]].status &"),
+            ("        if (at == 6) {", "        if (tries == 6) {"),
+            ("        at = at + 1;", "        tries = tries + 1;")):
+        assert was in text, "award_treasure_and_xp: no match for %r" % was[:44]
+        text = text.replace(was, now, 1)
+
+    return text
+
+
 def collapse_temp_return(text):
     """`x = f(); return x;` is `return f();`.
 
@@ -2308,6 +2341,14 @@ CITY_LOCALS = [
 
 # combat.c: the same, a name for each of the decompiler's scratch variables.
 COMBAT_LOCALS = [
+    ("void award_treasure_and_xp(void)",
+     [("bVar1", "from_level"),   # a per-level table value: the gold mask, then
+                                 # the item-type base
+      ("bVar2", "type_mask"), ("uVar4", "chance"), ("sVar6", "nAlive"),
+      ("iVar5", "item_slot"), ("ppcVar7", "pName"), ("local_1a", "target"),
+      ("local_16", "xp"), ("local_10", "item"), ("local_e", "nItems"),
+      ("local_c", "xp_total"), ("local_8", "gold_total"), ("num", "gold_each"),
+      ("lVar3", "roll"), ("local_14", "slot"), ("local_12", "at")]),
     ('void reset_combat_state(void)',
      [('pbVar1', 'pHp')]),
     ('void monsters_advance(void)',
@@ -2652,7 +2693,8 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return clean_monsters_attack_party(collapse_temp_return(bool_locals(text)))
+    return clean_monsters_attack_party(
+        split_award_treasure(collapse_temp_return(bool_locals(text))))
 
 
 
