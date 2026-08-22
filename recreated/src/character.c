@@ -1125,6 +1125,7 @@ short do_class_action(byte party_slot)
 
 {
   char cVar2;
+  short sVar1;
   
   g_spell_caster_slot = party_slot;
   cVar2 = (char)g_characters[g_party_slot_to_char[(short)party_slot]].cls;
@@ -1134,6 +1135,7 @@ short do_class_action(byte party_slot)
   else if (('\x05' < cVar2) && (cVar2 < '\n')) {
     return check_can_cast_spell();
   }
+  return 0;
 }
 
 

@@ -50,7 +50,7 @@ short city_main_loop(void)
 {
   char *pcMsg;
   char *pcWhere;
-  short fh;
+  short scratch;
   BT_INPUT BVar5;
   uint to_facing;
   short extraout_D0w;
@@ -58,12 +58,12 @@ short city_main_loop(void)
   short to_row;
   
   restore_mouse_form();
-  fh = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
-  open_compressed_file(fh);
+  scratch = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
+  open_compressed_file(scratch);
   huffman_decompress(g_city_map,900);
   huffman_decompress(g_city_map2,900);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose(fh);
+  Fclose(scratch);
   restore_mouse_form();
   clear_requester();
   g_view_flag = FALSE;
@@ -88,7 +88,7 @@ LAB_000217ea:
     g_fExploring = 0;
     return 0;
   }
-  fh = 0x19;
+  scratch = 0x19;
   to_row = (short)g_city_row;
   switch (BVar5) {
   default:
@@ -133,15 +133,15 @@ LAB_000217ea:
     if ((g_city_map[to_row][to_col] & 7) == 0) {
       redraw_all_city_views();
     }
-    fh = city_building_dispatch(to_row,to_col);
+    scratch = city_building_dispatch(to_row,to_col);
                     /* 3 and 0xFF are the two that leave the city view. */
-    if (CITY_ENTER < fh) {
-      if (fh == CITY_PARTY_LOST) {
+    if (CITY_ENTER < scratch) {
+      if (scratch == CITY_PARTY_LOST) {
         return 0;
       }
       return 1;
     }
-    if (fh == CITY_ENTER) {
+    if (scratch == CITY_ENTER) {
       g_city_row = (long)to_row;
       g_city_col = (long)to_col;
     }
@@ -163,7 +163,7 @@ LAB_000219fa:
     g_city_facing = to_facing & 3;
     goto LAB_00021878;
   case 'C':
-    fh = prompt_spell_target();
+    scratch = prompt_spell_target();
     goto LAB_00021a24;
   case INPUT_KEY_F1:
   case INPUT_KEY_F2:
@@ -171,17 +171,17 @@ LAB_000219fa:
   case INPUT_KEY_F4:
   case INPUT_KEY_F5:
   case INPUT_KEY_F6:
-    fh = do_class_action((char)BVar5 - 0x3a);
+    scratch = do_class_action((char)BVar5 - 0x3a);
 LAB_00021a24:
-    if (fh == 0xff) {
+    if (scratch == 0xff) {
       return 0;
     }
     clear_requester();
     goto city_loop_top;
   case INPUT_P:
     g_scripted_fight = 1;
-    fh = combat_round();
-    if (fh == 0xff) {
+    scratch = combat_round();
+    if (scratch == 0xff) {
       return 0;
     }
     clear_requester();
@@ -223,8 +223,8 @@ LAB_00021a24:
   case INPUT_ENCOUNTER:
     g_scripted_fight = 0;
     g_fixed_encounter = 0;
-    fh = combat_round();
-    if (fh == 0xff) {
+    scratch = combat_round();
+    if (scratch == 0xff) {
       return 0;
     }
     clear_requester();
@@ -407,6 +407,7 @@ LAB_00021e92:
     entered = mangars_tower_entry();
 LAB_00021e02:
     if (entered != FALSE) {
+      return CITY_DUNGEON;
     }
     break;
   case BUILDING_CITY_GATE:
@@ -748,6 +749,7 @@ void get_tavern_name(short tavern_index)
 long get_item_price(BT_ITEM item_id)
 
 {
+  long lVar1;
   
   return unpack_number((short)(char)g_item_price_packed[(short)(item_id & 0xff)]);
 }

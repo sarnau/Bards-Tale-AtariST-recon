@@ -1862,13 +1862,28 @@ def collapse_temp_return(text):
                  one, text)
     if out == text:
         return text
-    # the declaration, if the name is now unused
+    # The declaration, if the name is now unused.  Only inside the declaration
+    # block -- the run of lines before the first blank one -- because
+    # `return CITY_DUNGEON;` reads as a declaration to any pattern loose enough
+    # to match `long lVar1;`, and deleting it takes the return with it.
     head, sep, body = out.partition("\n{\n")
-    for m in re.finditer(r"^[ \t]+[\w \*]+?\b(\w+);$", body, re.M):
+    decls, _, rest = body.partition("\n  \n")
+    if not _:
+        decls, _, rest = body.partition("\n\n")
+    for m in re.finditer(r"^  (?:const |volatile )?[A-Za-z_]\w*(?: \w+)? \**(\w+);$",
+                         decls, re.M):
         name = m.group(1)
         if len(re.findall(r"\b%s\b" % re.escape(name), body)) == 1:
-            body = body.replace(m.group(0) + "\n", "", 1)
-    return head + sep + body
+            decls = decls.replace(m.group(0) + "\n", "", 1)
+    out = head + sep + decls + _ + rest
+
+    # and never at the cost of a statement: the only lines this may remove are
+    # declarations, so the number of returns has to be exactly what the
+    # collapses above accounted for
+    before = len(re.findall(r"^\s*return\b", text, re.M))
+    after = len(re.findall(r"^\s*return\b", out, re.M))
+    assert after == before, "collapse_temp_return lost %d return(s)" % (before - after)
+    return out
 
 
 def bool_locals(text):
@@ -2251,7 +2266,10 @@ SPELL_CLASS_CASTS = [('\\(long\\)\\(short\\)nCount', '(short)nCount'), ('\\(usho
 # what the routine does with it.  Renames only -- none of these change the code.
 CITY_LOCALS = [
     ("short city_main_loop(void)",
-     [("pcVar1", "pcWhere"), ("sVar4", "fh"), ("uVar2", "to_facing"),
+     [("pcVar1", "pcWhere"),
+      # the original's scratch slot, three things in turn: the city.pat file
+      # handle, then 0x19, then whatever city_building_dispatch answered
+      ("sVar4", "scratch"), ("uVar2", "to_facing"),
       ("sStack_8", "to_col"), ("sStack_6", "to_row")]),
     ("short temple_healing(short",
      [("local_e", "cost"), ("local_a", "payer"),
