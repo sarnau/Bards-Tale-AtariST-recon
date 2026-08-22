@@ -146,13 +146,15 @@ EXTRA_GLOBALS = [
     # a string, so C got a literal -- and draw_picture_by_name writes the
     # caption into it on every picture, seventeen bytes at a time.
     (0x2CDFE, "g_title_text", "char[19]", 19, ""),
-    # The status panel's own text: 37 bytes for the message line, then seven
-    # five-byte slots the HP column is written into, one per party slot.  Ghidra
-    # sees eight separate strings and the digits left in them from whenever the
-    # disk was imaged, so C got eight string literals -- and two of them read
-    # "  96", which the compiler folds onto one address, leaving two party rows
-    # sharing a buffer.  One block, and the elements point into it.
-    (0x2CE11, "g_panel_text", "char[72]", 72, ""),
+    # The status panel's text buffers.  Ghidra sees eight strings and the
+    # digits left in them from whenever the disk was imaged; they are the
+    # message line and one five-byte slot per party row, each element of
+    # g_text_elements writing into its own.  Declared as one block the
+    # elements would point into it by offset, which says the wrong thing --
+    # and as eight literals two of them read "  96", which the compiler
+    # folds onto one address so two rows share a buffer.
+    (0x2CE11, "g_msg_text", "char[37]", 37, ""),
+    (0x2CE36, "g_hp_text", "char[7][5]", 35, ""),
     (0x2CE59, "g_cast_row_text", "char[7][37]", 259, ""),
     (0x2CF5C, "g_cursor_char", "char[2]", 2, ""),
 ]

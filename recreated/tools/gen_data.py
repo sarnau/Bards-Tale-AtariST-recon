@@ -448,7 +448,8 @@ def main():
         '#include "bt.h"',
         "",
     ]
-    (SRC / "globals.c").write_text("\n".join(banner + cdefs) + "\n")
+    text = "\n".join(banner + cdefs) + "\n"
+    (SRC / "globals.c").write_text(text)
     # globals.c did not exist when the emitter worked out what to export, and a
     # table that moved into it still names the labels it points at
     em.exported |= set(re.findall(r"[A-Za-z_]\w*", "\n".join(cdefs)))
@@ -487,9 +488,16 @@ def main():
             continue
         bdefs.append("%s;" % d.strip())
         bcount += 1
-    (SRC / "globals.c").write_text(
-        "\n".join(banner + cdefs + ["", "/* Uninitialised: the loader zeroes these. */", ""]
-                  + bdefs) + "\n")
+    out = "\n".join(banner + cdefs
+                    + ["", "/* Uninitialised: the loader zeroes these. */", ""]
+                    + bdefs) + "\n"
+    # A row of a two-dimensional buffer is already a pointer to its first
+    # byte, so &name[n] would point at the whole row and be the wrong type.
+    # Same address either way; not the same spelling.
+    for name in ("g_hp_text", "g_cast_row_text"):
+        out = re.sub(r"&%s\[(\d+)\](?!\[)" % name, r"%s[\1]" % name, out)
+        out = re.sub(r"(?<![\w&])%s(?=[,}\s])" % name, "%s[0]" % name, out)
+    (SRC / "globals.c").write_text(out)
     if (SRC / "bss.s").exists():
         (SRC / "bss.s").unlink()
 
