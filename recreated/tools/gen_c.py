@@ -1847,6 +1847,30 @@ def clean_monsters_attack_party(text):
     return out
 
 
+def collapse_temp_return(text):
+    """`x = f(); return x;` is `return f();`.
+
+    The decompiler gives every call a variable whether the answer is used
+    twice or once.  Where it is only returned, the variable says nothing, and
+    if nothing else in the routine mentions it the declaration goes too.
+    """
+    def one(m):
+        indent, var, call = m.group(1), m.group(2), m.group(3)
+        return "\n%sreturn %s;\n" % (indent, call)
+
+    out = re.sub(r"\n([ \t]+)(\w+) = ([^;\n]+\([^;\n]*\));\n[ \t]*return \2;\n",
+                 one, text)
+    if out == text:
+        return text
+    # the declaration, if the name is now unused
+    head, sep, body = out.partition("\n{\n")
+    for m in re.finditer(r"^[ \t]+[\w \*]+?\b(\w+);$", body, re.M):
+        name = m.group(1)
+        if len(re.findall(r"\b%s\b" % re.escape(name), body)) == 1:
+            body = body.replace(m.group(0) + "\n", "", 1)
+    return head + sep + body
+
+
 def bool_locals(text):
     """The decompiler's bool locals, in the width a bool actually has.
 
@@ -2477,7 +2501,7 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return clean_monsters_attack_party(bool_locals(text))
+    return clean_monsters_attack_party(collapse_temp_return(bool_locals(text)))
 
 
 

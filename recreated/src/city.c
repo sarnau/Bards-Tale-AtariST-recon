@@ -325,8 +325,7 @@ LAB_00021e92:
     return CITY_PARTY_LOST;
   case BUILDING_TAVERN:
                     /* code 2 -- the tavern, which gets the row and column. */
-    action = tavern(row,col);
-    return action;
+    return tavern(row,col);
   case BUILDING_GARTHS:
                     /* code 3 -- Garth's Equipment Shoppe. */
     garths_shoppe();
@@ -375,12 +374,10 @@ LAB_00021e92:
     goto LAB_00021e92;
   case BUILDING_GUARDIAN_STATUE:
                     /* code 12 -- the guardian statue. */
-    action = guardian_statue(row,col);
-    return action;
+    return guardian_statue(row,col);
   case BUILDING_IRON_GATE:
                     /* code 13 -- the iron gate. */
-    entered = iron_gate(row,col);
-    return entered;
+    return iron_gate(row,col);
   case BUILDING_MAD_GOD:
                     /* code 14 -- the Mad God's temple. */
     entered = mad_god_temple();
@@ -410,7 +407,6 @@ LAB_00021e92:
     entered = mangars_tower_entry();
 LAB_00021e02:
     if (entered != FALSE) {
-      return CITY_DUNGEON;
     }
     break;
   case BUILDING_CITY_GATE:
@@ -752,10 +748,8 @@ void get_tavern_name(short tavern_index)
 long get_item_price(BT_ITEM item_id)
 
 {
-  long lVar1;
   
-  lVar1 = unpack_number((short)(char)g_item_price_packed[(short)(item_id & 0xff)]);
-  return lVar1;
+  return unpack_number((short)(char)g_item_price_packed[(short)(item_id & 0xff)]);
 }
 
 

@@ -1125,7 +1125,6 @@ short do_class_action(byte party_slot)
 
 {
   char cVar2;
-  short sVar1;
   
   g_spell_caster_slot = party_slot;
   cVar2 = (char)g_characters[g_party_slot_to_char[(short)party_slot]].cls;
@@ -1133,10 +1132,8 @@ short do_class_action(byte party_slot)
     bard_play_tune_combat();
   }
   else if (('\x05' < cVar2) && (cVar2 < '\n')) {
-    sVar1 = check_can_cast_spell();
-    return sVar1;
+    return check_can_cast_spell();
   }
-  return 0;
 }
 
 
@@ -1367,7 +1364,6 @@ BOOL16 lookup_spell_by_code(void)
 short choose_spell_class(void)
 
 {
-  BOOL16 fDone;
   char nSorcerer;
   char nConjurer;
   char nMagician;
@@ -1382,8 +1378,7 @@ short choose_spell_class(void)
   ushort nMask;
   
   if (!g_bInput_was_mouse) {
-    fDone = prompt_spell_code();
-    return fDone;
+    return prompt_spell_code();
   }
   clear_requester();
   nSorcerer = g_characters

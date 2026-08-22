@@ -3910,11 +3910,9 @@ long restore_level_xp(short party_slot)
 BOOL16 check_xp_threshold(ushort packed,uint *exp)
 
 {
-  BOOL16 BVar1;
   
   g_number_acc = unpack_number(packed);
-  BVar1 = has_enough_xp(exp);
-  return BVar1;
+  return has_enough_xp(exp);
 }
 
 

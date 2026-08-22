@@ -1771,8 +1771,7 @@ short spidergod_statue_special(short a1)
   switch(a1) {
   case 10:
                     /* code 10 -- the square is trapped -- straight into trap_triggered */
-    sVar6 = trap_triggered();
-    return sVar6;
+    return trap_triggered();
   default:
     return 0;
   case 0x10:
@@ -2128,8 +2127,7 @@ LAB_0002898e:
         local_6 = local_6 + 1;
       }
       if (7 < local_6) {
-        sVar6 = robed_men_encounter();
-        return sVar6;
+        return robed_men_encounter();
       }
       g_current_actor = g_current_actor + 1;
     }
@@ -2157,8 +2155,7 @@ LAB_0002898e:
       } while ((BVar5 != 0x41) && ((BT_INPUT)(uVar4 + INPUT_MENU_1) != BVar5));
       BVar3 = party_has_item(ITEMID_EYE);
       if (BVar3 != FALSE) {
-        sVar6 = eye_statue_teleport();
-        return sVar6;
+        return eye_statue_teleport();
       }
       clear_requester();
       print_line_delay("It appears harmless.");
