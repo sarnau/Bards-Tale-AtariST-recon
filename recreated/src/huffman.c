@@ -199,13 +199,16 @@ byte huffman_read_byte(void)
 {
   BOOL16 bit;
   char n;
-  byte unaff_D7b;
+                    /* Deliberately not initialised: eight shifts displace whatever
+                       the caller left in D7, and the original clears only the
+                       counter. */
+  byte acc;
   
   for (n = '\0'; n != '\b'; n = n + '\x01') {
     bit = huffman_read_bit();
-    unaff_D7b = (byte)bit | unaff_D7b << 1;
+    acc = (byte)bit | acc << 1;
   }
-  return unaff_D7b;
+  return acc;
 }
 
 

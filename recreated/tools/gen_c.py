@@ -1902,6 +1902,25 @@ def name_input_length(text):
     return text.replace("extraout_D0w", "len")
 
 
+def note_huffman_accumulator(text):
+    """huffman_read_byte never initialises its accumulator, and does not need to.
+
+    The original clears the counter with clr.b D6b and leaves D7 alone, so
+    the byte starts as whatever the caller had in that register.  Eight
+    passes of lsl.w #1 then or.w displace all eight of those bits before
+    move.b D7b,D0b hands the result back, which is why Ghidra reports the
+    read as unaffected.  Clearing it here would add a clr.b the program
+    does not spend.
+    """
+    return text.replace(
+        "  BOOL16 bit;\n  char n;\n  byte acc;\n",
+        "  BOOL16 bit;\n  char n;\n"
+        "                    /* Deliberately not initialised: eight shifts displace whatever\n"
+        "                       the caller left in D7, and the original clears only the\n"
+        "                       counter. */\n"
+        "  byte acc;\n", 1)
+
+
 def split_reused_slots(text):
     """Give the second meaning of a reused slot its own name."""
     for sig, decl, pairs in REUSED_SLOTS:
@@ -2697,7 +2716,7 @@ MORE_LOCALS = [
     ('BOOL16 huffman_read_bit(void)',
      [('BVar3', 'retry')]),
     ('byte huffman_read_byte(void)',
-     [('BVar1', 'bit')]),
+     [('BVar1', 'bit'), ('unaff_D7b', 'acc')]),
     ('HUFF_NODE * huffman_alloc_node(void)',
      [('pHVar1', 'pNode')]),
     ('BOOL16 disk_error_retry(void)',
@@ -3376,8 +3395,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        name_input_length(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))
+        name_input_length(note_huffman_accumulator(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))
 
 
 
