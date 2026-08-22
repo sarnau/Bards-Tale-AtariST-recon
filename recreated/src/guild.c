@@ -444,7 +444,7 @@ short create_character(void)
   BT_DIRENT *pFound;
   short roll;
   long rand;
-  uint picked;
+  uint picked [8];
   short nPicked;
   BT_RACE race_at;
   BT_RACE key;
@@ -493,9 +493,9 @@ LAB_0001ae36:
   print_char_attributes(&ch);
   nPicked = 0;
   for (race_at = CLASS_WARRIOR; (short)race_at < 8; race_at = race_at + CLASS_PALADIN) {
-    (&picked)[(short)race_at] = 0xff;
+    picked[(short)race_at] = 0xff;
     if ((ushort)((short)(char)g_race_class_mask[ch.race] & 1 << (race_at & 0x3f)) != 0) {
-      (&picked)[nPicked] = (long)(short)race_at;
+      picked[nPicked] = (long)(short)race_at;
       nPicked = nPicked + 1;
       print_string("\n");
       print_number((long)nPicked,1);
@@ -516,9 +516,9 @@ LAB_0001b094:
   if ((0x30 < (short)key) && ((short)key < 0x39)) {
     key = key - INPUT_PARTY_1;
 LAB_0001b0ae:
-    if ((&picked)[(short)key] != 0xff) {
+    if (picked[(short)key] != 0xff) {
       clear_requester();
-      ch.cls = *(BT_CLASS *)((long)&picked + (short)key * 4 + 2);
+      ch.cls = (BT_CLASS)picked[(short)key];
       if (g_nMax_drive != 0) {
         show_class_picture(ch.cls);
         draw_picture_by_name(g_class_name_ptrs[ch.cls]);

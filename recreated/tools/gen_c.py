@@ -2124,6 +2124,23 @@ def city_src_pairs(text):
     return text
 
 
+def picked_class_array(text):
+    """create_character's class list is eight entries, not one.
+
+    The loop fills (&picked)[0..7] and the answer is read back the same
+    way, so it is an array; Ghidra saw only the first element and typed it
+    undefined4.  The stack bears the array out -- it puts the next local
+    thirty-two bytes further along, which is the eight the loop writes --
+    and as a lone uint those writes went over whatever followed it.
+    """
+    if "(&picked)[" not in text:
+        return text
+    text = text.replace("  uint picked;\n", "  uint picked [8];\n", 1)
+    text = text.replace("(&picked)[", "picked[")
+    return text.replace("*(BT_CLASS *)((long)&picked + (short)key * 4 + 2)",
+                        "(BT_CLASS)picked[(short)key]")
+
+
 def split_reused_slots(text):
     """Give the second meaning of a reused slot its own name."""
     for sig, decl, pairs in REUSED_SLOTS:
@@ -3598,8 +3615,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        name_input_length(note_huffman_accumulator(whole_long(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))
+        name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))
 
 
 
