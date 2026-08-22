@@ -1848,6 +1848,38 @@ def clean_monsters_attack_party(text):
     return out
 
 
+def split_initiative(text):
+    """roll_combat_initiative walks the party and then the monster groups.
+
+    One slot indexes both, and one holds the leader's strength and then a
+    monster's raw initiative.  Neither pair is the same kind of thing.
+    """
+    if "void roll_combat_initiative(void)" not in text:
+        return text
+    text = text.replace("  ushort slot;\n", "  ushort slot;\n  ushort group;\n"
+                                            "  ushort raw;\n")
+    for was, now in (
+            ("  for (slot = 0; slot <= g_group_count; slot = slot + 1) {\n"
+             "    if (g_monster_group_type[(short)slot] != 0) {\n"
+             "      hd = g_monster_hd[g_monster_group_type[(short)slot]];\n"
+             "      for (n = 0; n < g_monster_group_count[(short)slot]; n = n + 1) {",
+             "  for (group = 0; group <= g_group_count; group = group + 1) {\n"
+             "    if (g_monster_group_type[(short)group] != 0) {\n"
+             "      hd = g_monster_hd[g_monster_group_type[(short)group]];\n"
+             "      for (n = 0; n < g_monster_group_count[(short)group]; n = n + 1) {"),
+            ("        st = (hd & 0x1f) * 4 + ((ushort)roll & 0x1f);\n"
+             "        mInit = (byte)st;\n"
+             "        if (0xff < st) {",
+             "        raw = (hd & 0x1f) * 4 + ((ushort)roll & 0x1f);\n"
+             "        mInit = (byte)raw;\n"
+             "        if (0xff < raw) {"),
+            ("        g_monster_init[(long)(short)n + (short)slot * 100] = mInit | 1;",
+             "        g_monster_init[(long)(short)n + (short)group * 100] = mInit | 1;")):
+        assert was in text, "roll_combat_initiative: no match for %r" % was[:46]
+        text = text.replace(was, now, 1)
+    return text
+
+
 def split_summon_special(text):
     """Three slots in spell_summon_special that hold more than one thing.
 
@@ -2424,6 +2456,13 @@ CITY_LOCALS = [
 
 # combat.c: the same, a name for each of the decompiler's scratch variables.
 COMBAT_LOCALS = [
+    ("void roll_combat_initiative(void)",
+     [("bVar1", "hd"),          # the group's hit dice
+      ("sVar2", "dxBonus"), ("lVar3", "roll"),
+      ("uVar4", "st"),          # and once the monster's raw initiative
+      ("bStack_d", "mInit"), ("local_c", "n"),
+      ("local_a", "slot"),      # a party slot, and then a monster group
+      ("local_8", "init"), ("local_6", "levelBonus")]),
     ("short spell_summon_special(void)",
      [("bVar2", "monster_id"),  # and once the NPC's base hit points
       ("bVar3", "hpRandom"), ("lVar4", "roll"),
@@ -2800,8 +2839,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))
+        split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))
 
 
 

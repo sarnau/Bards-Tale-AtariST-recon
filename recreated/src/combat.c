@@ -836,82 +836,84 @@ LAB_00014b80:
 void roll_combat_initiative(void)
 
 {
-  byte bVar1;
-  short sVar2;
-  long lVar3;
-  ushort uVar4;
-  byte bStack_d;
-  ushort local_c;
-  ushort local_a;
-  ushort local_8;
-  ushort local_6;
+  byte hd;
+  short dxBonus;
+  long roll;
+  ushort st;
+  byte mInit;
+  ushort n;
+  ushort slot;
+  ushort group;
+  ushort raw;
+  ushort init;
+  ushort levelBonus;
   
   if (g_eff_blind == '\0') {
-    local_a = 1;
-    while (((short)local_a < 7 &&
-           ((g_characters[g_party_slot_to_char[(short)local_a]].status & ST_EMPTY) ==
+    slot = 1;
+    while (((short)slot < 7 &&
+           ((g_characters[g_party_slot_to_char[(short)slot]].status & ST_EMPTY) ==
             0))) {
-      local_8 = g_characters[g_party_slot_to_char[(short)local_a]].wBattles >> 9;
-      sVar2 = g_characters[g_party_slot_to_char[(short)local_a]].wDx - 0xe;
-      if (0 < sVar2) {
-        local_8 = sVar2 * 8 + local_8;
+      init = g_characters[g_party_slot_to_char[(short)slot]].wBattles >> 9;
+      dxBonus = g_characters[g_party_slot_to_char[(short)slot]].wDx - 0xe;
+      if (0 < dxBonus) {
+        init = dxBonus * 8 + init;
       }
                     /* long Random(void)   [XBIOS $11] */
-      lVar3 = Random();
-      local_6 = g_characters[g_party_slot_to_char[(short)local_a]].wLevel >> 1;
-      if ((((g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_CONJURER
-            ) || (g_characters[g_party_slot_to_char[(short)local_a]].cls ==
+      roll = Random();
+      levelBonus = g_characters[g_party_slot_to_char[(short)slot]].wLevel >> 1;
+      if ((((g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_CONJURER
+            ) || (g_characters[g_party_slot_to_char[(short)slot]].cls ==
                   CLASS_MAGICIAN)) ||
-          (g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_SORCERER))
-         || (g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_WIZARD))
+          (g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_SORCERER))
+         || (g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_WIZARD))
       {
-        local_6 = (short)local_6 >> 1;
+        levelBonus = (short)levelBonus >> 1;
 LAB_00014efc:
-        local_6 = (short)local_6 >> 1;
+        levelBonus = (short)levelBonus >> 1;
       }
       else {
-        if ((g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_ROGUE)
-           || (g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_BARD))
+        if ((g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_ROGUE)
+           || (g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_BARD))
         goto LAB_00014efc;
-        if (g_characters[g_party_slot_to_char[(short)local_a]].cls == CLASS_MONK) {
-          local_6 = local_6 << 1;
+        if (g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_MONK) {
+          levelBonus = levelBonus << 1;
         }
       }
-      local_8 = local_6 + ((ushort)lVar3 & 0x1f) + local_8;
-      if (local_8 == 0) {
-        local_8 = 1;
+      init = levelBonus + ((ushort)roll & 0x1f) + init;
+      if (init == 0) {
+        init = 1;
       }
-      if (0xff < (short)local_8) {
-        local_8 = 0xff;
+      if (0xff < (short)init) {
+        init = 0xff;
       }
-      g_party_init[(short)local_a] = (byte)local_8;
-      local_a = local_a + 1;
+      g_party_init[(short)slot] = (byte)init;
+      slot = slot + 1;
     }
   }
   else {
-    for (local_a = 0; (short)local_a < 7; local_a = local_a + 1) {
-      g_party_init[(short)local_a] = 0;
+    for (slot = 0; (short)slot < 7; slot = slot + 1) {
+      g_party_init[(short)slot] = 0;
     }
     g_eff_blind = '\0';
   }
   if (g_fSummon_acts == 0) {
-    uVar4 = g_characters[g_party_slot_to_char[0]].wSt;
+    st = g_characters[g_party_slot_to_char[0]].wSt;
                     /* long Random(void)   [XBIOS $11] */
-    lVar3 = Random();
-    g_party_init[0] = ((byte)lVar3 & 0x1f) + ((byte)uVar4 & 0x1f) * '\x04';
+    roll = Random();
+    g_party_init[0] = ((byte)roll & 0x1f) + ((byte)st & 0x1f) * '\x04';
   }
-  for (local_a = 0; local_a <= g_group_count; local_a = local_a + 1) {
-    if (g_monster_group_type[(short)local_a] != 0) {
-      bVar1 = g_monster_hd[g_monster_group_type[(short)local_a]];
-      for (local_c = 0; local_c < g_monster_group_count[(short)local_a]; local_c = local_c + 1) {
+  for (group = 0; group <= g_group_count; group = group + 1) {
+    if (g_monster_group_type[(short)group] != 0) {
+      hd = g_monster_hd[g_monster_group_type[(short)group]];
+      for (n = 0; n < g_monster_group_count[(short)group]; n = n + 1) {
                     /* long Random(void)   [XBIOS $11] */
-        lVar3 = Random();
-        uVar4 = (bVar1 & 0x1f) * 4 + ((ushort)lVar3 & 0x1f);
-        bStack_d = (byte)uVar4;
-        if (0xff < uVar4) {
-          bStack_d = 0xff;
+        roll = Random();
+        raw = (hd & 0x1f) * 4 + ((ushort)roll & 0x1f);
+        mInit = (byte)raw;
+        if (0xff < raw) {
+          mInit = 0xff;
         }
-        g_monster_init[(long)(short)local_c + (short)local_a * 100] = bStack_d | 1;
+        g_monster_init[(long)(short)n + (short)group * 100] = mInit | 1;
       }
     }
   }
