@@ -11,13 +11,13 @@
 void update_cast_class_label(short party_slot)
 
 {
-  char *pcVar1;
-  char *pcVar2;
+  char *pRow;
+  char *pName;
   
-  pcVar1 = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
-  pcVar2 = g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];
-  pcVar1[0x22] = *pcVar2;
-  pcVar1[0x23] = pcVar2[1];
+  pRow = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+  pName = g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];
+  pRow[0x22] = *pName;
+  pRow[0x23] = pName[1];
 }
 
 
@@ -27,10 +27,10 @@ BOOL16 disk_error_retry(void)
 
 {
   BOOL16 BVar1;
-  char local_8 [2];
-  BT_INPUT local_6;
+  char cmd_pause [2];
+  BT_INPUT key;
   
-  local_8[0] = '\x13';
+  cmd_pause[0] = '\x13';
   if (g_fUi_ready != FALSE) {
     clear_requester();
     print_string("\n\nThere was a disk error. You can \"Retry\" or \"Ignore\" this disk operation. "
@@ -38,10 +38,10 @@ BOOL16 disk_error_retry(void)
     print_string("Use the \"Ignore\" as a LAST resort! ");
     print_string("Would you like to:\n\nRetry\nIgnore");
     set_valid_choices(g_text_row - 1,g_text_row);
-    local_6 = wait_for_input();
+    key = wait_for_input();
     clear_valid_choices();
-    if (((local_6 == INPUT_RETURN) || (local_6 == 0x52)) ||
-       ((BT_INPUT)(g_text_row + INPUT_MENU_1) == local_6)) {
+    if (((key == INPUT_RETURN) || (key == 0x52)) ||
+       ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
       BVar1 = FALSE;
     }
     else {
@@ -50,7 +50,7 @@ BOOL16 disk_error_retry(void)
     return BVar1;
   }
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
-  Ikbdws(0, local_8);
+  Ikbdws(0, cmd_pause);
   clear_screen();
                     /* void Cconws(char *str)   [GEMDOS $09] */
   Cconws("\n\n\n\n\n\n\rThere was a disk error.\n\rPlease press reset to reboot the disk.\n\r");
@@ -100,77 +100,77 @@ BOOL16 disk_error_retry(void)
 BT_INPUT wait_for_input(void)
 
 {
-  char cVar1;
-  long iVar2;
-  short sVar4;
-  uint uVar3;
+  char left;
+  long mark;
+  short res;
+  uint secs;
   BT_INPUT BVar5;
   long keyCode;
-  ushort uVar6;
+  ushort events;
   BT_MOUSE_EVENT BVar7;
-  BOOL8 bVar8;
-  ushort uVar10;
-  short local_10;
-  short local_e;
-  short local_c;
+  BOOL8 expired;
+  ushort divisor;
+  short dragged;
+  short row;
+  short over;
   BT_INPUT asciiKey;
   
-  local_c = 0;
-  local_10 = 0;
+  over = 0;
+  dragged = 0;
   g_bInput_was_mouse = false;
 LAB_0001ca5c:
   do {
     do {
-      sVar4 = timer_expired();
-      if (sVar4 != 0) {
+      res = timer_expired();
+      if (res != 0) {
         update_mouse_shape(g_nMouse_x,g_nMouse_y,(short)(char)g_fExploring);
-        uVar10 = 200;
+        divisor = 200;
         keyCode = read_system_timer();
-        uVar3 = keyCode / uVar10;
-        if (g_tick != (uVar3 & 0xffff)) {
-          g_tick = uVar3 & 0xffff;
-          iVar2 = g_tick >> 4;
-          if (((iVar2 != g_last_poison_tick) && (g_last_poison_tick = iVar2, g_fPause_upkeep == 0))
+        secs = keyCode / divisor;
+        if (g_tick != (secs & 0xffff)) {
+          g_tick = secs & 0xffff;
+          mark = g_tick >> 4;
+          if (((mark != g_last_poison_tick) && (g_last_poison_tick = mark, g_fPause_upkeep == 0))
              && (g_fExploring != 0)) {
             apply_poison_damage();
-            sVar4 = find_last_active_member();
-            if (sVar4 == 0) {
+            res = find_last_active_member();
+            if (res == 0) {
               g_fExploring = 0;
               party_wiped_out();
               return INPUT_PARTY_WIPED;
             }
           }
-          iVar2 = g_tick >> 5;
-          if ((iVar2 != g_last_spell_tick) && (g_fPause_upkeep == 0)) {
-            g_last_spell_tick = iVar2;
+          mark = g_tick >> 5;
+          if ((mark != g_last_spell_tick) && (g_fPause_upkeep == 0)) {
+            g_last_spell_tick = mark;
             if ((g_cSong_turns != 0) &&
-               (cVar1 = g_cSong_turns + -1, bVar8 = g_cSong_turns == '\x01', g_cSong_turns = cVar1,
-               bVar8)) {
+               (left = g_cSong_turns + -1, expired = g_cSong_turns == '\x01', g_cSong_turns = left,
+               expired)) {
               stop_bard_song();
             }
             if (((g_cLight_turns != 0) && (g_cLight_turns != -1)) &&
-               (cVar1 = g_cLight_turns + -1, bVar8 = g_cLight_turns == '\x01',
-               g_cLight_turns = cVar1, bVar8)) {
+               (left = g_cLight_turns + -1, expired = g_cLight_turns == '\x01',
+               g_cLight_turns = left, expired)) {
               close_panel(PANEL_LIGHT);
             }
             if (((g_cLevitation_turns != 0) && (g_cLevitation_turns != -1)) &&
-               (cVar1 = g_cLevitation_turns + -1, bVar8 = g_cLevitation_turns == '\x01',
-               g_cLevitation_turns = cVar1, bVar8)) {
+               (left = g_cLevitation_turns + -1, expired = g_cLevitation_turns == '\x01',
+               g_cLevitation_turns = left, expired)) {
               close_panel(PANEL_LEVITATION);
             }
             if (((g_cCompass_turns != 0) && (g_cCompass_turns != -1)) &&
-               (cVar1 = g_cCompass_turns + -1, bVar8 = g_cCompass_turns == '\x01',
-               g_cCompass_turns = cVar1, bVar8)) {
+               (left = g_cCompass_turns + -1, expired = g_cCompass_turns == '\x01',
+               g_cCompass_turns = left, expired)) {
               close_panel(PANEL_COMPASS);
             }
             if (((g_cDetect_turns != 0) && (g_cDetect_turns != -1)) &&
-               (cVar1 = g_cDetect_turns + -1, bVar8 = g_cDetect_turns == '\x01',
-               g_cDetect_turns = cVar1, bVar8)) {
+               (left = g_cDetect_turns + -1, expired = g_cDetect_turns == '\x01',
+               g_cDetect_turns = left, expired)) {
               close_panel(PANEL_DETECT);
             }
             if (((g_cArmor_turns != 0) && (g_cArmor_turns != -1)) &&
-               (cVar1 = g_cArmor_turns + -1, bVar8 = g_cArmor_turns == '\x01',
-               g_cArmor_turns = cVar1, bVar8)) {
+               (left = g_cArmor_turns + -1, expired = g_cArmor_turns == '\x01',
+               g_cArmor_turns = left, expired)) {
               close_panel(PANEL_ARMOR);
             }
             if (g_fExploring != 0) {
@@ -179,16 +179,16 @@ LAB_0001ca5c:
                 party_needs_sp_restore();
               }
               regen_spell_points_tick();
-              if ((g_fDamage_square != false) && (sVar4 = damage_party_by_level(), sVar4 == 0xff)) {
+              if ((g_fDamage_square != false) && (res = damage_party_by_level(), res == 0xff)) {
                 return INPUT_PARTY_WIPED;
               }
             }
           }
           if ((g_last_hour_tick != (g_tick >> 7 & 0xffffU)) &&
              (g_last_hour_tick = g_tick >> 7 & 0xffff, g_fPause_upkeep == 0)) {
-            bVar8 = 22 < g_hour;
+            expired = 22 < g_hour;
             g_hour = g_hour + 1;
-            if (bVar8) {
+            if (expired) {
               g_hour = 0;
             }
             if ((g_hour < 6) || (18 < g_hour)) {
@@ -204,49 +204,49 @@ LAB_0001ca5c:
           }
                     /* long Random(void)   [XBIOS $11] */
           if ((g_fExploring != 0) &&
-             (((uVar3 = Random(), (uVar3 & 0x7f >> g_fNight) == 2 ||
-               (g_fTamper_detected != FALSE)) && (local_c == 0)))) {
+             (((secs = Random(), (secs & 0x7f >> g_fNight) == 2 ||
+               (g_fTamper_detected != FALSE)) && (over == 0)))) {
             return INPUT_ENCOUNTER;
           }
                     /* long Random(void)   [XBIOS $11] */
-          if (((g_fExploring != 0) && (uVar3 = Random(), (uVar3 & 0xff) == 2)) &&
-             (local_c == 0)) {
+          if (((g_fExploring != 0) && (secs = Random(), (secs & 0xff) == 2)) &&
+             (over == 0)) {
             return INPUT_ENCOUNTER_ALT;
           }
         }
       }
-      sVar4 = mouse_in_area();
-      if ((sVar4 != 0) && (local_10 != 0)) {
+      res = mouse_in_area();
+      if ((res != 0) && (dragged != 0)) {
         BVar5 = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
         if ((BVar5 < INPUT_PARTY_1) || (INPUT_PARTY_6 < BVar5)) {
-          if (local_c != 0) {
-            if (local_10 != local_c) {
-              get_cast_row_elements(local_c);
+          if (over != 0) {
+            if (dragged != over) {
+              get_cast_row_elements(over);
             }
-            local_c = 0;
+            over = 0;
           }
         }
         else {
           if ((g_fExploring == 0) && (g_fGuild_menu == 0)) {
-            if ((BT_INPUT)(BVar5 - 0x2f) == local_10) {
+            if ((BT_INPUT)(BVar5 - 0x2f) == dragged) {
 LAB_0001ce7a:
-              local_e = BVar5 - 0x2f;
-              set_cast_row_color(local_e);
+              row = BVar5 - 0x2f;
+              set_cast_row_color(row);
             }
             else {
-              get_cast_row_elements(local_10);
+              get_cast_row_elements(dragged);
             }
           }
           else {
-            if ((BT_INPUT)(BVar5 - 0x2f) == local_c) goto LAB_0001cecc;
-            if (local_10 != local_c) {
-              get_cast_row_elements(local_c);
+            if ((BT_INPUT)(BVar5 - 0x2f) == over) goto LAB_0001cecc;
+            if (dragged != over) {
+              get_cast_row_elements(over);
             }
             if ((g_characters[g_party_slot_to_char[(ushort)(BVar5 - 0x30)]].status &
                 ST_EMPTY) == 0) goto LAB_0001ce7a;
           }
-          local_e = BVar5 - 0x2f;
-          local_c = local_e;
+          row = BVar5 - 0x2f;
+          over = row;
         }
       }
 LAB_0001cecc:
@@ -262,19 +262,19 @@ LAB_0001cecc:
         else if ((0x60 < asciiKey) && (asciiKey < 0x7b)) {
           asciiKey = asciiKey - 0x20;
         }
-        if (local_10 != 0) {
-          get_cast_row_elements(local_10);
+        if (dragged != 0) {
+          get_cast_row_elements(dragged);
         }
-        if (local_c != 0) {
-          get_cast_row_elements(local_c);
+        if (over != 0) {
+          get_cast_row_elements(over);
           return asciiKey;
         }
         return asciiKey;
       }
       if (((g_fList_window != 0) || (g_fSlider_dialog != 0)) &&
-         (uVar6 = evnt_multi(0x30,0,0,0,0,0,0,0,0,0,0,0,0,0,g_aes_msgbuf,0x23,0,&g_evnt_mx,
+         (events = evnt_multi(0x30,0,0,0,0,0,0,0,0,0,0,0,0,0,g_aes_msgbuf,0x23,0,&g_evnt_mx,
                              &g_evnt_my,&g_evnt_scratch,&g_evnt_scratch,&g_evnt_kstate,
-                             &g_evnt_scratch), (uVar6 & 0x10) != 0)) {
+                             &g_evnt_scratch), (events & 0x10) != 0)) {
         if ((g_aes_msgbuf[0] == 0x1a) || (g_aes_msgbuf[0] == 0x19)) {
           g_wind_msg_arg = g_aes_msgbuf[4];
           return INPUT_WIND_MSG;
@@ -301,37 +301,37 @@ LAB_0001cecc:
         }
       }
       else {
-        local_10 = BVar5 - 0x2f;
-        set_cast_row_color(local_10);
-        local_c = local_10;
+        dragged = BVar5 - 0x2f;
+        set_cast_row_color(dragged);
+        over = dragged;
       }
       goto LAB_0001ca5c;
     }
-    if ((BVar7 == MOUSE_LEFT_UP) && (local_10 != 0)) {
-      if (local_c == 0) {
-        if (local_10 == 0) goto LAB_0001ca5c;
-        get_cast_row_elements(local_10);
+    if ((BVar7 == MOUSE_LEFT_UP) && (dragged != 0)) {
+      if (over == 0) {
+        if (dragged == 0) goto LAB_0001ca5c;
+        get_cast_row_elements(dragged);
       }
       else {
-        if (local_10 == local_c) {
-          get_cast_row_elements(local_10);
+        if (dragged == over) {
+          get_cast_row_elements(dragged);
           g_bInput_was_mouse = true;
-          return local_c + 0x2f;
+          return over + 0x2f;
         }
         if ((g_fExploring != 0) || (g_fGuild_menu != 0)) {
-          move_party_member(local_10 - 1,local_c - 1);
-          local_c = 0;
+          move_party_member(dragged - 1,over - 1);
+          over = 0;
         }
       }
-      local_10 = 0;
+      dragged = 0;
       goto LAB_0001ca5c;
     }
     if (BVar7 == MOUSE_RIGHT_DOWN) {
-      if (local_10 != 0) {
-        get_cast_row_elements(local_10);
+      if (dragged != 0) {
+        get_cast_row_elements(dragged);
       }
-      if (local_c != 0) {
-        get_cast_row_elements(local_c);
+      if (over != 0) {
+        get_cast_row_elements(over);
       }
       if (g_fExploring != 0) {
         g_fExploring = 0;
@@ -351,21 +351,21 @@ LAB_0001cecc:
 void party_needs_sp_restore(void)
 
 {
-  short sVar1;
-  short sVar2;
+  short n;
+  short slot;
   
-  sVar1 = 0;
-  for (sVar2 = 1; sVar2 < 7; sVar2 = sVar2 + 1) {
-    if (((g_characters[g_party_slot_to_char[sVar2]].status &
+  n = 0;
+  for (slot = 1; slot < 7; slot = slot + 1) {
+    if (((g_characters[g_party_slot_to_char[slot]].status &
          (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
-       (g_characters[g_party_slot_to_char[sVar2]].wSp !=
-        g_characters[g_party_slot_to_char[sVar2]].wSp_max)) {
-      g_characters[g_party_slot_to_char[sVar2]].wSp =
-           g_characters[g_party_slot_to_char[sVar2]].wSp + 1;
-      sVar1 = sVar1 + 1;
+       (g_characters[g_party_slot_to_char[slot]].wSp !=
+        g_characters[g_party_slot_to_char[slot]].wSp_max)) {
+      g_characters[g_party_slot_to_char[slot]].wSp =
+           g_characters[g_party_slot_to_char[slot]].wSp + 1;
+      n = n + 1;
     }
   }
-  if (sVar1 != 0) {
+  if (n != 0) {
     redraw_status_area();
   }
 }
@@ -414,11 +414,11 @@ BT_INPUT find_menu_hotspot(HOTSPOT **list,short x,short y)
 void restore_saved_palette(void)
 
 {
-  short local_6;
+  short at;
   
-  for (local_6 = 0; local_6 < 0x10; local_6 = local_6 + 1) {
+  for (at = 0; at < 0x10; at = at + 1) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-    Setcolor(local_6, g_palette_saved[local_6]);
+    Setcolor(at, g_palette_saved[at]);
   }
 }
 
@@ -450,17 +450,17 @@ void show_mouse_now(void)
 void mouse_visibility(BOOL16 show)
 
 {
-  short sVar1;
-  BOOL8 bVar2;
+  short n;
+  BOOL8 first;
   
   do {
-    sVar1 = g_frame_tick;
-  } while (sVar1 == 5);
+    n = g_frame_tick;
+  } while (n == 5);
   if (show == FALSE) {
-    sVar1 = g_mouse_hide_depth + 1;
-    bVar2 = g_mouse_hide_depth == 0;
-    g_mouse_hide_depth = sVar1;
-    if (bVar2) {
+    n = g_mouse_hide_depth + 1;
+    first = g_mouse_hide_depth == 0;
+    g_mouse_hide_depth = n;
+    if (first) {
       linea_hide_mouse();
     }
   }
@@ -503,17 +503,17 @@ void redraw_cast_area(void)
 
 {
   TEXT_ELEMENT *list;
-  short local_6;
+  short slot;
   
   refresh_cast_list();
-  for (local_6 = 0; local_6 < 7; local_6 = local_6 + 1) {
-    if ((g_characters[g_party_slot_to_char[local_6]].status & ST_EMPTY) == 0) {
-      list = g_cast_rows + g_party_slot_to_char[local_6];
+  for (slot = 0; slot < 7; slot = slot + 1) {
+    if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
+      list = g_cast_rows + g_party_slot_to_char[slot];
     }
     else {
       list = g_text_elements;
     }
-    draw_element_list(list,0,local_6 << 3);
+    draw_element_list(list,0,slot << 3);
   }
 }
 
@@ -523,49 +523,49 @@ void redraw_cast_area(void)
 void calc_initiative(short party_slot)
 
 {
-  ushort uVar1;
-  uint local_14;
+  ushort item;
+  uint kind;
   long i;
   /* signed: the clamp is `cmpi.l #10` / ble and `cmpi.l #-10` / bge. */
-  long local_8;
+  long init;
   
-  local_8 = 10;
+  init = 10;
   if (0xf < g_characters[g_party_slot_to_char[party_slot]].wDx) {
-    local_8 = 10 - (g_characters[g_party_slot_to_char[party_slot]].wDx - 0xf);
+    init = 10 - (g_characters[g_party_slot_to_char[party_slot]].wDx - 0xf);
   }
   if (party_slot == 0) {
     if (g_characters[g_party_slot_to_char[0]].race == RACE_HUMAN) {
-      local_8 = (long)g_characters[g_party_slot_to_char[0]].nAc;
+      init = (long)g_characters[g_party_slot_to_char[0]].nAc;
     }
     else {
-      local_14 = (uint)g_characters[g_party_slot_to_char[0]].race;
-      local_8 = local_8 - (uint)(g_monster_stats[local_14] & 0x1f);
+      kind = (uint)g_characters[g_party_slot_to_char[0]].race;
+      init = init - (uint)(g_monster_stats[kind] & 0x1f);
     }
   }
   else {
     if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_MONK) {
-      local_8 = local_8 - (uint)g_characters[g_party_slot_to_char[party_slot]].wLevel
+      init = init - (uint)g_characters[g_party_slot_to_char[party_slot]].wLevel
       ;
     }
     for (i = 0; i < 8; i = i + 1) {
-      uVar1 = g_characters[g_party_slot_to_char[party_slot]].pItems[i];
-      if ((uVar1 != 0) && ((uVar1 & 0x8000) != 0)) {
-        local_8 = local_8 - (uint)(g_level_bonus[uVar1 & 0xff] & 0xf);
+      item = g_characters[g_party_slot_to_char[party_slot]].pItems[i];
+      if ((item != 0) && ((item & 0x8000) != 0)) {
+        init = init - (uint)(g_level_bonus[item & 0xff] & 0xf);
       }
     }
   }
-  local_8 = ((uint)(byte)g_eff_freeze +
-            (((local_8 - (uint)g_nArmor_bonus) - (uint)(byte)g_eff_party_ac) - (uint)g_eff_song_ac))
+  init = ((uint)(byte)g_eff_freeze +
+            (((init - (uint)g_nArmor_bonus) - (uint)(byte)g_eff_party_ac) - (uint)g_eff_song_ac))
             - (uint)g_slot_protection[party_slot];
-  if (local_8 < 0xb) {
-    if (local_8 < -10) {
-      local_8 = -10;
+  if (init < 0xb) {
+    if (init < -10) {
+      init = -10;
     }
   }
   else {
-    local_8 = 10;
+    init = 10;
   }
-  g_characters[g_party_slot_to_char[party_slot]].nAc = (*(ushort *)((char *)&local_8 + 2));
+  g_characters[g_party_slot_to_char[party_slot]].nAc = (*(ushort *)((char *)&init + 2));
 }
 
 
@@ -699,12 +699,12 @@ void set_cast_row_color(short slot1)
 void move_party_member(ushort from,ushort to)
 
 {
-  byte bVar1;
-  uint local_c;
+  byte who;
+  uint at;
   ushort i;
   
-  local_c = (uint)from;
-  bVar1 = g_party_slot_to_char[local_c];
+  at = (uint)from;
+  who = g_party_slot_to_char[at];
   if (from < to) {
     for (i = from; i != to; i = i + 1) {
       g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i + 1)];
@@ -715,8 +715,8 @@ void move_party_member(ushort from,ushort to)
       g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i - 1)];
     }
   }
-  local_c = (uint)to;
-  g_party_slot_to_char[local_c] = bVar1;
+  at = (uint)to;
+  g_party_slot_to_char[at] = who;
   redraw_screen();
 }
 
@@ -753,50 +753,50 @@ void load_compressed_image(short fhandle)
 void fade_palette_to(short *pal,short delay)
 
 {
-  ushort uVar1;
-  ushort uVar2;
-  short sVar3;
-  ushort local_a;
+  ushort from;
+  ushort to;
+  short cur;
+  ushort mix;
   short j;
   short i;
   
   for (i = 0; i < 0x10; i = i + 1) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-    sVar3 = Setcolor(i, -1);
-    g_palette_saved[i] = sVar3;
+    cur = Setcolor(i, -1);
+    g_palette_saved[i] = cur;
   }
   for (i = 0; i < 8; i = i + 1) {
     for (j = 0; j < 0x10; j = j + 1) {
-      uVar1 = g_palette_saved[j];
-      local_a = uVar1 & 0x777;
-      uVar2 = pal[j];
-      if ((uVar1 & 0x700) < (uVar2 & 0x700)) {
-        local_a = local_a + 0x100;
+      from = g_palette_saved[j];
+      mix = from & 0x777;
+      to = pal[j];
+      if ((from & 0x700) < (to & 0x700)) {
+        mix = mix + 0x100;
       }
-      else if ((uVar2 & 0x700) < (uVar1 & 0x700)) {
-        local_a = local_a - 0x100;
+      else if ((to & 0x700) < (from & 0x700)) {
+        mix = mix - 0x100;
       }
-      if ((local_a & 0x70) < (uVar2 & 0x70)) {
-        local_a = local_a + 0x10;
+      if ((mix & 0x70) < (to & 0x70)) {
+        mix = mix + 0x10;
       }
-      else if ((uVar2 & 0x70) < (local_a & 0x70)) {
-        local_a = local_a - 0x10;
+      else if ((to & 0x70) < (mix & 0x70)) {
+        mix = mix - 0x10;
       }
-      if ((local_a & 7) < (uVar2 & 7)) {
-        local_a = local_a + 1;
+      if ((mix & 7) < (to & 7)) {
+        mix = mix + 1;
       }
-      else if ((uVar2 & 7) < (local_a & 7)) {
-        local_a = local_a - 1;
+      else if ((to & 7) < (mix & 7)) {
+        mix = mix - 1;
       }
-      g_palette_saved[j] = local_a;
+      g_palette_saved[j] = mix;
     }
     for (j = 0; j < delay; j = j + 1) {
       do {
-        sVar3 = g_frame_tick;
-      } while (sVar3 != 5);
+        cur = g_frame_tick;
+      } while (cur != 5);
       do {
-        sVar3 = g_frame_tick;
-      } while (sVar3 == 5);
+        cur = g_frame_tick;
+      } while (cur == 5);
     }
     restore_saved_palette();
   }
@@ -1082,10 +1082,10 @@ void clear_requester(void)
 
 {
   LINEA *linea;
-  short local_8 [2];
+  short pattern [2];
   
-  local_8[0] = -1;
-  local_8[1] = -1;
+  pattern[0] = -1;
+  pattern[1] = -1;
   mouse_visibility(FALSE);
   (linea_regs.pLa_vars)->nX1 = 0xad;
   (linea_regs.pLa_vars)->nY1 = 0xf;
@@ -1095,7 +1095,7 @@ void clear_requester(void)
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
   (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = local_8;
+  (linea_regs.pLa_vars)->pPatptr = pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
   linea = linea_regs.pLa_vars;
@@ -1113,23 +1113,23 @@ void clear_requester(void)
 void clear_text_run(short nchars)
 
 {
-  short sVar1;
+  short x;
   LINEA *linea;
-  short local_8 [2];
+  short pattern [2];
   
-  local_8[0] = -1;
-  local_8[1] = -1;
-  sVar1 = g_text_x + g_text_col * 6 + 0xb0;
+  pattern[0] = -1;
+  pattern[1] = -1;
+  x = g_text_x + g_text_col * 6 + 0xb0;
   mouse_visibility(FALSE);
-  (linea_regs.pLa_vars)->nX1 = sVar1;
+  (linea_regs.pLa_vars)->nX1 = x;
   (linea_regs.pLa_vars)->nY1 = g_text_row * 8 + 0x10;
-  (linea_regs.pLa_vars)->nX2 = sVar1 + nchars * 6 + -1;
+  (linea_regs.pLa_vars)->nX2 = x + nchars * 6 + -1;
   (linea_regs.pLa_vars)->nY2 = g_text_row * 8 + 0x17;
   (linea_regs.pLa_vars)->nColbit0 = 1;
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
   (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = local_8;
+  (linea_regs.pLa_vars)->pPatptr = pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
   linea = linea_regs.pLa_vars;
@@ -1145,10 +1145,10 @@ void clear_requester_body(void)
 
 {
   LINEA *linea;
-  short local_8 [2];
+  short pattern [2];
   
-  local_8[0] = -1;
-  local_8[1] = -1;
+  pattern[0] = -1;
+  pattern[1] = -1;
   mouse_visibility(FALSE);
   (linea_regs.pLa_vars)->nX1 = 0xad;
   (linea_regs.pLa_vars)->nY1 = 0xf;
@@ -1158,7 +1158,7 @@ void clear_requester_body(void)
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
   (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = local_8;
+  (linea_regs.pLa_vars)->pPatptr = pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
   linea = linea_regs.pLa_vars;
@@ -1188,43 +1188,43 @@ void reorder_party_by_status(void)
 void move_status_to_back(BT_STATUS mask)
 
 {
-  byte bVar1;
-  uint uVar2;
-  uint uVar3;
-  uint uVar4;
+  byte who;
+  uint prev;
+  uint next;
+  uint slot;
   
-  uVar4 = 1;
+  slot = 1;
   do {
-    if (5 < (long)uVar4) {
+    if (5 < (long)slot) {
       return;
     }
-    uVar3 = uVar4;
-    if ((g_characters[g_party_slot_to_char[uVar4]].status & mask) != 0) {
+    next = slot;
+    if ((g_characters[g_party_slot_to_char[slot]].status & mask) != 0) {
       do {
-        uVar2 = uVar3;
-        uVar3 = uVar2 + 1;
-        if (6 < (long)uVar3) goto LAB_0001e666;
-      } while ((mask & g_characters[g_party_slot_to_char[uVar2 + 1]].status) != 0);
-      bVar1 = g_party_slot_to_char[uVar4];
-      g_party_slot_to_char[uVar4] = g_party_slot_to_char[uVar2 + 1];
-      g_party_slot_to_char[uVar2 + 1] = bVar1;
-      g_slot_protection[uVar4] = g_slot_protection[uVar2 + 1];
-      g_slot_attr_bonus[uVar4] = g_slot_attr_bonus[uVar2 + 1];
-      g_slot_weapon_bonus[uVar4] = g_slot_weapon_bonus[uVar2 + 1];
-      g_slot_protection[uVar2 + 1] = 0;
-      g_slot_attr_bonus[uVar2 + 1] = 0;
-      g_slot_weapon_bonus[uVar2 + 1] = 0;
-      if (uVar4 == g_song_bard_slot) {
-        g_song_bard_slot = (byte)uVar3;
+        prev = next;
+        next = prev + 1;
+        if (6 < (long)next) goto LAB_0001e666;
+      } while ((mask & g_characters[g_party_slot_to_char[prev + 1]].status) != 0);
+      who = g_party_slot_to_char[slot];
+      g_party_slot_to_char[slot] = g_party_slot_to_char[prev + 1];
+      g_party_slot_to_char[prev + 1] = who;
+      g_slot_protection[slot] = g_slot_protection[prev + 1];
+      g_slot_attr_bonus[slot] = g_slot_attr_bonus[prev + 1];
+      g_slot_weapon_bonus[slot] = g_slot_weapon_bonus[prev + 1];
+      g_slot_protection[prev + 1] = 0;
+      g_slot_attr_bonus[prev + 1] = 0;
+      g_slot_weapon_bonus[prev + 1] = 0;
+      if (slot == g_song_bard_slot) {
+        g_song_bard_slot = (byte)next;
       }
-      else if (uVar3 == g_song_bard_slot) {
-        g_song_bard_slot = (byte)uVar4;
+      else if (next == g_song_bard_slot) {
+        g_song_bard_slot = (byte)slot;
       }
 LAB_0001e666:
-      if (uVar3 == 7) {
+      if (next == 7) {
         return;
       }
     }
-    uVar4 = uVar4 + 1;
+    slot = slot + 1;
   } while( true );
 }
