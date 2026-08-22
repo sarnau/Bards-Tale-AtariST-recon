@@ -1881,7 +1881,7 @@ review_cmd_exit:
       pLevel = &g_characters[g_party_slot_to_char[slot]].wLevel;
       *pLevel = *pLevel + 1;
       g_characters[(short)bVar1].wLevel_base = *pLevel;
-      bVar1 = g_gate_facing[g_class_row[0] + 10];
+      bVar1 = g_class_hp_die[g_class_row[0]];
                     /* long Random(void)   [XBIOS $11] */
       roll = Random();
       sStack_12 = g_characters[g_party_slot_to_char[slot]].wCn - 0xe;

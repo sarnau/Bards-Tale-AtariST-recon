@@ -128,6 +128,11 @@ EXTRA_GLOBALS = [
     # the game clears and never looks at.  Harmless in the original; in the
     # recreation the same store was going through an absolute address.
     (0x2BDFE, "g_unread_word", "short", 2, ""),
+    # review_board reads this on a level-up: 1 + the constitution bonus + the
+    # mask ANDed with Random(), which is the class's hit die.  Ten entries, one
+    # per BT_CLASS.  Ghidra has it as BYTE_ARRAY_0002e12a, and with no name the
+    # C reached it by running off the end of its neighbour.
+    (0x2E12A, "g_class_hp_die", "byte[10]", 10, "const"),
 ]
 
 
@@ -979,6 +984,10 @@ GLOBAL_TYPE = {
     # can never be true, and gcc deletes the arm that reveals the doppelganger
     # along with the "DOPPLEGANGER   " it writes over the character's row.
     "g_eff_disbelieve": ("signed char g_eff_disbelieve", "byte g_eff_disbelieve", None),
+    # Ghidra says byte[10] now -- ten gates -- and the export predates that.
+    # Declared [128] it swallowed the four globals that follow it, and the C
+    # reached the one at +10 by indexing past the end.
+    "g_gate_facing": ("byte g_gate_facing[128]", "byte g_gate_facing[10]", None),
     # nine sets of four, which is how every use indexes it
     "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
                         "VDI_RECT g_city_thru_src[9][4]", None),
@@ -2418,6 +2427,9 @@ def fixups(text):
         drop_dead_extraout(trim_wind_set(long_operators(strip_casts(use_trap_macros(text))))))))
     # last of all, so the fixups above still match the decompiler's own spelling
     text = text.replace("(*(char *)0x0002BDFEL) = 0;", "g_unread_word = 0;")
+    # the hit die is its own table, not the tail of the gate directions
+    text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
+                  r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(bool_locals(text))
 
 
