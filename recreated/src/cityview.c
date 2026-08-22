@@ -26,27 +26,20 @@ void draw_view_quad2(short shape,short slot,short x_off)
 {
   long sl;
   long shp;
-  short src_x1;
-  short src_y1;
-  short src_x2;
-  short src_y2;
-  short dst_x1;
-  short dst_y1;
-  short dst_x2;
-  short dst_y2;
+  short pxy [8];
   
   shp = (long)(short)(shape + -1);
   sl = (long)slot;
-  src_x1 = g_city_thru_src[sl][shp].nX1;
-  src_y1 = g_city_thru_src[sl][shp].nY1;
-  src_x2 = g_city_thru_src[sl][shp].nX2;
-  src_y2 = g_city_thru_src[sl][shp].nY2;
+  pxy[0] = g_city_thru_src[sl][shp].nX1;
+  pxy[1] = g_city_thru_src[sl][shp].nY1;
+  pxy[2] = g_city_thru_src[sl][shp].nX2;
+  pxy[3] = g_city_thru_src[sl][shp].nY2;
   sl = (long)slot;
-  dst_x1 = g_city_thru_dst[sl].nX1 + x_off;
-  dst_y1 = g_city_thru_dst[sl].nY1;
-  dst_x2 = g_city_thru_dst[sl].nX2 + x_off;
-  dst_y2 = g_city_thru_dst[sl].nY2;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,&src_x1,g_city_thru_mfdb + slot,&g_view_mfdb);
+  pxy[4] = g_city_thru_dst[sl].nX1 + x_off;
+  pxy[5] = g_city_thru_dst[sl].nY1;
+  pxy[6] = g_city_thru_dst[sl].nX2 + x_off;
+  pxy[7] = g_city_thru_dst[sl].nY2;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_thru_mfdb + slot,&g_view_mfdb);
 }
 
 
@@ -76,10 +69,10 @@ void draw_view_quad(short shape,short slot,short x_off)
   
   shp = (long)(short)(shape + -1);
   sl = (long)slot;
-  pxy[0] = g_city_tile_src[sl * 4 + shp].nX1;
-  pxy[1] = g_city_tile_src[sl * 4 + shp].nY1;
-  pxy[2] = g_city_tile_src[sl * 4 + shp].nX2;
-  pxy[3] = g_city_tile_src[sl * 4 + shp].nY2;
+  pxy[0] = g_city_tile_src[sl][shp].nX1;
+  pxy[1] = g_city_tile_src[sl][shp].nY1;
+  pxy[2] = g_city_tile_src[sl][shp].nX2;
+  pxy[3] = g_city_tile_src[sl][shp].nY2;
   sl = (long)slot;
   pxy[4] = g_city_tile_dst[sl].nX1 + x_off;
   pxy[5] = g_city_tile_dst[sl].nY1;
@@ -110,27 +103,20 @@ void draw_view_edge(short shape,short slot)
 {
   long sl;
   long shp;
-  short src_x1;
-  short src_y1;
-  short src_x2;
-  short src_y2;
-  short dst_x1;
-  short dst_y1;
-  short dst_x2;
-  short dst_y2;
+  short pxy [8];
   
   shp = (long)(short)(shape + -1);
   sl = (long)slot;
-  src_x1 = g_city_ahead_src[sl * 4 + shp].nX1;
-  src_y1 = g_city_ahead_src[sl * 4 + shp].nY1;
-  src_x2 = g_city_ahead_src[sl * 4 + shp].nX2;
-  src_y2 = g_city_ahead_src[sl * 4 + shp].nY2;
+  pxy[0] = g_city_ahead_src[sl][shp].nX1;
+  pxy[1] = g_city_ahead_src[sl][shp].nY1;
+  pxy[2] = g_city_ahead_src[sl][shp].nX2;
+  pxy[3] = g_city_ahead_src[sl][shp].nY2;
   sl = (long)slot;
-  dst_x1 = g_city_ahead_dst[sl].nX1;
-  dst_y1 = g_city_ahead_dst[sl].nY1;
-  dst_x2 = g_city_ahead_dst[sl].nX2;
-  dst_y2 = g_city_ahead_dst[sl].nY2;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,&src_x1,g_city_ahead_mfdb + slot,&g_view_mfdb);
+  pxy[4] = g_city_ahead_dst[sl].nX1;
+  pxy[5] = g_city_ahead_dst[sl].nY1;
+  pxy[6] = g_city_ahead_dst[sl].nX2;
+  pxy[7] = g_city_ahead_dst[sl].nY2;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_ahead_mfdb + slot,&g_view_mfdb);
 }
 
 
@@ -549,10 +535,10 @@ void load_citypics(void)
   g_view_mfdb.pFd_addr = g_pView_buf;
   for (i = 0; i < 13; i = i + 1) {
     g_city_tile_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
-    words = (short)(g_city_tile_src[i * 4 + 3].nX2 + 0x10) / 0x10;
+    words = (short)(g_city_tile_src[i][3].nX2 + 0x10) / 0x10;
     g_city_tile_mfdb[i].nFd_wdwidth = words;
     g_city_tile_mfdb[i].nFd_w = words << 4;
-    h = g_city_tile_src[i * 4 + 3].nY2 + 1;
+    h = g_city_tile_src[i][3].nY2 + 1;
     g_city_tile_mfdb[i].nFd_h = h;
     count = (short)(words * 8 * h) + count;
     g_city_tile_mfdb[i].nFd_nplanes = 4;
@@ -577,10 +563,10 @@ void load_citypics(void)
   }
   for (i = 0; i < 9; i = i + 1) {
     g_city_ahead_mfdb[i].pFd_addr = (void *)((long)g_pHeap_base + count);
-    words = (short)(g_city_ahead_src[i * 4 + 3].nX2 + 0x10) / 0x10;
+    words = (short)(g_city_ahead_src[i][3].nX2 + 0x10) / 0x10;
     g_city_ahead_mfdb[i].nFd_wdwidth = words;
     g_city_ahead_mfdb[i].nFd_w = words << 4;
-    h = g_city_ahead_src[i * 4 + 3].nY2 + 1;
+    h = g_city_ahead_src[i][3].nY2 + 1;
     g_city_ahead_mfdb[i].nFd_h = h;
     count = (short)(words * 8 * h) + count;
     g_city_ahead_mfdb[i].nFd_nplanes = 4;

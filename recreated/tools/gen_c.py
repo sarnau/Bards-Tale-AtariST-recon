@@ -1089,6 +1089,13 @@ GLOBAL_TYPE = {
     # *(byte *)((long)g_maze_data + off), and the same byte came out char in
     # one routine and byte in the next.  It addresses bytes, so it is byte *.
     "g_maze_data": ("void *g_maze_data", "BT_MAZE *g_maze_data", None),
+    # The other two source tables are the same shape as g_city_thru_src and
+    # get indexed the same way -- slot * 4 + shape - 1 -- so they say so too:
+    # thirteen slots of four shapes for the tiles, nine for the ahead set.
+    "g_city_tile_src": ("VDI_RECT g_city_tile_src[52]",
+                        "VDI_RECT g_city_tile_src[13][4]", None),
+    "g_city_ahead_src": ("VDI_RECT g_city_ahead_src[36]",
+                         "VDI_RECT g_city_ahead_src[9][4]", None),
     # nine sets of four, which is how every use indexes it
     "g_city_thru_src": ("VDI_RECT g_city_thru_src[36]",
                         "VDI_RECT g_city_thru_src[9][4]", None),
@@ -2085,6 +2092,38 @@ def maze_pointer(text):
     return text.replace("g_maze_data = (void *)", "g_maze_data = (BT_MAZE *)")
 
 
+def blit_corners_array(text):
+    """The VDI corner list has to be one array, not eight locals.
+
+    vro_cpyfm is handed the address of the first corner and reads eight
+    shorts from there.  Ghidra renders them as eight separate locals, and C
+    promises nothing about how those are laid out -- gcc put the first at
+    fp-24 and the second at fp-10, so the blit read whatever else was on the
+    stack and the city view came out in stripes.  draw_view_quad escaped it
+    only because Ghidra happened to give that one an array.
+    """
+    for a, b in (("pxy_0", "pxy[0]"), ("pxy_1", "pxy[1]"), ("pxy_2", "pxy[2]"),
+                 ("pxy_3", "pxy[3]"), ("pxy_4", "pxy[4]"), ("pxy_5", "pxy[5]"),
+                 ("pxy_6", "pxy[6]"), ("pxy_7", "pxy[7]")):
+        text = text.replace(a, b)
+    text = re.sub(r"  short pxy\[0\];\n(?:  short pxy\[[1-7]\];\n)+",
+                  "  short pxy [8];\n", text)
+    return text.replace("&pxy[0],", "pxy,")
+
+
+def city_src_pairs(text):
+    """Index the two remaining source tables by slot and shape.
+
+    g_city_thru_src already says [9][4]; these two are the same shape and
+    every use spells out slot * 4 + shape - 1, so they can be indexed the
+    way they are meant to be read.
+    """
+    for name in ("g_city_tile_src", "g_city_ahead_src"):
+        text = re.sub(r"\b%s\[(\w+) \* 4 \+ (\w+)\]" % name,
+                      r"%s[\1][\2]" % name, text)
+    return text
+
+
 def split_reused_slots(text):
     """Give the second meaning of a reused slot its own name."""
     for sig, decl, pairs in REUSED_SLOTS:
@@ -2970,9 +3009,9 @@ MORE_LOCALS = [
     ('void delete_member_from_disk(void)',
      [('uVar1', 'found'), ('lVar2', 'res'), ('acStack_24', 'rec'), ('local_10', 'key'), ('local_e', 'fhandle'), ('local_a', 'at'), ('local_8', 'done'), ('local_6', 'chosen')]),
     ('void draw_view_quad2(short shape,short slot,short x_off)',
-     [('iVar1', 'sl'), ('iVar2', 'shp'), ('sStack_14', 'src_x1'), ('sStack_12', 'src_y1'), ('sStack_10', 'src_x2'), ('sStack_e', 'src_y2'), ('sStack_c', 'dst_x1'), ('sStack_a', 'dst_y1'), ('sStack_8', 'dst_x2'), ('sStack_6', 'dst_y2')]),
+     [('iVar1', 'sl'), ('iVar2', 'shp'), ('sStack_14', 'pxy_0'), ('sStack_12', 'pxy_1'), ('sStack_10', 'pxy_2'), ('sStack_e', 'pxy_3'), ('sStack_c', 'pxy_4'), ('sStack_a', 'pxy_5'), ('sStack_8', 'pxy_6'), ('sStack_6', 'pxy_7')]),
     ('void draw_view_edge(short shape,short slot)',
-     [('iVar1', 'sl'), ('iVar2', 'shp'), ('sStack_14', 'src_x1'), ('sStack_12', 'src_y1'), ('sStack_10', 'src_x2'), ('sStack_e', 'src_y2'), ('sStack_c', 'dst_x1'), ('sStack_a', 'dst_y1'), ('sStack_8', 'dst_x2'), ('sStack_6', 'dst_y2')]),
+     [('iVar1', 'sl'), ('iVar2', 'shp'), ('sStack_14', 'pxy_0'), ('sStack_12', 'pxy_1'), ('sStack_10', 'pxy_2'), ('sStack_e', 'pxy_3'), ('sStack_c', 'pxy_4'), ('sStack_a', 'pxy_5'), ('sStack_8', 'pxy_6'), ('sStack_6', 'pxy_7')]),
     ('void draw_view_quad(short shape,short slot,short x_off)',
      [('sStack_14', 'pxy')]),
     ('void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)',
@@ -3559,8 +3598,8 @@ def fixups(text):
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
     return clean_monsters_attack_party(
-        name_input_length(note_huffman_accumulator(whole_long(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))
+        name_input_length(note_huffman_accumulator(whole_long(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))
 
 
 
