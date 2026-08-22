@@ -357,8 +357,9 @@ def main():
             bs = bytes(em.byte(x) for x in range(a, ends[a]))
             if cdata.is_string(bs):
                 strs[a] = bs[:bs.index(0) + 1][:-1] if 0 in bs else bs
+    types = cdata.Types((ROOT / "include" / "bt.h").read_text())
     cdefs, handled = cdata.build(em.byte, em.long, names, ends, relocs, decls,
-                                 funcs, dead_head, data[1], strs)
+                                 funcs, dead_head, data[1], strs, types)
     banner = [
         "/* The Bard's Tale (Atari ST) -- the initialised globals, as C.",
         " *",

@@ -81,7 +81,32 @@ def wrap(items, per_line, indent="    "):
     return out
 
 
-def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings):
+class Ctx:
+    """What Types.value needs to read the program and name what it points at."""
+
+    def __init__(self, byte_at, long_at, relocs, is_func, strings, names, decls):
+        self.byte_at, self.long_at = byte_at, long_at
+        self.relocs, self.is_func = relocs, is_func
+        self.strings, self.names, self.decls = strings, names, decls
+
+    def bytes(self, at, n):
+        return bytes(self.byte_at(at + i) for i in range(n))
+
+    def pointer(self, at):
+        if at not in self.relocs:
+            return "NULL" if self.long_at(at) == 0 else None
+        t = self.long_at(at)
+        if t in self.is_func:
+            return self.is_func[t]
+        if t in self.strings:
+            return escape(self.strings[t])
+        if t in self.names and self.names[t] in self.decls:
+            return "(void *)&%s" % self.names[t]
+        return None
+
+
+def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings,
+          types=None):
     """(list of C definitions, set of addresses handled)."""
     defs, done = [], {}
     for addr in sorted(names):
@@ -101,6 +126,17 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
             count *= d
 
         body = None
+        # a struct, or an array of them: walk the fields and write each value
+        if types is not None and not stars and types.base(base) in types.structs:
+            w = types.width(base)
+            if w and count * w == room:
+                ctx = Ctx(byte_at, long_at, relocs, is_func, strings, names, decls)
+                v = types.value(base, "", dims or [], addr, ctx)
+                if v is not None:
+                    defs.append("%s = %s;" % (text.strip(),
+                                              v if dims else v))
+                    done[addr] = ends[addr]
+                    continue
         if stars and dims:                       # a table of pointers
             if count * 4 != room:
                 continue
@@ -154,3 +190,92 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
             defs.append("%s = {\n%s\n};" % (decl, "\n".join(wrap(body, per))))
         done[addr] = ends[addr]
     return defs, done
+
+
+FIELD = re.compile(
+    r"^\s*/\* \+0x([0-9a-fA-F]+) \*/\s+([A-Za-z_][\w ]*?)\s+(\*?)\s*(\w+)((?:\[\d+\])*)\s*;")
+
+
+def parse_structs(hdr):
+    """struct name -> [(offset, type, stars, field, dims)], in declaration order."""
+    out = {}
+    for m in re.finditer(r"^struct (\w+) \{(.*?)^\};", hdr, re.M | re.S):
+        fields = []
+        for line in m.group(2).splitlines():
+            f = FIELD.match(line)
+            if f:
+                fields.append((int(f.group(1), 16), f.group(2).strip(), f.group(3),
+                               f.group(4), [int(d) for d in re.findall(r"\[(\d+)\]", f.group(5))]))
+        if fields:
+            out[m.group(1)] = fields
+    return out
+
+
+def parse_typedefs(hdr):
+    return {m.group(2): m.group(1).strip() for m in
+            re.finditer(r"^typedef\s+([A-Za-z_][\w ]*?)\s+(\w+);", hdr, re.M)}
+
+
+class Types:
+    """Enough of bt.h to say how wide a thing is and how to write its value."""
+
+    def __init__(self, hdr):
+        self.structs = parse_structs(hdr)
+        self.typedefs = parse_typedefs(hdr)
+
+    def base(self, t, depth=0):
+        t = t.strip()
+        if t in SCALAR or t in self.structs or depth > 8:
+            return t
+        if t in self.typedefs:
+            return self.base(self.typedefs[t], depth + 1)
+        return t
+
+    def width(self, t, stars=""):
+        if stars:
+            return 4
+        b = self.base(t)
+        if b in SCALAR:
+            return SCALAR[b]
+        if b in self.structs:
+            return max(off + self.width(ft, st) * prod(dims)
+                       for off, ft, st, _, dims in self.structs[b])
+        return None
+
+    def value(self, t, stars, dims, at, ctx, depth=0):
+        """The C initialiser for one object of this type at this address."""
+        if dims:
+            n, rest = dims[0], dims[1:]
+            w = self.width(t, stars) * prod(rest)
+            if w is None:
+                return None
+            items = [self.value(t, stars, rest, at + i * w, ctx, depth + 1)
+                     for i in range(n)]
+            if any(v is None for v in items):
+                return None
+            return "{ %s }" % ", ".join(items)
+        if stars:
+            return ctx.pointer(at)
+        b = self.base(t)
+        if b in self.structs:
+            items = []
+            for off, ft, st, _, fd in self.structs[b]:
+                v = self.value(ft, st, fd, at + off, ctx, depth + 1)
+                if v is None:
+                    return None
+                items.append(v)
+            return "{ %s }" % ", ".join(items)
+        if b in SCALAR:
+            w = SCALAR[b]
+            if any(at - (at % 4) + k in ctx.relocs for k in (0,)) and w == 4 and at in ctx.relocs:
+                return None                   # a number field holding an address
+            v = int.from_bytes(ctx.bytes(at, w), "big", signed=b in SIGNED)
+            return "%d" % v if -9 <= v <= 9 else ("-0x%x" % -v if v < 0 else "0x%x" % v)
+        return None
+
+
+def prod(dims):
+    n = 1
+    for d in dims:
+        n *= d
+    return n
