@@ -59,16 +59,30 @@ get_current_drive_num, bard_screen_draw, uncompress_buf, vro_cpyfm, make_night,
 flip_city, reset_dung_clr -- shipped by accident, and worth more to this
 project than any of the artwork.  It is written out as text.
 
-Not solved here, and written as .bin: Walls, DWalls, Sides, Fronts, Fronts1,
-Sky, Plain, Portals, Icons and Faces.  Those are banks of view pieces, and a
-bank holds sprites of several widths at once -- render Walls at any single
-width and part of it is brickwork and the rest shears -- so there is no one
-number to render them at.  They need the CODE resources.
+The ten banks -- Walls, Sides, Fronts, Fronts1, Sky, Plain, DWalls, Portals,
+Faces, Icons -- hold the view pieces, each bank several sprites of different
+sizes, unpacked one after another out of one stream by the same per-row
+_UnpackBits.  How big each one is is not in the file; it is in a table in the
+application's A5 globals, which mac_a5.py rebuilds from the %A5Init segment.
+CODE 1 reads those tables two ways, and which a bank gets depends on which
+loader it goes through:
+
+    0x340a   32-byte records, width = (v[+4]+1)*4, height = v[+6]+1,
+             sprites unpacked from the last index down to the first
+    0x34d0    4-byte records, width = (v[+0]+1)*2, height = v[+2]+1,
+             sprites unpacked from the first index up
+
+Both then compute rowBytes as ((width+7)/8 + 1) & ~1 and hand each row to
+_UnpackBits.  Every bank comes out consuming its file to the last byte, which
+is what says the tables and the order are right rather than merely plausible:
+Walls is nine pieces of 96x39 up to 48x166, the dungeon wall at each depth,
+and Sides, Fronts and Faces are the same idea.
 """
 import os, shutil, struct, sys
 
 from amiga_res import write_png, write_wav
 from bt_huffman import decompress, header
+from mac_a5 import globals_of
 
 SCREEN = (512, 342)                       # one Macintosh screen, to the byte
 PIC_W, PIC_H = 216, 185                   # bounds.right/bottom, CODE 1 0x2656
@@ -78,8 +92,20 @@ PIC_SKIP = 2                              # the addql #2 in CODE 6 0x642
 # Already plain in the file; the ST and Amiga pack these.
 UNCOMPRESSED = ("levs", "items", "city.name", "city.path")
 SOUND = ("Chant", "Harp")
-BANKS = ("Walls", "DWalls", "Sides", "Fronts", "Fronts1",
-         "Sky", "Plain", "Portals", "Icons", "Faces")
+# name -> (A5 offset of the size table, sprite count, which loader).
+# "down" is CODE 1 0x340a with 32-byte records; "up" is 0x34d0 with 4-byte ones.
+BANKS = {
+    "Fronts1": (-7094, 1, "down"),
+    "Sky":     (-8194, 1, "down"),
+    "Plain":   (-8194, 1, "down"),
+    "Fronts":  (-7350, 8, "down"),
+    "Walls":   (-8142, 9, "down"),
+    "Sides":   (-7802, 13, "down"),
+    "Portals": (-6966, 9, "up"),
+    "Faces":   (-6692, 5, "up"),
+    "DWalls":  (-6562, 10, "up"),
+    "Icons":   (-7062, 5, "up"),
+}
 
 
 def unpack_rows(b, at, rowbytes, rows):
@@ -180,6 +206,43 @@ def do_sounds(data, out, log):
         log("%s: %d samples, where its header says %d" % (name, len(pcm), want))
 
 
+def row_bytes(w):
+    """What CODE 1 computes before calling _UnpackBits: even, and at least w."""
+    return ((w + 7) // 8 + 1) & ~1
+
+
+def sizes(g, a5, count, kind):
+    at = a5 + len(g)
+    if kind == "down":
+        return [((struct.unpack_from(">H", g, at + i * 32 + 4)[0] + 1) * 4,
+                 struct.unpack_from(">H", g, at + i * 32 + 6)[0] + 1)
+                for i in range(count)]
+    return [((struct.unpack_from(">H", g, at + i * 4)[0] + 1) * 2,
+             struct.unpack_from(">H", g, at + i * 4 + 2)[0] + 1)
+            for i in range(count)]
+
+
+def do_banks(data, rsrc, out, log):
+    g = globals_of(rsrc)
+    os.makedirs(out, exist_ok=True)
+    total = 0
+    for name, (a5, count, kind) in sorted(BANKS.items()):
+        dims = sizes(g, a5, count, kind)
+        b = decompress(open(os.path.join(data, name), "rb").read())
+        at = 0
+        order = range(count - 1, -1, -1) if kind == "down" else range(count)
+        for i in order:
+            w, h = dims[i]
+            plane, at = unpack_rows(b, at, row_bytes(w), h)
+            mono_png(os.path.join(out, "%s%d.png" % (name.lower(), i)),
+                     plane, w, h, pitch=row_bytes(w))
+        total += count
+        log("%-8s %2d pieces %-28s %s" % (name, count,
+            " ".join("%dx%d" % d for d in dims[:4]) + ("..." if count > 4 else ""),
+            "consumed exactly" if at == len(b) else "LEFT %d BYTES" % (len(b) - at)))
+    log("banks: %d view pieces" % total)
+
+
 def do_rest(data, out, log):
     os.makedirs(out, exist_ok=True)
     text = open(os.path.join(data, "bigpic"), "rb").read().decode("mac-roman")
@@ -193,16 +256,15 @@ def do_rest(data, out, log):
         shutil.copyfile(os.path.join(data, name), os.path.join(out, name))
     log("copied unchanged, being uncompressed already: %s" % ", ".join(UNCOMPRESSED))
 
-    for name in BANKS:
-        open(os.path.join(out, "%s.bin" % name), "wb").write(
-            load(os.path.join(data, name)))
-    log("banks: %d written as .bin; they hold sprites of several widths at "
-        "once and have no width to render at" % len(BANKS))
+
 
 
 def main(data, out):
+    rsrc = os.path.join(os.path.dirname(data.rstrip("/")), "BardsTale",
+                        "..namedfork", "rsrc")
     lines = []
     do_pictures(data, out, lines.append)
+    do_banks(data, rsrc, os.path.join(out, "banks"), lines.append)
     do_sounds(data, os.path.join(out, "sound"), lines.append)
     do_rest(data, os.path.join(out, "other"), lines.append)
     for l in lines:
