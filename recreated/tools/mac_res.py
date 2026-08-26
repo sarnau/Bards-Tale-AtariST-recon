@@ -46,6 +46,24 @@ crosses a row, so decoding it as one stream and decoding it row by row give
 the same 21888 bytes, and it renders perfectly either way -- which looked like
 proof that the continuous reading was right.
 
+Past the mask each entry carries its animation: four independent patch lists,
+because CODE 6 0x678 loops the reader four times and CODE 6 0x480 ticks four
+countdowns.  A list is a count byte and then that many frames, and a frame is
+
+    byte   duration, times six -- the countdown at 0x4fa
+    word   how many patches go to the picture
+    word   how many go to the mask
+    then that many patches, each a word of 3 bits length-1 and 13 bits offset
+           followed by that many bytes
+
+and the patcher at 0x3e6 does nothing but BlockMove those bytes over the
+buffer at that offset.  Frames patch cumulatively and the list loops.  So the
+four lists animate four separate parts of one picture at their own speeds; the
+frames written here apply each list to the base picture on its own, which is
+the only way to show one list at a time.  All 63 entries parse to the last
+byte, 1252 frames and 49465 patches, and no offset lands outside the 5180-byte
+buffer.
+
 Sound is unsigned 8-bit, centred on 128, where the Amiga's is signed.  Both
 Chant and Harp decode to clean PCM for their whole length -- Harp's amplitude
 even decays the way a plucked string does -- but each stream ends exactly on
@@ -178,23 +196,68 @@ def load(path, partial=False):
     return unpackbits(decompress(open(path, "rb").read(), partial=partial))
 
 
+def animation(b, at):
+    """The four patch lists that follow a picture and its mask."""
+    lists = []
+    for _ in range(4):
+        count = b[at]
+        at += 1
+        frames = []
+        for _ in range(count):
+            ticks = b[at] * 6
+            at += 1
+            npic = struct.unpack_from(">H", b, at)[0]
+            nmask = struct.unpack_from(">H", b, at + 2)[0]
+            at += 4
+            patches = []
+            for i in range(npic + nmask):
+                w = struct.unpack_from(">H", b, at)[0]
+                at += 2
+                n = ((w >> 13) & 7) + 1
+                patches.append((i >= npic, w & 0x1FFF, b[at:at + n]))
+                at += n
+            frames.append((ticks, patches))
+        lists.append(frames)
+    return lists, at
+
+
 def do_pictures(data, out, log):
     d = open(os.path.join(data, "images"), "rb").read()
     n = struct.unpack_from(">I", d)[0] // 4
     offs = [struct.unpack_from(">I", d, 4 * i)[0] for i in range(n)] + [len(d)]
     os.makedirs(os.path.join(out, "images"), exist_ok=True)
-    left = 0
+    anim = os.path.join(out, "images", "anim")
+    os.makedirs(anim, exist_ok=True)
+    frames = patches = 0
     for i in range(n):
         b = decompress(d[offs[i]:offs[i + 1]])
         at = PIC_SKIP
+        planes = []
         for what in ("", "_mask"):
             plane, at = unpack_rows(b, at, PITCH, PIC_H)
             mono_png(os.path.join(out, "images", "pic%02d%s.png" % (i, what)),
                      plane, PIC_W, PIC_H, pitch=PITCH)
-        left += len(b) - at
-    log("images: %d pictures and their masks, %dx%d, rows unpacked one at a "
-        "time; %d bytes of animation frames past them left undecoded"
-        % (n, PIC_W, PIC_H, left))
+            planes.append(plane)
+        lists, at = animation(b, at)
+        if at != len(b):
+            log("pic%02d: %d bytes past the animation unaccounted for"
+                % (i, len(b) - at))
+        for k, seq in enumerate(lists):
+            if not seq:
+                continue
+            picture, mask = bytearray(planes[0]), bytearray(planes[1])
+            for f, (ticks, ps) in enumerate(seq):
+                for to_mask, off, blob in ps:
+                    buf = mask if to_mask else picture
+                    buf[off:off + len(blob)] = blob
+                    patches += 1
+                mono_png(os.path.join(anim, "pic%02d_%d_%02d.png" % (i, k, f)),
+                         picture, PIC_W, PIC_H, pitch=PITCH)
+                frames += 1
+    log("images: %d pictures and their masks, %dx%d, rows unpacked one at a time"
+        % (n, PIC_W, PIC_H))
+    log("animation: %d frames from %d patches, each list applied to its "
+        "picture on its own" % (frames, patches))
 
     b = load(os.path.join(data, "Start"))
     mono_png(os.path.join(out, "start.png"), b, *SCREEN)
