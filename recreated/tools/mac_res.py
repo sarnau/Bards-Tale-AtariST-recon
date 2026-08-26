@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Turn the Macintosh port's packed resources into PNGs, WAVs and text.
+
+    mac_res.py <Data-dir> <outdir>
+
+The Mac disk needs no unpacking of its own -- Data/ is already plain files --
+so this starts where the Amiga tool does, at the compression.
+
+Huffman first, the codec every port shares; bt_huffman.py has it.  Then, where
+the Amiga has its own run-length scheme, the Mac uses PackBits: a control byte
+under 128 introduces that many plus one literal bytes, over 128 repeats the
+next byte 257 minus n times, and 128 exactly is skipped.  Start settles that
+it really is PackBits -- it unpacks to 21888 bytes, which is 512x342 to the
+byte, one whole Macintosh screen.
+
+Graphics are one bit deep and a set bit is black.
+
+The 63 pictures in the images container are two bitmaps each, a picture and
+the mask that goes with it, and the layout is not guesswork -- it is what the
+Macintosh code does.  CODE 6 "interfac" opens images, seeks to the entry
+through the offset table, Huffman-decodes it into one buffer, and then:
+
+    63e:  movel %a5@(-14120),%d0     the decompressed buffer
+    642:  addql #2,%d0               skip two bytes
+    646:  addqw #8,%a5@(-24150)      width 216 -> 224 for the unpack
+    650:  jsr %a5@(426)              unpack the picture, returns the next source
+    664:  jsr %a5@(426)              unpack the mask
+
+and that unpacker, CODE 1 at 0x334a, computes rowBytes as ((width+7)/8 + 1) &
+~1 and then calls _UnpackBits (trap A8D0) once per row.
+
+Per row is the whole point.  _UnpackBits stops when it has produced rowBytes,
+so a run that would spill past the end of a row is cut off there and the rest
+of it thrown away.  Decoding the entry as one continuous PackBits stream --
+which is what this tool did at first -- keeps those runs, and every row after
+the first spill is displaced.  The pictures come out recognisable and wrong,
+which is worse than obviously broken.
+
+So: skip two bytes, then 185 rows of 28, then 185 more for the mask.  The rows
+hold 224 pixels but the BitMap that draws them, built at CODE 1 0x2656, has
+bounds.right = 216, so the last eight are stored and never shown; the pictures
+here are written at 216.
+
+Start is the reason the mistake survived as long as it did.  No run in it
+crosses a row, so decoding it as one stream and decoding it row by row give
+the same 21888 bytes, and it renders perfectly either way -- which looked like
+proof that the continuous reading was right.
+
+Sound is unsigned 8-bit, centred on 128, where the Amiga's is signed.  Both
+Chant and Harp decode to clean PCM for their whole length -- Harp's amplitude
+even decays the way a plucked string does -- but each stream ends exactly on
+the bit count in its header while holding fewer bytes than the header's first
+figure claims: 18176 of 27576, and 12032 of 31104.  What comes out is sound
+all the way to the last sample, so it is written as it is.  As on the Amiga,
+nothing in the data gives a sample rate.
+
+bigpic is not a picture.  It is a stub file of the game's own function names --
+get_current_drive_num, bard_screen_draw, uncompress_buf, vro_cpyfm, make_night,
+flip_city, reset_dung_clr -- shipped by accident, and worth more to this
+project than any of the artwork.  It is written out as text.
+
+Not solved here, and written as .bin: Walls, DWalls, Sides, Fronts, Fronts1,
+Sky, Plain, Portals, Icons and Faces.  Those are banks of view pieces, and a
+bank holds sprites of several widths at once -- render Walls at any single
+width and part of it is brickwork and the rest shears -- so there is no one
+number to render them at.  They need the CODE resources.
+"""
+import os, shutil, struct, sys
+
+from amiga_res import write_png, write_wav
+from bt_huffman import decompress, header
+
+SCREEN = (512, 342)                       # one Macintosh screen, to the byte
+PIC_W, PIC_H = 216, 185                   # bounds.right/bottom, CODE 1 0x2656
+PITCH = 28                                # rowBytes; rows hold 224, 216 are drawn
+PIC_SKIP = 2                              # the addql #2 in CODE 6 0x642
+
+# Already plain in the file; the ST and Amiga pack these.
+UNCOMPRESSED = ("levs", "items", "city.name", "city.path")
+SOUND = ("Chant", "Harp")
+BANKS = ("Walls", "DWalls", "Sides", "Fronts", "Fronts1",
+         "Sky", "Plain", "Portals", "Icons", "Faces")
+
+
+def unpack_rows(b, at, rowbytes, rows):
+    """_UnpackBits once per row, which is what CODE 1 0x334a does.
+
+    Each row stops at rowbytes even if a run wanted to carry on, and the rest
+    of that run is dropped -- decoding the rows as one stream instead is what
+    made the pictures come out sheared.
+    """
+    out = bytearray()
+    for _ in range(rows):
+        end = len(out) + rowbytes
+        while len(out) < end and at < len(b):
+            c = b[at]
+            at += 1
+            if c < 128:
+                out += b[at:at + c + 1]
+                at += c + 1
+            elif c > 128:
+                out += bytes([b[at]]) * (257 - c)
+                at += 1
+            del out[end:]
+    return bytes(out), at
+
+
+def unpackbits(b, limit=None):
+    out = bytearray()
+    i = 0
+    while i < len(b) and (limit is None or len(out) < limit):
+        n = b[i]
+        i += 1
+        if n < 128:
+            out += b[i:i + n + 1]
+            i += n + 1
+        elif n > 128:
+            if i >= len(b):
+                break
+            out += bytes([b[i]]) * (257 - n)
+            i += 1
+    return bytes(out)
+
+
+def mono_png(path, data, w, h=None, scale=1, pitch=None):
+    """One bit deep, and a set bit is black -- the Macintosh way round.
+
+    pitch is the row stride in bytes when it is wider than the picture, as it
+    is for the images entries: 28 bytes carrying 216 pixels.
+    """
+    bpr = pitch or w // 8
+    if h is None:
+        h = len(data) // bpr
+    rows = []
+    for y in range(h):
+        line = []
+        for x in range(w):
+            k = y * bpr + (x >> 3)
+            v = data[k] if k < len(data) else 0
+            line.append((0, 0, 0) if v >> (7 - (x & 7)) & 1 else (255, 255, 255))
+        rows.append(line)
+    write_png(path, rows, scale)
+
+
+def load(path, partial=False):
+    return unpackbits(decompress(open(path, "rb").read(), partial=partial))
+
+
+def do_pictures(data, out, log):
+    d = open(os.path.join(data, "images"), "rb").read()
+    n = struct.unpack_from(">I", d)[0] // 4
+    offs = [struct.unpack_from(">I", d, 4 * i)[0] for i in range(n)] + [len(d)]
+    os.makedirs(os.path.join(out, "images"), exist_ok=True)
+    left = 0
+    for i in range(n):
+        b = decompress(d[offs[i]:offs[i + 1]])
+        at = PIC_SKIP
+        for what in ("", "_mask"):
+            plane, at = unpack_rows(b, at, PITCH, PIC_H)
+            mono_png(os.path.join(out, "images", "pic%02d%s.png" % (i, what)),
+                     plane, PIC_W, PIC_H, pitch=PITCH)
+        left += len(b) - at
+    log("images: %d pictures and their masks, %dx%d, rows unpacked one at a "
+        "time; %d bytes of animation frames past them left undecoded"
+        % (n, PIC_W, PIC_H, left))
+
+    b = load(os.path.join(data, "Start"))
+    mono_png(os.path.join(out, "start.png"), b, *SCREEN)
+    log("start: one %dx%d screen, %d bytes exactly" % (SCREEN + (len(b),)))
+
+
+def do_sounds(data, out, log):
+    os.makedirs(out, exist_ok=True)
+    for name in SOUND:
+        raw = open(os.path.join(data, name), "rb").read()
+        want = header(raw)[0]
+        pcm = decompress(raw, partial=True)
+        write_wav(os.path.join(out, "%s.wav" % name.lower()),
+                  [b - 128 for b in pcm])          # write_wav re-adds the bias
+        log("%s: %d samples, where its header says %d" % (name, len(pcm), want))
+
+
+def do_rest(data, out, log):
+    os.makedirs(out, exist_ok=True)
+    text = open(os.path.join(data, "bigpic"), "rb").read().decode("mac-roman")
+    names = [l.strip()[:-3] for l in text.replace("\r", "\n").split("\n")
+             if l.strip().endswith("()")]
+    open(os.path.join(out, "bigpic.txt"), "w").write(text.replace("\r", "\n"))
+    log("bigpic: not a picture -- %d of the game's own function names, as text"
+        % len(names))
+
+    for name in UNCOMPRESSED:
+        shutil.copyfile(os.path.join(data, name), os.path.join(out, name))
+    log("copied unchanged, being uncompressed already: %s" % ", ".join(UNCOMPRESSED))
+
+    for name in BANKS:
+        open(os.path.join(out, "%s.bin" % name), "wb").write(
+            load(os.path.join(data, name)))
+    log("banks: %d written as .bin; they hold sprites of several widths at "
+        "once and have no width to render at" % len(BANKS))
+
+
+def main(data, out):
+    lines = []
+    do_pictures(data, out, lines.append)
+    do_sounds(data, os.path.join(out, "sound"), lines.append)
+    do_rest(data, os.path.join(out, "other"), lines.append)
+    for l in lines:
+        print("  " + l)
+    print("\n-> %s" % out)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        raise SystemExit("mac_res.py <Data-dir> <outdir>")
+    main(sys.argv[1], sys.argv[2])
