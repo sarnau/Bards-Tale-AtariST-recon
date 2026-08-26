@@ -72,11 +72,17 @@ loader it goes through:
     0x34d0    4-byte records, width = (v[+0]+1)*2, height = v[+2]+1,
              sprites unpacked from the first index up
 
-Both then compute rowBytes as ((width+7)/8 + 1) & ~1 and hand each row to
-_UnpackBits.  Every bank comes out consuming its file to the last byte, which
-is what says the tables and the order are right rather than merely plausible:
-Walls is nine pieces of 96x39 up to 48x166, the dungeon wall at each depth,
-and Sides, Fronts and Faces are the same idea.
+Both then unpack (width+7)/8 bytes a row -- see row_len below for why that is
+not the same as the BitMap's rowBytes, and what goes wrong if you use the
+other one.
+
+What says the tables and the orders are right, rather than merely plausible,
+is that with those sizes not one row in any of the ten banks truncates a run,
+and every bank consumes its file to the last byte.  A wrong width shows up
+immediately: _UnpackBits swallows the run it cut, the source drifts, and the
+rest of the bank turns to noise.  Walls comes out as nine pieces from 96x39 up
+to 48x166, the dungeon wall at each depth, and Sides, Fronts and Faces are the
+same idea.
 """
 import os, shutil, struct, sys
 
@@ -206,9 +212,18 @@ def do_sounds(data, out, log):
         log("%s: %d samples, where its header says %d" % (name, len(pcm), want))
 
 
-def row_bytes(w):
-    """What CODE 1 computes before calling _UnpackBits: even, and at least w."""
-    return ((w + 7) // 8 + 1) & ~1
+def row_len(w):
+    """Bytes per row in the file: (w+7)/8, and NOT rounded up to even.
+
+    CODE 1 0x334a computes both.  d3 = (width+7)/8 is what it hands
+    _UnpackBits as the destination count, and ((d3+1) & ~1) is only the
+    rowBytes of the scratch BitMap it then blits from.  Using the even one to
+    unpack costs a byte a row wherever (w+7)/8 is odd, and since _UnpackBits
+    swallows the whole of a run it truncates, that byte is taken out of the
+    source: the sprite still fills, and every sprite after it in the bank is
+    read from the wrong place.  Only the first one of each bank looks right.
+    """
+    return (w + 7) // 8
 
 
 def sizes(g, a5, count, kind):
@@ -233,9 +248,9 @@ def do_banks(data, rsrc, out, log):
         order = range(count - 1, -1, -1) if kind == "down" else range(count)
         for i in order:
             w, h = dims[i]
-            plane, at = unpack_rows(b, at, row_bytes(w), h)
+            plane, at = unpack_rows(b, at, row_len(w), h)
             mono_png(os.path.join(out, "%s%d.png" % (name.lower(), i)),
-                     plane, w, h, pitch=row_bytes(w))
+                     plane, w, h, pitch=row_len(w))
         total += count
         log("%-8s %2d pieces %-28s %s" % (name, count,
             " ".join("%dx%d" % d for d in dims[:4]) + ("..." if count > 4 else ""),
