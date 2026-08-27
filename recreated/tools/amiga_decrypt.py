@@ -37,6 +37,11 @@ skipped, but every other long -- sizes, payload, relocation counts and offsets -
 is XORed with the next value the generator gives.  So the file has to be walked
 structurally; a flat XOR gets nowhere.
 
+The encryptor stops at HUNK_OVERLAY, taking its size long and nothing more: the
+overlay table and every overlay node behind it are stored in the clear.  Running
+the cipher over the table turns a good table into noise, which is what tipped
+this off -- twelve entries with plainly wrong seek offsets.
+
 c/xxx is decrypted with no key at all: the launcher passes a parameter block
 whose key length is zero.  BardsTale.dat is keyed with twenty longs that sit in
 the launcher itself at file offset 0xd1c.
@@ -150,10 +155,8 @@ def decrypt(d, key=()):
         elif name == "END":
             hunks += 1
         elif name == "OVERLAY":
-            n = dec(at); at += 4
-            for _ in range(n):
-                dec(at); at += 4
-            break                                    # the nodes are already plain
+            n = dec(at); at += 4 + n * 4             # only the size long is enciphered
+            break                                    # table and nodes are already plain
         else:
             break
     return bytes(out), at, hunks, syms

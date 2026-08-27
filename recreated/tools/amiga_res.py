@@ -29,12 +29,39 @@ one sample per distinct start is the whole of it.  Nothing in the data gives a
 sample rate: the Amiga sets a period per note, so RATE below is a listenable
 choice, not a fact recovered from the file.
 
-Not solved here, and written out as .bin rather than guessed at: big_city,
-big_dung and icon0 to icon4.  big_dung is 96-pixel-wide one-bit wall art --
-render it as a mono strip and the brickwork is plain to see -- but nothing in
-the bytes marks where one piece ends and the next begins, and the icons carry
-a four-byte width and height that does not divide their length.  Those need
-the Amiga executable, which is crunched.
+big_dung and big_city hold the two view windows, and neither carries a header:
+the block structure lives in the loaders, which are overlay nodes inside the
+crunched executable.  Decrypt it with tools/amiga_decrypt.py and the loaders
+read as a straight run of decode(buffer, length) calls, so the block sizes are
+literals in the code.  They are transcribed into DUNG_BLOCKS and CITY_BLOCKS
+below and both add up to the byte, 30304 and 136000.
+
+Every piece is four bitplanes stored plane-major, the same as a picture.  The
+widths are not in the file either.  Four of them are: the loader builds
+graphics.library BitMaps for the wall fronts, giving 96x83, 64x53, 48x32 and
+32x17.  The rest were recovered by trying every divisor of the plane size and
+keeping the one whose adjacent rows differ least -- a wrong width shears the
+image and the score falls apart.  That method reproduces all four known fronts
+exactly, which is why it is trusted for the others; the two it got wrong on
+its own (240 and 480 bytes, where a six-row candidate wins by being too short
+to disagree with itself) were settled by rendering the alternatives.
+
+Three pieces stay ambiguous and are marked so: the 24-byte ones are either
+8x6 or 16x3 and nothing in the data decides it.  8x6 is used, to sit with the
+16x7 and 32x7 pieces beside them.
+
+big_city also opens with a sixteen-word palette, which big_dung does not --
+the dungeon borrows dung_blank's.
+
+Still unsolved: icon0 to icon4, which carry a width and height that does not
+divide their length, and eight blocks at the end of big_city -- four of 9480
+bytes and four of 14656.  Those eight are not pictures: the loader asks for
+them with the allocator's flag 1 while every buffer it draws from is asked for
+with flag 2, MEMF_CHIP, and nothing outside chip memory can reach the blitter
+or the display.  They are written out as .bin.  Their shape is regular -- eight
+byte records, and in the larger blocks the second word is the first one's
+complement about two thirds of the time -- but what reads them is in another
+overlay node and is not chased down here.
 """
 import os, struct, sys, zlib
 
@@ -48,6 +75,26 @@ PIC_BYTES = PIC_W // 8 * PIC_H * PIC_PLANES          # 0x1340, as on the ST
 
 CITY = ("bi1", "bi2", "BI3", "bi4", "BI5", "BI6", "BI7", "BI9")
 INSTRUMENTS = ("drums", "panflu", "harp", "trumpet")
+
+# The decode() sizes in the big_dung loader, in the order it calls them.  Two
+# wall sets of four distances, then the side pieces: two runs of seven and two
+# of six, and a last group of small ones.
+DUNG_BLOCKS = ([0xF90, 0x6A0, 0x300, 0x110] * 2 +
+               [0x2C8, 0x530, 0x198, 0xF0, 0x80, 0x468, 0x1E0] * 2 +
+               [0x530, 0x198, 0xF0, 0x80, 0x468, 0x1E0] * 2 +
+               [0x38, 0x70, 0x38, 0x18, 0x18, 0x18] * 2)
+
+# size -> (bytes per row, rows); four planes, plane-major.  The first four are
+# the loader's own BitMap structs, the rest are measured -- see the note above.
+DUNG_GEOM = {3984: (12, 83), 1696: (8, 53), 768: (6, 32), 272: (4, 17),
+             712: (2, 89), 1328: (4, 83), 408: (2, 51), 240: (2, 30),
+             128: (2, 16), 1128: (6, 47), 480: (4, 30),
+             56: (2, 7), 112: (4, 7), 24: (1, 6)}
+AMBIGUOUS = {24}                          # 8x6 or 16x3; nothing decides it
+
+CITY_PALETTE = 32                         # sixteen words, read on its own
+CITY_PICTURES = (16, 0x9A0, (14, 44))     # count, bytes, (bpr, rows)
+CITY_OTHER = ((4, 0x2508), (4, 0x3940))   # not pictures; see the note above
 
 
 # ---- the RLE layer --------------------------------------------------------
@@ -202,16 +249,58 @@ def do_sounds(boot, out, log):
     log("sounds: %d wav files" % total)
 
 
+def do_views(boot, out, log):
+    """big_dung and big_city: the dungeon and city view pieces."""
+    os.makedirs(os.path.join(out, "dungeon"), exist_ok=True)
+    raw = unhuff(open(os.path.join(boot, "bards_data/big_dung"), "rb").read())
+    if sum(DUNG_BLOCKS) != len(raw):
+        raise SystemExit("big_dung is %d bytes, the loader accounts for %d"
+                         % (len(raw), sum(DUNG_BLOCKS)))
+    # the dungeon has no palette of its own, so it borrows the one in front of
+    # dung_blank, which is the picture it draws these over
+    pal = palette(unhuff(open(os.path.join(boot, "bards_data/dung_blank"), "rb").read()), 16)
+    at, odd = 0, 0
+    for i, n in enumerate(DUNG_BLOCKS):
+        bpr, rows = DUNG_GEOM[n]
+        odd += n in AMBIGUOUS
+        planar_png(os.path.join(out, "dungeon", "piece%02d_%dx%d%s.png"
+                                % (i, bpr * 8, rows, "_unsure" if n in AMBIGUOUS else "")),
+                   raw[at:at + n], pal, bpr * 8, rows, 4)
+        at += n
+    log("big_dung: %d wall pieces, %d of them at a width that is not certain"
+        % (len(DUNG_BLOCKS), odd))
+
+    os.makedirs(os.path.join(out, "city_view"), exist_ok=True)
+    raw = unhuff(open(os.path.join(boot, "bards_data/big_city"), "rb").read())
+    count, n, (bpr, rows) = CITY_PICTURES
+    total = CITY_PALETTE + count * n + sum(c * s for c, s in CITY_OTHER)
+    if total != len(raw):
+        raise SystemExit("big_city is %d bytes, the loader accounts for %d"
+                         % (len(raw), total))
+    pal = palette(raw, 16)
+    at = CITY_PALETTE
+    for i in range(count):
+        planar_png(os.path.join(out, "city_view", "front%02d.png" % i),
+                   raw[at:at + n], pal, bpr * 8, rows, 4)
+        at += n
+    log("big_city: %d building fronts at %dx%d, behind a sixteen-word palette"
+        % (count, bpr * 8, rows))
+    os.makedirs(os.path.join(out, "unsolved"), exist_ok=True)
+    for c, s in CITY_OTHER:
+        for i in range(c):
+            open(os.path.join(out, "unsolved", "big_city_%d_%d.bin" % (s, i)),
+                 "wb").write(raw[at:at + s])
+            at += s
+    log("big_city: %d blocks the loader keeps out of chip memory left as .bin"
+        % sum(c for c, _ in CITY_OTHER))
+
+
 def do_unsolved(boot, out, log):
     os.makedirs(out, exist_ok=True)
-    for name in ("big_city", "big_dung", "icon0", "icon1", "icon2", "icon3", "icon4"):
+    for name in ("icon0", "icon1", "icon2", "icon3", "icon4"):
         raw = unhuff(open(os.path.join(boot, "bards_data", name), "rb").read())
         open(os.path.join(out, "%s.bin" % name), "wb").write(raw)
-    # big_dung is plainly 96-pixel one-bit wall art, so show it even though
-    # where one piece stops and the next starts is still unknown.
-    raw = unhuff(open(os.path.join(boot, "bards_data/big_dung"), "rb").read())
-    mono_png(os.path.join(out, "big_dung_strip.png"), raw, 96)
-    log("unsolved: 7 files written as .bin, plus big_dung as a mono strip")
+    log("unsolved: icon0 to icon4, whose width and height do not divide their length")
 
 
 def main(boot, out):
@@ -219,6 +308,7 @@ def main(boot, out):
     log = lines.append
     do_pictures(boot, out, log)
     do_sounds(boot, os.path.join(out, "sound"), log)
+    do_views(boot, out, log)
     do_unsolved(boot, os.path.join(out, "unsolved"), log)
     for l in lines:
         print("  " + l)
