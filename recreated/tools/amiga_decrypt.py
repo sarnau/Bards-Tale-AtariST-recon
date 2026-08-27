@@ -44,6 +44,10 @@ the launcher itself at file offset 0xd1c.
 One thing that makes the header look wrong until you know it: the hunk sizes
 carry AmigaDOS memory flags in their top two bits, 0x40000000 for CHIP, so they
 are not small numbers.
+
+Both files kept their HUNK_SYMBOL blocks, so symbols.txt comes out with them.
+BardsTale.dat has 282, and three of them name the Huffman decoder the recreated
+Atari sources call build_huffman_tree and huffman_decompress.
 """
 import os, struct, sys
 
@@ -91,6 +95,8 @@ def decrypt(d, key=()):
     out = bytearray(d)
     k = Keystream(key)
     hunks = 0
+    syms = []                                   # (hunk, value, name)
+    hunk = -1
 
     def dec(o):
         v = struct.unpack_from(">I", d, o)[0] ^ k.next()
@@ -116,10 +122,12 @@ def decrypt(d, key=()):
             break
         at += 4                                     # the tag is not encrypted
         if name in ("CODE", "DATA"):
-            n = dec(at); at += 4 + n * 4
+            hunk += 1
+            n = dec(at) & 0x3FFFFFFF; at += 4 + n * 4
             for i in range(n):
                 dec(at - n * 4 + i * 4)
         elif name == "BSS":
+            hunk += 1
             dec(at); at += 4
         elif name in ("RELOC32", "RELOC16", "RELOC8"):
             while True:
@@ -134,8 +142,9 @@ def decrypt(d, key=()):
                 c = dec(at); at += 4
                 if not c:
                     break
-                at += c * 4                          # the name text is plain
-                dec(at); at += 4
+                nm = d[at:at + c * 4].rstrip(b"\0")  # the name text is plain
+                at += c * 4
+                syms.append((hunk, dec(at), nm.decode("latin-1"))); at += 4
         elif name == "DEBUG":
             n = dec(at); at += 4 + n * 4
         elif name == "END":
@@ -147,7 +156,7 @@ def decrypt(d, key=()):
             break                                    # the nodes are already plain
         else:
             break
-    return bytes(out), at, hunks
+    return bytes(out), at, hunks, syms
 
 
 def main(boot, out):
@@ -159,10 +168,16 @@ def main(boot, out):
 
     for name, k in (("xxx", ()), ("BardsTale.dat", key)):
         d = open(os.path.join(boot, "c", name), "rb").read()
-        plain, end, hunks = decrypt(d, k)
+        plain, end, hunks, syms = decrypt(d, k)
         open(os.path.join(out, name), "wb").write(plain)
+        with open(os.path.join(out, "%s.symbols.txt" % name), "w") as f:
+            for h in sorted(set(s[0] for s in syms)):
+                f.write("hunk %d\n" % h)
+                for _, v, nm in sorted(s for s in syms if s[0] == h):
+                    f.write("  %08x  %s\n" % (v, nm))
         tail = "to the last byte" if end == len(d) else "up to 0x%x of 0x%x" % (end, len(d))
-        print("  %-14s %7d bytes, %3d hunks, decrypted %s" % (name, len(d), hunks, tail))
+        print("  %-14s %7d bytes, %3d hunks, %3d symbols, decrypted %s"
+              % (name, len(d), hunks, len(syms), tail))
     print("\n-> %s" % out)
 
 
