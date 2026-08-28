@@ -53,9 +53,38 @@ Three pieces stay ambiguous and are marked so: the 24-byte ones are either
 big_city also opens with a sixteen-word palette, which big_dung does not --
 the dungeon borrows dung_blank's.
 
-Still unsolved: icon0 to icon4, which carry a width and height that does not
-divide their length, and eight blocks at the end of big_city -- four of 9480
-bytes and four of 14656.  Those eight are not pictures: the loader asks for
+icon0 to icon4 are the five spell indicators down the right of the control
+panel: a flame, a carpet, a compass, an eye and a shield.  Their first four
+bytes are not a width and a height, which is what made them look wrong -- the
+first word is a byte offset to the animation behind the picture, or 4 when
+there is none, and the second is the height.  The picture itself starts at
+byte 4 and the rest of its shape is in the executable, as an array of Intuition
+Image structs: position, size, and depth 5.  A second array beside it repeats
+each one with PlanePick 0 and PlaneOnOff 30, which is how the game erases an
+icon -- a solid rectangle of colour 30.
+
+Every pixel in all five sits in colours 16 to 31, because plane 4 is the icon's
+rectangular silhouette and is the same on every row.  So the palette is the
+control panel's sixteen words read through colour & 15, and rendering them any
+other way gives the flat washes that had these filed as unsolved.
+
+Three of them animate, and they are exactly the three that should: the flame,
+the carpet and the eye.  The animation is a patch list against the screen, not
+against the picture.  A frame is a tick count, then records of a 16-bit byte
+offset into the 320-wide five-plane screen -- row times 40 plus column -- and
+four bytes, one for each of planes 0 to 3; plane 4 is never touched because it
+does not vary.  The player reads each screen byte, XORs the patch byte in and
+writes it back, so the frames are deltas and the last one takes the icon back
+to where it started, which is what makes the loop seamless.  Writing them
+instead of XORing paints most of the icon in colour 16, which is the mistake
+worth naming.  Any offset with its top bit set ends a frame's records, and a
+frame whose tick count is 0xffff ends the animation.  All three files parse to their last byte and every
+patch lands inside the icon's own box on screen.  The eye holds for 25 ticks
+and then blinks in five, the carpet ripples in 2, 3, 3, 2, and the flame runs
+four frames a tick apart.
+
+Still unsolved: eight blocks at the end of big_city -- four of 9480 bytes and
+four of 14656.  Those eight are not pictures: the loader asks for
 them with the allocator's flag 1 while every buffer it draws from is asked for
 with flag 2, MEMF_CHIP, and nothing outside chip memory can reach the blitter
 or the display.  They are written out as .bin.  Their shape is regular -- eight
@@ -91,6 +120,13 @@ DUNG_GEOM = {3984: (12, 83), 1696: (8, 53), 768: (6, 32), 272: (4, 17),
              128: (2, 16), 1128: (6, 47), 480: (4, 30),
              56: (2, 7), 112: (4, 7), 24: (1, 6)}
 AMBIGUOUS = {24}                          # 8x6 or 16x3; nothing decides it
+
+# The Intuition Image array in the executable: (LeftEdge, TopEdge, Width,
+# Height).  Depth is 5 for all of them and the row is always four bytes.
+ICONS = ((138, 10, 17, 23), (136, 34, 27, 21), (133, 56, 30, 25),
+         (137, 83, 22, 15), (135, 101, 25, 21))
+ICON_PLANES, ICON_BPR = 5, 4
+SCREEN_BPR = 40                           # the 320-wide screen the patches address
 
 CITY_PALETTE = 32                         # sixteen words, read on its own
 CITY_PICTURES = (16, 0x9A0, (14, 44))     # count, bytes, (bpr, rows)
@@ -295,12 +331,78 @@ def do_views(boot, out, log):
         % sum(c for c, _ in CITY_OTHER))
 
 
-def do_unsolved(boot, out, log):
+def icon_frames(raw, at, left, top, height, canvas):
+    """Walk the patch lists, yielding the canvas as it stands after each frame."""
+    while at < len(raw) - 1:
+        ticks = struct.unpack_from(">H", raw, at)[0]
+        at += 2
+        if ticks == 0xFFFF:                          # the end of the animation
+            return
+        while at + 6 <= len(raw):
+            off = struct.unpack_from(">H", raw, at)[0]
+            if off == 0xFFFF:                        # the end of this frame
+                at += 2
+                break
+            row, col = divmod(off, SCREEN_BPR)
+            row -= top
+            col -= left >> 3
+            if 0 <= row < height and 0 <= col < len(canvas[0][0]):
+                for p in range(4):                   # plane 4 never varies
+                    canvas[row][p][col] ^= raw[at + 2 + p]
+            at += 6
+        yield ticks, canvas
+
+
+def do_icons(boot, out, log):
+    """The five spell indicators, and the three of them that animate."""
     os.makedirs(out, exist_ok=True)
-    for name in ("icon0", "icon1", "icon2", "icon3", "icon4"):
-        raw = unhuff(open(os.path.join(boot, "bards_data", name), "rb").read())
-        open(os.path.join(out, "%s.bin" % name), "wb").write(raw)
-    log("unsolved: icon0 to icon4, whose width and height do not divide their length")
+    pal = palette(unhuff(open(os.path.join(boot, "bards_data/control_panel"), "rb").read()), 16)
+    rgb = [(((c >> 8) & 15) * 17, ((c >> 4) & 15) * 17, (c & 15) * 17) for c in pal]
+    moving = 0
+    for i, (left, top, w, h) in enumerate(ICONS):
+        raw = unhuff(open(os.path.join(boot, "bards_data", "icon%d" % i), "rb").read())
+        anim, stated = struct.unpack_from(">HH", raw)
+        if stated != h:
+            raise SystemExit("icon%d says it is %d tall, the Image struct says %d"
+                             % (i, stated, h))
+        img = raw[4:4 + ICON_BPR * h * ICON_PLANES]
+
+        # the picture is byte aligned in its own data but drawn at LeftEdge, and
+        # the patches are screen aligned, so both live on a shifted canvas
+        shift = left & 7
+        wide = ICON_BPR + 1                           # 133 + 30 crosses a fifth byte
+        canvas = [[bytearray(wide) for _ in range(4)] for _ in range(h)]
+        for y in range(h):
+            for p in range(4):
+                o = p * ICON_BPR * h + y * ICON_BPR
+                v = int.from_bytes(img[o:o + ICON_BPR], "big") << (wide * 8 - 32)
+                canvas[y][p][:] = (v >> shift).to_bytes(wide, "big")
+
+        def draw(path):
+            rows = []
+            for y in range(h):
+                line = []
+                for x in range(shift, shift + w):
+                    v = 0
+                    for p in range(4):
+                        if canvas[y][p][x >> 3] >> (7 - (x & 7)) & 1:
+                            v |= 1 << p
+                    line.append(rgb[v])
+                rows.append(line)
+            write_png(path, rows, 3)
+
+        draw(os.path.join(out, "icon%d.png" % i))
+        if anim > 4:
+            n = 0
+            for n, (ticks, _) in enumerate(
+                    icon_frames(raw, anim, left, top, h, canvas), 1):
+                draw(os.path.join(out, "icon%d_frame%d_%dticks.png" % (i, n, ticks)))
+            moving += 1
+            log("icon%d: %dx%d at (%d,%d), and %d animation frames"
+                % (i, w, h, left, top, n))
+        else:
+            log("icon%d: %dx%d at (%d,%d), still" % (i, w, h, left, top))
+    log("icons: 5 spell indicators, %d of them animated" % moving)
 
 
 def main(boot, out):
@@ -309,7 +411,7 @@ def main(boot, out):
     do_pictures(boot, out, log)
     do_sounds(boot, os.path.join(out, "sound"), log)
     do_views(boot, out, log)
-    do_unsolved(boot, os.path.join(out, "unsolved"), log)
+    do_icons(boot, os.path.join(out, "icons"), log)
     for l in lines:
         print("  " + l)
     print("\n-> %s" % out)
