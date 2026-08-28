@@ -14,13 +14,29 @@ RLE.  A layer the ST does not have.  A byte with the top bit set introduces
 that many literal bytes; a byte without it repeats the byte after it that many
 times.  The count is exact, not off by one, which is settled by every picture
 in pics coming to 0x1340 bytes -- the same buffer size draw_city_scene reads
-an ST picture into.
+an ST picture into.  A zero byte ends the stream, and what follows it is not
+RLE at all: it is the picture's animation, which is why unrle returns how many
+source bytes it ate.
 
 Planar.  Amiga order, one whole plane after another, not the ST's word
 interleave.  Pictures are 112x88 in four planes behind a sixteen-word palette,
 the same 112x88 the ST draws.  title and bard_screen are 320x200 in five
 behind a thirty-two-word one.  control_panel is 144x99 in four and is not RLE
 compressed at all -- its 7128 bytes are exactly the raster.
+
+Animation.  44 of the 55 pictures carry one, and it is the same patch format
+the icons use -- up to four channels, each a word length then that many bytes.
+A channel is frames of {word tick count; records of a 16-bit offset and four
+bytes, one per plane for planes 0 to 3; an offset with its top bit set ends the
+frame}, and a tick count of 0xffff ends the channel.  The four bytes are XORed
+in, so the frames are deltas and the last one puts the picture back.
+
+The offsets address the screen, not the picture: row times 40 plus column, and
+they land in columns 2 to 15, which is exactly the 112 pixels of a picture at
+x=16.  The row origin is 15, taken from the Atari, whose blit_view_to_screen
+copies 88 rows to screen_base + 0x968 -- row 15, byte 8 of a 160-byte row,
+which is the same x=16.  A handful of patches in four pictures reach row 103,
+one below the picture, and are clipped here.
 
 Sound is signed 8-bit, straight out of Paula.  chant is nothing but samples.
 The four instruments open with six 12-byte entries -- start offset, length in
@@ -101,6 +117,7 @@ PIC_W, PIC_H, PIC_PLANES = 112, 88, 4
 SCREEN = (320, 200, 5)
 PANEL = (144, 99, 4)
 PIC_BYTES = PIC_W // 8 * PIC_H * PIC_PLANES          # 0x1340, as on the ST
+PIC_TOP, PIC_LEFT = 15, 2                 # where the Atari blits it too
 
 CITY = ("bi1", "bi2", "BI3", "bi4", "BI5", "BI6", "BI7", "BI9")
 INSTRUMENTS = ("drums", "panflu", "harp", "trumpet")
@@ -135,10 +152,15 @@ CITY_OTHER = ((4, 0x2508), (4, 0x3940))   # not pictures; see the note above
 
 # ---- the RLE layer --------------------------------------------------------
 
-def unrle(b, limit=None):
+def unrle(b):
+    """As at hunk 9 +0x1f20: a zero byte ends it.
+
+    Returns the data and how many source bytes went into it, the terminator
+    included, because the animation begins at the byte after.
+    """
     out = bytearray()
     i = 0
-    while i < len(b) and (limit is None or len(out) < limit):
+    while i < len(b) and b[i]:
         c = b[i]
         i += 1
         if c & 0x80:
@@ -150,7 +172,7 @@ def unrle(b, limit=None):
                 break
             out += bytes([b[i]]) * c
             i += 1
-    return bytes(out)
+    return bytes(out), i + 1
 
 
 # ---- output ---------------------------------------------------------------
@@ -225,8 +247,44 @@ def palette(raw, n):
 
 def picture(path, raw):
     """Sixteen palette words, then 112x88 in four planes, RLE compressed."""
-    planar_png(path, unrle(raw[32:], PIC_BYTES), palette(raw, 16),
+    planar_png(path, unrle(raw[32:])[0], palette(raw, 16),
                PIC_W, PIC_H, PIC_PLANES)
+
+
+def channels(rest):
+    """Up to four animation channels: a word length, then that many bytes."""
+    out, at = [], 0
+    for _ in range(4):
+        if at + 2 > len(rest):
+            break
+        n = struct.unpack_from(">H", rest, at)[0]
+        if n:
+            out.append(rest[at + 2:at + 2 + n])
+        at += 2 * (((n + 1) >> 1) + 1)
+    return out
+
+
+def patch_frames(s, canvas, top, left, rows, cols):
+    """Walk one channel, XORing each frame's patches into canvas[row][plane]."""
+    at = 0
+    while at + 2 <= len(s):
+        ticks = struct.unpack_from(">H", s, at)[0]
+        at += 2
+        if ticks & 0x8000:                           # the end of the channel
+            return
+        while at + 6 <= len(s):
+            off = struct.unpack_from(">H", s, at)[0]
+            if off & 0x8000:                         # the end of this frame
+                at += 2
+                break
+            row, col = divmod(off, SCREEN_BPR)
+            row -= top
+            col -= left
+            if 0 <= row < rows and 0 <= col < cols:
+                for p in range(4):
+                    canvas[row][p][col] ^= s[at + 2 + p]
+            at += 6
+        yield ticks
 
 
 def do_pictures(boot, out, log):
@@ -234,14 +292,44 @@ def do_pictures(boot, out, log):
     n = struct.unpack_from(">I", d)[0] // 4
     offs = [struct.unpack_from(">I", d, 4 * i)[0] for i in range(n)] + [len(d)]
     os.makedirs(os.path.join(out, "pics"), exist_ok=True)
-    extra = 0
+    anim_dir = os.path.join(out, "pics", "anim")
+    os.makedirs(anim_dir, exist_ok=True)
+    moving = total = 0
+    bpr = PIC_W // 8
     for i in range(n):
         raw = unhuff(d[offs[i]:offs[i + 1]])
-        picture(os.path.join(out, "pics", "pic%02d.png" % i), raw)
-        if len(unrle(raw[32:])) > PIC_BYTES:
-            extra += 1
-    log("pics: %d pictures, %d of them carrying animation frames after the "
-        "first that are left undecoded" % (n, extra))
+        pal = palette(raw, 16)
+        rgb = [(((c >> 8) & 15) * 17, ((c >> 4) & 15) * 17, (c & 15) * 17)
+               for c in pal]
+        body = raw[32:]
+        pic, used = unrle(body)
+        planar_png(os.path.join(out, "pics", "pic%02d.png" % i), pic, pal,
+                   PIC_W, PIC_H, PIC_PLANES)
+        chans = channels(body[used + (used & 1):])
+        if not chans:
+            continue
+        moving += 1
+        for c, s in enumerate(chans):
+            canvas = [[bytearray(pic[p * bpr * PIC_H + y * bpr:
+                                     p * bpr * PIC_H + (y + 1) * bpr])
+                       for p in range(4)] for y in range(PIC_H)]
+            for k, ticks in enumerate(
+                    patch_frames(s, canvas, PIC_TOP, PIC_LEFT, PIC_H, bpr), 1):
+                rows = []
+                for y in range(PIC_H):
+                    line = []
+                    for x in range(PIC_W):
+                        v = 0
+                        for p in range(4):
+                            if canvas[y][p][x >> 3] >> (7 - (x & 7)) & 1:
+                                v |= 1 << p
+                        line.append(rgb[v])
+                    rows.append(line)
+                write_png(os.path.join(anim_dir, "pic%02d_ch%d_frame%02d_%dticks.png"
+                                       % (i, c, k, ticks)), rows, 2)
+                total += 1
+    log("pics: %d pictures, %d of them animated, %d frames in all"
+        % (n, moving, total))
 
     os.makedirs(os.path.join(out, "city"), exist_ok=True)
     for name in CITY:
@@ -256,7 +344,7 @@ def do_pictures(boot, out, log):
     planar_png(os.path.join(out, "control_panel.png"), raw[32:], palette(raw, 16), *PANEL)
 
     for name, stem in (("title", "title"), ("bards_data/bard_screen", "bard_screen")):
-        raw = unrle(unhuff(open(os.path.join(boot, name), "rb").read()))
+        raw = unrle(unhuff(open(os.path.join(boot, name), "rb").read()))[0]
         planar_png(os.path.join(out, "%s.png" % stem), raw[64:], palette(raw, 32),
                    *SCREEN, scale=1)
     log("screens: title, bard_screen, control_panel, dung_blank")
@@ -331,28 +419,6 @@ def do_views(boot, out, log):
         % sum(c for c, _ in CITY_OTHER))
 
 
-def icon_frames(raw, at, left, top, height, canvas):
-    """Walk the patch lists, yielding the canvas as it stands after each frame."""
-    while at < len(raw) - 1:
-        ticks = struct.unpack_from(">H", raw, at)[0]
-        at += 2
-        if ticks == 0xFFFF:                          # the end of the animation
-            return
-        while at + 6 <= len(raw):
-            off = struct.unpack_from(">H", raw, at)[0]
-            if off == 0xFFFF:                        # the end of this frame
-                at += 2
-                break
-            row, col = divmod(off, SCREEN_BPR)
-            row -= top
-            col -= left >> 3
-            if 0 <= row < height and 0 <= col < len(canvas[0][0]):
-                for p in range(4):                   # plane 4 never varies
-                    canvas[row][p][col] ^= raw[at + 2 + p]
-            at += 6
-        yield ticks, canvas
-
-
 def do_icons(boot, out, log):
     """The five spell indicators, and the three of them that animate."""
     os.makedirs(out, exist_ok=True)
@@ -394,8 +460,8 @@ def do_icons(boot, out, log):
         draw(os.path.join(out, "icon%d.png" % i))
         if anim > 4:
             n = 0
-            for n, (ticks, _) in enumerate(
-                    icon_frames(raw, anim, left, top, h, canvas), 1):
+            for n, ticks in enumerate(
+                    patch_frames(raw[anim:], canvas, top, left >> 3, h, wide), 1):
                 draw(os.path.join(out, "icon%d_frame%d_%dticks.png" % (i, n, ticks)))
             moving += 1
             log("icon%d: %dx%d at (%d,%d), and %d animation frames"
