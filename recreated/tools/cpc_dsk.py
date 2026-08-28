@@ -34,36 +34,59 @@ CAS IN OPEN, loads it to &0200 with CAS IN DIRECT, copies a 371-byte table to
 &0050 and then erases the copy it came from, sets mode 0, programs the gate
 array with seventeen ink values from a table at &4760, and jumps to &0c31.
 
-What is not solved, but is now much narrower.  Every type 3 file -- BARD1.BIN,
-EDITOR.BIN and all seventeen data files -- is 7.98 bits a byte with no quieter
-region, and they are written out as they are.  Two candidates are ruled out
-rather than left open.  It is not the Huffman codec the other three ports
-share: the offsets that look like they give a plausible tree decode to output
-that is half one byte value, which is what a misparsed tree does, and decoded
-EDITOR.BIN is not Z80 code.  And it is not a repeating XOR: d[i] ^ d[i+128]
-gives 7.83 bits where a real repeating key would collapse it.
+The real loader is not in the filesystem at all.  Disk 2's track 0 -- one of
+the two reserved tracks, which no directory entry covers -- holds code in
+sectors &41, &42 and &43, and cpc_dsk.py will not show it because it is not a
+file.  DISC.BIN, the twelve-byte protected BASIC program BOOT.BAS runs, is
+what starts it.
 
-What the seventeen data files are is a two-time pad.  XOR any two of them and
-the entropy falls to 7.05 on average and to 2.91 for the closest pair, against
-7.99 for either XORed with random bytes; one pair matches at 72.7% of all
-positions, including a run of 6053 identical bytes.  Twenty-four positions in
-the first sixty-four are the same byte in all seventeen -- 0, 3, 6, 9, 12, 15,
-then 18 to 25, then 28, 29, 32, 33, 50, 51, 60 to 63.
+Sector &41 is a uPD765 driver: it talks to the floppy controller directly at
+ports &FA7E and &FB7E, with its command blocks at &01c9 to &01d2, so it reads
+the disk without AMSDOS and without the firmware.  It ends jp &1d83.
 
-Take the modal byte at each position across the seventeen and XOR it back out,
-and every file resolves into six three-byte records, 00 lo hi, whose 16-bit
-fields are small and round: 0x230, 0x210, 0x270, 0x210, 0x630, 0x2d0 for one
-file, 0x40, 0x40, 0xc0, 0x1c0, 0x1c0, 0x64 for another, with zeros through
-18 to 25.  That is the argument for a keystream rather than mere shared
-content: compressed streams that happened to hold the same items would not
-XOR into a clean header of round 16-bit values.  The keystream cancels and
-what is left is the difference between two headers.
+Sectors &42 and &43 load contiguously at &1d83 and are a self-decrypting chain
+keyed on the Z80 R register -- the memory refresh counter, which advances one
+per opcode fetch and is therefore a key you cannot read off the disk.  The
+first layer is
 
-So the seventeen share one keystream, BARD1.BIN and EDITOR.BIN do not -- both
-give 7.89 and 7.92 against the data files, indistinguishable from random --
-and the way in is more known plaintext for the data files, or the unpacker
-itself.  The unpacker is not in BOOT.BIN: it loads bard1 and calls into it at
-&096e with no pass over the bytes between, and the 371-byte table is data.
+    ld a,r ; xor (hl) ; xor d ; ld (hl),a ; ld d,a ; inc hl ; dec bc ; inc d
+
+so plain = R ^ cipher ^ d with d carrying plain + 1 into the next byte, R
+starting at 7 from ld r,a and advancing 13 an iteration.  Later layers differ:
+plain = R ^ cipher over a shorter span, a pass that decrements every byte in a
+range and another that increments it, and
+
+    ld a,r ; xor ixh ; sub (hl) ; xor ixl ; ld (hl),a
+
+where IX is not a constant in the code but recovered by call to the next
+instruction and pop ix, so it equals the address being decrypted.  Every layer
+ends by relocating itself one byte down with lddr and jumping into what it has
+just decrypted, and each covers a little less than the one before.
+
+There is an anti-tamper at &1def: read (0000), compare with &f3, and if it
+matches, lddr over the whole of memory and hang on a jr to itself.
+
+z80emu.py is an interpreter written for this, R exact to the opcode fetch,
+LDDR included -- eight layers unfold in it without any of the guesswork about
+refresh counts that peeling by hand needs.  It stops where the chain reaches a
+wipe, which is expected: this starts at &1d83 rather than at the boot sector,
+so the machine state the later layers check has never been set up.  Emulating
+the FDC well enough to start from sector &41 is the next step.
+
+Separately, and not part of that chain, the seventeen data files are a
+two-time pad.  XOR any two and the entropy falls to 7.05 on average and to
+2.91 for the closest pair, against 7.99 for either XORed with random bytes;
+one pair matches at 72.7% of positions including a run of 6053 identical
+bytes.  Twenty-four positions in the first sixty-four hold the same byte in
+all seventeen.  Take the modal byte at each position and XOR it out and every
+file resolves into six three-byte records, 00 lo hi, whose 16-bit fields are
+small and round -- compressed streams sharing items would not do that.
+BARD1.BIN and EDITOR.BIN are not on that keystream.
+
+Two candidates ruled out along the way: it is not the Huffman codec the other
+three ports share -- the offsets that look promising decode to output that is
+half one byte value, which is a misparsed tree, and decoded EDITOR.BIN is not
+Z80 code -- and it is not a repeating XOR.
 """
 import os, struct, sys
 
