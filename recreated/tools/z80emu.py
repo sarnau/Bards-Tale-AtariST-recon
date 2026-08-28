@@ -137,8 +137,10 @@ class Z80:
                  lambda x:(setattr(self,'a',(x>>8)&0xFF),setattr(self,'f',x&0xFF))][y>>1](v); return
             k=y>>1
             if k==0: self.pc=self.pop(); return
-            if k==1:
-                self.bc_,self.de_,self.hl_=self.getbc(),self.getde(),self.gethl()
+            if k==1:                                  # exx: swap, do not just save
+                bc,de,hl=self.getbc(),self.getde(),self.gethl()
+                self.setbc(self.bc_); self.setde(self.de_); self.sethl(self.hl_)
+                self.bc_,self.de_,self.hl_=bc,de,hl
                 return
             if k==2: self.pc=self.gethl(); return
             self.sp=self.gethl(); return
