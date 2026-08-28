@@ -113,7 +113,13 @@ PIC_W, PIC_H = 216, 185                   # bounds.right/bottom, CODE 1 0x2656
 PITCH = 28                                # rowBytes; rows hold 224, 216 are drawn
 PIC_SKIP = 2                              # the addql #2 in CODE 6 0x642
 
-# Already plain in the file; the ST and Amiga pack these.
+# Already plain in the file; the ST and Amiga pack these.  city.path and
+# city.name are the two 900-byte planes of the city map -- g_city_map and
+# g_city_map2 in the recreated Atari sources -- padded here to 1024 each.  The
+# Atari keeps both in one CITY.PAT stream and reads 900 twice; the Amiga splits
+# them into CITY/city.path and CITY/city.name and packs each on its own.  All
+# three hold the same bytes: both planes are identical across the Atari, the
+# Amiga and the Macintosh, as are levs and items.
 UNCOMPRESSED = ("levs", "items", "city.name", "city.path")
 SOUND = ("Chant", "Harp")
 # name -> (A5 offset of the size table, sprite count, which loader).
