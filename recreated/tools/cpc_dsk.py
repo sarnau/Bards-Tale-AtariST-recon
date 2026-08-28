@@ -34,21 +34,36 @@ CAS IN OPEN, loads it to &0200 with CAS IN DIRECT, copies a 371-byte table to
 &0050 and then erases the copy it came from, sets mode 0, programs the gate
 array with seventeen ink values from a table at &4760, and jumps to &0c31.
 
-What is not solved: every type 3 file -- BARD1.BIN, EDITOR.BIN and all
-seventeen data files -- is uniformly high entropy, 7.98 bits a byte with no
-quieter region anywhere in it, so they are packed or enciphered and this writes
-them out as they are.  Two things are ruled out rather than guessed at.  It is
-not the Huffman codec the other three ports share: offsets that appear to give
-a plausible tree decode to output that is half one byte value, which is what a
-misparsed tree does, and the decoded EDITOR.BIN is not Z80 code.  And it is not
-a repeating XOR: d[i] ^ d[i+128] gives 7.83 bits where a repeating key would
-collapse it, and no other period comes close.
+What is not solved, but is now much narrower.  Every type 3 file -- BARD1.BIN,
+EDITOR.BIN and all seventeen data files -- is 7.98 bits a byte with no quieter
+region, and they are written out as they are.  Two candidates are ruled out
+rather than left open.  It is not the Huffman codec the other three ports
+share: the offsets that look like they give a plausible tree decode to output
+that is half one byte value, which is what a misparsed tree does, and decoded
+EDITOR.BIN is not Z80 code.  And it is not a repeating XOR: d[i] ^ d[i+128]
+gives 7.83 bits where a real repeating key would collapse it.
 
-Nor is the transform applied by the loader.  BOOT.BIN loads bard1 and calls
-straight into it at &096e with no pass over the bytes in between, so whatever
-unpacks it either runs from the 371-byte table -- which disassembles as data,
-not code -- or the file is not what the loader is really reading.  That is
-where the next look should start.
+What the seventeen data files are is a two-time pad.  XOR any two of them and
+the entropy falls to 7.05 on average and to 2.91 for the closest pair, against
+7.99 for either XORed with random bytes; one pair matches at 72.7% of all
+positions, including a run of 6053 identical bytes.  Twenty-four positions in
+the first sixty-four are the same byte in all seventeen -- 0, 3, 6, 9, 12, 15,
+then 18 to 25, then 28, 29, 32, 33, 50, 51, 60 to 63.
+
+Take the modal byte at each position across the seventeen and XOR it back out,
+and every file resolves into six three-byte records, 00 lo hi, whose 16-bit
+fields are small and round: 0x230, 0x210, 0x270, 0x210, 0x630, 0x2d0 for one
+file, 0x40, 0x40, 0xc0, 0x1c0, 0x1c0, 0x64 for another, with zeros through
+18 to 25.  That is the argument for a keystream rather than mere shared
+content: compressed streams that happened to hold the same items would not
+XOR into a clean header of round 16-bit values.  The keystream cancels and
+what is left is the difference between two headers.
+
+So the seventeen share one keystream, BARD1.BIN and EDITOR.BIN do not -- both
+give 7.89 and 7.92 against the data files, indistinguishable from random --
+and the way in is more known plaintext for the data files, or the unpacker
+itself.  The unpacker is not in BOOT.BIN: it loads bard1 and calls into it at
+&096e with no pass over the bytes between, and the 371-byte table is data.
 """
 import os, struct, sys
 
