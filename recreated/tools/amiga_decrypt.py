@@ -46,6 +46,18 @@ c/xxx is decrypted with no key at all: the launcher passes a parameter block
 whose key length is zero.  BardsTale.dat is keyed with twenty longs that sit in
 the launcher itself at file offset 0xd1c.
 
+What c/xxx turns out to be is the key-disk check, which is why it is encrypted
+at all.  Its hunk 6 is the string "trackdisk.device", its hunk 12 the exec
+stubs it needs -- OpenDevice, DoIO, AllocMem, AllocSignal -- and hunk 5 the
+check itself: allocate 0x3e80 bytes of MEMF_CHIP | MEMF_CLEAR, which is a whole
+raw Amiga track with room to spare, then read and test, up to five times before
+giving up.  It goes to the drive directly rather than through the filesystem,
+so what it is looking at is the MFM on the surface.  That is the other half of
+c/sigfile, described in adf.py: a directory entry that reserves blocks 11 to 21
+so nothing writes over them, holding nothing but "DOW" and a counter byte over
+and over.  xxx never opens that file -- the string does not appear in it -- it
+reads the track underneath.
+
 One thing that makes the header look wrong until you know it: the hunk sizes
 carry AmigaDOS memory flags in their top two bits, 0x40000000 for CHIP, so they
 are not small numbers.
