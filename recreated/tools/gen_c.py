@@ -1037,6 +1037,20 @@ GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 # directory entry -- eighteen bytes of bss holding a BT_DIRENT and one of pad.
 # name -> (declaration as recovered, declaration as meant, field the uses go
 # through -- None when only the declaration changes)
+#
+# All 26 were checked against the export in extracted/symbols and all 26 still
+# do something: the export gives every one of them a type that differs from the
+# one wanted here, usually the length -- g_gate_facing is byte[128] there and
+# ten gates in fact, g_city_map is byte[900] where a BT_CITY_MAP is meant.  So
+# a fresh export does not make this table redundant, which was worth knowing
+# before anyone deleted it.  The only entry that looks absent is g_wrap_line,
+# and only because the export still calls it g_wrap_widths; the rename above
+# maps it, and byte[80] against char[80] is a real difference.
+#
+# BT_CHARACTER was checked at the same time and has not moved: 37 fields, the
+# same offsets, types, names and comments in extracted/symbols/bardstale.h as
+# in include/bt.h.  The only difference is that Ghidra writes an array as
+# "ushort[8] pItems" where C writes "ushort pItems[8]".
 GLOBAL_TYPE = {
     # The original zero-extends it before the test -- clr.w D0; move.b; cmpi.w
     # #0xff -- so it is unsigned.  Declared signed, "g_eff_disbelieve == 0xff"
