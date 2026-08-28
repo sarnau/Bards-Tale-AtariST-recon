@@ -99,14 +99,28 @@ patch lands inside the icon's own box on screen.  The eye holds for 25 ticks
 and then blinks in five, the carpet ripples in 2, 3, 3, 2, and the flame runs
 four frames a tick apart.
 
-Still unsolved: eight blocks at the end of big_city -- four of 9480 bytes and
-four of 14656.  Those eight are not pictures: the loader asks for
-them with the allocator's flag 1 while every buffer it draws from is asked for
-with flag 2, MEMF_CHIP, and nothing outside chip memory can reach the blitter
-or the display.  They are written out as .bin.  Their shape is regular -- eight
-byte records, and in the larger blocks the second word is the first one's
-complement about two thirds of the time -- but what reads them is in another
-overlay node and is not chased down here.
+Still unsolved, and written out as .bin: eight blocks at the end of big_city,
+four of 9480 bytes and four of 14656.  They are not pictures -- the loader asks
+for them with the allocator's flag 1 while every buffer it draws from asks for
+flag 2, MEMF_CHIP -- and they are not one bitmap either.  They are slice
+atlases for the city's perspective view, and the indexes that cut them up are
+all in the big_city node's data hunk:
+
+  +0x00  twenty longs, and four more at +0x70: the loaded blocks' pointers
+  +0x50  four rows of eight x boundaries -- 0, 34, 44, 51, 61, 68, 78, 111 for
+         the nearest -- seven spans across the 112-pixel window, a row per
+         distance
+  +0x80  nine offsets into a block, counted in words
+  +0x92  eight records of seven longs; the drawing code reads the fifth and
+         sixth as y coordinates and reduces them by 16, and the seventh is a
+         further word offset
+
+The reader is that node's hunk 3 at +0x9aa: block = table[+0x6c + n*4], slice =
+block + table[+0x80 + i*2] * 2, then the record at +0x92 + i*28 supplies the
+rest.  So a slice is not a rectangle of one size and no single width can fit a
+whole block, which is why every attempt to read one as a bitmap came out as
+noise.  Cutting them up properly needs the perspective routine read through,
+which is not done here.
 """
 import os, struct, sys, zlib
 
