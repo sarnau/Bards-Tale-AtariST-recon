@@ -79,11 +79,30 @@ Deciphered, the tables can be set against the Atari's:
                   own copy of the word -- so on the CPC a gas cloud announces
                   itself as blades.
 
-Not found anywhere on these disks, in any case or encoding: the monster names,
-the sixteen dungeon levels and the city map.  The Atari, Amiga and Macintosh
-all carry those as files and all three agree byte for byte; the CPC has no
-data files at all, so they are either packed inside the overlays or cut down
-to fit, and which is not settled here.
+The sixteen dungeon levels are in the overlays, one to each, near the top of
+the slot at about &a000.  Each is 484 bytes -- 22 by 22 -- and every one is
+identical to the Atari's, which only shows if the Atari's LEVS is unpacked
+first: it is a Huffman archive with a four-byte offset table, and each entry
+decompresses to a 2048-byte BT_MAZE whose first 484 bytes are the map.  The
+CPC keeps only that map.  Searching LEVS as it sits on the disk finds nothing,
+which is what had this filed as absent.
+
+    level  0  !+   level  4  ##   level  8  $!   level 12  !@
+    level  1  ++   level  5  #!   level  9  !&   level 13  @@
+    level  2  +!   level  6  !$   level 10  &&   level 14  @!
+    level  3  !#   level  7  $$   level 11  &!   level 15  $@
+
+which leaves !! as the only overlay without a level, presumably the city.
+
+The monster statistics are in BARD1.BIN at &3a61, all 128 bytes identical to
+the Atari's g_monster_stats.  g_monster_flags at &39e0 and g_monster_xp at
+&3bd9 start the same way and then part company after nineteen entries, so the
+CPC rebalanced those; g_monster_hd is not there at all.
+
+Still not found: the monster names and the city map.  The names are not on
+either disk as text in any case, nor under a constant XOR or additive shift,
+so they are packed some other way; the stat table sitting in the open next to
+them says they are meant to be there.
 
 The loader itself is not in the filesystem.  Disk 2's track 0 -- a reserved
 track no directory entry covers -- holds it in sectors &41 to &43.  BOOT.BAS
