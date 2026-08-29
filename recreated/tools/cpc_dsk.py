@@ -56,6 +56,35 @@ game's, EREMY THORPE, the J eaten by the sixteen-byte boundary the string
 starts on.  BOOT.BIN's call into &096e lands on xor a / ld (hl),a / dec hl /
 djnz, which is exactly the clear-memory routine its hl and b are set up for.
 
+The seventeen 15789-byte files are not data at all: every one begins with six
+jp instructions and loads at &6e2f, so they are code overlays sharing one slot
+above the resident engine.  That is why two of them can match at 72.7% of all
+positions -- common code, not shared artwork.
+
+Deciphered, the tables can be set against the Atari's:
+
+  spell codes     all 79 identical and in the same order.  Only the framing
+                  differs: the Atari writes a level number with a class marker
+                  at each class change, the CPC one byte cycling &f1 to &f6
+                  and &f0.
+  item names      125 of 127 identical, and both differences are the CPC
+                  spelling out what the Atari abbreviated -- "Leather Glvs."
+                  becomes "Leather Gloves" and "Kiels Compass" gets its
+                  apostrophe back.  The eleven item types, seven races and ten
+                  classes that follow are identical.
+  chest traps     six of seven identical, and the seventh is a bug: where the
+                  Atari has "GAS CLOUD" the CPC has a second "BLADES".  It is
+                  not aliasing -- the pointer table in front of the strings
+                  holds seven distinct addresses and the fourth points at its
+                  own copy of the word -- so on the CPC a gas cloud announces
+                  itself as blades.
+
+Not found anywhere on these disks, in any case or encoding: the monster names,
+the sixteen dungeon levels and the city map.  The Atari, Amiga and Macintosh
+all carry those as files and all three agree byte for byte; the CPC has no
+data files at all, so they are either packed inside the overlays or cut down
+to fit, and which is not settled here.
+
 The loader itself is not in the filesystem.  Disk 2's track 0 -- a reserved
 track no directory entry covers -- holds it in sectors &41 to &43.  BOOT.BAS
 runs DISC.BIN, twelve bytes of protected BASIC, and that starts the sector.
