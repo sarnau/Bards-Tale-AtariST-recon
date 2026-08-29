@@ -13,8 +13,15 @@ class Z80:
         self.f=0; self.ix=self.iy=0; self.sp=0xBFFE; self.pc=0
         self.r=0; self.i=0; self.iff=0
         self.a_=self.f_=0; self.bc_=self.de_=self.hl_=0
-        self.ports={}
+        self.ports={}          # for out (n),a / in a,(n) -- rarely used here
+        self.io=None           # io(port16, value=None) -> byte on read
         self.steps=0
+    def _in(self,port):
+        if self.io: return self.io(port)
+        return self.ports.get(port,0xFF)
+    def _out(self,port,v):
+        if self.io: self.io(port,v)
+        else: self.ports[port]=v
     # --- helpers
     def fetch(self):
         v=self.m[self.pc]; self.pc=(self.pc+1)&0xFFFF
@@ -150,8 +157,8 @@ class Z80:
             return
         if z==3:
             if y==0: self.pc=self.imm16(); return
-            if y==2: self.ports[self.imm()]=self.a; return
-            if y==3: self.a=self.ports.get(self.imm(),0xFF); return
+            if y==2: self._out((self.a<<8)|self.imm(),self.a); return
+            if y==3: self.a=self._in((self.a<<8)|self.imm()); return
             if y==4:
                 v=self.m[self.sp]|(self.m[(self.sp+1)&0xFFFF]<<8)
                 self.m[self.sp]=self.l; self.m[(self.sp+1)&0xFFFF]=self.h; self.sethl(v); return
@@ -200,8 +207,11 @@ class Z80:
             else:
                 v=g(); self.m[nn]=v&0xFF; self.m[(nn+1)&0xFFFF]=(v>>8)&0xFF
             return
-        if z==0: self.wr(y,self.ports.get(self.c,0xFF)); return
-        if z==1: self.ports[self.c]=self.rd(y); return
+        if z==0:                                   # in r,(c) sets S, Z and P
+            v=self._in((self.b<<8)|self.c); self.wr(y,v)
+            self.f=(self.f&1)|self.SZ(v)|(0 if bin(v).count('1')&1 else 4)
+            return
+        if z==1: self._out((self.b<<8)|self.c,self.rd(y)); return
         if op==0x44: self.a=(-self.a)&0xFF; return
         if op in (0x45,0x4D): self.pc=self.pop(); return
         raise NotImplementedError("ED %02X at %04X"%(op,self.pc-2))

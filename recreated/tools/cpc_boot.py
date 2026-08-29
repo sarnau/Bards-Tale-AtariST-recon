@@ -3,6 +3,11 @@
 
     cpc_boot.py <disk2.dsk> [<out.bin>]
 
+This starts where the machine does, at sector &41 loaded to &0100, with the
+uPD765 and Gate Array in cpc_fdc.py behind the ports.  The loader asks the
+controller for READ ID, SEEK 0, SENSE INTERRUPT STATUS, READ ID and then
+READ DATA &42 to &47, and gets its six sectors the way it would from a disk.
+
 The loader is not in the filesystem.  Disk 2's track 0 -- a reserved track no
 directory entry covers -- holds it in sectors &41 to &43, and cpc_dsk.py does
 not list it because it is not a file.  BOOT.BAS runs DISC.BIN, twelve bytes of
@@ -43,34 +48,42 @@ relocates itself a byte down with LDDR before handing on.  There is a real
 anti-tamper at &1def as well -- read (0000), compare &f3, and on a match LDDR
 over all of memory and hang.
 
-The last layer copies 547 bytes to &a200 and jumps there.  That code sets the
-stack, banks the gate array with &7f8d, clears everything but itself, and then
-scans upward from &0600 for a byte &44, reads a pointer out of the record it
-finds and calls it.  That is where this stops: &0600 is filled by sectors this
-does not read, and the gate array write means the memory map changes, neither
-of which is modelled here.  The next step is a Gate Array and an FDC.
+The last layer copies 547 bytes to &a200 and jumps there, and this stops at
+that hand-over.  What runs there is readable in the dump: it sets the stack,
+writes &7f8d and then &89 to the Gate Array -- mode 1, lower ROM off, upper
+ROM on -- clears every byte outside itself, then scans up from &0600 for a
+byte &44, takes a pointer out of the record it finds, patches it into the call
+at &a243, and calls &0044 first.
 
-z80emu.py is the interpreter, R exact to the opcode fetch and LDDR counted at
-two per byte moved.
+The scan does terminate: with low memory cleared it matches on the &44 in its
+own ld a,&44 at &a22f, and the pointer it lifts is &2303.  The call to &0044
+is what this cannot follow.  Low memory has just been cleared, so the call
+runs into zeros and slides back up into the loader, which clears and scans
+again.  Either the lower ROM is meant to be paged in there and the Gate Array
+write means something other than what is assumed above, or sectors this does
+not read are meant to be sitting under it.  A ROM image would settle it.
 """
 import sys, collections
 
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-import z80emu
+import z80emu, cpc_fdc
 from cpc_dsk import sectors
 
-BOOT_TRACK, FIRST, LAST = 0, 0x42, 0x47
+BOOT_TRACK, BOOT_SECTOR = 0, 0x41
+BOOT_ADDR = 0x0100
 LOAD = 0x1D83
 RELOC = 0xA200
 
 
-def boot(image, steps=1_000_000):
+def boot(image, steps=8_000_000):
     sec, _ = sectors(image)
-    blob = b"".join(sec[(BOOT_TRACK, 0, r)] for r in range(FIRST, LAST + 1))
     mem = bytearray(0x10000)
-    mem[LOAD:LOAD + len(blob)] = blob
+    mem[BOOT_ADDR:BOOT_ADDR + 512] = sec[(BOOT_TRACK, 0, BOOT_SECTOR)]
+    machine = cpc_fdc.Machine(sec)
     cpu = z80emu.Z80(mem)
-    cpu.pc = LOAD
+    cpu.pc = BOOT_ADDR
+    cpu.io = machine.io
+    cpu.machine = machine
     loops, seen = [], set()
     for _ in range(steps):
         p = cpu.pc
@@ -80,13 +93,14 @@ def boot(image, steps=1_000_000):
         if p == RELOC:
             break
         cpu.step()
-    return cpu, blob, loops
+    return cpu, machine, loops
 
 
 def main(image, out=None):
-    cpu, blob, loops = boot(image)
-    print("  loaded sectors &%02x..&%02x (%d bytes) at %04x"
-          % (FIRST, LAST, len(blob), LOAD))
+    cpu, machine, loops = boot(image)
+    print("  booted sector &%02x at %04x" % (BOOT_SECTOR, BOOT_ADDR))
+    print("  FDC commands: %s" % "; ".join(machine.fdc.log))
+    print("  Gate Array RMR=%02x, screen mode %d" % (machine.rmr, machine.mode))
     print("  R-keyed decrypt loops, in the order they ran:")
     for p, hl, bc, ix in loops:
         print("     %04x   hl=%04x bc=%04x%s" % (p, hl, bc,
