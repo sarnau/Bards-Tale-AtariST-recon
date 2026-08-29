@@ -99,28 +99,33 @@ patch lands inside the icon's own box on screen.  The eye holds for 25 ticks
 and then blinks in five, the carpet ripples in 2, 3, 3, 2, and the flame runs
 four frames a tick apart.
 
-Still unsolved, and written out as .bin: eight blocks at the end of big_city,
-four of 9480 bytes and four of 14656.  They are not pictures -- the loader asks
-for them with the allocator's flag 1 while every buffer it draws from asks for
-flag 2, MEMF_CHIP -- and they are not one bitmap either.  They are slice
-atlases for the city's perspective view, and the indexes that cut them up are
-all in the big_city node's data hunk:
+big_city's other eight blocks are the perspective side walls, and they are the
+one thing here that is not a plain bitmap.  Four hold six slices and four hold
+eight, one slice per depth, and each slice is two halves: the left wall and
+the right, mirrored about the middle of the 112-pixel window.  The drawing
+code is the big_city node's hunk 3 at +0x9aa, and the tables it reads are all
+in that node's data hunk:
 
-  +0x00  twenty longs, and four more at +0x70: the loaded blocks' pointers
-  +0x50  four rows of eight x boundaries -- 0, 34, 44, 51, 61, 68, 78, 111 for
-         the nearest -- seven spans across the 112-pixel window, a row per
-         distance
-  +0x80  nine offsets into a block, counted in words
-  +0x92  eight records of seven longs; the drawing code reads the fifth and
-         sixth as y coordinates and reduces them by 16, and the seventh is a
-         further word offset
+  +0x00  twenty longs and +0x70 four more: the loaded blocks
+  +0x80  nine word offsets, the start of each slice within a block
+  +0x92  eight records of seven longs.  The first four are the left half's
+         rectangle -- x0, y0, x1, y1, with the x values 16 too high and the y
+         values 15 too high -- the next two are the right half's x values, and
+         the seventh is where the right half starts, in words.
 
-The reader is that node's hunk 3 at +0x9aa: block = table[+0x6c + n*4], slice =
-block + table[+0x80 + i*2] * 2, then the record at +0x92 + i*28 supplies the
-rest.  So a slice is not a rectangle of one size and no single width can fit a
-whole block, which is why every attempt to read one as a bitmap came out as
-noise.  Cutting them up properly needs the perspective routine read through,
-which is not done here.
+A half is (x1>>4) - (x0>>4) + 1 words wide, y1 - y0 + 1 rows tall and four
+planes, and the planes are interleaved by row rather than stored one after
+another.  That is what settles it: every one of the eight slices comes to
+exactly the size the offset table gives it, left half plus right half, and the
+right half begins at exactly the halfway point the seventh long names.
+
+The destination is not the screen but the 112x88 view buffer, addressed as
+seven words a row -- the code walks four plane pointers 0x4d0 apart, which is
+14 bytes by 88 rows.  Reading these as one bitmap was never going to work: a
+slice is a rectangle whose size changes with depth, and the block is a stack
+of eight of them.
+
+Still unsolved: nothing here.
 """
 import os, struct, sys, zlib
 
@@ -161,7 +166,45 @@ SCREEN_BPR = 40                           # the 320-wide screen the patches addr
 
 CITY_PALETTE = 32                         # sixteen words, read on its own
 CITY_PICTURES = (16, 0x9A0, (14, 44))     # count, bytes, (bpr, rows)
-CITY_OTHER = ((4, 0x2508), (4, 0x3940))   # not pictures; see the note above
+CITY_OTHER = ((4, 0x2508, 6), (4, 0x3940, 8))   # count, bytes, slices each
+
+# From the big_city node's data hunk: slice starts, in words, and the eight
+# seven-long geometry records.  Transcribed rather than read at run time,
+# because they live in an overlay of the crunched executable.
+CITY_SLICE = (0x0, 0x190, 0x350, 0x620, 0x998, 0xdb8, 0x1268, 0x15e8, 0x1a38)
+CITY_RECT = ((0x28, 0x2b, 0x3d, 0x43, 0x53, 0x68, 0xc8),
+             (0x23, 0x29, 0x3b, 0x44, 0x55, 0x6d, 0xe0),
+             (0x1d, 0x28, 0x3a, 0x45, 0x56, 0x74, 0x168),
+             (0x18, 0x24, 0x37, 0x48, 0x59, 0x79, 0x1bc),
+             (0x11, 0x1f, 0x34, 0x4a, 0x5c, 0x7f, 0x210),
+             (0x11, 0x1c, 0x31, 0x4d, 0x5f, 0x7f, 0x258),
+             (0x11, 0x18, 0x2e, 0x4f, 0x63, 0x7f, 0x1c0),
+             (0x11, 0x11, 0x25, 0x55, 0x6a, 0x7f, 0x228))
+
+
+def slice_shape(n):
+    """(left x0, right x0, words wide, rows) for slice n."""
+    r = CITY_RECT[n]
+    x0, y0, x1, y1 = r[0] - 0x10, r[1] - 0x0F, r[2] - 0x10, r[3] - 0x0F
+    return x0, r[4] - 0x10, (x1 >> 4) - (x0 >> 4) + 1, y1 - y0 + 1
+
+
+def interleaved_png(path, data, pal, words, rows):
+    """Four planes, interleaved a row at a time -- not plane-major."""
+    rgb = [(((c >> 8) & 15) * 17, ((c >> 4) & 15) * 17, (c & 15) * 17) for c in pal]
+    out = []
+    for y in range(rows):
+        px = [0] * (words * 16)
+        for p in range(4):
+            o = y * words * 2 * 4 + p * words * 2
+            for i in range(words * 2):
+                v = data[o + i]
+                if v:
+                    for b in range(8):
+                        if v >> (7 - b) & 1:
+                            px[i * 8 + b] |= 1 << p
+        out.append([rgb[v] for v in px])
+    write_png(path, out, 2)
 
 
 # ---- the RLE layer --------------------------------------------------------
@@ -411,7 +454,7 @@ def do_views(boot, out, log):
     os.makedirs(os.path.join(out, "city_view"), exist_ok=True)
     raw = unhuff(open(os.path.join(boot, "bards_data/big_city"), "rb").read())
     count, n, (bpr, rows) = CITY_PICTURES
-    total = CITY_PALETTE + count * n + sum(c * s for c, s in CITY_OTHER)
+    total = CITY_PALETTE + count * n + sum(c * s for c, s, _ in CITY_OTHER)
     if total != len(raw):
         raise SystemExit("big_city is %d bytes, the loader accounts for %d"
                          % (len(raw), total))
@@ -423,14 +466,25 @@ def do_views(boot, out, log):
         at += n
     log("big_city: %d building fronts at %dx%d, behind a sixteen-word palette"
         % (count, bpr * 8, rows))
-    os.makedirs(os.path.join(out, "unsolved"), exist_ok=True)
-    for c, s in CITY_OTHER:
-        for i in range(c):
-            open(os.path.join(out, "unsolved", "big_city_%d_%d.bin" % (s, i)),
-                 "wb").write(raw[at:at + s])
-            at += s
-    log("big_city: %d blocks the loader keeps out of chip memory left as .bin"
-        % sum(c for c, _ in CITY_OTHER))
+    os.makedirs(os.path.join(out, "city_walls"), exist_ok=True)
+    walls = 0
+    for count, size, nslice in CITY_OTHER:
+        for k in range(count):
+            blk = raw[at:at + size]
+            at += size
+            for n in range(nslice):
+                lx, rx, w, h = slice_shape(n)
+                half = w * 2 * h * 4
+                base = CITY_SLICE[n] * 2
+                for side, o, x in (("l", base, lx), ("r", base + half, rx)):
+                    interleaved_png(
+                        os.path.join(out, "city_walls",
+                                     "wall%d_%02d_depth%d_%s_x%d.png"
+                                     % (size, k, n, side, x)),
+                        blk[o:o + half], pal, w, h)
+                    walls += 1
+    log("big_city: %d wall slices, %d depths on the wide blocks and %d on the "
+        "narrow, each a left and a right half" % (walls, 8, 6))
 
 
 def do_icons(boot, out, log):
