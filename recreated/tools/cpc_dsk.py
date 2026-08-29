@@ -34,59 +34,42 @@ CAS IN OPEN, loads it to &0200 with CAS IN DIRECT, copies a 371-byte table to
 &0050 and then erases the copy it came from, sets mode 0, programs the gate
 array with seventeen ink values from a table at &4760, and jumps to &0c31.
 
-The real loader is not in the filesystem at all.  Disk 2's track 0 -- one of
-the two reserved tracks, which no directory entry covers -- holds code in
-sectors &41, &42 and &43, and cpc_dsk.py will not show it because it is not a
-file.  DISC.BIN, the twelve-byte protected BASIC program BOOT.BAS runs, is
-what starts it.
+Every file whose type byte is odd -- 1 for protected BASIC, 3 for protected
+binary -- is enciphered, and with the same thing: a fixed 128-byte keystream,
+XORed, repeating.  KEY below is it.  Nothing on the disks generates it and it
+is not in any Amstrad ROM; it is the game's own, and it is applied on the way
+in rather than by anything in the files, which is why no amount of staring at
+them turned it up.  BOOT.BIN is type 2 and is not enciphered, which is the
+control: XOR it with KEY and its entropy goes up, from 5.72 to 7.86.
 
-Sector &41 is a uPD765 driver: it talks to the floppy controller directly at
-ports &FA7E and &FB7E, with its command blocks at &01c9 to &01d2, so it reads
-the disk without AMSDOS and without the firmware.  It ends jp &1d83.
+It was recovered by running the loader.  cpc_boot.py boots the machine from
+sector &41 with an emulated uPD765 and the Amstrad ROMs, the track-0 chain
+brings the firmware up and loads BOOT.BIN, BOOT.BIN opens "bard1" and loads it
+to &0200, and the plaintext is then simply sitting in memory: XOR it against
+the bytes on the disk and the keystream falls out, repeating every 128.
+Decrypting BARD1.BIN with it reproduces the loaded image byte for byte.
 
-Sectors &42 and &43 load contiguously at &1d83 and are a self-decrypting chain
-keyed on the Z80 R register -- the memory refresh counter, which advances one
-per opcode fetch and is therefore a key you cannot read off the disk.  The
-first layer is
+What comes out is unmistakable.  BARD1.BIN holds the keyboard table
+"Z43EWSDCX65RTGFBV87UYHJN 09OILKM," and the roster the game ships with --
+BRIAN THE FIST, EL CID, SAMSON, MERLIN, OMAR -- and a name that is not the
+game's, EREMY THORPE, the J eaten by the sixteen-byte boundary the string
+starts on.  BOOT.BIN's call into &096e lands on xor a / ld (hl),a / dec hl /
+djnz, which is exactly the clear-memory routine its hl and b are set up for.
 
-    ld a,r ; xor (hl) ; xor d ; ld (hl),a ; ld d,a ; inc hl ; dec bc ; inc d
+The loader itself is not in the filesystem.  Disk 2's track 0 -- a reserved
+track no directory entry covers -- holds it in sectors &41 to &43.  BOOT.BAS
+runs DISC.BIN, twelve bytes of protected BASIC, and that starts the sector.
+Sector &41 is a uPD765 driver talking to the controller at ports &FA7E and
+&FB7E, so no AMSDOS and no firmware; its command blocks decode as
 
-so plain = R ^ cipher ^ d with d carrying plain + 1 into the next byte, R
-starting at 7 from ld r,a and advancing 13 an iteration.  Later layers differ:
-plain = R ^ cipher over a shorter span, a pass that decrements every byte in a
-range and another that increments it, and
+    01c9  03 0f 00 00              seek, drive 0, cylinder 0
+    01cd  01 08                    sense interrupt status
+    01cf  02 4a 00                 read id, MFM
+    01d2  09 46 00 00 00 42 02 47 2a ff
+                                   read data, R=&42 EOT=&47 -- six sectors
 
-    ld a,r ; xor ixh ; sub (hl) ; xor ixl ; ld (hl),a
-
-where IX is not a constant in the code but recovered by call to the next
-instruction and pop ix, so it equals the address being decrypted.  Every layer
-ends by relocating itself one byte down with lddr and jumping into what it has
-just decrypted, and each covers a little less than the one before.
-
-There is an anti-tamper at &1def: read (0000), compare with &f3, and if it
-matches, lddr over the whole of memory and hang on a jr to itself.
-
-z80emu.py is an interpreter written for this, R exact to the opcode fetch,
-LDDR included -- eight layers unfold in it without any of the guesswork about
-refresh counts that peeling by hand needs.  It stops where the chain reaches a
-wipe, which is expected: this starts at &1d83 rather than at the boot sector,
-so the machine state the later layers check has never been set up.  Emulating
-the FDC well enough to start from sector &41 is the next step.
-
-Separately, and not part of that chain, the seventeen data files are a
-two-time pad.  XOR any two and the entropy falls to 7.05 on average and to
-2.91 for the closest pair, against 7.99 for either XORed with random bytes;
-one pair matches at 72.7% of positions including a run of 6053 identical
-bytes.  Twenty-four positions in the first sixty-four hold the same byte in
-all seventeen.  Take the modal byte at each position and XOR it out and every
-file resolves into six three-byte records, 00 lo hi, whose 16-bit fields are
-small and round -- compressed streams sharing items would not do that.
-BARD1.BIN and EDITOR.BIN are not on that keystream.
-
-Two candidates ruled out along the way: it is not the Huffman codec the other
-three ports share -- the offsets that look promising decode to output that is
-half one byte value, which is a misparsed tree, and decoded EDITOR.BIN is not
-Z80 code -- and it is not a repeating XOR.
+which it reads to &1d83 before jumping there.  cpc_boot.py describes what
+happens next.
 """
 import os, struct, sys
 
@@ -174,6 +157,30 @@ def header(d):
 
 TYPES = {0: "BASIC", 1: "protected BASIC", 2: "binary", 3: "protected binary"}
 
+# The 128-byte keystream, lifted by running the loader; see above.
+KEY = bytes((
+    0xAB, 0x2C, 0xED, 0xEA, 0x6C, 0x37, 0x3F, 0xEC,
+    0x9B, 0xDF, 0x7A, 0x0C, 0x3B, 0xD4, 0x6D, 0xF5,
+    0x04, 0x44, 0x03, 0x11, 0xDF, 0x59, 0x8F, 0x21,
+    0x73, 0x7A, 0xCC, 0x83, 0xDD, 0x30, 0x6A, 0x30,
+    0xD3, 0x8F, 0x02, 0xF0, 0x60, 0x6B, 0x94, 0xE4,
+    0xB7, 0xF3, 0x03, 0xA8, 0x60, 0x88, 0xF0, 0x43,
+    0xE8, 0x8E, 0x43, 0xA0, 0xCA, 0x84, 0x31, 0x53,
+    0xF3, 0x1F, 0xC9, 0xE8, 0xAD, 0xC0, 0xBA, 0x6D,
+    0x93, 0x08, 0xD4, 0x6A, 0x2C, 0xB2, 0x07, 0x27,
+    0xC0, 0x99, 0xEE, 0x89, 0xAF, 0xC3, 0x53, 0xAB,
+    0x2B, 0x34, 0x5C, 0x2F, 0x13, 0xEE, 0xAA, 0x2C,
+    0xD9, 0xF4, 0xBC, 0x12, 0xB3, 0xC5, 0x1C, 0x68,
+    0x01, 0x20, 0x2C, 0xFA, 0x77, 0xA6, 0xB5, 0xA4,
+    0xFC, 0x9B, 0xF1, 0x32, 0x5B, 0xC3, 0x70, 0x77,
+    0x85, 0x36, 0xBE, 0x5B, 0x8C, 0xC8, 0xB5, 0xC2,
+    0xF0, 0x0B, 0x98, 0x0F, 0x36, 0x9D, 0xD8, 0x96,
+))
+
+
+def decipher(body):
+    return bytes(b ^ KEY[i % len(KEY)] for i, b in enumerate(body))
+
 
 def main(image, out=None):
     sec, ntr = sectors(image)
@@ -189,11 +196,14 @@ def main(image, out=None):
     for name, d in fs.items():
         h = header(d)
         body = d[128:128 + h["length"]] if h else d
+        if h and h["type"] & 1:                      # 1 and 3 are enciphered
+            body = decipher(body)
         if out:
             open(os.path.join(out, name), "wb").write(body)
-        print("  %-12s %6d bytes  %-17s load %04x entry %04x"
+        print("  %-12s %6d bytes  %-17s load %04x entry %04x%s"
               % (name, len(body), TYPES.get(h["type"], "?") if h else "no header",
-                 h["load"] if h else 0, h["entry"] if h else 0))
+                 h["load"] if h else 0, h["entry"] if h else 0,
+                 "  deciphered" if h and h["type"] & 1 else ""))
     print("\n  %d files%s" % (len(fs), " -> %s" % out if out else ""))
 
 

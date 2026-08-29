@@ -21,11 +21,12 @@ may move, bit 6 DIO gives the direction, bit 5 EXM marks the execution phase.
 Its transfer loop reads the status, waits for RQM, and treats EXM as "another
 byte to come", which is the ordinary non-DMA read.
 
-Commands implemented are the ones sector &41 issues -- SPECIFY, RECALIBRATE,
-SEEK, SENSE INTERRUPT STATUS, READ ID and READ DATA.  READ DATA walks from R
-to EOT, which is how six sectors arrive from one command.  Anything else
-raises rather than returning a plausible-looking zero, because a loader that
-silently gets the wrong bytes is worse than one that stops.
+Commands implemented are SPECIFY, RECALIBRATE, SEEK, SENSE INTERRUPT STATUS,
+READ ID and READ DATA -- the ones sector &41 issues, and the ones AMSDOS needs
+to read a file.  READ DATA walks from R to EOT, which is how six sectors
+arrive from one command.  Anything else answers the way the chip does, with
+ST0 = &80 for an invalid command, rather than being refused: AMSDOS probes
+with commands it does not expect to work.
 """
 CMD_LEN = {0x03: 3, 0x07: 2, 0x08: 1, 0x0F: 3, 0x0A: 2, 0x06: 9, 0x4A: 2, 0x46: 9,
            0x66: 9, 0x4C: 9, 0x42: 9, 0x45: 9, 0x05: 9, 0x11: 9, 0x0D: 6, 0x4D: 6}
@@ -74,8 +75,11 @@ class FDC:
         self.cmd.append(v)
         base = self.cmd[0] & 0x1F
         want = CMD_LEN.get(self.cmd[0], CMD_LEN.get(base))
-        if want is None:
-            raise NotImplementedError("FDC command %02X" % self.cmd[0])
+        if want is None:                      # a real controller answers
+            self.result = [0x80]              # ST0 = invalid command
+            self.phase = "result"
+            self.cmd = []
+            return
         if len(self.cmd) >= want:
             self.execute()
             self.cmd = []
@@ -118,7 +122,8 @@ class FDC:
             self.phase = "exec" if out else "result"
             self.result = [0x40 if not out else 0, 0, 0, C, H, r, N]
             return
-        raise NotImplementedError("FDC command %02X" % c[0])
+        self.result = [0x80]                  # invalid command
+        self.phase = "result"
 
 
 class Machine:
