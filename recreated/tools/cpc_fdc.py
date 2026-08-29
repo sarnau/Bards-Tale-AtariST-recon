@@ -8,6 +8,7 @@ them on the high byte of BC:
     &FA7E   motor on/off
     &FB7E   main status register, read
     &FB7F   data register, read and write
+    &DFxx   upper ROM select -- 0 is BASIC, 7 is AMSDOS
     &7Fxx   Gate Array; a value with the top two bits 10 is the ROM/mode
             register: bits 0-1 the screen mode, bit 2 the LOWER ROM disable
             and bit 3 the UPPER ROM disable.  That way round, not the other:
@@ -134,7 +135,7 @@ class Machine:
         if self.mem is None:
             return
         self.mem.lo_on = not (rmr & 0x04) and self.mem.lo is not None
-        self.mem.hi_on = not (rmr & 0x08) and self.mem.hi is not None
+        self.mem.hi_on = not (rmr & 0x08)
 
     def io(self, port, value=None):
         hi = port >> 8
@@ -148,6 +149,9 @@ class Machine:
             self.fdc.write_data(value); return
         if hi == 0xFA:
             self.fdc.motor = value & 1; return
+        if hi == 0xDF:                        # upper ROM select
+            self.mem.sel = value
+            return
         if hi & 0xC0 == 0x40 or hi == 0x7F:   # Gate Array
             if value & 0xC0 == 0x80:
                 self.rmr = value

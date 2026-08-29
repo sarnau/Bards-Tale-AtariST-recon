@@ -65,11 +65,37 @@ the LOWER ROM disable and bit 3 the UPPER.  The ROM settles it -- its reset at
 &0000 is ld bc,&7f89 / out (c),c, executed while running from the lower ROM,
 so &89 with bit 2 clear must be leaving that ROM paged in.
 
-Give it a ROM image and the call into &0044 runs and returns properly, which
-is as far as this goes.  What follows is the firmware's own cold start, and
-that wants a CRTC, a PSG and interrupt timing this does not have: it settles
-in the ROM at &0316, a loop scanning for a byte with bit 7 set, walking over
-RAM the loader has just cleared.
+Give it a ROM image and the call into &0044 runs and returns, and what the
+loader does next settles what the whole track-0 chain is for.  At &a255 it
+disables the ROMs, calls KL INIT BACK with ROM 7 to bring AMSDOS up, logs a
+"DISC" RSX with KL LOG EXT, then CAS IN OPEN of the twelve characters at
+&a2b8 -- "BOOT    .BIN" -- CAS IN DIRECT to &7bd4, and call &7bd4.  So the
+whole encrypted chain exists to start the firmware and hand over to an
+ordinary AMSDOS file, and BOOT.BIN takes it from there: open "bard1", CAS IN
+DIRECT to &0200, then call &096e inside it.
+
+That last call is the open question, because it says BARD1.BIN must be plain
+Z80 when it lands at &0200, and the file on the disk is 7.98 bits a byte with
+&096e and &0c31 both decoding to nonsense.  The extraction is not the problem;
+it has now been checked against everything available:
+
+  * AMSDOS's own XDPB for SYSTEM format, at &ca43 in the disc ROM, gives
+    OFF=2 reserved tracks, BSH=3 for 1024-byte blocks, DRM=63, first sector
+    id &41, 9 sectors a track and no skew -- every parameter cpc_dsk.py uses
+  * every AMSDOS header checksum agrees
+  * no track holds a duplicate sector id, so nothing is being dropped
+  * BOOT.BIN comes out of the same reader, across the same kind of block
+    boundary, as perfect Z80
+
+Ruled out as well: the Huffman codec the other ports share, a repeating XOR,
+and AMSDOS type 3 meaning encrypted -- there is no decryption anywhere in the
+disc ROM, the flag only marks a file.
+
+What is left is the gap between KL INIT BACK and call &7bd4: KL LOG EXT at
+&a267 and the call to &001b at &a26b are exactly where a patched disc handler
+would be installed, and BOOT.BIN is read before any such patch could bite
+while bard1 is read after it.  Following that needs AMSDOS actually running,
+which needs a CRTC and a PSG this does not have.
 """
 import sys, collections
 

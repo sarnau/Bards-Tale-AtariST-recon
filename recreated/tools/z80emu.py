@@ -9,17 +9,25 @@ class Mem:
     in; writes always land in RAM, which is what makes the OS's own
     ld a,(hl) / ld (hl),a at &0047 copy ROM into RAM."""
 
-    def __init__(self, ram, lo=None, hi=None):
-        self.ram, self.lo, self.hi = ram, lo, hi
+    def __init__(self, ram, lo=None, roms=None):
+        self.ram, self.lo = ram, lo
+        self.roms = roms or {}          # upper ROM number -> 16K image
+        self.sel = 0                    # what port &DFxx last selected
         self.lo_on = self.hi_on = False
+
+    @property
+    def hi(self):
+        return self.roms.get(self.sel) or self.roms.get(0)
 
     def __getitem__(self, a):
         if type(a) is slice:
             return self.ram[a]
         if self.lo_on and a < 0x4000:
             return self.lo[a]
-        if self.hi_on and a >= 0xC000:
-            return self.hi[a - 0xC000]
+        if a >= 0xC000 and self.hi_on:
+            r = self.hi
+            if r is not None:
+                return r[a - 0xC000]
         return self.ram[a]
 
     def __setitem__(self, a, v):
