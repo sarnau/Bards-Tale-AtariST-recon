@@ -9,7 +9,11 @@ them on the high byte of BC:
     &FB7E   main status register, read
     &FB7F   data register, read and write
     &7Fxx   Gate Array; a value with the top two bits 10 is the ROM/mode
-            register, whose bits 2 and 3 disable the upper and lower ROM
+            register: bits 0-1 the screen mode, bit 2 the LOWER ROM disable
+            and bit 3 the UPPER ROM disable.  That way round, not the other:
+            the OS ROM's own reset at &0000 is ld bc,&7f89 / out (c),c and it
+            is executing from the lower ROM while it does it, so &89 -- bit 2
+            clear -- must be leaving the lower ROM paged in.
 
 The main status register is what the loader spins on: bit 7 RQM says a byte
 may move, bit 6 DIO gives the direction, bit 5 EXM marks the execution phase.
@@ -119,10 +123,18 @@ class FDC:
 class Machine:
     """The bits of a CPC the loader touches: the FDC and the Gate Array."""
 
-    def __init__(self, sectors):
+    def __init__(self, sectors, mem=None):
         self.fdc = FDC(sectors)
+        self.mem = mem
         self.rmr = 0
         self.mode = 1
+        self.bank(0)
+
+    def bank(self, rmr):
+        if self.mem is None:
+            return
+        self.mem.lo_on = not (rmr & 0x04) and self.mem.lo is not None
+        self.mem.hi_on = not (rmr & 0x08) and self.mem.hi is not None
 
     def io(self, port, value=None):
         hi = port >> 8
@@ -140,4 +152,5 @@ class Machine:
             if value & 0xC0 == 0x80:
                 self.rmr = value
                 self.mode = value & 3
+                self.bank(value)
         return

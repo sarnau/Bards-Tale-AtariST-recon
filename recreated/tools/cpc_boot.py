@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot the Amstrad CPC loader in an emulator and dump what it decrypts.
 
-    cpc_boot.py <disk2.dsk> [<out.bin>]
+    cpc_boot.py <disk2.dsk> [<out.bin>] [<os.rom>]
 
 This starts where the machine does, at sector &41 loaded to &0100, with the
 uPD765 and Gate Array in cpc_fdc.py behind the ports.  The loader asks the
@@ -48,20 +48,28 @@ relocates itself a byte down with LDDR before handing on.  There is a real
 anti-tamper at &1def as well -- read (0000), compare &f3, and on a match LDDR
 over all of memory and hang.
 
-The last layer copies 547 bytes to &a200 and jumps there, and this stops at
-that hand-over.  What runs there is readable in the dump: it sets the stack,
-writes &7f8d and then &89 to the Gate Array -- mode 1, lower ROM off, upper
-ROM on -- clears every byte outside itself, then scans up from &0600 for a
-byte &44, takes a pointer out of the record it finds, patches it into the call
-at &a243, and calls &0044 first.
+The last layer copies 547 bytes to &a200 and jumps there.  That code sets the
+stack, writes &7f8d and then &89 to the Gate Array, clears every byte outside
+itself, and then does something worth describing.
 
-The scan does terminate: with low memory cleared it matches on the &44 in its
-own ld a,&44 at &a22f, and the pointer it lifts is &2303.  The call to &0044
-is what this cannot follow.  Low memory has just been cleared, so the call
-runs into zeros and slides back up into the loader, which clears and scans
-again.  Either the lower ROM is meant to be paged in there and the Gate Array
-write means something other than what is assumed above, or sectors this does
-not read are meant to be sitting under it.  A ROM image would settle it.
+It scans upward from &0600 for a byte &44, takes the two bytes three further
+on as an address, patches that into the call at &a243, and calls &0044 before
+it.  With the lower ROM paged in -- and &89 is what pages it in -- the scan is
+running over the OS ROM, and it stops at &0655, where the ROM's own boot does
+call &0044 then call &08bd.  So it lifts &08bd out of the ROM and replays the
+OS's own two initialisation calls.  It never hardcodes either address, which
+is how it survives the 464, 664 and 6128 having different ROMs.
+
+The Gate Array bits are the other way round from the obvious reading: bit 2 is
+the LOWER ROM disable and bit 3 the UPPER.  The ROM settles it -- its reset at
+&0000 is ld bc,&7f89 / out (c),c, executed while running from the lower ROM,
+so &89 with bit 2 clear must be leaving that ROM paged in.
+
+Give it a ROM image and the call into &0044 runs and returns properly, which
+is as far as this goes.  What follows is the firmware's own cold start, and
+that wants a CRTC, a PSG and interrupt timing this does not have: it settles
+in the ROM at &0316, a loop scanning for a byte with bit 7 set, walking over
+RAM the loader has just cleared.
 """
 import sys, collections
 
@@ -75,12 +83,15 @@ LOAD = 0x1D83
 RELOC = 0xA200
 
 
-def boot(image, steps=8_000_000):
+def boot(image, steps=8_000_000, rom=None):
     sec, _ = sectors(image)
-    mem = bytearray(0x10000)
-    mem[BOOT_ADDR:BOOT_ADDR + 512] = sec[(BOOT_TRACK, 0, BOOT_SECTOR)]
-    machine = cpc_fdc.Machine(sec)
-    cpu = z80emu.Z80(mem)
+    ram = bytearray(0x10000)
+    ram[BOOT_ADDR:BOOT_ADDR + 512] = sec[(BOOT_TRACK, 0, BOOT_SECTOR)]
+    mem = z80emu.Mem(ram, bytearray(open(rom, "rb").read()) if rom else None)
+    machine = cpc_fdc.Machine(sec, mem)
+    mem.lo_on = False               # |CPM has already paged the lower ROM out
+    cpu = z80emu.Z80(bytearray(0x10000))
+    cpu.m = mem
     cpu.pc = BOOT_ADDR
     cpu.io = machine.io
     cpu.machine = machine
@@ -90,14 +101,16 @@ def boot(image, steps=8_000_000):
         if cpu.m[p] == 0xED and cpu.m[(p + 1) & 0xFFFF] == 0x5F and p not in seen:
             seen.add(p)
             loops.append((p, cpu.gethl(), cpu.getbc(), cpu.ix))
-        if p == RELOC:
+        if p == RELOC and rom is None:
             break
         cpu.step()
+        if cpu.steps % 1200 == 0:
+            cpu.irq()
     return cpu, machine, loops
 
 
-def main(image, out=None):
-    cpu, machine, loops = boot(image)
+def main(image, out=None, rom=None):
+    cpu, machine, loops = boot(image, rom=rom)
     print("  booted sector &%02x at %04x" % (BOOT_SECTOR, BOOT_ADDR))
     print("  FDC commands: %s" % "; ".join(machine.fdc.log))
     print("  Gate Array RMR=%02x, screen mode %d" % (machine.rmr, machine.mode))
@@ -105,13 +118,13 @@ def main(image, out=None):
     for p, hl, bc, ix in loops:
         print("     %04x   hl=%04x bc=%04x%s" % (p, hl, bc,
               "  ix=%04x" % ix if ix else ""))
-    print("  reached %04x" % cpu.pc)
+    print("  reached %04x%s" % (cpu.pc, " (in the OS ROM)" if rom and cpu.pc < 0x4000 else ""))
     if out:
         open(out, "wb").write(bytes(cpu.m))
         print("\n  memory image -> %s" % out)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
-        raise SystemExit("cpc_boot.py <disk2.dsk> [<out.bin>]")
+    if len(sys.argv) not in (2, 3, 4):
+        raise SystemExit("cpc_boot.py <disk2.dsk> [<out.bin>] [<os.rom>]")
     main(*sys.argv[1:])

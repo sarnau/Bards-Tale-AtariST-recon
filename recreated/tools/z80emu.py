@@ -4,6 +4,31 @@ The R register is the point of it: these loaders key their decryption on the
 memory refresh counter, so R has to advance exactly one per opcode fetch,
 prefix bytes included.
 """
+class Mem:
+    """RAM with the CPC's ROMs over it.  Reads see a ROM where one is paged
+    in; writes always land in RAM, which is what makes the OS's own
+    ld a,(hl) / ld (hl),a at &0047 copy ROM into RAM."""
+
+    def __init__(self, ram, lo=None, hi=None):
+        self.ram, self.lo, self.hi = ram, lo, hi
+        self.lo_on = self.hi_on = False
+
+    def __getitem__(self, a):
+        if type(a) is slice:
+            return self.ram[a]
+        if self.lo_on and a < 0x4000:
+            return self.lo[a]
+        if self.hi_on and a >= 0xC000:
+            return self.hi[a - 0xC000]
+        return self.ram[a]
+
+    def __setitem__(self, a, v):
+        self.ram[a] = v
+
+    def __len__(self):
+        return len(self.ram)
+
+
 class Z80:
     def __init__(self, mem):
         self.m = bytearray(mem) if len(mem) == 0x10000 else bytearray(0x10000)
@@ -69,6 +94,13 @@ class Z80:
         else:
             r=a-v; self.f=self.SZ(r&0xFF)|(1 if r<0 else 0)|2; return
         self.a=r&0xFF
+    def irq(self):
+        """The Gate Array's 300 Hz interrupt, IM 1: push and vector to &0038."""
+        if not self.iff:
+            return False
+        self.iff=0
+        self.push(self.pc); self.pc=0x0038
+        return True
     def step(self):
         self.steps+=1
         op=self.fetch()
