@@ -2211,7 +2211,7 @@ short spell_summon_special(void);        /* 0001894C */
 short spell_apport_arcane(void);         /* 00018D58 */
 void print_padded_number(short a1, byte a2); /* 000190F0 */
 short resolve_melee_attack(ushort a1);   /* 00019140 */
-long find_item_slot(short party_slot, BT_ITEM item); /* 00019544 */
+short find_item_slot(short party_slot, BT_ITEM item); /* 00019544 */
 void refresh_all_cast_rows(void);        /* 000195D6 */
 short prompt_name_input(void);           /* 00019624 */
 short strlen(char * s);                  /* 0001965E */

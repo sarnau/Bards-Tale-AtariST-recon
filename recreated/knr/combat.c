@@ -3637,21 +3637,21 @@ LAB_00019382:
 
 /* ---- find_item_slot  00019544 ---- */
 
-long find_item_slot(party_slot, item)
+short find_item_slot(party_slot, item)
 short party_slot;
 BT_ITEM item;
 {
-  ushort hi;
-  short at;
-  long found;
+  ushort uVar1;
+  short local_6;
+  long iVar2;
   
-  hi = 0;
-  found = 0;
+  uVar1 = 0;
+  iVar2 = 0;
   if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
-    for (at = 0; hi = (ushort)((uint)found >> 0x10), at < 8; at = at + 1) {
-      found = at * 2 + g_party_slot_to_char[party_slot] * 100;
-      if (g_characters[g_party_slot_to_char[party_slot]].pItems[at] == 0) {
-        g_characters[g_party_slot_to_char[party_slot]].pItems[at] = item;
+    for (local_6 = 0; uVar1 = (ushort)((uint)iVar2 >> 0x10), local_6 < 8; local_6 = local_6 + 1) {
+      iVar2 = local_6 * 2 + g_party_slot_to_char[party_slot] * 100;
+      if (g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] == 0) {
+        g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] = item;
         return 1;
       }
     }

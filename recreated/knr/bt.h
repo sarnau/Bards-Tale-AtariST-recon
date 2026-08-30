@@ -2209,7 +2209,7 @@ short spell_summon_special();        /* 0001894C */
 short spell_apport_arcane();         /* 00018D58 */
 void print_padded_number(); /* 000190F0 */
 short resolve_melee_attack();   /* 00019140 */
-long find_item_slot(); /* 00019544 */
+short find_item_slot(); /* 00019544 */
 void refresh_all_cast_rows();        /* 000195D6 */
 short prompt_name_input();           /* 00019624 */
 short strlen();                  /* 0001965E */

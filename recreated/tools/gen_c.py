@@ -541,6 +541,9 @@ SIG_OVERRIDE = {
     # where a1 is a short, and the callee reads the high half of it.  K&R lets
     # them, so the call sites below say 0L and mean it.
     "prompt_cancel_only": "short prompt_cancel_only(short count, void *printer, long a, short a1)",
+    # It returns moveq #1 or clr.w D0 -- a word, not the long the decompiler
+    # typed it.  Its one caller reads (short)item_slot, which agrees.
+    "find_item_slot": "short find_item_slot(short party_slot, BT_ITEM item)",
     # Each of these is passed a second argument by every caller and reads only
     # the first.  K&R has no prototype to complain, so the original could do it
     # and the decompiler, seeing an unread parameter, dropped it.
@@ -1179,6 +1182,8 @@ def check_fixups_used():
 
 
 FIXUPS = [
+    ("long find_item_slot(short party_slot,BT_ITEM item)",
+     "short find_item_slot(short party_slot,BT_ITEM item)"),
     # An index the program computes in 32 bits and we in 16.  muls.w leaves a
     # long in D0; the program takes all of it with movea.l, we narrow with
     # movea.w, and the difference is that the original cast the subscript.  The
