@@ -93,6 +93,9 @@ open(sys.argv[2], "wb").write(
 		"$T/d.bin" "$W/DKRUN.PRG"
 	rm -rf "$T"
 	printf 'C:\\CP68.PRG| u.c u.i\r\nC:\\C068.PRG| u.i u.1 u.2 u.3 -f\r\nC:\\C168.PRG| u.1 u.2 u.s\r\n' > "$W/CMD.TXT"
+	# cc stops at "type return to continue" when it dislikes something, and
+	# nobody is at the keyboard; handle 0 reads newlines out of this instead.
+	awk 'BEGIN { while (i++ < 400) printf "\r\n" }' > "$W/KEYS.TXT"
 	echo "put the source in $W/U.C, edit $W/CMD.TXT if the compiler is not"
 	echo "the kit's, then autostart $W/DKRUN.PRG in Hatari; the assembly"
 	echo "lands beside it and the return codes in $W/LOG.TXT"

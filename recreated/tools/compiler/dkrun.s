@@ -11,6 +11,13 @@
 | and Pexecs each in turn, writing what each returned to C:\LOG.TXT, because a
 | program that ends lets the desktop wipe the console.
 |
+| The children's own console output goes to C:\ERR.TXT, by Fforcing handles 1
+| and 2 before they start -- a compiler's diagnostics are the whole point of
+| running it, and they would otherwise be gone before anyone could read them.
+| Handle 0 is Fforced to C:\KEYS.TXT, a file of newlines, because cc stops at
+| "type return to continue" when it does not like something and would sit there
+| for ever with nobody at the keyboard.
+|
 | The one thing worth remembering: shrink to text+data+bss+basepage alone and
 | the stack, which sits at the top of the TPA, is inside what you just gave
 | back.  The child loads over it and never returns.  Hence the 4K and the move
@@ -41,6 +48,37 @@
 	lea	8(sp),sp
 	move.w	d0,d4			| log handle
 
+	clr.w	-(sp)			| Fcreate("C:\ERR.TXT", 0) -- what the children say
+	pea	errname(pc)
+	move.w	#0x3c,-(sp)
+	trap	#1
+	lea	8(sp),sp
+	move.w	d0,d5
+
+	move.w	d5,-(sp)		| Fforce(1, err)
+	move.w	#1,-(sp)
+	move.w	#0x46,-(sp)
+	trap	#1
+	lea	6(sp),sp
+	move.w	d5,-(sp)		| Fforce(2, err)
+	move.w	#2,-(sp)
+	move.w	#0x46,-(sp)
+	trap	#1
+	lea	6(sp),sp
+
+	clr.w	-(sp)			| Fopen("C:\KEYS.TXT", read)
+	pea	keysname(pc)
+	move.w	#0x3d,-(sp)
+	trap	#1
+	lea	8(sp),sp
+	tst.l	d0
+	bmi	1f
+	move.w	d0,-(sp)		| Fforce(0, keys)
+	move.w	#0,-(sp)
+	move.w	#0x46,-(sp)
+	trap	#1
+	lea	6(sp),sp
+1:
 	clr.w	-(sp)			| Fopen("C:\CMD.TXT", read)
 	pea	cmdname(pc)
 	move.w	#0x3d,-(sp)
@@ -86,7 +124,7 @@ next:
 	clr.b	-1(a2)			| terminate it at the bar
 
 	lea	tbuf+1(pc),a1		| copy the tail, room for its length
-	moveq	#0,d5
+	moveq	#0,d3
 2:	move.b	(a2),d0
 	beq	3f
 	cmpi.b	#13,d0
@@ -95,11 +133,11 @@ next:
 	beq	3f
 	move.b	d0,(a1)+
 	addq.l	#1,a2
-	addq.w	#1,d5
+	addq.w	#1,d3
 	bra	2b
 3:	clr.b	(a1)
 	lea	tbuf(pc),a4
-	move.b	d5,(a4)
+	move.b	d3,(a4)
 	bsr	run
 	bra	next
 skip:	addq.l	#1,a2
@@ -113,6 +151,10 @@ fin:
 	bsr	logs
 	move.w	d4,-(sp)
 	move.w	#0x3e,-(sp)		| Fclose the log
+	trap	#1
+	addq.l	#4,sp
+	move.w	d5,-(sp)
+	move.w	#0x3e,-(sp)		| and what the children said
 	trap	#1
 	addq.l	#4,sp
 	clr.w	-(sp)
@@ -175,6 +217,8 @@ loghex:					| d7 -> " = xxxxxxxx" and a newline
 	rts
 
 logname: .asciz	"C:\\LOG.TXT"
+errname: .asciz	"C:\\ERR.TXT"
+keysname: .asciz "C:\\KEYS.TXT"
 cmdname: .asciz	"C:\\CMD.TXT"
 m_nofile: .asciz "no CMD.TXT\r\n"
 m_done:	.asciz	"done\r\n"

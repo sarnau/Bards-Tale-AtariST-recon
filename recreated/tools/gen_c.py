@@ -28,6 +28,7 @@ SYM = ROOT.parent / "extracted" / "symbols"
 PRG = ROOT.parent / "extracted" / "disk_a" / "BARD_unpacked.PRG"
 CACHE, ACACHE = ROOT / ".cache", ROOT / ".cache_asm"
 SRC, INC = ROOT / "src", ROOT / "include"
+KNR = ROOT / "knr"        # the same sources for Mark Williams C, with --knr
 
 TEXT_BASE, FILE_HDR = 0x10000, 0x1C
 SYMBOL_NAMES, PATCHED_SLOTS, SYMBOL_STARTS = {}, set(), []
@@ -4621,5 +4622,195 @@ def check_slots_used():
     assert not missed, "REUSED_SLOTS never matched: %s" % missed
 
 
+# ---------------------------------------------------------------------------
+# K&R output, for the compiler the game was actually built with.
+#
+# tools/compiler/build.sh records how Mark Williams C was identified and how to
+# run it.  It is pre-ANSI, and it rejects seven things in these sources.  Each
+# one below was found by compiling and reading what it said, not guessed at:
+#
+#   * prototypes, in declarations and in definitions alike.  One definition
+#     wraps onto a second line, so the scan joins lines until the parentheses
+#     balance rather than assuming the signature is one line.
+#   * void *, which does not exist.  void is a return type here and nothing
+#     else; the pre-ANSI spelling of the pointer is char *.
+#   * a comma before the closing brace, in an enum or an initialiser list.
+#     globals.c ends 135 lists that way.
+#   * an enumerator that does not fit an int, which is 16 bits here.  The
+#     Line-A opcodes are 0xA000 and up, so that enum becomes macros.  Nothing
+#     is lost: every one of these sits beside a typedef of short that carries
+#     the type, and the enum is only a namespace for the constants.
+#   * L'x', the wide character literal.  Ghidra writes them; the program's own
+#     constants are plain.
+#   * &array.  In K&R the name of an array already is its address and taking
+#     another one is an error.  &a[i] is untouched.
+#   * ((long (*)())p)() for a call through a cast function pointer, which needs
+#     its deref spelled out as (*(long (*)())p)().
+#
+# Everything else compiles as it stands -- const, volatile, enum, typedef,
+# signed, unsigned, function pointers, (void) casts -- which is more than one
+# would expect of a 1987 compiler.
+#
+# So this is a translation of the emitted C, not a second code path through the
+# generator.  The ANSI sources stay exactly as they are and make verify keeps
+# checking them; --knr writes a second copy beside them for the ST compiler.
+#
+# What it does not do yet is register.  The program keeps locals in D3-D7 and
+# A3-A5 and saves them with movem; these sources declare none, so a function
+# whose original had register variables comes out with a different frame and a
+# different shape.  That is the next thing between here and checking the C the
+# way make verify checks the assembly.
+
+VOID_STAR = re.compile(r"\bvoid(\s*)\*")   # the spacing is a column; keep it
+ENUM_BLOCK = re.compile(r"^enum(?:\s+\w+)?\s*\{\n(?:.*?\n)*?\};", re.M)
+ENUM_MEMBER = re.compile(r"^(\s*)(\w+)\s*=\s*(.+?),?(\s*/\*.*)?$")
+INT16 = (-0x8000, 0x7FFF)
+# ANSI allows a comma before the closing brace of an initialiser; nothing
+# older does, and globals.c ends 135 lists that way.
+TRAILING_COMMA = re.compile(r",(\s*\n\s*\})")
+# Ghidra writes character and string constants with the wide-literal L, which
+# is ANSI and did not exist yet.  The program's own are plain.
+# The quote in the lookbehind matters: without it the L in 'L' is itself a
+# character followed by a quote, and case L'L' loses both of them.
+WIDE_LITERAL = re.compile(r"""(?<![A-Za-z0-9_'"])L(?=['"])""")
+# &array is ANSI.  In K&R the name of an array already is its address, and
+# taking another one is "lvalue required".  Element addresses, &a[i], are fine.
+ADDR_OF = re.compile(r"&(\w+)\b(?!\s*\[)")
+# Calling through a cast function pointer needs the deref spelled out: ANSI lets
+# ((long (*)())p)() stand for it, K&R wants (*(long (*)())p)().
+FNPTR_CALL = re.compile(r"\((\([\w ]+\(\*\)\(\)\))")
+ARRAY_DECL = re.compile(r"^extern\s+.*?(\w+)\s*\[", re.M)
+ARRAYS = set()
+
+
+def knr_array_address(text):
+    return ADDR_OF.sub(lambda m: m.group(1) if m.group(1) in ARRAYS else m.group(0),
+                       text)
+
+
+def knr_enum(block):
+    """One enum block, as a 16-bit pre-ANSI compiler will take it.
+
+    Two things go wrong.  A trailing comma before the closing brace is ANSI and
+    nothing older allows it.  And an enumerator has to fit an int, which is 16
+    bits here -- the Line-A opcodes are 0xA000 and up, so that whole enum has
+    to become macros instead.  Only the constants matter either way: every one
+    of these sits beside a typedef of short that carries the type."""
+    head, rest = block.split("{", 1)
+    body = rest.rsplit("};", 1)[0]
+    lines = body.split("\n")
+    nums = [int(x, 0) for x in re.findall(r"=\s*(0[xX][0-9a-fA-F]+|-?\d+)\s*[,\n]", body)]
+    if nums and (max(nums) > INT16[1] or min(nums) < INT16[0]):
+        out = []
+        for line in lines:
+            m = ENUM_MEMBER.match(line)
+            if m:
+                out.append("#define %-24s %s%s"
+                           % (m.group(2), m.group(3).strip(), m.group(4) or ""))
+            elif line.strip():
+                out.append(line)
+        return "\n".join(out)
+    for i in range(len(lines) - 1, -1, -1):          # drop the trailing comma
+        if ENUM_MEMBER.match(lines[i]):
+            # before the comment: these carry prose, and prose has commas in it
+            at = lines[i].split("/*")[0].rfind(",")
+            if at >= 0:                              # in place, so the column stays
+                lines[i] = lines[i][:at] + " " + lines[i][at + 1:]
+            break
+    return head + "{" + "\n".join(lines) + "};"
+
+
+def knr_enums(text):
+    return ENUM_BLOCK.sub(lambda m: knr_enum(m.group(0)), text)
+
+
+def knr_param_name(decl):
+    """The identifier a parameter declaration declares.
+
+    Array parameters lose their brackets first, so `byte pBuf[]` gives pBuf
+    rather than nothing."""
+    d = re.sub(r"\[[^\]]*\]\s*$", "", decl.strip())
+    m = re.search(r"(\w+)\s*$", d)
+    assert m, "no name in parameter %r" % decl
+    return m.group(1)
+
+
+def knr_definition(line):
+    """Old-style a definition's parameter list.  Returns the lines to emit."""
+    o = line.index("(")
+    head, inside = line[:o], line[o + 1:-1]
+    params = [p.strip() for p in inside.split(",") if p.strip()]
+    if params == ["void"]:
+        params = []
+    names = ", ".join(knr_param_name(p) for p in params)
+    return ["%s(%s)" % (head, names)] + ["%s;" % p for p in params]
+
+
+def to_knr(text):
+    """An emitted .c file, as Mark Williams C will take it.
+
+    A definition is a line at column zero ending in ')' with a blank line and
+    an opening brace under it, which is the shape everything here is written
+    in.  The blank line goes: the parameter declarations stand there instead."""
+    text = knr_enums(VOID_STAR.sub(r"char\1*", text))
+    text = TRAILING_COMMA.sub(r"\1", WIDE_LITERAL.sub("", text))
+    text = FNPTR_CALL.sub(r"(*\1", knr_array_address(text))
+    lines, out, i = text.split("\n"), [], 0
+    while i < len(lines):
+        line = lines[i]
+        if (line[:1].strip() and not line[0] in "#/*" and "(" in line
+                and "(*" not in line):
+            j, joined = i, line              # draw_dungeon_view wraps its five
+            while joined.count("(") > joined.count(")") and j + 1 < len(lines):
+                j += 1
+                joined = joined.rstrip() + " " + lines[j].strip()
+            if (joined.endswith(")") and j + 2 < len(lines)
+                    and lines[j + 1] == "" and lines[j + 2] == "{"):
+                out += knr_definition(joined)
+                out.append("{")
+                i = j + 3
+                continue
+        out.append(line)
+        i += 1
+    return "\n".join(out)
+
+
+PROTOTYPE = re.compile(r"^[A-Za-z_][^;]*\([^()]*\)\s*;")
+
+
+def knr_header(text):
+    """bt.h, the same way: every prototype loses its parameters.
+
+    Macros are left alone -- the vector-table ones are (*(char * volatile *)0)
+    and the trap ones put casts where they cannot be left out, and neither is a
+    prototype."""
+    out = []
+    for line in knr_enums(text).split("\n"):
+        if (line[:1].strip() and not line.startswith("#") and "(*" not in line
+                and PROTOTYPE.match(line)):
+            line = re.sub(r"\([^()]*\)\s*;", "();", line, count=1)
+        out.append(VOID_STAR.sub(r"char\1*", line))
+    return "\n".join(out)
+
+
+def write_knr():
+    """A K&R copy of what main() just wrote, in knr/.
+
+    The .s modules are not copied: they are GNU as syntax, they are already
+    checked instruction for instruction by make verify, and Mark Williams' own
+    assembler spells things differently."""
+    KNR.mkdir(exist_ok=True)
+    head = knr_header((INC / "bt.h").read_text())
+    ARRAYS.update(ARRAY_DECL.findall(head))       # what &name must not be taken of
+    (KNR / "bt.h").write_text(head)
+    n = 0
+    for f in sorted(SRC.glob("*.c")):
+        (KNR / f.name).write_text(to_knr(f.read_text()))
+        n += 1
+    print("  %-14s %3d C modules and bt.h, K&R, in %s/" % ("knr", n, KNR.name))
+
+
 if __name__ == "__main__":
     main()
+    if "--knr" in sys.argv:
+        write_knr()
