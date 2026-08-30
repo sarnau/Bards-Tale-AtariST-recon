@@ -2124,7 +2124,7 @@ void music_restore_vibrato();        /* 00012C60 */
 void music_set_deep_vibrato();       /* 00012CC2 */
 void msg_attribute_increase(); /* 00012D04 */
 void start_tune(); /* 00012D34 */
-void play_song_tune();      /* 00012D5E */
+void play_song_tune(); /* 00012D5E */
 void start_bard_song(); /* 00012D84 */
 void stop_song();                    /* 00012DD2 */
 void stop_bard_song();               /* 00012DE6 */
@@ -2365,8 +2365,8 @@ short buy_item();        /* 00022B8E */
 BT_CITY_ACTION guardian_statue(); /* 00022D34 */
 short guarded_gate(); /* 00022E88 */
 BOOL16 iron_gate();  /* 00022F52 */
-short temple_healing();          /* 000230B2 */
-void get_temple_name();    /* 00023850 */
+short temple_healing(); /* 000230B2 */
+void get_temple_name(); /* 00023850 */
 BOOL16 mad_god_temple();             /* 000238B8 */
 short review_board();                /* 00023A3C */
 void advance_level();           /* 000246CC */

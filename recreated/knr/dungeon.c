@@ -327,7 +327,7 @@ LAB_0002601c:
     if (g_sound_enabled == false) {
       g_sound_enabled = true;
       if (g_song_active != false) {
-        play_song_tune((ushort)g_song_tune);
+        play_song_tune((ushort)g_song_tune,g_song_arg);
       }
     }
     else {

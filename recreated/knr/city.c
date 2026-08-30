@@ -209,7 +209,7 @@ LAB_00021a24:
     if (g_sound_enabled == false) {
       g_sound_enabled = true;
       if (g_song_active != false) {
-        play_song_tune((ushort)g_song_tune);
+        play_song_tune((ushort)g_song_tune,g_song_arg);
       }
     }
     else {
@@ -338,7 +338,7 @@ LAB_00021e92:
       redraw_panel(panel);
       panel = panel + PANEL_LEVITATION;
     }
-    temple_healing(row);
+    temple_healing(row,col);
     if (g_cLight_turns != '\0') {
       show_panel(PANEL_LIGHT);
     }
@@ -1387,15 +1387,16 @@ short col;
 
 /* ---- temple_healing  000230B2 ---- */
 
-short temple_healing(a1)
+short temple_healing(a1, a2)
 short a1;
+short a2;
 {
   uint cost;
   short payer;
   short ailment;
   BT_INPUT key;
   
-  get_temple_name(a1);
+  get_temple_name(a1,a2);
 LAB_000230c6:
   clear_requester();
   print_string("Welcome, oh weary ones, to our humble temple. Who needeth healing?");
@@ -1588,8 +1589,9 @@ LAB_000235a4:
      case 0002389E  temple_pic_kiosk         0x1A
      case 000238A6   the default, reached by exhausting the search -- temple_pic_greatest_gods */
 
-void get_temple_name(city_row)
+void get_temple_name(city_row, a2)
 short city_row;
+short a2;
 {
   char *pcMsg;
   

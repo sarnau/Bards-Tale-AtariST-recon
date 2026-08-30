@@ -4247,8 +4247,8 @@ void add_monster_to_group(byte type,short group)
   g_monster_group_type[group] = type;
   g_monster_group_count[group] = g_monster_group_count[group] + 1;
   hp = roll_monster_hp(g_monster_group_type[group]);
-  g_monster_hp[group * 100] = (byte)hp;
-  g_monster_init[group * 100] = 0;
+  g_monster_hp[(long)group * 100] = (byte)hp;
+  g_monster_init[(long)group * 100] = 0;
 }
 
 

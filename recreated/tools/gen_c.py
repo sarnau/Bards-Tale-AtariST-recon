@@ -530,6 +530,14 @@ def globals_decls(gl, funcs):
 # wind_set's four value slots take either four shorts or one pointer split
 # across two of them, so the call sites do not all pass six arguments.
 SIG_OVERRIDE = {
+    # Each of these is passed a second argument by every caller and reads only
+    # the first.  K&R has no prototype to complain, so the original could do it
+    # and the decompiler, seeing an unread parameter, dropped it.
+    "play_song_tune": "void play_song_tune(BT_TUNE2 tune, short slot)",
+    "get_temple_name": "void get_temple_name(short city_row, short a2)",
+    # temple_healing does read both: it forwards the second to get_temple_name
+    # and touches it nowhere else, and city_building_dispatch pushes both.
+    "temple_healing": "short temple_healing(short a1, short a2)",
     "wind_set": "short wind_set(short handle, WIND_FIELD what, ...)",
     "wind_get": "short wind_get(short handle, WIND_FIELD what, ...)",
     # These four move whole directory records about, not names: each copies or
@@ -1160,6 +1168,31 @@ def check_fixups_used():
 
 
 FIXUPS = [
+    # An index the program computes in 32 bits and we in 16.  muls.w leaves a
+    # long in D0; the program takes all of it with movea.l, we narrow with
+    # movea.w, and the difference is that the original cast the subscript.  The
+    # value is small either way -- group is 0..3 -- so this is the shape of the
+    # source showing through, not arithmetic that would ever differ.
+    ("g_monster_hp[group * 100]", "g_monster_hp[(long)group * 100]"),
+    ("g_monster_init[group * 100]", "g_monster_init[(long)group * 100]"),
+    ("acStack_7c + local_80 * 0x11", "acStack_7c + (long)local_80 * 0x11"),
+    ("acStack_7c[local_80 * 0x11]", "acStack_7c[(long)local_80 * 0x11]"),
+    # The definitions as well: SIG_OVERRIDE reaches the prototype in bt.h, and
+    # the definition comes from the decompiler's own text.
+    ("void play_song_tune(BT_TUNE2 tune)", "void play_song_tune(BT_TUNE2 tune,short slot)"),
+    ("void get_temple_name(short city_row)", "void get_temple_name(short city_row,short a2)"),
+    ("short temple_healing(short a1)", "short temple_healing(short a1,short a2)"),
+    # The call sites the signatures above belong to.  Each argument here is one
+    # the program pushes and the decompiler did not write down.
+    ("  g_fTune_oneshot = true;\n  play_song_tune(tune);",
+     "  g_fTune_oneshot = true;\n  play_song_tune(tune,slot);"),
+    ("  g_song_tune_copy = g_song_tune;\n  play_song_tune(tune);",
+     "  g_song_tune_copy = g_song_tune;\n  play_song_tune(tune,bard_slot);"),
+    # the other two callers push g_song_arg as the second, which the program
+    # reads from 0x2CD88 immediately before the tune itself
+    ("play_song_tune((ushort)g_song_tune);", "play_song_tune((ushort)g_song_tune,g_song_arg);"),
+    ("    temple_healing(row);", "    temple_healing(row,col);"),
+    ("  get_temple_name(a1);", "  get_temple_name(a1,a2);"),
     ("long memcmp(char *a,char *b,long n)", "short memcmp(char *a,char *b,long n)"),
     # the three tables inside g_gate_facing, read by name instead of by offset
     ("g_spell_names_by_class[magic_class].apszName[spell_idx]",

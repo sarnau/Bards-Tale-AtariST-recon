@@ -2070,13 +2070,13 @@ void start_tune(BT_TUNE2 tune,short slot)
 {
   g_song_tune = (BT_TUNE)tune;
   g_fTune_oneshot = true;
-  play_song_tune(tune);
+  play_song_tune(tune,slot);
 }
 
 
 /* ---- play_song_tune  00012D5E ---- */
 
-void play_song_tune(BT_TUNE2 tune)
+void play_song_tune(BT_TUNE2 tune,short slot)
 
 {
   if (g_sound_enabled) {
@@ -2098,7 +2098,7 @@ void start_bard_song(BT_TUNE2 tune,ushort bard_slot)
   g_song_active = true;
   g_fTune_oneshot = false;
   g_song_tune_copy = g_song_tune;
-  play_song_tune(tune);
+  play_song_tune(tune,bard_slot);
 }
 
 

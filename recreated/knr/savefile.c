@@ -361,8 +361,8 @@ BT_DIRENT *entry;
   while ((slot < 7 &&
          ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0))) {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(handle, 0x10, names + slot * 0x11);
-    if ((res != 0x10) || (names[slot * 0x11] == '\0')) break;
+    res = Fread(handle, 0x10, names + (long)slot * 0x11);
+    if ((res != 0x10) || (names[(long)slot * 0x11] == '\0')) break;
     types[slot * 0x11] = 1;
     found = find_party_member_by_name(names + slot * 0x11);
     if ((short)found == 0) {
