@@ -25,11 +25,20 @@
 # zero-extends its chars with clr.w/move.b, reaches globals with adda.l, and
 # frames that function at -8.  So neither is the compiler that built it.
 #
-# The four trees under "Alcyon cpm68k1" are older still -- 1.01 through 1.03,
-# and 1.02 rejects unsigned char outright rather than warning.  The Atari
-# Developer Kit's own C068.PRG and C168.PRG say CLEAR68K V02.00, Copyright
-# 1984, Digital Research: a later compiler than any of the sources here, and
-# the likely one.  Those are Atari executables, so using them means Hatari.
+# The four trees under "Alcyon cpm68k1" are CP/M-68K releases, not compiler
+# releases: v101 says CP/M-68K Version 1.1, v102 and v102a say Version 1.2
+# Alpha 8/21/83.  The compiler inside them calls itself something else again,
+# and this is the part worth being careful about -- v102a, both trees that
+# build here, and the Atari Developer Kit's own C068.PRG and C168.PRG all say
+# CLEAR68K V02.00, Copyright(c) 1984, Digital Research.  The version string is
+# the same everywhere and identifies nothing.
+#
+# What does differ is the code.  v102a's c168 is about 1300 lines away from the
+# cgen that builds here in codegen.c alone, and v102a also carries orgc068,
+# orgc168 and orgcp68 -- unmodified DRI sources, with Unix makefiles -- while
+# the two trees that build here are derivatives whose own README says numerous
+# bugs were fixed.  So the next thing to try is v102a's org* sources, which are
+# pristine, local, and have a makefile already.
 #
 # So a directory is made holding only the project's headers, and hostcompat.h
 # supplies the handful of things a 1985 Linux-ish build assumes: sighandler_t,
