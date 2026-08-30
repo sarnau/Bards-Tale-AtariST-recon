@@ -45,16 +45,53 @@
 # lived in one namespace.  The two trees that do build were modernised for
 # exactly this, which is also why their codegen has moved.
 #
-# So the compiler that built the game is most likely the Developer Kit's own
-# C068.PRG and C168.PRG, and the way to use them is Hatari rather than a
-# native build.  cp68 here is fragile too -- it segfaults on some inputs -- so
-# the emulated originals are the better bet in any case.
+# th-otto's orig/ tree is the one that reproduces the kit's binaries, and its
+# cskels.c -- the tables that decide which instructions come out -- differs
+# from the modernised tree only in static char const against char.  So the
+# modernised build really does generate the same code, and a wrong rebuild was
+# never what the markers were showing.
+#
+# Which leaves the kit's own C068.PRG and C168.PRG, run under Hatari by
+# dkrun.s beside this script.  They answer the markers outright:
+#
+#   * the frame is -(4 + locals): no locals -4, one long -8, two longs -12,
+#     two longs and a word -14.  update_cast_class_label frames at -8, so the
+#     original holds one pointer there, not the two the recreation uses.
+#   * a global is reached either way.  Indexing a char array gives the indexed
+#     0(R8,R9.l); assigning the address to a local gives add.l #_c,R8, which
+#     is the program's adda.l.  Context picks between them, so this marker was
+#     never a difference at all.
+#   * every char read is move.b then ext.w.  Not once clr.w.  This compiler
+#     cannot zero-extend a char: it answers unsigned char with "unimplemented,
+#     signed char assumed".  The program zero-extends, so whatever built it
+#     supported unsigned char, and that rules out Alcyon C rather than any
+#     particular build of it.
 #
 # So a directory is made holding only the project's headers, and hostcompat.h
 # supplies the handful of things a 1985 Linux-ish build assumes: sighandler_t,
 # __intptr_t, lmalloc, and the _va_alist pair the old varargs spelling needs.
 # getmode is renamed after the system headers are in, because BSD has one too.
 set -e
+# --dk stages a work directory for the emulated kit instead of building here.
+if [ "$1" = "--dk" ]; then
+	W=${2:?usage: build.sh --dk <workdir> [developer kit COMPILER dir]}
+	DK=${3:-$HOME/Hatari_C/Compiler/ATARI_DK/DISK_1/COMPILER}
+	mkdir -p "$W"
+	cp "$DK"/*.PRG "$DK"/*.TTP "$DK"/*.H "$DK"/AS68INIT "$DK"/AS68SYMB.DAT "$W"/
+	T=$(mktemp -d)
+	m68k-elf-as -m68000 --register-prefix-optional -o "$T/d.o" "$(dirname "$0")/dkrun.s"
+	m68k-elf-ld -Ttext=0 -o "$T/d.elf" "$T/d.o" 2>/dev/null
+	m68k-elf-objcopy -O binary "$T/d.elf" "$T/d.bin"
+	python3 -c 'import struct,sys
+b = open(sys.argv[1], "rb").read()
+open(sys.argv[2], "wb").write(
+	struct.pack(">HlllllLH", 0x601a, len(b), 0, 0, 0, 0, 0, 0) + b + struct.pack(">L", 0))' \
+		"$T/d.bin" "$W/DKRUN.PRG"
+	rm -rf "$T"
+	echo "put the source in $W/U.C, then autostart $W/DKRUN.PRG in Hatari;"
+	echo "the assembly lands in $W/U.S and the return codes in $W/LOG.TXT"
+	exit 0
+fi
 SRC=${1:?usage: build.sh <alcyon source tree> [outdir]}
 OUT=${2:-$SRC}
 HOSTINC=$OUT/hostinc
