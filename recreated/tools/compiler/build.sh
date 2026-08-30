@@ -152,3 +152,21 @@ find "$SRC" -maxdepth 2 -type f -perm -u+x \
 #	cp mw/lib/* work/LIB/; cp -R mw/include/* work/INCLUDE/
 #	cp mw/bin/cc.ttp work/CC.TTP
 #	echo 'C:\CC.TTP| -S u.c' > work/CMD.TXT
+#
+# Confirmed on a second function, huffman_read_byte at 000200bc, which is a
+# better test because it uses register variables.  Same 21-instruction shape,
+# and three more things the program tells us about its own source:
+#
+#   * movem.l saves D6 and D7, and MWC hands d7 to the first register variable
+#     declared and d6 to the second.  The program holds acc in D7 and n in D6,
+#     so acc was declared first.
+#   * n increments with a bare addq.b $1,d6.  Write n = n + 1 and MWC widens to
+#     int and narrows back, four instructions; write n++ and it does not.
+#   * bit is not a variable at all.  The program calls, parks the result in D1
+#     and only then shifts acc, which is what strict left-to-right evaluation
+#     of acc = huffman_read_bit() | acc << 1 gives.
+#
+# That last one is the same story as the folded move: 2.1.7 reorders to do the
+# shift before the call, and pays for it by having to save D3.  The program's
+# compiler evaluates in source order and needs no such save.  Twice now the
+# program is the simpler codegen, which fits a release older than this one.
