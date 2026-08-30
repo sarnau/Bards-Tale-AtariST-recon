@@ -1,5 +1,9 @@
 #!/bin/sh
-# Build the Alcyon C toolchain to run on the host.
+# Find the compiler that built the game, and build Alcyon to run on the host.
+#
+# The answer is Mark Williams C, and Alcyon C is not it.  Everything below
+# about Alcyon is what it took to rule it out; --dk is what did the finding,
+# and it drives any of these compilers, not just the kit's.  See the end.
 #
 #   build.sh <path to an alcyon source tree> [<outdir>]
 #
@@ -88,8 +92,10 @@ open(sys.argv[2], "wb").write(
 	struct.pack(">HlllllLH", 0x601a, len(b), 0, 0, 0, 0, 0, 0) + b + struct.pack(">L", 0))' \
 		"$T/d.bin" "$W/DKRUN.PRG"
 	rm -rf "$T"
-	echo "put the source in $W/U.C, then autostart $W/DKRUN.PRG in Hatari;"
-	echo "the assembly lands in $W/U.S and the return codes in $W/LOG.TXT"
+	printf 'C:\\CP68.PRG| u.c u.i\r\nC:\\C068.PRG| u.i u.1 u.2 u.3 -f\r\nC:\\C168.PRG| u.1 u.2 u.s\r\n' > "$W/CMD.TXT"
+	echo "put the source in $W/U.C, edit $W/CMD.TXT if the compiler is not"
+	echo "the kit's, then autostart $W/DKRUN.PRG in Hatari; the assembly"
+	echo "lands beside it and the return codes in $W/LOG.TXT"
 	exit 0
 fi
 SRC=${1:?usage: build.sh <alcyon source tree> [outdir]}
@@ -117,3 +123,32 @@ done
 test -d "$SRC/link68" && make -C "$SRC/link68" CPPFLAGS="$FLAGS -DGEMDOS" >/dev/null
 find "$SRC" -maxdepth 2 -type f -perm -u+x \
      \( -name cp68 -o -name c068 -o -name c168 -o -name as68 -o -name link68 \) -print
+
+# ---------------------------------------------------------------------------
+# What --dk found
+#
+# Mark Williams C 2.1.7 compiles update_cast_class_label to 33 of the
+# program's 35 instructions, in order, opcode for opcode.  Every idiom the
+# markers were about is there and is MWC's, not Alcyon's:
+#
+#   * clr d0 / move.b (a1),d0 to widen a char, where Alcyon can only ext.w
+#   * adda.l $global,a1 to reach a global, where Alcyon indexes
+#   * link a6,$-8 for the two pointers Alcyon frames at -12
+#   * swap / clr / swap to widen the class field, which is unsigned short --
+#     three instructions in that order are not a coincidence
+#   * addq.l $1,-8(a6) between the two stores, so the source reads
+#     pRow[0x22] = *pName++;
+#
+# The two the program has spare are both the same thing: it loads through D0
+# and stores, move.l (A0),D0 / move.l D0,(-4,A6), where 2.1.7 folds that into
+# one memory-to-memory move.  An older codegen would not have folded it, and
+# the game predates this release, so the version is a little earlier than the
+# one here.  Nothing else differs but the registers picked.
+#
+# Staging it: cc wants \tmp on the drive, and its passes in \lib.
+#
+#	build.sh --dk work
+#	mkdir work/TMP work/LIB work/INCLUDE
+#	cp mw/lib/* work/LIB/; cp -R mw/include/* work/INCLUDE/
+#	cp mw/bin/cc.ttp work/CC.TTP
+#	echo 'C:\CC.TTP| -S u.c' > work/CMD.TXT
