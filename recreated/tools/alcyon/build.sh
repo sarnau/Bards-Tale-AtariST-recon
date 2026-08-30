@@ -33,12 +33,22 @@
 # CLEAR68K V02.00, Copyright(c) 1984, Digital Research.  The version string is
 # the same everywhere and identifies nothing.
 #
-# What does differ is the code.  v102a's c168 is about 1300 lines away from the
-# cgen that builds here in codegen.c alone, and v102a also carries orgc068,
-# orgc168 and orgcp68 -- unmodified DRI sources, with Unix makefiles -- while
-# the two trees that build here are derivatives whose own README says numerous
-# bugs were fixed.  So the next thing to try is v102a's org* sources, which are
-# pristine, local, and have a makefile already.
+# What does differ is the code, and there is a version ladder underneath.  The
+# compiler's own sources are annotated [vlh] 3.4, 4.0, 4.1, 4.2, 4.3 as they
+# were revised: v102a/al40/dri/c168 stops at 4.0, v102a's c168 and orgc168 run
+# to 4.3, and the two trees that build here sit between.
+#
+# The pristine DRI sources cannot be built with clang, and the reason is worth
+# knowing before anyone tries: they are pre-ANSI in a way no flag restores.
+# canon.c reaches tp->t_right->t_value where t_right is a struct tnode * and
+# t_value belongs to struct conode, which was legal when every struct member
+# lived in one namespace.  The two trees that do build were modernised for
+# exactly this, which is also why their codegen has moved.
+#
+# So the compiler that built the game is most likely the Developer Kit's own
+# C068.PRG and C168.PRG, and the way to use them is Hatari rather than a
+# native build.  cp68 here is fragile too -- it segfaults on some inputs -- so
+# the emulated originals are the better bet in any case.
 #
 # So a directory is made holding only the project's headers, and hostcompat.h
 # supplies the handful of things a 1985 Linux-ish build assumes: sighandler_t,
