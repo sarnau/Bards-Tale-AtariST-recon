@@ -145,7 +145,10 @@ def main():
             print("\n%s:\n  %s" % (k, ", ".join(sorted(named[k]))))
     if len(sys.argv) > 1:
         size, args = instruction_defects(sys.argv[1])
-        print("\nwidths that still differ, which the frame does not show:")
+        print("\nwidths that still differ, which the frame does not show.  Both of"
+          "\nthese are a register the program's compiler used and this one did"
+          "\nnot, rather than a type in the C -- start_light's frame already"
+          "\nagrees, and widening its local to suit the clr.l breaks it:")
         for x in size:
             print("  %s" % x)
         print("\ncalls still given the wrong arguments:")

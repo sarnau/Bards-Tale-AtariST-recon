@@ -2078,7 +2078,7 @@ short main(short argc, char * * argv, char * * envp); /* 00010054 */
 void clear_screen(void);                 /* 00010398 */
 void fatal_exit(void);                   /* 000103D2 */
 void show_class_picture(BT_BPIC2 portrait); /* 000103E6 */
-void view_character(short party_slot);   /* 000103FA */
+void view_character(ushort party_slot);   /* 000103FA */
 void unequip_item(short item_index, short party_slot); /* 00010B02 */
 void equip_item(short item_index, short party_slot); /* 00010B5C */
 void print_item_slot_line(short item_index, short party_slot); /* 00010CE4 */
@@ -2216,14 +2216,14 @@ void refresh_all_cast_rows(void);        /* 000195D6 */
 short prompt_name_input(void);           /* 00019624 */
 short strlen(char * s);                  /* 0001965E */
 void print_item_list(short party_slot);  /* 00019680 */
-long restore_level_xp(short party_slot); /* 000196AA */
+long restore_level_xp(ushort party_slot); /* 000196AA */
 BOOL16 check_xp_threshold(ushort packed, uint * exp); /* 000197F4 */
 BOOL16 has_enough_xp(uint * exp);        /* 0001981A */
 void regen_spell_points_tick(void);      /* 00019836 */
 short print_monster_groups(void);        /* 000199C4 */
 void maybe_break_item(ushort item_index); /* 00019ADC */
 void remove_item_at(short item_index);   /* 00019B64 */
-void set_experience_from_acc(short party_slot); /* 00019BFC */
+void set_experience_from_acc(ushort party_slot); /* 00019BFC */
 short find_last_able_member(void);       /* 00019C28 */
 void nop_func2(void);                    /* 00019C6A */
 BOOL16 doppleganger_joins_party(void);   /* 00019C72 */
@@ -2271,7 +2271,7 @@ void add_dir_entry_to_party(BT_DIRENT * a1); /* 0001C27A */
 void save_party_roster(BT_DIRENT * entry); /* 0001C2DE */
 void check_duplicate_name(BT_DIRENT * a1); /* 0001C398 */
 void load_party_roster(BT_DIRENT * entry); /* 0001C416 */
-void load_member_from_disk(char * name, short party_slot); /* 0001C552 */
+void load_member_from_disk(char * name, ushort party_slot); /* 0001C552 */
 short memcmp(char *a, char *b, long n);  /* 0001C70E */
 void delete_member_from_disk(void);      /* 0001C748 */
 void update_cast_class_label(short party_slot); /* 0001C8E4 */
@@ -2285,7 +2285,7 @@ void hide_mouse_now(void);               /* 0001D398 */
 void show_mouse_now(void);               /* 0001D3AE */
 void mouse_visibility(BOOL16 show);      /* 0001D3C4 */
 void redraw_screen(void);                /* 0001D410 */
-void refresh_cast_row(short party_slot); /* 0001D424 */
+void refresh_cast_row(ushort party_slot); /* 0001D424 */
 void redraw_cast_area(void);             /* 0001D462 */
 void calc_initiative(short party_slot);  /* 0001D4E2 */
 void refresh_cast_list(void);            /* 0001D6D2 */

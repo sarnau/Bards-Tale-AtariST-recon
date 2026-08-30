@@ -3855,16 +3855,16 @@ void print_item_list(short party_slot)
    for, and has_enough_xp then compares against whatever is left there -- so the two
    arms differ only in what they leave in the accumulator before the same final test. */
 
-long restore_level_xp(short party_slot)
+long restore_level_xp(ushort party_slot)
 
 {
-  byte level;
-  BOOL16 enough;
+  byte bVar2;
+  BOOL16 BVar1;
   
-  level = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
-  if (level < 0xd) {
+  bVar2 = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
+  if (bVar2 < 0xd) {
                     /* Levels 1 to 12 come straight from the packed table at class * 13 + level. */
-    enough = check_xp_threshold(g_class_row
+    BVar1 = check_xp_threshold(g_class_row
                                        [(ushort)((g_characters
                                                   [g_party_slot_to_char[party_slot]].
                                                   wLevel & 0xff) +
@@ -3887,13 +3887,13 @@ long restore_level_xp(short party_slot)
                                          [g_party_slot_to_char[party_slot]].cls * 0xd
                                         + 0xc) + 10],
                        &g_characters[g_party_slot_to_char[party_slot]].dwExperience);
-    g_number_acc = ((ulong)((uint)(byte)(level - 0xb))) * ((ulong)(g_number_acc));
+    g_number_acc = ((ulong)((uint)(byte)(bVar2 - 0xb))) * ((ulong)(g_number_acc));
                     /* Then has_enough_xp against the character's own experience, using the scaled
                        value still sitting in g_number_acc. */
-    enough = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
+    BVar1 = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
                            dwExperience);
   }
-  return (long)(short)enough;
+  return (long)(short)BVar1;
 }
 
 
@@ -4112,13 +4112,13 @@ void remove_item_at(short item_index)
 
 /* ---- set_experience_from_acc  00019BFC ---- */
 
-void set_experience_from_acc(short party_slot)
+void set_experience_from_acc(ushort party_slot)
 
 {
-  uint slot;
+  uint local_8;
   
-  slot = (uint)party_slot;
-  g_characters[g_party_slot_to_char[slot]].dwExperience = g_number_acc;
+  local_8 = (uint)party_slot;
+  g_characters[g_party_slot_to_char[local_8]].dwExperience = g_number_acc;
 }
 
 

@@ -488,7 +488,7 @@ void redraw_screen(void)
 
 /* ---- refresh_cast_row  0001D424 ---- */
 
-void refresh_cast_row(short party_slot)
+void refresh_cast_row(ushort party_slot)
 
 {
   refresh_cast_list();

@@ -483,7 +483,7 @@ void redraw_screen()
 /* ---- refresh_cast_row  0001D424 ---- */
 
 void refresh_cast_row(party_slot)
-short party_slot;
+ushort party_slot;
 {
   refresh_cast_list();
   draw_element_list(g_cast_rows + g_party_slot_to_char[party_slot],0,

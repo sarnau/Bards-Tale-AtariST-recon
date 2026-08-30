@@ -3747,15 +3747,15 @@ short party_slot;
    arms differ only in what they leave in the accumulator before the same final test. */
 
 long restore_level_xp(party_slot)
-short party_slot;
+ushort party_slot;
 {
-  byte level;
-  BOOL16 enough;
+  byte bVar2;
+  BOOL16 BVar1;
   
-  level = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
-  if (level < 0xd) {
+  bVar2 = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
+  if (bVar2 < 0xd) {
                     /* Levels 1 to 12 come straight from the packed table at class * 13 + level. */
-    enough = check_xp_threshold(g_class_row
+    BVar1 = check_xp_threshold(g_class_row
                                        [(ushort)((g_characters
                                                   [g_party_slot_to_char[party_slot]].
                                                   wLevel & 0xff) +
@@ -3778,13 +3778,13 @@ short party_slot;
                                          [g_party_slot_to_char[party_slot]].cls * 0xd
                                         + 0xc) + 10],
                        &g_characters[g_party_slot_to_char[party_slot]].dwExperience);
-    g_number_acc = ((ulong)((uint)(byte)(level - 0xb))) * ((ulong)(g_number_acc));
+    g_number_acc = ((ulong)((uint)(byte)(bVar2 - 0xb))) * ((ulong)(g_number_acc));
                     /* Then has_enough_xp against the character's own experience, using the scaled
                        value still sitting in g_number_acc. */
-    enough = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
+    BVar1 = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
                            dwExperience);
   }
-  return (long)(short)enough;
+  return (long)(short)BVar1;
 }
 
 
@@ -4001,7 +4001,7 @@ short item_index;
 /* ---- set_experience_from_acc  00019BFC ---- */
 
 void set_experience_from_acc(party_slot)
-short party_slot;
+ushort party_slot;
 {
   
   g_characters[g_party_slot_to_char[((uint)party_slot)]].dwExperience = g_number_acc;

@@ -189,14 +189,14 @@ BT_BPIC2 portrait;
      case 000109E0   the default, reached by exhausting the search -- view_item_menu_top */
 
 void view_character(party_slot)
-short party_slot;
+ushort party_slot;
 {
   char *pcMsg;
-  BT_INPUT key;
-  ushort slot;
+  BT_INPUT BVar2;
+  ushort uVar3;
   short i;
-  short at;
-  uint amount;
+  short local_a;
+  uint uVar1;
   
   show_class_picture(g_characters[g_party_slot_to_char[(ushort)party_slot]].cls);
   draw_picture_by_name
@@ -227,33 +227,33 @@ LAB_00010460:
     print_string("~\n   (CONTINUE)");
     while( true ) {
       set_valid_choices(9,0xb);
-      key = wait_for_input();
+      BVar2 = wait_for_input();
       clear_valid_choices();
-      if ((key == INPUT_MENU_10) || (key == INPUT_P)) break;
-      if ((key == INPUT_MENU_11) || (key == INPUT_T)) {
+      if ((BVar2 == INPUT_MENU_10) || (BVar2 == INPUT_P)) break;
+      if ((BVar2 == INPUT_MENU_11) || (BVar2 == INPUT_T)) {
         clear_requester();
         print_string("Trade gold to who?");
-        slot = prompt_cancel();
-        if (slot != 0) {
+        uVar3 = prompt_cancel();
+        if (uVar3 != 0) {
           clear_requester();
           print_string("How much will you give to him?\n");
-          amount = input_number();
-          if (amount != 0) {
-            if (g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold < amount
+          uVar1 = input_number();
+          if (uVar1 != 0) {
+            if (g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold < uVar1
                ) {
               print_string("\nYou don\'t have that much gold.");
             }
             else {
               g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold =
                    g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold -
-                   amount;
-              add_gold(slot,(long)amount);
+                   uVar1;
+              add_gold(uVar3,(long)uVar1);
             }
           }
         }
         goto LAB_00010460;
       }
-      if ((key == INPUT_MENU_12) || (key == 0x43)) goto LAB_00010748;
+      if ((BVar2 == INPUT_MENU_12) || (BVar2 == 0x43)) goto LAB_00010748;
     }
     pool_gold(party_slot);
     g_text_row = 7;
@@ -280,19 +280,19 @@ LAB_00010748:
     print_string("~\n     (DONE)   ");
     set_valid_choices(1,8);
     set_valid_choices(0xb,0xb);
-    key = wait_for_input();
+    BVar2 = wait_for_input();
     clear_valid_choices();
-    if (((short)key < 0x10f) || (0x116 < (short)key)) {
-      if (((short)key < 0x31) || (0x38 < (short)key)) {
+    if (((short)BVar2 < 0x10f) || (0x116 < (short)BVar2)) {
+      if (((short)BVar2 < 0x31) || (0x38 < (short)BVar2)) {
         return;
       }
-      at = key - INPUT_PARTY_1;
+      local_a = BVar2 - INPUT_PARTY_1;
     }
     else {
-      at = key - INPUT_MENU_2;
+      local_a = BVar2 - INPUT_MENU_2;
     }
-    slot = g_characters[g_party_slot_to_char[(ushort)party_slot]].pItems[at];
-  } while (slot == 0);
+    uVar3 = g_characters[g_party_slot_to_char[(ushort)party_slot]].pItems[local_a];
+  } while (uVar3 == 0);
   clear_requester();
   print_cast_list_entry(party_slot);
   print_string(" do you wish to:");
@@ -300,8 +300,8 @@ LAB_00010748:
   print_string("\nTrade the item");
   print_string("\nDrop the item");
   if ((g_class_item_mask[g_characters[g_party_slot_to_char[(ushort)party_slot]].cls]
-      & g_item_class_mask[(short)(slot & 0xff)]) != 0) {
-    if ((slot & 0x8000) == 0) {
+      & g_item_class_mask[(short)(uVar3 & 0xff)]) != 0) {
+    if ((uVar3 & 0x8000) == 0) {
       pcMsg = "\nEquip the item";
     }
     else {
@@ -318,30 +318,30 @@ LAB_00010748:
                        view_item_menu_top
                        The top of the item menu's input loop, and the table's default: every command
                        returns here, and so does any key not in the table. */
-    key = wait_for_input();
-    switch (key) {
+    BVar2 = wait_for_input();
+    switch (BVar2) {
   case INPUT_T:
   case INPUT_MENU_5:
-      give_item_to(at,party_slot);
+      give_item_to(local_a,party_slot);
       goto view_item_cancel;
   case 'D':
   case INPUT_MENU_6:
-      unequip_item(at,party_slot);
-      g_characters[g_party_slot_to_char[(ushort)party_slot]].pItems[at] = 0;
+      unequip_item(local_a,party_slot);
+      g_characters[g_party_slot_to_char[(ushort)party_slot]].pItems[local_a] = 0;
       compact_inventory(party_slot);
       redraw_status_area();
       goto view_item_cancel;
   case INPUT_MENU_7:
       if ((g_class_item_mask
            [g_characters[g_party_slot_to_char[(ushort)party_slot]].cls] &
-          g_item_class_mask[(short)(slot & 0xff)]) == 0) goto view_item_cancel;
-      if ((slot & 0x8000) == 0) goto view_item_equip;
+          g_item_class_mask[(short)(uVar3 & 0xff)]) == 0) goto view_item_cancel;
+      if ((uVar3 & 0x8000) == 0) goto view_item_equip;
   case 'U':
-      unequip_item(at,party_slot);
+      unequip_item(local_a,party_slot);
       goto view_item_cancel;
   case 'E':
 view_item_equip:
-      equip_item(at,party_slot);
+      equip_item(local_a,party_slot);
   case 'C':
   case INPUT_MENU_12:
       goto view_item_cancel;

@@ -1867,14 +1867,53 @@ def catch_return_value(text):
 
 
 SLOT_PARAM = re.compile(r"(?<=[(,])(\s*)ushort (party_slot|slot)(?=[,)])")
+SIGNED_SLOT = re.compile(r"(?<=[(,])(\s*)short (party_slot|slot)(?=[,)])")
+
+
+# Which routines widen a parameter without a sign.  The program says so itself:
+#
+#     move.w (0x8,A6),-(SP)
+#     clr.w -(SP)
+#     movea.l (SP)+,A0
+#
+# is a word taken to a long the long way round, with a zero pushed above it, and
+# it is what an unsigned parameter compiles to.  A signed one is one movea.w.
+# Ten routines do it, refresh_cast_row among them -- which is the one this used
+# to cite as evidence that they were all signed.
+ZERO_EXTENDED = re.compile(r"move\.w \(0x[0-9a-f]+,A6\),-\(SP\)\s*\n"
+                           r"clr\.w -\(SP\)\s*\nmovea\.l \(SP\)\+,A")
+UNSIGNED_SLOT = set()
+NAMED = re.compile(r"^[A-Za-z_][\w *]*?(\w+)\(", re.M)
+
+
+def unsigned_slots(funcs):
+    """The routines whose word parameter the program widens without a sign."""
+    out = set()
+    for addr, name, _ in funcs:
+        f = ACACHE / ("%08x.s" % addr)
+        if not f.exists():
+            continue
+        body = "\n".join(l.split(":", 1)[1].strip()
+                         for l in f.read_text().splitlines() if ":" in l)
+        if ZERO_EXTENDED.search(body):
+            out.add(name)
+    return out
 
 
 def slot_params(text):
     """A party slot is an index from 0 to 6, and every routine reads it as a word.
 
-    The database types some of them ushort and some short; nothing compares one
-    except for equality, so they are all the signed sort the rest of the code
-    already uses -- calc_initiative and refresh_cast_row spell it that way."""
+    The database types some of them ushort and some short.  Most are the signed
+    sort the rest of the code uses, and calc_initiative spells it that way, but
+    ten are not: UNSIGNED_SLOT holds the ones the program itself widens without
+    a sign, and those keep the ushort the database gave them."""
+    m = NAMED.search(text)
+    if m and m.group(1) in UNSIGNED_SLOT:
+        # and where the database already said short, say unsigned: the
+        # definition comes from the decompiler and the prototype from
+        # functions.txt, and the two have to agree with each other and with
+        # the program, which widens this one without a sign.
+        return SIGNED_SLOT.sub(lambda x: "%sushort %s" % (x.group(1), x.group(2)), text)
     text = SLOT_PARAM.sub(lambda m: "%sshort %s" % (m.group(1), m.group(2)), text)
     # use_item and garths_shoppe keep theirs in a local instead of a parameter
     text = re.sub(r"^(\s*)ushort (party_slot);$", r"\1short \2;", text, flags=re.M)
@@ -4532,6 +4571,7 @@ def main():
     SRC.mkdir(exist_ok=True)
     INC.mkdir(exist_ok=True)
     funcs, gl = load_functions(), load_globals()
+    UNSIGNED_SLOT.update(unsigned_slots(funcs))
     jts, data = jump_tables(gl), prg()
 
     # ---- bt.h

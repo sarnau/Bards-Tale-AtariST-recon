@@ -379,51 +379,51 @@ BT_DIRENT *entry;
 
 void load_member_from_disk(name, party_slot)
 char *name;
-short party_slot;
+ushort party_slot;
 {
-  BOOL8 done;
-  long next;
-  short fhandle;
-  long res;
-  BOOL16 retry;
-  long at;
-  char rec [18];
-  char *pName;
-  char *pRow;
+  BOOL8 bVar1;
+  long iVar2;
+  short sVar4;
+  long lVar3;
+  BOOL16 BVar5;
+  long local_22;
+  char acStack_1e [18];
+  char *local_c;
+  char *local_8;
   
-  fhandle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
-  at = 0;
+  sVar4 = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
+  local_22 = 0;
 LAB_0001c570:
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(fhandle, 0x11, rec);
-    if (res < 0) {
-      retry = disk_error_retry();
-      if (retry == FALSE) goto LAB_0001c570;
+    lVar3 = Fread(sVar4, 0x11, acStack_1e);
+    if (lVar3 < 0) {
+      BVar5 = disk_error_retry();
+      if (BVar5 == FALSE) goto LAB_0001c570;
     }
-    res = strcmp(rec,name);
-    if (((short)res == 0) ||
-       (next = at + 1, done = 99 < at, at = next, done)) {
+    lVar3 = strcmp(acStack_1e,name);
+    if (((short)lVar3 == 0) ||
+       (iVar2 = local_22 + 1, bVar1 = 99 < local_22, local_22 = iVar2, bVar1)) {
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-      Fclose(fhandle);
-      if (at < 100) {
-        pRow = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
-        for (at = 0; name[at] != '\0'; at = at + 1) {
-          pRow[at] = name[at];
+      Fclose(sVar4);
+      if (local_22 < 100) {
+        local_8 = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+        for (local_22 = 0; name[local_22] != '\0'; local_22 = local_22 + 1) {
+          local_8[local_22] = name[local_22];
         }
-        for (; at < 0xf; at = at + 1) {
-          pRow[at] = ' ';
+        for (; local_22 < 0xf; local_22 = local_22 + 1) {
+          local_8[local_22] = ' ';
         }
-        fhandle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-        (*(long (*)())g_pfnRead_record)(fhandle,(short)name[0xf],
+        sVar4 = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
+        (*(long (*)())g_pfnRead_record)(sVar4,(short)name[0xf],
                             g_characters + g_party_slot_to_char[party_slot]);
-        pName = g_class_name_ptrs
+        local_c = g_class_name_ptrs
                   [g_characters[g_party_slot_to_char[party_slot]].cls] + 1;
-        pRow[0x22] =
+        local_8[0x22] =
              *g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];
-        pRow[0x23] = *pName;
+        local_8[0x23] = *local_c;
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-        Fclose(fhandle);
+        Fclose(sVar4);
       }
       else {
         clear_requester();
