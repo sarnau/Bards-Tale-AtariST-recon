@@ -99,10 +99,25 @@ the Atari's g_monster_stats.  g_monster_flags at &39e0 and g_monster_xp at
 &3bd9 start the same way and then part company after nineteen entries, so the
 CPC rebalanced those; g_monster_hd is not there at all.
 
-Still not found: the monster names and the city map.  The names are not on
-either disk as text in any case, nor under a constant XOR or additive shift,
-so they are packed some other way; the stat table sitting in the open next to
-them says they are meant to be there.
+Still not found: the monster names and the city map.
+
+Two things about the code are worth knowing before looking further.  BOOT.BIN
+writes &c3 to &0010 and &324b to &0011, so RST &10 is the game's own, and the
+handler at &324b reads the byte after the call site, doubles it, indexes a
+table of addresses at &33f9 and calls through it.  Every "d7 nn" in this code
+is therefore a two-byte call, which is most of why the disassembly looks like
+nonsense until you know.  And every overlay opens with about 3K at 7.1 to 7.4
+bits a byte -- data, not code -- with the level map far above it at &a000.
+!!.BIN is the odd one: three of its six entries jump below the overlay slot
+entirely and its data runs at 7.74.
+
+The names have been ruled out as: plain text in any case, a constant XOR, a
+constant additive shift, five-bit packing, and the Huffman codec the other
+three ports share.  What is on the disks as readable text is the password
+phrase, stored with its spaces removed for comparison --
+LIEWITHPASSIONANDBEFOREVERDAMNED, in the level 13 overlay -- so text does
+survive in the clear when the game needs to match on it.  The monster stat
+table lying unpacked at &3a61 says the names ought to be reachable too.
 
 The loader itself is not in the filesystem.  Disk 2's track 0 -- a reserved
 track no directory entry covers -- holds it in sectors &41 to &43.  BOOT.BAS
