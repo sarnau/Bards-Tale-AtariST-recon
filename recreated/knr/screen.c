@@ -620,7 +620,7 @@ LAB_0001d7c2:
       }
       format_number((long)g_characters[g_party_slot_to_char[i]].nHp,
                     g_text_elements[g_party_slot_to_char[i] + 1].pText,4,0);
-      format_number((uint)g_characters[g_party_slot_to_char[i]].wSp,sp + 0x1d,4,0);
+      format_number((long)((uint)g_characters[g_party_slot_to_char[i]].wSp),sp + 0x1d,4,0);
     }
     i = i + 1;
   } while( true );
@@ -733,10 +733,10 @@ short fhandle;
   fade_palette_to(palette,2);
   img = g_screen_base;
   open_compressed_file(fhandle);
-  huffman_decompress(&res,2);
-  huffman_decompress(palette,0x20);
+  huffman_decompress(&res,(long)2);
+  huffman_decompress(palette,(long)0x20);
   mouse_visibility(FALSE);
-  huffman_decompress(img,32000);
+  huffman_decompress(img,(long)32000);
   mouse_visibility(TRUE);
   fade_palette_to(palette,2);
 }

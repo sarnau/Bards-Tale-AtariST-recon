@@ -4748,6 +4748,7 @@ def knr_enums(text):
 # The frame is then 4 bytes for every register saved plus the locals that
 # stayed on the stack, which is what check_frames() tests the reading against.
 
+WIDE_ARGS = {}            # functions with a long parameter, by argument index
 SHORT_OF_LOCALS = []      # the program has more register variables than we have locals
 MOVEM_ENTRY = re.compile(r"movem\.l \{([^}]*)\},\(SP\)")
 LINK_ENTRY = re.compile(r"link\.w A6,-(0x[0-9a-fA-F]+|\d+)")
@@ -4975,6 +4976,114 @@ def program_stack_only(addr):
     return 0, 0, int(link.group(1), 0)
 
 
+# ---- arguments, at the width the callee expects
+#
+# ANSI converts an argument to the declared parameter type; K&R has no
+# prototypes and cannot, so the caller has to say it.  Write
+#
+#     huffman_decompress(g_pChant_data, 27000)
+#
+# in K&R and 27000 goes on the stack as a 16-bit int, while the callee reads a
+# long.  The program pushes move.l #27000, so the original source said so --
+# 27000L, or a cast.  Without this the K&R sources are not merely different
+# from the program, they are wrong.
+#
+# Only the four-byte integer parameters need it.  A pointer argument is already
+# four bytes and a char or short argument is promoted to int, which is the two
+# bytes a short parameter wants.
+#
+# This fixed 8 of the 15 places where an operand width differed from the program
+# and 6 of the 11 where a call was passed the wrong bytes.  What it does not
+# reach, and tools/audit_c.py names, is two kinds of thing:
+#
+#   * an index computed in 16 bits that the program computes in 32, as in
+#     add_monster_to_group, where movea.l D0,A3 takes the whole muls.w product
+#     and we truncate.  The original wrote the cast on the subscript.
+#   * a call given fewer arguments than the program passes.  play_song_tune
+#     reads only its first parameter, but every caller pushes two, which K&R
+#     allows and Ghidra dropped.  Putting them back means reading each call
+#     site off the disassembly, not a rule.
+
+WIDE_PARAM = ("long", "ulong", "uint")
+DECLARED = re.compile(r"^[A-Za-z_][\w ]*?\**\s*(\w+)\(([^;()]*)\);", re.M)
+MACRO = re.compile(r"^#define (\w+)\(", re.M)
+
+
+def wide_params(header):
+    """{function: [indices of its four-byte integer parameters]} from the ANSI header."""
+    macros = set(MACRO.findall(header))
+    out = {}
+    for name, args in DECLARED.findall(header):
+        if name in macros or "..." in args:
+            continue
+        wide = [i for i, a in enumerate(args.split(","))
+                if "*" not in a and a.strip().split()[0] in WIDE_PARAM]
+        if wide:
+            out[name] = wide
+    return out
+
+
+def call_args(text, at):
+    """Split the argument list starting at the open paren; returns spans."""
+    depth, start, spans = 0, at + 1, []
+    i = at
+    while i < len(text):
+        c = text[i]
+        if c in "([":
+            depth += 1
+        elif c in ")]":
+            depth -= 1
+            if depth == 0:
+                spans.append((start, i))
+                return spans, i
+        elif c == "," and depth == 1:
+            spans.append((start, i))
+            start = i + 1
+        elif c in "\"'":
+            i += 1
+            while i < len(text) and text[i] != c:
+                i += 2 if text[i] == "\\" else 1
+        i += 1
+    return None, at
+
+
+def widen_arguments(text, wide):
+    """Cast every argument whose parameter is a long to long."""
+    for name, idxs in wide.items():
+        out, pos = [], 0
+        pat = re.compile(r"\b%s\s*\(" % re.escape(name))
+        while True:
+            m = pat.search(text, pos)
+            if not m:
+                break
+            # A definition begins its line -- "void f(long value)" starts at
+            # column zero, return type and all.  A call is inside a body and so
+            # is indented.  Casting a parameter list is nonsense.
+            bol = text.rfind("\n", 0, m.start()) + 1
+            if bol < len(text) and text[bol] not in " \t":
+                pos = m.end()
+                continue
+            spans, close = call_args(text, m.end() - 1)
+            if not spans:
+                pos = m.end()
+                continue
+            edits = []
+            for i in idxs:
+                if i >= len(spans):
+                    continue
+                a, b = spans[i]
+                arg = text[a:b].strip()
+                if not arg or arg.startswith("(long)"):
+                    continue
+                edits.append((a, b, "(long)(%s)" % arg if not re.match(r"^[\w.]+$", arg)
+                              else "(long)%s" % arg))
+            for a, b, rep in reversed(edits):
+                text = text[:a] + rep + text[b:]
+            pos = m.end()
+        # text changed under us; the loop above already walked it once
+    return text
+
+
 def knr_param_name(decl):
     """The identifier a parameter declaration declares.
 
@@ -5007,6 +5116,7 @@ def to_knr(text):
     text = TRAILING_COMMA.sub(r"\1", WIDE_LITERAL.sub("", text))
     text = FNPTR_CALL.sub(r"(*\1", knr_array_address(text))
     text = knr_inline_temps(knr_register_vars(text))
+    text = widen_arguments(text, WIDE_ARGS)
     lines, out, i = text.split("\n"), [], 0
     while i < len(lines):
         line = lines[i]
@@ -5052,7 +5162,9 @@ def write_knr():
     checked instruction for instruction by make verify, and Mark Williams' own
     assembler spells things differently."""
     KNR.mkdir(exist_ok=True)
-    head = knr_header((INC / "bt.h").read_text())
+    ansi = (INC / "bt.h").read_text()
+    WIDE_ARGS.update(wide_params(ansi))
+    head = knr_header(ansi)
     # a typedef of a typedef: BOOL8 is a byte is a char, and all three have to
     # resolve or the functions using them cannot be sized and are left alone
     chain = dict((n, b) for b, n in TYPEDEF.findall(head))

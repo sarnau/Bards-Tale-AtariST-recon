@@ -218,14 +218,14 @@ LAB_0001373e:
                 if (g_characters
                     [g_party_slot_to_char[g_spell_caster_slot]].
                     wPossessed_flag != 0) {
-                  print_number((short)g_characters
+                  print_number((long)((short)g_characters
                                       [g_party_slot_to_char
                                                       [g_spell_caster_slot]].
-                                      wPossessed_flag + 1,0);
+                                      wPossessed_flag + 1),0);
                   print_string(" times ");
                 }
                 print_string("for ");
-                print_number(g_damage_total,0);
+                print_number((long)g_damage_total,0);
                 g_fPlural = 1 < (long)g_damage_total;
                 print_string(" point^^s^ of damage");
                 g_random_target = g_current_actor;
@@ -1148,21 +1148,21 @@ void award_treasure_and_xp()
   nAlive = find_last_active_member();
   print_string("Each character receives ");
   xp_each = xp_total / (long)nAlive;
-  print_number(xp_each,0);
+  print_number((long)xp_each,0);
   print_string(" experience points for valor and battle knowledge, and ");
   gold_each = gold_total / (long)nAlive;
   for (slot = 1; (short)slot < 7; slot = slot + 1) {
     if ((g_characters[g_party_slot_to_char[(short)slot]].status &
         (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
-      add_experience(slot,xp_each);
-      add_gold(slot,gold_each);
+      add_experience(slot,(long)xp_each);
+      add_gold(slot,(long)gold_each);
       if (g_characters[g_party_slot_to_char[(short)slot]].wBattles != 0xffff) {
         g_characters[g_party_slot_to_char[(short)slot]].wBattles =
              g_characters[g_party_slot_to_char[(short)slot]].wBattles + 1;
       }
     }
   }
-  print_number(gold_each,0);
+  print_number((long)gold_each,0);
   print_string(" pieces of gold.\n\n");
   if (g_trap_type == CHEST_TRAP_NONE) {
     if ((nItems == 0) && (3 < g_dungeon_level)) {
@@ -2761,7 +2761,7 @@ LAB_00017f66:
     }
     print_string(*ppMsg);
     g_fPlural = (char)g_damage_total - 1;
-    print_number(g_damage_total,0);
+    print_number((long)g_damage_total,0);
     print_string(" point^^s^ of damage");
   }
   if ((apply_status_effect(g_current_actor)) == 0) {
@@ -2912,7 +2912,7 @@ short monsters_attack_party()
       }
       print_string(g_damage_msg_ptrs[(g_spell_flags[(short)g_spell_index] >> 5) + 0xe]);
       g_fPlural = (char)g_damage_total - 1;
-      print_number(g_damage_total,0);
+      print_number((long)g_damage_total,0);
       print_string(" point^^s^ of damage");
       if (apply_status_effect(g_current_actor) == 0) {
         pMsg = ".\n\n";
@@ -3580,7 +3580,7 @@ LAB_00019382:
       else {
         print_string(", and hits for ");
         g_fPlural = (char)g_damage_total - 1;
-        print_number(g_damage_total,0);
+        print_number((long)g_damage_total,0);
         print_string(" point^^s^ of damage");
         res = apply_status_effect(g_current_actor);
         if (res == 0) {
@@ -3905,7 +3905,7 @@ short print_monster_groups()
     g_empty_string[3] = group + 0x61;
     print_string(g_empty_string + 2);
     g_group_keys[(short)group] = g_text_row;
-    print_number((uint)g_monster_group_count[(short)group],0);
+    print_number((long)((uint)g_monster_group_count[(short)group]),0);
     print_string(" ");
     g_fPlural = g_monster_group_count[(short)group] - 1;
     print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)group] - 1)]);
@@ -4366,7 +4366,7 @@ void list_hostile_party_members()
         }
         print_string(pcMsg);
       }
-      print_number((uint)g_monster_group_count[group],0);
+      print_number((long)((uint)g_monster_group_count[group]),0);
       print_string(" ");
       g_fPlural = g_monster_group_count[group] - 1;
       print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[group] - 1)]);

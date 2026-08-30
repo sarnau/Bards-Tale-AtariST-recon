@@ -577,7 +577,7 @@ short a1;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(offset, handle, 0);
   open_compressed_file(handle);
-  huffman_decompress(g_maze_data,0x800);
+  huffman_decompress(g_maze_data,(long)0x800);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(handle);
 }
@@ -1668,8 +1668,8 @@ void load_dungeon_pics()
     g_dpics_filename[5] = fname_char;
     fh = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);
     open_compressed_file(fh);
-    huffman_decompress(g_anDpics_header,0x14);
-    huffman_decompress(g_pDpics_data,0x57c0);
+    huffman_decompress(g_anDpics_header,(long)0x14);
+    huffman_decompress(g_pDpics_data,(long)0x57c0);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
     Fclose(fh);
   }
@@ -2751,8 +2751,8 @@ LAB_00028ff2:
     clear_requester();
     print_line_delay("Kylearan vanishes.");
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
-      add_experience(g_current_actor,300000);
-      add_gold(g_current_actor,300000);
+      add_experience(g_current_actor,(long)300000);
+      add_gold(g_current_actor,(long)300000);
     }
     return 0xff;
   }

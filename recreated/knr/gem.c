@@ -421,7 +421,7 @@ void load_icons_and_cursor()
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
   fh = Fopen("icons", 0);
   open_compressed_file((short)fh);
-  huffman_decompress(g_icons_data,0x1cfc);
+  huffman_decompress(g_icons_data,(long)0x1cfc);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose((short)fh);
   load_font();

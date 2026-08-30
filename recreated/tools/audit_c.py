@@ -54,6 +54,37 @@ def locals_of(lines, code, brace, end):
     return out
 
 
+def instruction_defects(where):
+    """The source defects the frame does not show: widths and argument lists."""
+    import difflib
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import verify_c as v
+    addr = v.addresses()
+    strip = lambda s: re.sub(r"\.([bwl])\b", "", s)
+    size, args = [], []
+    for f in sorted(pathlib.Path(where).glob("*.s")):
+        for name, body in v.mwc_functions(f).items():
+            a = addr.get(name)
+            src = v.ACACHE / ("%08x.s" % a) if a else None
+            if not src or not src.exists():
+                continue
+            P = [v.norm_program(l.split(":", 1)[1])
+                 for l in src.read_text().splitlines() if ":" in l and l.strip()]
+            M = [v.norm_mwc(l) for l in body]
+            for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=P, b=M, autojunk=False).get_opcodes():
+                if tag != "replace" or i2 - i1 != 1 or j2 - j1 != 1:
+                    continue
+                p, m = P[i1], M[j1]
+                pn = re.match(r"(?:addq|add|lea)\S* #?(-?\d+)", p)
+                mn = re.match(r"(?:addq|add|lea)\S* #?(-?\d+)", m)
+                if strip(p) == strip(m) and p != m:
+                    size.append("%s (%s against %s)" % (name, p, m))
+                elif pn and mn and "sp" in p and "sp" in m and pn.group(1) != mn.group(1):
+                    args.append("%s (the program passes %s bytes, we pass %s)"
+                                % (name, pn.group(1), mn.group(1)))
+    return size, args
+
+
 def main():
     load_sizes()
     kinds = collections.Counter()
@@ -105,6 +136,14 @@ def main():
     for k in ("missing", "foldable", "unsized"):
         if named[k]:
             print("\n%s:\n  %s" % (k, ", ".join(sorted(named[k]))))
+    if len(sys.argv) > 1:
+        size, args = instruction_defects(sys.argv[1])
+        print("\nwidths that still differ, which the frame does not show:")
+        for x in size:
+            print("  %s" % x)
+        print("\ncalls still given the wrong arguments:")
+        for x in args:
+            print("  %s" % x)
 
 
 if __name__ == "__main__":

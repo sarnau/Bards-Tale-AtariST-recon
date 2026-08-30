@@ -71,8 +71,8 @@ short handle;
   pRow = g_scene_buf;
   pDst = (uint *)((long)g_screen_base + 0x968);
   load_citytree(handle);
-  huffman_decompress(colors,20);
-  huffman_decompress(g_scene_buf,0x1340);
+  huffman_decompress(colors,(long)20);
+  huffman_decompress(g_scene_buf,(long)0x1340);
   draw_icon_row();
   for (i = 0; i < 9; i = i + 1) {
     g_dungeon_palette[i] = 0;
@@ -145,7 +145,7 @@ void draw_icon_row()
   dest = g_pPanel_icons;
   n = 0;
   while( true ) {
-    huffman_decompress(&len,2);
+    huffman_decompress(&len,(long)2);
     if (len < 1) break;
     huffman_decompress(dest,(long)len);
     g_anim_base[n] = dest;

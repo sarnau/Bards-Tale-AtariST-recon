@@ -58,8 +58,8 @@ short city_main_loop()
   restore_mouse_form();
   scratch = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
   open_compressed_file(scratch);
-  huffman_decompress(g_city_map,900);
-  huffman_decompress(g_city_map2,900);
+  huffman_decompress(g_city_map,(long)900);
+  huffman_decompress(g_city_map2,(long)900);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(scratch);
   restore_mouse_form();
@@ -842,8 +842,8 @@ void garths_shoppe()
       print_string("\nDone.");
       print_string("\n\nYou have: ");
       value = g_characters[g_party_slot_to_char[party_slot]].dwGold;
-      width = number_width(value);
-      print_number(value,width);
+      width = number_width((long)value);
+      print_number((long)value,width);
       print_string(" gold.");
       set_valid_choices(4,8);
       g_fMember_prompt = TRUE;
@@ -929,7 +929,7 @@ short party_slot;
                     /* The price beside each name is halved, asr.l #1, so this list shows what Garth
                        will pay rather than what the item is worth.  show_item_line, the buying
                        list, prints the same call unhalved. */
-    print_number((get_item_price(item_id)) >> 1,7);
+    print_number((long)((get_item_price(item_id)) >> 1),7);
   }
                     /* Clamp the count to seven, arm the digit keys and the menu lines, and add the
                        (CANCEL) line. */
@@ -1001,7 +1001,7 @@ short party_slot;
                     /* get_item_price returns the price and the very next instruction is asr.l #1,
                        so Garth pays exactly half, rounded down.  There is no confirmation step: the
                        item is gone the moment it is chosen. */
-    add_gold(party_slot,(get_item_price(item_id)) >> 1);
+    add_gold(party_slot,(long)((get_item_price(item_id)) >> 1));
     unequip_item(item_index,party_slot);
     g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
     compact_inventory(party_slot);
@@ -1090,7 +1090,7 @@ short a3;
   print_item_entry((short)*(char *)(a2 + a1),a3,9);
   reset_text_x();
   g_text_col = 11;
-  print_number((get_item_price((short)*(char *)(a2 + a1))),(7));
+  print_number((long)((get_item_price((short)*(char *)(a2 + a1)))),(7));
 }
 
 
@@ -1468,7 +1468,7 @@ LAB_000230c6:
           goto LAB_000235a4;
         }
         print_string(" has wounds which need tending. It will cost ");
-        print_number(cost,0);
+        print_number((long)cost,0);
         print_string(" in gold. Who will pay?");
         payer = prompt_cancel();
         if (payer == 0) goto LAB_000230c6;
@@ -1489,7 +1489,7 @@ LAB_000230c6:
         else {
           cost = (uint)(short)(g_temple_rate * 0xd);
         }
-        print_number(cost,0);
+        print_number((long)cost,0);
         print_string(" in gold. Who will pay?");
         payer = prompt_cancel();
         if (payer == 0) goto LAB_000230c6;
@@ -1514,7 +1514,7 @@ LAB_000230c6:
       else {
         cost = (uint)(short)(g_temple_price[ailment] * 0xd);
       }
-      print_number(cost,0);
+      print_number((long)cost,0);
       print_string(" in gold. Who will pay?");
       payer = prompt_cancel();
       if (payer == 0) goto LAB_000230c6;
@@ -1855,7 +1855,7 @@ review_cmd_exit:
       xp = g_characters[g_party_slot_to_char[slot]].dwExperience;
       if (g_characters[g_party_slot_to_char[slot]].dwExperience < g_number_acc) {
         print_string(" still needth ");
-        print_number(g_number_acc - xp,0);
+        print_number((long)(g_number_acc - xp),0);
         pcMsg = " experience points prior to advancement...\n";
         goto LAB_00023c0e;
       }
@@ -2004,7 +2004,7 @@ review_cmd_learn_spells:
     }
     print_class_name(g_characters[g_party_slot_to_char[slot]].cls);
     print_string(" spell level ");
-    print_number((short)nClasses + 1,0);
+    print_number((long)((short)nClasses + 1),0);
     print_string(" will cost thee ");
     cost = g_spell_level_cost[(short)(nClasses + 1)];
     print_number((long)g_spell_level_cost[(short)(nClasses + 1)],0);
@@ -2155,7 +2155,7 @@ roscoe_prompt_who:
                        another's spell points. */
       print_string(" has some definite spell point problems. It will cost ");
       num = (uint)missing * 0xf;
-      print_number(num,0);
+      print_number((long)num,0);
       print_string(" in gold. Who will pay?");
       payer = prompt_cancel();
       if (payer == 0) goto roscoe_prompt_who;

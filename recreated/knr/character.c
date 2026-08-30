@@ -89,28 +89,28 @@ char **envp;
   g_pHeap_next = (char *)((long)g_pHeap_next + 124368);
   fhandle = open_file_with_disk_prompt("stchant",DISK_PROGRAM);
   open_compressed_file(fhandle);
-  huffman_decompress(g_pChant_data,27000);
+  huffman_decompress(g_pChant_data,(long)27000);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   g_pYou_sample = g_pHeap_next;
   g_pHeap_next = (char *)((long)g_pHeap_next + 16384);
   fhandle = open_file_with_disk_prompt("you",DISK_PROGRAM);
   open_compressed_file(fhandle);
-  huffman_decompress(g_pYou_sample,0x3fff);
+  huffman_decompress(g_pYou_sample,(long)0x3fff);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   fhandle = open_file_with_disk_prompt("controlp",DISK_PROGRAM);
   open_compressed_file(fhandle);
-  huffman_decompress(g_pControlp_data,0x20);
-  huffman_decompress(g_pControlp_data,0x1d00);
+  huffman_decompress(g_pControlp_data,(long)0x20);
+  huffman_decompress(g_pControlp_data,(long)0x1d00);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   g_pDpics_data = g_pHeap_next;
   g_pHeap_next = (char *)((long)g_pHeap_next + 22464);
   fhandle = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);
   open_compressed_file(fhandle);
-  huffman_decompress(g_anDpics_header,0x14);
-  huffman_decompress(g_pDpics_data,0x57c0);
+  huffman_decompress(g_anDpics_header,(long)0x14);
+  huffman_decompress(g_pDpics_data,(long)0x57c0);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   load_citypics();
@@ -213,16 +213,15 @@ LAB_00010460:
     print_char(10);
     print_char_attributes(g_characters + g_party_slot_to_char[(ushort)party_slot]);
     print_string("\nLvl:");
-    print_number((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].wLevel,
+    print_number((long)((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].wLevel),
                  2);
     print_string(" SpPt:");
-    print_number((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].wSp_max
-                 ,3);
+    print_number((long)((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].wSp_max),3);
     print_string("\nExper:");
-    print_number(g_characters[g_party_slot_to_char[(ushort)party_slot]].dwExperience,
+    print_number((long)(g_characters[g_party_slot_to_char[(ushort)party_slot]].dwExperience),
                  9);
     print_string("\nGold:");
-    print_number(g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold,10);
+    print_number((long)(g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold),10);
     print_string("\n   (POOL GOLD)");
     print_string("\n   (TRADE GOLD)");
     print_string("~\n   (CONTINUE)");
@@ -248,7 +247,7 @@ LAB_00010460:
               g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold =
                    g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold -
                    amount;
-              add_gold(slot,amount);
+              add_gold(slot,(long)amount);
             }
           }
         }
@@ -267,17 +266,17 @@ LAB_00010748:
       print_item_slot_line(i,party_slot);
     }
     print_string("\nConj:");
-    print_number((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
-                       pSpell_level[1],2);
+    print_number((long)((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
+                       pSpell_level[1]),2);
     print_string(" Sorc:");
-    print_number((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
-                       pSpell_level[0],2);
+    print_number((long)((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
+                       pSpell_level[0]),2);
     print_string("\nMagi:");
-    print_number((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
-                       pSpell_level[2],2);
+    print_number((long)((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
+                       pSpell_level[2]),2);
     print_string(" Wizd:");
-    print_number((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
-                       pSpell_level[3],2);
+    print_number((long)((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
+                       pSpell_level[3]),2);
     print_string("~\n     (DONE)   ");
     set_valid_choices(1,8);
     set_valid_choices(0xb,0xb);
@@ -489,7 +488,7 @@ short item_index;
 short party_slot;
 {
   print_char('\n');
-  print_number(item_index + 1,1);
+  print_number((long)(item_index + 1),1);
   print_char(')');
   print_item_line_short
             (g_characters[g_party_slot_to_char[party_slot]].pItems[item_index],
@@ -742,7 +741,7 @@ short terminate;
   
   pad = ' ';
   if (width == 0) {
-    width = number_width(value);
+    width = number_width((long)value);
   }
   if (value < 0) {
     value = -value;
@@ -812,15 +811,15 @@ void print_char_attributes(ch)
 BT_CHARACTER *ch;
 {
   print_string("St: ");
-  print_number((uint)ch->wSt,2);
+  print_number((long)((uint)ch->wSt),2);
   print_string("  IQ:  ");
-  print_number((uint)ch->wIq,2);
+  print_number((long)((uint)ch->wIq),2);
   print_string("\nDx: ");
-  print_number((uint)ch->wDx,2);
+  print_number((long)((uint)ch->wDx),2);
   print_string("  Cn:  ");
-  print_number((uint)ch->wCn,2);
+  print_number((long)((uint)ch->wCn),2);
   print_string("\nLk: ");
-  print_number((uint)ch->wLk,2);
+  print_number((long)((uint)ch->wLk),2);
   print_string("  HP:");
   print_number((long)ch->nHp_max,4);
 }
@@ -834,7 +833,7 @@ short width;
 {
   char str [16];
   
-  format_number(num,str + 1,width,1);
+  format_number((long)num,str + 1,width,1);
   str[0] = '~';
   print_string(str);
 }
@@ -896,7 +895,7 @@ short party_slot;
   for (i = 1; (short)i < 7; i = i + 1) {
     if ((i != party_slot) &&
        ((g_characters[g_party_slot_to_char[(short)i]].status & ST_EMPTY) == 0)) {
-      add_gold(party_slot,g_characters[g_party_slot_to_char[(short)i]].dwGold);
+      add_gold(party_slot,(long)(g_characters[g_party_slot_to_char[(short)i]].dwGold));
       g_characters[g_party_slot_to_char[(short)i]].dwGold = 0;
     }
   }

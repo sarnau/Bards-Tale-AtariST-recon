@@ -579,7 +579,7 @@ void load_citypics()
   }
   fh = open_file_with_disk_prompt("citypics",DISK_PROGRAM);
   open_compressed_file(fh);
-  huffman_decompress(g_pHeap_base,count);
+  huffman_decompress(g_pHeap_base,(long)count);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
 }
