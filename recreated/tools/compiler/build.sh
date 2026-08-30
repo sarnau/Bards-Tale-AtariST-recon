@@ -170,3 +170,14 @@ find "$SRC" -maxdepth 2 -type f -perm -u+x \
 # shift before the call, and pays for it by having to save D3.  The program's
 # compiler evaluates in source order and needs no such save.  Twice now the
 # program is the simpler codegen, which fits a release older than this one.
+#
+# And then show_title at 00025038 compiled to all 36 of its instructions, in
+# order, same registers, same immediates, nothing left over on either side.
+# A whole function, exact.  That one needed no adjusting at all: the recreated
+# source translated to K&R and compiled as it stood.
+#
+# Which is the point of all this.  The 345 recreated C functions have never
+# had a byte-level check, only the 59 assembly ones do; this is the compiler
+# that gives them one.  What it needs from gen_c.py is K&R output -- old-style
+# parameter declarations, no prototypes, and the register variables declared
+# in the order the program allocates them.
