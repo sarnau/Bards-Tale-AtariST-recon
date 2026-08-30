@@ -181,3 +181,18 @@ find "$SRC" -maxdepth 2 -type f -perm -u+x \
 # that gives them one.  What it needs from gen_c.py is K&R output -- old-style
 # parameter declarations, no prototypes, and the register variables declared
 # in the order the program allocates them.
+#
+# The Mark Williams sources at nesssoftware.com/home/mwc do not help, and it
+# is worth writing down why so nobody fetches 156MB twice.  That archive is
+# the COHERENT source box -- Mark Williams' own Unix -- and its cc tree
+# carries exactly one machine directory, i8086.  There is no 68000 code
+# generator in it.  The dates are wrong too: the compiler sources are 1990
+# and 1991, years after this game, when what we want is older than 2.1.7.
+#
+# What it does hold, if it is ever useful: the m68000 back end of their
+# assembler (bin/as/mch/m68000.tar.Z -- machine.c, asmout.c, pst.c, asmch.h)
+# and m68000 libc and crt sources.  The compiler is not among them.
+#
+# So the ST binaries under Hatari stay the tool.  2.1.7 is close enough that
+# it reproduced show_title exactly; where it differs it is the more optimised
+# of the two, and those differences are documented above.
