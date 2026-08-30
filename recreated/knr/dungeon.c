@@ -539,7 +539,7 @@ short a2;
 
 void apply_dungeon_palette()
 {
-  short i;
+  register short i;
   
   for (i = 0; i < 9; i = i + 1) {
     g_dungeon_palette[i] = g_dungeon_palette_ptr[i];
@@ -970,8 +970,8 @@ void prepare_dungeon_view()
 
 void clear_view_on_screen()
 {
-  short tick;
-  uint *pRow;
+  register short tick;
+  register uint *pRow;
   
   pRow = (uint *)((long)g_screen_base + 0x968);
   do {
@@ -1021,12 +1021,12 @@ void clear_view_on_screen()
 
 void reset_dungeon_view()
 {
-  byte last;
-  ushort j;
-  ushort i;
-  byte *pEven;
-  byte *pTmp;
-  byte *pRow;
+  register byte last;
+  register ushort j;
+  register ushort i;
+  register byte *pEven;
+  register byte *pTmp;
+  register byte *pRow;
   byte *pSrc7;
   byte *pSrc;
   byte *pClip;
@@ -1295,8 +1295,8 @@ LAB_000273fa:
 void print_obfuscated_message(msg)
 byte *msg;
 {
-  byte ch;
-  byte *pDst;
+  register byte ch;
+  register byte *pDst;
   byte buf [200];
   
   pDst = buf;
@@ -1634,9 +1634,9 @@ BOOL16 is_door;
 
 void load_dungeon_pics()
 {
-  short wall_words;
-  short feature_words;
-  long offset;
+  register short wall_words;
+  register short feature_words;
+  register long offset;
   short i;
   char fname_char;
   short fh;

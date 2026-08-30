@@ -4655,11 +4655,12 @@ def check_slots_used():
 # generator.  The ANSI sources stay exactly as they are and make verify keeps
 # checking them; --knr writes a second copy beside them for the ST compiler.
 #
-# What it does not do yet is register.  The program keeps locals in D3-D7 and
-# A3-A5 and saves them with movem; these sources declare none, so a function
-# whose original had register variables comes out with a different frame and a
-# different shape.  That is the next thing between here and checking the C the
-# way make verify checks the assembly.
+# register is handled: see knr_register_vars below, which reads the movem at
+# each function's entry and puts the declarations back.  tools/verify_c.py is
+# what measures the result.  What is left is the set of locals itself -- the
+# program frames 206 of the 345 differently from us, most often by two bytes,
+# because Ghidra materialises a scratch register as a named variable where the
+# original had no local at all.
 
 VOID_STAR = re.compile(r"\bvoid(\s*)\*")   # the spacing is a column; keep it
 ENUM_BLOCK = re.compile(r"^enum(?:\s+\w+)?\s*\{\n(?:.*?\n)*?\};", re.M)
@@ -4724,6 +4725,100 @@ def knr_enums(text):
     return ENUM_BLOCK.sub(lambda m: knr_enum(m.group(0)), text)
 
 
+# ---- register variables
+#
+# The program keeps locals in registers and saves them with movem at entry;
+# these sources declare none, so those functions come out with a different
+# frame and a different shape.  What the program says can be read straight off:
+#
+#   link.w A6,-0xa            frame, which counts the saved registers too
+#   movem.l { D7 A5},(SP)     which registers, so how many variables of each
+#
+# Mark Williams C hands out d7, d6, d5, d4 to the register variables that hold
+# values and a5, a4, a3 to the ones that hold addresses, both in the order they
+# are declared -- probed, not assumed.  So a run down from D7 counts the first
+# kind and a run down from A5 the second.  Anything else in the mask is the
+# compiler's own scratch: d3 alone, with no d7 above it, is 13 functions here
+# and none of them has a register variable at all.
+#
+# The frame is then 4 bytes for every register saved plus the locals that
+# stayed on the stack, which is what check_frames() tests the reading against.
+
+SHORT_OF_LOCALS = []      # the program has more register variables than we have locals
+MOVEM_ENTRY = re.compile(r"movem\.l \{([^}]*)\},\(SP\)")
+LINK_ENTRY = re.compile(r"link\.w A6,-(0x[0-9a-fA-F]+|\d+)")
+LOCAL_DECL = re.compile(r"^  ([A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*\s*\**)\s*(\w+);$")
+FUNC_MARK = re.compile(r"^/\* ---- (\w+)\s+([0-9A-F]{8}) ---- \*/$")
+
+
+def program_registers(addr):
+    """(data variables, address variables, bytes of stack locals) for a function."""
+    f = ACACHE / ("%08x.s" % addr)
+    if not f.exists():
+        return None
+    text = f.read_text()
+    link = LINK_ENTRY.search(text)
+    mm = MOVEM_ENTRY.search(text)
+    if not link or not mm:
+        return None
+    regs = set(mm.group(1).split())
+    ndata = naddr = 0
+    for r in ("D7", "D6", "D5", "D4", "D3"):
+        if r not in regs:
+            break
+        ndata += 1
+    for r in ("A5", "A4", "A3"):
+        if r not in regs:
+            break
+        naddr += 1
+    return ndata, naddr, int(link.group(1), 0) - 4 * len(regs)
+
+
+def mark_registers(lines, at, ndata, naddr):
+    """Put register on the first ndata value locals and naddr pointer ones.
+
+    Declaration order is the whole of it: that is the order the compiler hands
+    the registers out in.  Arrays and structs cannot go in a register and are
+    passed over."""
+    i = at
+    while i < len(lines):
+        m = LOCAL_DECL.match(lines[i])
+        if not m:
+            if lines[i].strip() == "" or lines[i].startswith("   "):
+                i += 1
+                continue
+            break
+        typ = m.group(1)
+        if "*" in typ:
+            if naddr:
+                lines[i] = "  register " + lines[i][2:]
+                naddr -= 1
+        elif not typ.startswith("struct") and ndata:
+            lines[i] = "  register " + lines[i][2:]
+            ndata -= 1
+        i += 1
+    return ndata, naddr
+
+
+def knr_register_vars(text):
+    """Every function in an emitted module, with its register variables back."""
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        m = FUNC_MARK.match(line)
+        if not m:
+            continue
+        got = program_registers(int(m.group(2), 16))
+        if not got or not (got[0] or got[1]):
+            continue
+        for j in range(i, min(i + 60, len(lines))):
+            if lines[j] == "{":
+                left = mark_registers(lines, j + 1, got[0], got[1])
+                if any(left):
+                    SHORT_OF_LOCALS.append((m.group(1), got[0], got[1], left))
+                break
+    return "\n".join(lines)
+
+
 def knr_param_name(decl):
     """The identifier a parameter declaration declares.
 
@@ -4755,6 +4850,7 @@ def to_knr(text):
     text = knr_enums(VOID_STAR.sub(r"char\1*", text))
     text = TRAILING_COMMA.sub(r"\1", WIDE_LITERAL.sub("", text))
     text = FNPTR_CALL.sub(r"(*\1", knr_array_address(text))
+    text = knr_register_vars(text)
     lines, out, i = text.split("\n"), [], 0
     while i < len(lines):
         line = lines[i]
@@ -4808,6 +4904,12 @@ def write_knr():
         (KNR / f.name).write_text(to_knr(f.read_text()))
         n += 1
     print("  %-14s %3d C modules and bt.h, K&R, in %s/" % ("knr", n, KNR.name))
+    if SHORT_OF_LOCALS:
+        print("  %-14s %3d functions want more register variables than they have"
+              " locals to give" % ("", len(SHORT_OF_LOCALS)))
+        for name, nd, na, left in SHORT_OF_LOCALS[:5]:
+            print("      %-28s wanted %d value %d address, %d and %d unplaced"
+                  % (name, nd, na, left[0], left[1]))
 
 
 if __name__ == "__main__":

@@ -26,8 +26,8 @@ short shape;
 short slot;
 short x_off;
 {
-  long sl;
-  long shp;
+  register long sl;
+  register long shp;
   short pxy [8];
   
   shp = (long)(short)(shape + -1);
@@ -67,8 +67,8 @@ short shape;
 short slot;
 short x_off;
 {
-  long sl;
-  long shp;
+  register long sl;
+  register long shp;
   short pxy [8];
   
   shp = (long)(short)(shape + -1);
@@ -106,8 +106,8 @@ void draw_view_edge(shape, slot)
 short shape;
 short slot;
 {
-  long sl;
-  long shp;
+  register long sl;
+  register long shp;
   short pxy [8];
   
   shp = (long)(short)(shape + -1);
@@ -478,8 +478,8 @@ short cell;
 
 void clear_view_buffer()
 {
-  short n;
-  uint *pOdd;
+  register short n;
+  register uint *pOdd;
   uint *pRow;
   
   pRow = g_pView_buf;
@@ -527,9 +527,9 @@ void clear_view_buffer()
 
 void load_citypics()
 {
-  short h;
-  short words;
-  long count;
+  register short h;
+  register short words;
+  register long count;
   short i;
   short fh;
   

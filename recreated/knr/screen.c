@@ -348,8 +348,8 @@ LAB_0001cecc:
 
 void party_needs_sp_restore()
 {
-  short n;
-  short slot;
+  register short n;
+  register short slot;
   
   n = 0;
   for (slot = 1; slot < 7; slot = slot + 1) {
@@ -1178,9 +1178,9 @@ void reorder_party_by_status()
 void move_status_to_back(mask)
 BT_STATUS mask;
 {
-  byte who;
-  uint prev;
-  uint next;
+  register byte who;
+  register uint prev;
+  register uint next;
   uint slot;
   
   slot = 1;

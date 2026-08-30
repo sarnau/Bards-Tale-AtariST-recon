@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Check the K&R sources against the program, the way verify_asm checks the .s.
+
+The comparison is between what Mark Williams C makes of knr/ and what the
+program actually contains.  Both sides are normalised to the same spelling
+first, because they are written differently:
+
+    program   move.w D0w,(-0x2,A6)      movem.l {  D7 A5},(SP)
+    compiler  move   d0, -2(a6)         movem.l $8320, (a7)
+
+Sizes go, because the program's disassembly carries them and the compiler's
+source often does not.  Immediates become decimal.  Anything that is an
+address -- a symbol on one side, a linked address on the other -- becomes G,
+and a branch target becomes L, since neither can agree until the thing is
+linked.  What is left is the instruction and its registers, which is the part
+that has to match.
+
+Usage: verify_c.py <directory of .s files the ST compiler wrote>
+"""
+import re, sys, pathlib, collections
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+ACACHE = ROOT / ".cache_asm"
+FUNCS = ROOT.parent / "extracted" / "symbols" / "functions.txt"
+
+REGS = re.compile(r"\b([da])([0-7])[wbl]?\b", re.I)
+
+
+def addresses():
+    out = {}
+    for line in FUNCS.read_text().splitlines():
+        p = line.split(None, 2)
+        if len(p) >= 2 and len(p[0]) == 8:
+            try:
+                out[p[1]] = int(p[0], 16)
+            except ValueError:
+                pass
+    return out
+
+
+def mask_regs(mask):
+    """A movem mask as the register list it stands for, d0..d7 then a0..a7."""
+    names = ["d%d" % i for i in range(8)] + ["a%d" % i for i in range(8)]
+    return "/".join(n for i, n in enumerate(names) if mask & (1 << i))
+
+
+def split_op(line):
+    m = re.match(r"\s*([a-z]+)(?:\.[bwls])?\s*(.*)", line.strip().lower())
+    return (m.group(1), m.group(2)) if m else (line.strip().lower(), "")
+
+
+def regs(text):
+    return REGS.sub(lambda m: m.group(1).lower() + m.group(2), text).replace("a7", "sp")
+
+
+def norm_program(line):
+    """Ghidra's spelling: move.w D0w,(-0x2,A6) and jsr 0x0002b26a.l"""
+    op, rest = split_op(line)
+    if op == "movem":
+        m = re.search(r"\{([^}]*)\}", rest)
+        return "movem " + "/".join(sorted(x.lower() for x in m.group(1).split())) if m else "movem ?"
+    rest = re.sub(r"\((-?0x[0-9a-f]+),(a[0-7]|sp)\)",
+                  lambda m: "%d(%s)" % (int(m.group(1), 16), m.group(2)), regs(rest))
+    # an immediate that large is an address the linker chose, not a number
+    rest = re.sub(r"#(-?0x[0-9a-f]+)",
+                  lambda m: "G" if abs(int(m.group(1), 16)) >= 0x10000
+                  else "#%d" % int(m.group(1), 16), rest)
+    rest = re.sub(r"\(0x[0-9a-f]+\)(\.l)?", "G", rest)         # absolute, (0x2ca02).l
+    rest = re.sub(r"\b0x[0-9a-f]+\.l\b", "G", rest)
+    if op[0] == "b" and op not in ("bset", "bclr", "btst", "bchg"):
+        rest = re.sub(r"\b0x[0-9a-f]+\b", "L", rest)          # branch target
+    rest = re.sub(r"(^|,)(-?0x[0-9a-f]+)($|,)",                 # bare immediate: moveq
+                  lambda m: "%s#%d%s" % (m.group(1), int(m.group(2), 16), m.group(3)), rest)
+    rest = re.sub(r"\b0x[0-9a-f]+\b", "G", rest)              # anything left is an address
+    return "%s %s" % (op, ",".join(x.strip() for x in rest.split(",")))
+
+
+def norm_mwc(line):
+    """Mark Williams' spelling: move d0, -2(a6) and jsr gemdos_"""
+    op, rest = split_op(line)
+    if op == "movem":
+        m = re.search(r"\$(\d+)", rest)
+        return "movem " + "/".join(sorted(mask_regs(int(m.group(1))).split("/"))) if m else "movem ?"
+    rest = regs(rest)
+    rest = re.sub(r"\$(-?\d+)", r"#\1", rest)
+    rest = re.sub(r"\$0x([0-9a-f]+)", lambda m: "#%d" % int(m.group(1), 16), rest)
+    if op[0] == "b" and op not in ("bset", "bclr", "btst", "bchg"):
+        rest = re.sub(r"\bl\d+\b", "L", rest)
+    rest = re.sub(r"\$l\d+\b", "G", rest)                 # address of a string literal
+    rest = re.sub(r"\$?\b[a-z_][\w]*_(?:\+\d+)?\b", "G", rest)   # symbol, maybe +offset
+    rest = re.sub(r"\bl\d+\b", "L", rest)
+    return "%s %s" % (op, ",".join(x.strip() for x in rest.split(",")))
+
+
+def mwc_functions(path):
+    out, cur, name = {}, [], None
+    for l in path.read_text(errors="replace").replace("\r", "").splitlines():
+        m = re.match(r"^(\w+)_:\s*$", l)
+        if m:
+            if name:
+                out[name] = cur
+            name, cur = m.group(1), []
+        elif name is not None and l.startswith("\t") and not l.lstrip().startswith((".", "/")):
+            cur.append(l)
+    if name:
+        out[name] = cur
+    return out
+
+
+def main(where):
+    addr, tot, exact = addresses(), 0, 0
+    first = collections.Counter()
+    for f in sorted(pathlib.Path(where).glob("*.s")):
+        for name, body in mwc_functions(f).items():
+            a = addr.get(name)
+            src = ACACHE / ("%08x.s" % a) if a else None
+            if not src or not src.exists():
+                continue
+            P = [norm_program(l.split(":", 1)[1])
+                 for l in src.read_text().splitlines() if ":" in l and l.strip()]
+            M = [norm_mwc(l) for l in body]
+            tot += 1
+            if P == M:
+                exact += 1
+                continue
+            i = 0
+            while i < min(len(P), len(M)) and P[i] == M[i]:
+                i += 1
+            first["%s | %s" % (P[i] if i < len(P) else "-", M[i] if i < len(M) else "-")] += 1
+    print("%d C functions compared against the program" % tot)
+    print("%d match instruction for instruction, operands included (%.0f%%)"
+          % (exact, 100.0 * exact / tot if tot else 0))
+    print("\nwhere the rest first differ, program on the left:")
+    for k, v in first.most_common(12):
+        print("  %4d  %s" % (v, k))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else ".")

@@ -139,8 +139,8 @@ char **envp;
 
 void clear_screen()
 {
-  short n;
-  uint *pDst;
+  register short n;
+  register uint *pDst;
   
                     /* char * Physbase(void)   [XBIOS $02] */
   pDst = Physbase();
@@ -1055,8 +1055,8 @@ BT_ITEM item;
 void compact_inventory(party_slot)
 short party_slot;
 {
-  short at;
-  short i;
+  register short at;
+  register short i;
   
   i = 0;
   do {
@@ -1333,9 +1333,9 @@ BOOL16 prompt_spell_code()
 
 BOOL16 lookup_spell_by_code()
 {
-  BOOL8 match;
-  byte *pNext;
-  byte b;
+  register BOOL8 match;
+  register byte *pNext;
+  register byte b;
   byte *pEntry;
   
   g_spell_index = SPELL_C_MAFL;
@@ -1561,8 +1561,8 @@ ushort packed;
 
 void reorder_marching_order()
 {
-  ushort from;
-  BT_INPUT key;
+  register ushort from;
+  register BT_INPUT key;
   
   clear_requester();
   print_string("Move who?");
@@ -2264,8 +2264,8 @@ void add_experience(party_slot, amount)
 short party_slot;
 long amount;
 {
-  uint *pField;
-  uint slot;
+  register uint *pField;
+  register uint slot;
   
   slot = (uint)party_slot;
   pField = &g_characters[g_party_slot_to_char[slot]].dwExperience;
@@ -2284,8 +2284,8 @@ void add_gold(party_slot, amount)
 short party_slot;
 long amount;
 {
-  uint *pField;
-  uint slot;
+  register uint *pField;
+  register uint slot;
   
   slot = (uint)party_slot;
   pField = &g_characters[g_party_slot_to_char[slot]].dwGold;

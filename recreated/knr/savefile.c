@@ -445,7 +445,7 @@ char *a;
 char *b;
 long n;
 {
-  long at;
+  register long at;
   
   at = 0;
   while( true ) {

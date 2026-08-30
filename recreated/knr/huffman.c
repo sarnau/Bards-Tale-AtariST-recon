@@ -70,14 +70,14 @@ short huffman_decompress(dest, count)
 char *dest;
 long count;
 {
-  byte *pEnd;
-  long res;
-  BOOL16 retry;
-  byte bits;
-  byte mask;
+  register byte *pEnd;
+  register long res;
+  register BOOL16 retry;
+  register byte bits;
+  register byte mask;
   long done;
-  byte *pAt;
-  HUFF_NODE *pNode;
+  register byte *pAt;
+  register HUFF_NODE *pNode;
   
   pEnd = g_res.pBuf_end;
   bits = *g_res.pBit_pos;
@@ -162,7 +162,7 @@ HUFF_NODE *node;
 
 BOOL16 huffman_read_bit()
 {
-  byte bit;
+  register byte bit;
   long res;
   BOOL16 retry;
   
@@ -196,8 +196,8 @@ BOOL16 huffman_read_bit()
 
 byte huffman_read_byte()
 {
-  BOOL16 bit;
-  char n;
+  register BOOL16 bit;
+  register char n;
                     /* Deliberately not initialised: eight shifts displace whatever
                        the caller left in D7, and the original clears only the
                        counter. */
@@ -229,7 +229,7 @@ byte huffman_read_byte()
 HUFF_NODE * huffman_alloc_node()
 {
   long a;
-  HUFF_NODE *pNode;
+  register HUFF_NODE *pNode;
   ulong off;
   
   a = g_huff_node_count;

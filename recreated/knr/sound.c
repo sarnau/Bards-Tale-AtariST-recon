@@ -10,11 +10,11 @@
 
 void sound_driver_tick()
 {
-  byte *pNote;
-  SND_CHANNEL *pCh;
-  BOOL8 done;
-  short phase;
-  ushort octave;
+  register byte *pNote;
+  register SND_CHANNEL *pCh;
+  register BOOL8 done;
+  register short phase;
+  register ushort octave;
   byte cmd;
   short ch;
   ushort op;

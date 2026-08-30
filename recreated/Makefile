@@ -4,6 +4,7 @@
 #   make link       link it and wrap it in a GEMDOS PRG -> BARD.PRG
 #   make run        build the PRG and start it in hatari
 #   make verify     check the assembly against the program, instruction by instruction
+#   make verify-c DIR=x  check the C the same way, against what the ST compiler made
 #   make generate   rebuild src/ and include/ from the Ghidra database
 #   make clean
 #
@@ -87,6 +88,15 @@ KEYS ?= C 1 1 T E S T RETURN E
 play: $(DRIVE)
 	@DRIVE=$(DRIVE) TOS=$(TOS) python3 tools/play.py BARD.PRG shots $(KEYS)
 
+# The C, against the program.  Needs the .s files Mark Williams C wrote for
+# knr/ on an emulated ST -- tools/compiler/build.sh --dk sets that up, and
+# there is no way to run that compiler here, so this takes the directory.
+#
+#   make generate KNR=1        write knr/ as well as src/
+#   make verify-c DIR=...      compare what the ST compiler made of it
+verify-c:
+	@python3 tools/verify_c.py $(DIR)
+
 verify:
 	@python3 tools/verify_asm.py
 	@python3 tools/verify_region.py
@@ -95,7 +105,7 @@ verify:
 # both, always: a RENAME in gen_c.py has to reach the data too, or the C and
 # the assembly disagree about what a global is called
 generate:
-	@python3 tools/gen_c.py
+	@python3 tools/gen_c.py $(if $(KNR),--knr)
 	@python3 tools/gen_data.py
 
 clean:

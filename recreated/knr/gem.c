@@ -42,11 +42,11 @@ void draw_panel(panel, frame)
 BT_PANEL panel;
 short frame;
 {
-  ushort i;
-  ushort *pDst;
-  ushort *pSrc;
+  register ushort i;
+  register ushort *pDst;
+  register ushort *pSrc;
   byte *pTail;
-  ushort height;
+  register ushort height;
   
   pSrc = g_panel_desc[(short)panel].pPapFrames[frame];
   pDst = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);

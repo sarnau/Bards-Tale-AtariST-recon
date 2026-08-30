@@ -392,8 +392,8 @@ LAB_00013c3a:
 
 void reset_combat_state()
 {
-  short i;
-  byte *pHp;
+  register short i;
+  register byte *pHp;
   
   pHp = g_monster_hp;
   for (i = 0; i < 400; i = i + 1) {
@@ -967,10 +967,10 @@ short party_slot;
 void roll_attributes_for_race(race)
 BT_RACE race;
 {
-  char next;
+  register char next;
   short at;
-  char *pName;
-  char *pRow;
+  register char *pName;
+  register char *pRow;
   char *pDst;
   byte *pSpell;
   BOOL8 done;
@@ -1314,8 +1314,8 @@ byte *a;
 byte *b;
 short n;
 {
-  byte t;
-  short at;
+  register byte t;
+  register short at;
   
   for (at = 0; at < n; at = at + 1) {
     t = *a;
@@ -1858,8 +1858,8 @@ LAB_00016b14:
 short find_instrument(party_slot)
 short party_slot;
 {
-  ushort item;
-  short at;
+  register ushort item;
+  register short at;
   
   at = 0;
   while( true ) {
@@ -1986,8 +1986,8 @@ ushort find_item_of_class(a, b)
 ushort a;
 ushort b;
 {
-  ushort item;
-  short at;
+  register ushort item;
+  register short at;
   uint slot;
   
   at = 0;
@@ -3747,7 +3747,7 @@ short prompt_name_input()
 short strlen(s)
 char *s;
 {
-  short n;
+  register short n;
   
   n = 0;
   while (*s != '\0') {
@@ -3954,7 +3954,7 @@ LAB_00019930:
 
 short print_monster_groups()
 {
-  byte group;
+  register byte group;
   
   group = 0;
   while ((group < 4 && (g_monster_group_count[(short)group] != 0))) {

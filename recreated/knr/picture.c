@@ -66,9 +66,9 @@ BT_BPIC2 pic;
 void draw_city_scene(handle)
 short handle;
 {
-  byte *pBits;
-  short i;
-  SCENE_ROW *pRow;
+  register byte *pBits;
+  register short i;
+  register SCENE_ROW *pRow;
   uint *pDst;
   short colors [10];
   
@@ -141,9 +141,9 @@ BT_BPIC2 pic;
 
 void draw_icon_row()
 {
-  short n;
+  register short n;
   short i;
-  byte *dest;
+  register byte *dest;
   short len;
   
   dest = g_pPanel_icons;
@@ -180,11 +180,11 @@ void draw_icon_row()
 
 void step_icon_anim()
 {
-  short due;
-  byte *pDst;
-  char *pScreen;
+  register short due;
+  register byte *pDst;
+  register char *pScreen;
   short i;
-  short *pFrame;
+  register short *pFrame;
   char **pSlot;
   short *pStep;
   
@@ -226,7 +226,7 @@ void draw_picture_by_name(name)
 char *name;
 {
   char ch;
-  LINEA *linea;
+  register LINEA *linea;
   short pattern [2];
   byte unused;
   short i;
@@ -446,10 +446,10 @@ short x;
 short y;
 short exploring;
 {
-  short tick;
-  BT_INPUT hot;
-  BT_CURSOR shape;
-  BOOL8 fPlain;
+  register short tick;
+  register BT_INPUT hot;
+  register BT_CURSOR shape;
+  register BOOL8 fPlain;
   
   shape = CURSOR_ARROW;
   hot = find_menu_hotspot(g_hotspots,x,y);
@@ -650,10 +650,10 @@ short speed_slider_dialog()
 
 void draw_status_strip()
 {
-  short n;
-  short row;
-  uint *pSrc;
-  uint *pDst;
+  register short n;
+  register short row;
+  register uint *pSrc;
+  register uint *pDst;
   
   pSrc = g_pControlp_data;
   pDst = (uint *)((long)g_screen_base + 0x5330);

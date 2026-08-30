@@ -28,10 +28,10 @@
 
 void load_font()
 {
-  long res;
+  register long res;
   BOOL16 retry;
   short i;
-  byte *pFont;
+  register byte *pFont;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
   res = Fopen("font.bin", 2);
@@ -99,11 +99,11 @@ short y;
 char *text;
 long spacing;
 {
-  ushort *pOff;
-  ushort srcx;
-  ushort glyph;
-  FONT_HDR *font;
-  LINEA *lineav;
+  register ushort *pOff;
+  register ushort srcx;
+  register ushort glyph;
+  register FONT_HDR *font;
+  register LINEA *lineav;
   
   lineav = linea_regs.pLa_vars;
   if (spacing == 0) {
