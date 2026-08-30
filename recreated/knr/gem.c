@@ -335,12 +335,10 @@ void delay_ticks(n)
 short n;
 {
   long start;
-  long now;
   
   start = read_system_timer();
   do {
-    now = read_system_timer();
-  } while (now < (short)(n * 7) + start);
+  } while ((read_system_timer()) < (short)(n * 7) + start);
 }
 
 

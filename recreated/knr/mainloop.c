@@ -14,7 +14,6 @@ short index;
 byte *buf;
 {
   long res;
-  BOOL16 retry;
   uint sum;
   byte *pDst;
   byte *pSrc;
@@ -50,8 +49,7 @@ byte *buf;
       if (-1 < res) {
         return;
       }
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+    } while ((disk_error_retry()) == FALSE);
   }
 }
 
@@ -68,7 +66,6 @@ byte *buf;
   byte b2;
   byte b3;
   long res;
-  BOOL16 retry;
   long sum;
   uint want;
   byte *pSrc;
@@ -82,8 +79,7 @@ byte *buf;
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
     res = Fread(handle, 100, g_record_buf);
     if (-1 < res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+  } while ((disk_error_retry()) == FALSE);
   pDst = buf;
   pSrc = g_record_buf;
   for (at = 0; at < 0x60; at = at + 1) {
@@ -132,7 +128,6 @@ byte *buf;
 
 void game_main_loop()
 {
-  BOOL16 played;
   short action;
   BT_PANEL i;
   
@@ -143,8 +138,7 @@ void game_main_loop()
     for (i = PANEL_LIGHT; (short)i < 5; i = i + PANEL_LEVITATION) {
       close_panel(i);
     }
-    played = adventurers_guild_menu();
-    if (played == TRUE) {
+    if ((adventurers_guild_menu()) == TRUE) {
       g_view_flag = FALSE;
       stop_song();
       return;
@@ -182,10 +176,7 @@ short chest_encounter()
   long rand;
   BT_INPUT key;
   ushort slot;
-  BOOL16 paid;
-  short len;
   uint roll;
-  long hit;
   short n;
   short damage;
   
@@ -237,8 +228,7 @@ LAB_0001fc26:
             g_monster_special = g_trap_effect[(short)g_trap_type];
             g_caster_slot = 0x80;
             g_monster_group_type[0] = g_dungeon_level * '\x10' + 0x10;
-            hit = resolve_hit_check();
-            if ((short)hit == 0) {
+            if ((short)(resolve_hit_check()) == 0) {
               if (g_close_call == 0) {
                 g_monster_special = MATK_NONE;
                 g_damage_total = 0;
@@ -266,8 +256,7 @@ LAB_0001fc26:
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) goto LAB_0001f854;
         clear_requester();
         print_string("\n\nEnter trap name:\n\n");
-        len = prompt_name_input();
-        if (len == 0) goto LAB_0001f854;
+        if ((prompt_name_input()) == 0) goto LAB_0001f854;
         print_string("\n\n");
         if ((g_trap_type != CHEST_TRAP_NONE) &&
            (rand = strcmp(g_pInput_text,g_apszTrap_names[(short)g_trap_type]),
@@ -304,8 +293,7 @@ LAB_0001fbae:
              [1] == 0)))) goto LAB_0001f854;
         g_spell_index = SPELL_C_TRZP;
         g_caster_slot = g_spell_caster_slot;
-        paid = deduct_spell_points();
-        if (paid != FALSE) goto LAB_0001fbae;
+        if ((deduct_spell_points()) != FALSE) goto LAB_0001fbae;
         clear_requester();
         pcMsg2 = "\n\nNot enough spell points.";
         goto LAB_0001fa86;

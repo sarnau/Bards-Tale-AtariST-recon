@@ -21,8 +21,6 @@
 void load_bpics(pic)
 BT_BPIC2 pic;
 {
-  long res;
-  BOOL16 retry;
   long offset;
   short fhandle;
   
@@ -31,10 +29,8 @@ BT_BPIC2 pic;
   Fseek((long)(short)(pic << 2), (short)fhandle, (short)0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(fhandle, 4, &offset);
-    if (-1 < res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (-1 < (Fread(fhandle, 4, &offset))) break;
+  } while ((disk_error_retry()) == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(offset, fhandle, 0);
   g_view_flag = FALSE;
@@ -403,11 +399,9 @@ void reset_text_x()
 
 void restore_mouse_form()
 {
-  short tick;
   
   do {
-    tick = g_frame_tick;
-  } while (tick == 5);
+  } while ((g_frame_tick) == 5);
   graf_mouse(g_mouse_shapes[0].nMode,g_mouse_shapes[0].pForm);
   g_cursor = CURSOR_BUSY;
 }
@@ -676,10 +670,8 @@ short adjust_scroll_speed(ticks)
 short ticks;
 {
   char *pcMsg;
-  long got;
   short c;
   uint i;
-  long ready;
   
   i = 0;
   do {
@@ -690,11 +682,9 @@ LAB_0001f434:
     delay_ticks(3);
     while( true ) {
                     /* long Bconstat(short dev)   [BIOS $01] */
-      ready = Bconstat(2);
-      if (ready == 0) break;
+      if ((Bconstat(2)) == 0) break;
                     /* long Bconin(short dev)   [BIOS $02] */
-      got = Bconin(2);
-      c = (short)got;
+      c = (short)(Bconin(2));
       if ((c == '>') || (c == '.')) {
         if (g_scroll_speed != 0) {
           g_scroll_speed = g_scroll_speed - 1;

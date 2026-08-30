@@ -627,7 +627,6 @@ short a1;
 BT_DIRENT * find_dir_entry_by_name(name)
 char *name;
 {
-  long cmp;
   ushort i;
   
   i = 0;
@@ -635,8 +634,7 @@ char *name;
     if (g_dir_count <= i) {
       return (BT_DIRENT *)0x0;
     }
-    cmp = strcmp(g_dir_entries[(short)i].pName,name);
-    if ((short)cmp == 0) break;
+    if ((short)(strcmp(g_dir_entries[(short)i].pName,name)) == 0) break;
     i = i + 1;
   }
   return g_dir_entries + (short)i;

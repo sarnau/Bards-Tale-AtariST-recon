@@ -225,10 +225,8 @@ LAB_0001c1fa:
 void add_dir_entry_to_party(a1)
 BT_DIRENT *a1;
 {
-  uint found;
   
-  found = find_party_member_by_name(a1->pName);
-  if ((short)found == 0) {
+  if ((short)(find_party_member_by_name(a1->pName)) == 0) {
     if (a1->type == DIRENT_CHARACTER) {
       load_member_from_disk(a1->pName,6);
     }

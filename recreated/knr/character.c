@@ -380,7 +380,6 @@ void unequip_item(item_index, party_slot)
 short item_index;
 short party_slot;
 {
-  short other;
   
   g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] =
        g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] &
@@ -389,8 +388,7 @@ short party_slot;
                     /* Only if this character is the one currently playing -- g_song_bard_slot ==
                        party_slot.  find_instrument looks for another instrument still equipped on
                        them. */
-    other = find_instrument(party_slot);
-    if (other == 0) {
+    if ((find_instrument(party_slot)) == 0) {
                     /* Nothing left to play on, so the song stops.  This is the only path by which
                        taking an item off can end a bard song. */
       stop_bard_song();
@@ -794,10 +792,8 @@ BT_RACE race;
 void print_race_name(race)
 BT_RACE race;
 {
-  char *s;
   
-  s = get_race_name(race);
-  print_string(s);
+  print_string((get_race_name(race)));
 }
 
 
@@ -1181,7 +1177,6 @@ short check_can_cast_spell()
 {
   char *pcMsg;
   short res;
-  BOOL16 ok;
   
   clear_requester();
   if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].status
@@ -1198,8 +1193,7 @@ short check_can_cast_spell()
       if (g_random_target < 4) {
         clear_requester();
         print_string("Use on:\n");
-        ok = prompt_member_number(g_random_target);
-        if (ok == FALSE) goto LAB_0001182e;
+        if ((prompt_member_number(g_random_target)) == FALSE) goto LAB_0001182e;
       }
       clear_requester();
       g_current_actor = g_random_target;
@@ -1278,16 +1272,12 @@ ulong magic_class;
 
 BOOL16 prompt_spell_code()
 {
-  short len;
-  BOOL16 found;
   char *s;
   
   clear_requester();
   print_string("\nSpell to cast:\n");
-  len = prompt_name_input();
-  if (len == 4) {
-    found = lookup_spell_by_code();
-    if (found == FALSE) {
+  if ((prompt_name_input()) == 4) {
+    if ((lookup_spell_by_code()) == FALSE) {
       s = "No spell by that name.";
     }
     else {
@@ -1539,7 +1529,6 @@ void prompt_continue()
 long unpack_number(packed)
 ushort packed;
 {
-  long value;
   long mulValue;
   uint i;
   
@@ -1552,8 +1541,7 @@ ushort packed;
   }
                     /* Multiply by the top five bits, through the by-address _lmul_p entry point.
                        This is where the packed byte becomes a number. */
-  value = ((uint)(packed >> 3 & 0x1f)) * mulValue;
-  return value;
+  return (((uint)(packed >> 3 & 0x1f)) * mulValue);
 }
 
 
@@ -1750,7 +1738,6 @@ short use_item()
   ushort item;
   short party_slot;
   BT_INPUT key;
-  BOOL16 ok;
   ushort at;
   
   clear_requester();
@@ -1811,8 +1798,7 @@ short use_item()
         if (g_random_target < 4) {
           clear_requester();
           print_string("Use on:\n");
-          ok = prompt_member_number(g_random_target);
-          if (ok == FALSE) goto use_item_done;
+          if ((prompt_member_number(g_random_target)) == FALSE) goto use_item_done;
         }
         g_current_actor = g_random_target;
         g_spell_caster_slot = (byte)party_slot;
@@ -1975,7 +1961,6 @@ void bard_play_tune_combat()
 {
   short item;
   BT_TUNE2 tune;
-  ushort bard_slot;
   
   item = find_instrument(g_spell_caster_slot);
   if (item == 0) {
@@ -2021,8 +2006,7 @@ void bard_play_tune_combat()
       else {
         music_set_deep_vibrato();
       }
-      bard_slot = find_instrument(g_spell_caster_slot);
-      start_bard_song(tune,bard_slot);
+      start_bard_song(tune,(find_instrument(g_spell_caster_slot)));
       g_cSong_turns = '\f';
       g_song_bard_slot = g_spell_caster_slot;
     }
@@ -2208,15 +2192,11 @@ short coord;
 
 long input_number()
 {
-  byte ch;
-  short len;
-  long scaled;
   long at;
   long value;
   
   print_char(10);
-  len = prompt_name_input();
-  if (len == 0) {
+  if ((prompt_name_input()) == 0) {
 LAB_00012f66:
     value = 0;
   }
@@ -2225,9 +2205,7 @@ LAB_00012f66:
     for (at = 0; g_pInput_text[at] != '\0'; at = at + 1) {
       if (((byte)g_pInput_text[at] < 0x30) || (0x39 < (byte)g_pInput_text[at]))
       goto LAB_00012f66;
-      ch = g_pInput_text[at];
-      scaled = value * 10;
-      value = (ulong)ch + scaled + -0x30;
+      value = (ulong)(g_pInput_text[at]) + (value * 10) + -0x30;
     }
   }
   return value;

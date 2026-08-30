@@ -172,17 +172,13 @@ void sound_driver_tick()
 void load_instruments()
 {
   long fh;
-  long res;
-  BOOL16 retry;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
   fh = Fopen("instrums", 2);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread((short)fh, 0x58, g_instruments);
-    if (-1 < res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (-1 < (Fread((short)fh, 0x58, g_instruments))) break;
+  } while ((disk_error_retry()) == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose((short)fh);
 }

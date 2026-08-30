@@ -4655,12 +4655,16 @@ def check_slots_used():
 # generator.  The ANSI sources stay exactly as they are and make verify keeps
 # checking them; --knr writes a second copy beside them for the ST compiler.
 #
-# register is handled: see knr_register_vars below, which reads the movem at
-# each function's entry and puts the declarations back.  tools/verify_c.py is
-# what measures the result.  What is left is the set of locals itself -- the
-# program frames 206 of the 345 differently from us, most often by two bytes,
-# because Ghidra materialises a scratch register as a named variable where the
-# original had no local at all.
+# register variables and invented locals are both handled below, and
+# tools/verify_c.py measures the result: 159 of the 345 frames agree and 44
+# functions match instruction for instruction.
+#
+# The 186 frames that still differ are mostly not ours to fix.  print_item_entry
+# is the shape of it: the source needs its char c, assigned in three branches
+# and printed once, but the program frames the function at zero because its
+# compiler kept c in a scratch register.  2.1.7 spills it.  That is the same
+# version gap as everywhere else -- the program is the better codegen -- and no
+# arrangement of the C closes it.
 
 VOID_STAR = re.compile(r"\bvoid(\s*)\*")   # the spacing is a column; keep it
 ENUM_BLOCK = re.compile(r"^enum(?:\s+\w+)?\s*\{\n(?:.*?\n)*?\};", re.M)
@@ -4747,7 +4751,7 @@ def knr_enums(text):
 SHORT_OF_LOCALS = []      # the program has more register variables than we have locals
 MOVEM_ENTRY = re.compile(r"movem\.l \{([^}]*)\},\(SP\)")
 LINK_ENTRY = re.compile(r"link\.w A6,-(0x[0-9a-fA-F]+|\d+)")
-LOCAL_DECL = re.compile(r"^  ([A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*\s*\**)\s*(\w+);$")
+LOCAL_DECL = re.compile(r"^  ((?:[A-Za-z_]\w*\s+)+\**\s*)(\w+);$")
 FUNC_MARK = re.compile(r"^/\* ---- (\w+)\s+([0-9A-F]{8}) ---- \*/$")
 
 
@@ -4819,6 +4823,151 @@ def knr_register_vars(text):
     return "\n".join(lines)
 
 
+# ---- locals the original did not have
+#
+# The program frames 173 of these functions smaller than we do, most often by
+# exactly two bytes.  The reason is always the same: Ghidra gives a name to a
+# value the program kept in a scratch register, so
+#
+#     other = find_instrument(party_slot);
+#     if (other == 0) {
+#
+# where the original wrote the call inside the test and had no local at all.
+# The program's own frame says which: subtract four bytes for every register
+# in the entry movem and what is left is the bytes of real stack locals.
+#
+# Only the plainest case is inlined -- a local assigned once, read once, in the
+# very next statement -- because that keeps the order of evaluation exactly as
+# it was.  And only as far as the frame requires: the count is an oracle, so
+# nothing is inlined once the arithmetic agrees.
+
+# Sizes, so the frame arithmetic can be trusted.  The base types, plus every
+# typedef in the header that resolves to one -- BT_INPUT and BOOL16 are shorts,
+# and there are eighty more like them.  A local whose type is not in here is a
+# struct or something else this cannot size, and a function holding one is left
+# alone rather than folded on a guess.
+def blank_comments(text):
+    """Comments and strings blanked, every line still in its place.
+
+    code_only collapses a comment to one space, which is right for asking
+    whether a name is taken and wrong here, where the answer is a line number.
+    And a statement can begin with a star -- *(uint *)(..) = 0 is one -- so
+    "does this line start like a comment" is not a test that works."""
+    text = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    return re.sub(r'"(?:[^"\\\n]|\\.)*"',
+                  lambda m: '"%s"' % (" " * (len(m.group(0)) - 2)), text)
+
+
+SIZE_OF = {"char": 1, "byte": 1, "short": 2, "ushort": 2, "int": 2,
+           "long": 4, "uint": 4, "ulong": 4}
+TYPEDEF = re.compile(r"^typedef\s+(?:unsigned\s+|signed\s+)?(char|short|int|long)\s+(\w+);",
+                     re.M)
+ASSIGN = re.compile(r"^(\s+)(\w+) = (.+);$")
+
+
+def local_size(ctype):
+    """Bytes, or None when the type is one this cannot size."""
+    if "*" in ctype:
+        return 4
+    return SIZE_OF.get(ctype.strip().split()[-1])
+
+
+def body_range(lines, open_brace):
+    depth = 0
+    for i in range(open_brace, len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if depth == 0:
+            return i
+    return len(lines)
+
+
+def next_statement(lines, i, end):
+    """The next line that is code rather than a comment or a blank."""
+    j = i + 1
+    while j < end and (not lines[j].strip() or lines[j].lstrip().startswith(("/*", "*"))
+                       or lines[j].rstrip().endswith("*/")):
+        j += 1
+    return j if j < end else None
+
+
+def inline_one(lines, code, start, end, decls):
+    """Fold away one single-use temporary.  True if one went."""
+    for at, (name, ctype) in list(decls.items()):
+        # occurrences, not lines: one line can hold three of them, and one of
+        # those can be an assignment, which is how (call()) = x got written once
+        word = re.compile(r"\b%s\b" % re.escape(name))
+        hits = [(i, len(word.findall(code[i]))) for i in range(start, end)
+                if i != at and word.search(code[i])]
+        if len(hits) != 2 or sum(n for _, n in hits) != 2:
+            continue
+        a, b = hits[0][0], hits[1][0]
+        if re.search(r"\b%s\b\s*=[^=]" % re.escape(name), code[b]):
+            continue                      # the second one is written, not read
+        m = ASSIGN.match(code[a]) and ASSIGN.match(lines[a])
+        if not m or m.group(2) != name or re.search(r"\b%s\b" % re.escape(name), m.group(3)):
+            continue
+        if next_statement(lines, a, end) != b:
+            continue
+        lines[b] = re.sub(r"\b%s\b" % re.escape(name), "(%s)" % m.group(3), lines[b])
+        del lines[a]
+        del lines[at]
+        return True
+    return False
+
+
+def knr_inline_temps(text):
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        m = FUNC_MARK.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        got = program_registers(int(m.group(2), 16))
+        if got is None:
+            got = program_stack_only(int(m.group(2), 16))
+        if got is None:
+            i += 1
+            continue
+        target = got[2]
+        brace = next((j for j in range(i, min(i + 60, len(lines))) if lines[j] == "{"), None)
+        if brace is None:
+            i += 1
+            continue
+        end = body_range(lines, brace)
+        while True:
+            decls, j = {}, brace + 1
+            while j < end:
+                d = LOCAL_DECL.match(lines[j].replace("register ", ""))
+                if d:
+                    if "register" not in lines[j]:
+                        decls[j] = (d.group(2), d.group(1))
+                elif lines[j].strip() and not lines[j].startswith("   "):
+                    break
+                j += 1
+            sizes = [local_size(t) for _, t in decls.values()]
+            if None in sizes:        # something here cannot be sized; do not guess
+                break
+            code = blank_comments("\n".join(lines)).split("\n")
+            if sum(sizes) <= target or not inline_one(lines, code, brace + 1, end, decls):
+                break
+            end = body_range(lines, brace)
+        i = end
+    return "\n".join(lines)
+
+
+def program_stack_only(addr):
+    """(0, 0, stack bytes) for a function that saves no registers."""
+    f = ACACHE / ("%08x.s" % addr)
+    if not f.exists():
+        return None
+    link = LINK_ENTRY.search(f.read_text())
+    if not link:
+        m = re.search(r"link\.w A6,(0x0|0)\s", f.read_text())
+        return (0, 0, 0) if m else None
+    return 0, 0, int(link.group(1), 0)
+
+
 def knr_param_name(decl):
     """The identifier a parameter declaration declares.
 
@@ -4850,7 +4999,7 @@ def to_knr(text):
     text = knr_enums(VOID_STAR.sub(r"char\1*", text))
     text = TRAILING_COMMA.sub(r"\1", WIDE_LITERAL.sub("", text))
     text = FNPTR_CALL.sub(r"(*\1", knr_array_address(text))
-    text = knr_register_vars(text)
+    text = knr_inline_temps(knr_register_vars(text))
     lines, out, i = text.split("\n"), [], 0
     while i < len(lines):
         line = lines[i]
@@ -4897,6 +5046,7 @@ def write_knr():
     assembler spells things differently."""
     KNR.mkdir(exist_ok=True)
     head = knr_header((INC / "bt.h").read_text())
+    SIZE_OF.update({n: SIZE_OF[base] for base, n in TYPEDEF.findall(head)})
     ARRAYS.update(ARRAY_DECL.findall(head))       # what &name must not be taken of
     (KNR / "bt.h").write_text(head)
     n = 0

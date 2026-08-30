@@ -909,7 +909,6 @@ short prompt_which_item(party_slot)
 short party_slot;
 {
   BT_ITEM item_id;
-  long price;
   BT_INPUT key;
   short chosen;
   short nItems;
@@ -930,8 +929,7 @@ short party_slot;
                     /* The price beside each name is halved, asr.l #1, so this list shows what Garth
                        will pay rather than what the item is worth.  show_item_line, the buying
                        list, prints the same call unhalved. */
-    price = get_item_price(item_id);
-    print_number(price >> 1,7);
+    print_number((get_item_price(item_id)) >> 1,7);
   }
                     /* Clamp the count to seven, arm the digit keys and the menu lines, and add the
                        (CANCEL) line. */
@@ -988,7 +986,6 @@ short sell_item(party_slot)
 short party_slot;
 {
   short item_index;
-  long price;
   BT_ITEM item_id;
   
   item_index = prompt_which_item(party_slot);
@@ -1004,8 +1001,7 @@ short party_slot;
                     /* get_item_price returns the price and the very next instruction is asr.l #1,
                        so Garth pays exactly half, rounded down.  There is no confirmation step: the
                        item is gone the moment it is chosen. */
-    price = get_item_price(item_id);
-    add_gold(party_slot,price >> 1);
+    add_gold(party_slot,(get_item_price(item_id)) >> 1);
     unequip_item(item_index,party_slot);
     g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
     compact_inventory(party_slot);
@@ -1090,15 +1086,11 @@ short a1;
 long a2;
 short a3;
 {
-  long num;
-  short width;
   
   print_item_entry((short)*(char *)(a2 + a1),a3,9);
   reset_text_x();
   g_text_col = 11;
-  width = 7;
-  num = get_item_price((short)*(char *)(a2 + a1));
-  print_number(num,width);
+  print_number((get_item_price((short)*(char *)(a2 + a1))),(7));
 }
 
 
@@ -1227,7 +1219,6 @@ short col;
 {
   ushort gate;
   BT_INPUT key;
-  short outcome;
   
   do {
     clear_requester();
@@ -1258,8 +1249,7 @@ short col;
     g_scripted_fight = 0;
     g_monster_group_count[0] = 1;
     g_fixed_encounter = g_fixed_encounter + 1;
-    outcome = combat_round();
-    if (outcome == 0xff) {
+    if ((combat_round()) == 0xff) {
       return CITY_PARTY_LOST;
     }
   } while (g_combat_over != 0);
@@ -1648,7 +1638,6 @@ BOOL16 mad_god_temple()
 {
   ushort first;
   BT_INPUT key;
-  long match;
   
 mad_god_redraw:
                     /* Reloads the portrait and redraws the prompt.  Only re-entered after a party
@@ -1691,8 +1680,7 @@ mad_god_redraw:
                 "\nOnly those who know the name of the Mad One are welcome.\nWhat wilt thou say?\n\n"
                 );
     prompt_name_input();
-    match = strcmp(g_pInput_text,"TARJAN");
-    if ((short)match == 0) {
+    if ((short)(strcmp(g_pInput_text,"TARJAN")) == 0) {
                     /* The password is TARJAN -- the name of the game's own final enemy, which the
                        priest immediately tells you not to say so loudly.  Sets g_dungeon_number 1
                        and PICSET_MAD_GOD and returns TRUE, which city_building_dispatch turns into

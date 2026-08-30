@@ -11,8 +11,6 @@
 void open_compressed_file(fhandle)
 short fhandle;
 {
-  long res;
-  BOOL16 retry;
   
   g_fHuff_active = false;
   g_res.pBuf_start = g_res.pBuf;
@@ -21,10 +19,8 @@ short fhandle;
   g_res.nFhandle = fhandle;
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-    if (-1 < res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (-1 < (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
+  } while ((disk_error_retry()) == FALSE);
   g_huff_node_count = 0;
   g_res.pBit_pos = g_res.pBuf_start + 8;
   g_res.bBit_mask = 0x80;
@@ -37,8 +33,6 @@ short fhandle;
 void load_citytree(a1)
 short a1;
 {
-  long res;
-  BOOL16 retry;
   
   if (!g_fHuff_active) {
     g_res.pBuf_start = g_res.pBuf;
@@ -47,10 +41,8 @@ short a1;
     g_res.nFhandle = open_file_with_disk_prompt("citytree",DISK_PICTURE);
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-      res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-      if (-1 < res) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (-1 < (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
+    } while ((disk_error_retry()) == FALSE);
     g_huff_node_count = 0;
     g_res.bBit_mask = 0x80;
     g_res.pBit_pos = g_res.pBuf_start + 8;
@@ -138,10 +130,8 @@ long count;
 void build_huffman_tree(node)
 HUFF_NODE *node;
 {
-  BOOL16 bit;
   
-  bit = huffman_read_bit();
-  if (bit == FALSE) {
+  if ((huffman_read_bit()) == FALSE) {
     node->pLeft = huffman_alloc_node();
     build_huffman_tree(node->pLeft);
     huffman_read_bit();
@@ -163,16 +153,12 @@ HUFF_NODE *node;
 BOOL16 huffman_read_bit()
 {
   register byte bit;
-  long res;
-  BOOL16 retry;
   
   if (g_res.pBit_pos == g_res.pBuf_end) {
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-      res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-      if (-1 < res) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (-1 < (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
+    } while ((disk_error_retry()) == FALSE);
     g_res.bBit_mask = 0x80;
     g_res.pBit_pos = g_res.pBuf_start;
   }

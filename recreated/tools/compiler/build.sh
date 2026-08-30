@@ -150,11 +150,18 @@ find "$SRC" -maxdepth 2 -type f -perm -u+x \
 #
 # Staging it: cc wants \tmp on the drive, and its passes in \lib.
 #
+#	MW="$HOME/Hatari_C/Compiler/Mark Williams C/mw"
 #	build.sh --dk work
 #	mkdir work/TMP work/LIB work/INCLUDE
-#	cp mw/lib/* work/LIB/; cp -R mw/include/* work/INCLUDE/
-#	cp mw/bin/cc.ttp work/CC.TTP
+#	cp "$MW"/lib/* work/LIB/; cp -R "$MW"/include/* work/INCLUDE/
+#	cp "$MW"/bin/cc.ttp work/CC.TTP
 #	echo 'C:\CC.TTP| -S u.c' > work/CMD.TXT
+#
+# Which version: 2.1.7, the 1987 release, and it is the oldest to be had here.
+# The four 1987 disks are that same CPS68217; the v3.0 update is 3.0.6 and the
+# MWC tree is 3.0.9, both later.  Every difference found so far has the program
+# as the simpler codegen of the two, so what would settle the last of them is
+# something older than 2.1.7, and nothing older has turned up.
 #
 # Confirmed on a second function, huffman_read_byte at 000200bc, which is a
 # better test because it uses register variables.  Same 21-instruction shape,

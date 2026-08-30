@@ -39,7 +39,6 @@ short combat_round()
   long rand;
   ushort item;
   BOOL16 ok;
-  long hit;
   BT_INPUT key;
   ushort verb_hi;
   short group;
@@ -312,8 +311,7 @@ LAB_000139ea:
        (g_summon_expired == 0)) {
       g_caster_slot = 1;
       g_current_actor = 0x80;
-      hit = resolve_hit_check();
-      if ((short)hit == 0) {
+      if ((short)(resolve_hit_check()) == 0) {
         g_summon_expired = 1;
         print_string("Your foes see through your illusion!\n\n");
         restore_scroll_speed();
@@ -629,13 +627,11 @@ short roll_spell_damage()
 {
   byte who;
   short sides;
-  uint roll;
   
   g_damage_total = 0;
   sides = g_spell_param[(short)g_spell_index] & 0xf;
   if (sides != 0) {
-    roll = (uint)roll_dice(4,sides,0);
-    g_damage_total = roll + g_damage_total;
+    g_damage_total = ((uint)roll_dice(4,sides,0)) + g_damage_total;
   }
   if (sides != 0xf) {
     g_characters[g_party_slot_to_char[g_current_actor]].nHp =
@@ -688,13 +684,11 @@ LAB_000146a2:
 ushort pick_random_target(mask)
 ushort mask;
 {
-  long rand;
   ushort pick;
   short tries;
   
                     /* long Random(void)   [XBIOS $11] */
-  rand = Random();
-  pick = mask & (ushort)rand;
+  pick = mask & (ushort)(Random());
   if (pick == 7) {
     pick = 3;
   }
@@ -756,13 +750,11 @@ BOOL16 bard_play_tune_travel()
 {
   char *pcMsg;
   byte tune;
-  short item;
   ushort instrument;
   byte group;
   
   print_cast_list_entry(g_spell_caster_slot);
-  item = find_equipped_item_of_power(g_spell_caster_slot,5);
-  if (item == 0) {
+  if ((find_equipped_item_of_power(g_spell_caster_slot,5)) == 0) {
     if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].
         wSongs_left == 0) {
       pcMsg = " lost his voice!\n\n";
@@ -919,8 +911,6 @@ LAB_00014efc:
 short calc_hit_rating(party_slot)
 short party_slot;
 {
-  long rand;
-  short item;
   byte *pDice;
   ushort rating;
   ushort bonus;
@@ -928,16 +918,14 @@ short party_slot;
   if (party_slot == 0) {
     rating = g_characters[g_party_slot_to_char[0]].race >> 3;
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    bonus = ((ushort)rand & 7) + (byte)g_eff_hit_bonus + 1;
+    bonus = ((ushort)(Random()) & 7) + (byte)g_eff_hit_bonus + 1;
   }
   else {
     rating = g_characters[g_party_slot_to_char[party_slot]].wLevel >> 1;
     if (0x12 < rating) {
       rating = 0x12;
     }
-    item = find_equipped_item_of_power(party_slot,6);
-    if (item != 0) {
+    if ((find_equipped_item_of_power(party_slot,6)) != 0) {
       rating = rating + 2;
     }
     if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_PALADIN) {
@@ -1026,7 +1014,6 @@ LAB_00015292:
 
 short check_special_slot()
 {
-  short alive;
   byte *pSrc;
   byte *pDst;
   short n;
@@ -1051,8 +1038,7 @@ short check_special_slot()
       g_characters[g_party_slot_to_char[src_group]].status = ST_EMPTY;
     }
   }
-  alive = find_last_active_member();
-  if (alive != 0) {
+  if ((find_last_active_member()) != 0) {
     redraw_screen();
     while( true ) {
       for (src_group = 3; (0 < src_group && (g_monster_group_count[src_group] == 0));
@@ -1239,7 +1225,6 @@ void award_treasure_and_xp()
 
 void party_dissention()
 {
-  uint rand;
   short group;
   
   clear_requester();
@@ -1247,8 +1232,7 @@ void party_dissention()
   }
   if (group < 4) {
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    print_string(g_apszEncounter_intros[rand & 3]);
+    print_string(g_apszEncounter_intros[(Random()) & 3]);
     list_hostile_party_members();
   }
   else {
@@ -1988,15 +1972,13 @@ ushort b;
 {
   register ushort item;
   register short at;
-  uint slot;
   
   at = 0;
   while( true ) {
     if (7 < at) {
       return 0;
     }
-    slot = (uint)b;
-    item = g_characters[g_party_slot_to_char[slot]].pItems[at];
+    item = g_characters[g_party_slot_to_char[((uint)b)]].pItems[at];
     if (((g_item_type_by_id[(short)(item & 0xff)] & 0xf) == a) && ((item & 0x8000) != 0)) break;
     at = at + 1;
   }
@@ -2089,7 +2071,6 @@ short resolve_hit_check()
 short roll_monster_initiative(monster)
 ushort monster;
 {
-  long rand;
   ushort type;
   
   type = g_monster_group_type[(short)(monster & 0x7f)];
@@ -2097,8 +2078,7 @@ ushort monster;
     type = 0x20;
   }
                     /* long Random(void)   [XBIOS $11] */
-  rand = Random();
-  return ((ushort)rand & 7) + ((short)type >> 3);
+  return ((ushort)(Random()) & 7) + ((short)type >> 3);
 }
 
 
@@ -2244,12 +2224,10 @@ short spell_spellbind()
   char *pcMsg;
   byte hp;
   ushort group;
-  long hit;
   ushort who;
   short at;
   
-  hit = resolve_hit_check();
-  if ((short)hit == 0) {
+  if ((short)(resolve_hit_check()) == 0) {
     group = g_current_actor & 0x7f;
     if ((g_monster_group_count[(short)group] != 0) && (g_group_summoned[(short)group] == 0)) {
       g_monster_group_count[(short)group] = g_monster_group_count[(short)group] - 1;
@@ -2325,11 +2303,9 @@ void spell_phase_door()
 
 short spell_fear_curse()
 {
-  uint hit;
   short res;
   
-  hit = check_hit_with_retry();
-  if ((short)hit == 0) {
+  if ((short)(check_hit_with_retry()) == 0) {
     if (g_caster_slot < 0x80) {
       g_monster_ac_mod[g_current_actor & 0x7f] =
            g_fear_amount[g_spell_param[(short)g_spell_index]] +
@@ -2427,7 +2403,6 @@ void spell_boost_character()
 void start_levitation()
 {
   byte turns;
-  long rand;
   
   if (g_levit_turns[g_spell_param[(short)g_spell_index]] == 0xff) {
     g_cLevitation_turns = -1;
@@ -2435,8 +2410,7 @@ void start_levitation()
   else {
     turns = g_levit_turns[g_spell_param[(short)g_spell_index]];
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    g_cLevitation_turns = turns + ((byte)rand & 0xf) + 1;
+    g_cLevitation_turns = turns + ((byte)(Random()) & 0xf) + 1;
   }
   show_panel(PANEL_LEVITATION);
   redraw_status_area2();
@@ -2470,7 +2444,6 @@ void spell_weapon_enchant()
 void start_compass()
 {
   byte turns;
-  long rand;
   BT_FACING facing;
   
   turns = g_spell_param[(short)g_spell_index];
@@ -2479,8 +2452,7 @@ void start_compass()
   }
   else {
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    g_cCompass_turns = turns + ((byte)rand & 0xf) + '\x01';
+    g_cCompass_turns = turns + ((byte)(Random()) & 0xf) + '\x01';
   }
   show_panel(PANEL_COMPASS);
   facing = g_city_facing;
@@ -2592,9 +2564,7 @@ short party_wiped_out()
 
 void start_light()
 {
-  byte turns;
   short param;
-  long rand;
   
   if ((g_song_tune == TUNE_SEEKERS_BALLAD) && (g_song_active)) {
     stop_bard_song();
@@ -2606,10 +2576,8 @@ void start_light()
     g_cLight_turns = -1;
   }
   else {
-    turns = g_light_turns[param];
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    g_cLight_turns = turns + ((byte)rand & 0xf) + 1;
+    g_cLight_turns = (g_light_turns[param]) + ((byte)(Random()) & 0xf) + 1;
   }
   g_bSee_secret_doors = g_light_detect[param];
   show_panel(PANEL_LIGHT);
@@ -3042,7 +3010,6 @@ announce_group:
 void start_detection()
 {
   byte turns;
-  long rand;
   
   g_bDetect_level = g_spell_flags[(short)g_spell_index] >> 6;
   turns = g_spell_param[(short)g_spell_index];
@@ -3051,8 +3018,7 @@ void start_detection()
   }
   else {
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    g_cDetect_turns = turns + ((byte)rand & 0xf) + 1;
+    g_cDetect_turns = turns + ((byte)(Random()) & 0xf) + 1;
   }
   show_panel(PANEL_DETECT);
   redraw_status_area2();
@@ -3070,7 +3036,6 @@ void start_detection()
 void start_party_armor()
 {
   byte turns;
-  long rand;
   
   turns = g_spell_param[(short)g_spell_index];
   if (turns == 0xff) {
@@ -3078,8 +3043,7 @@ void start_party_armor()
   }
   else {
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    g_cArmor_turns = turns + ((byte)rand & 0xf) + '\x01';
+    g_cArmor_turns = turns + ((byte)(Random()) & 0xf) + '\x01';
   }
   g_nArmor_bonus = 2;
   show_panel(PANEL_ARMOR);
@@ -3115,11 +3079,9 @@ void start_antimagic()
 
 short spell_blind_group()
 {
-  uint hit;
   short res;
   
-  hit = check_hit_with_retry();
-  if ((short)hit == 0) {
+  if ((short)(check_hit_with_retry()) == 0) {
     if (g_caster_slot < 0x80) {
       g_group_blind[g_current_actor & 0x7f] = g_group_blind[g_current_actor & 0x7f] + 1;
     }
@@ -3147,11 +3109,9 @@ short spell_blind_group()
 
 short spell_freeze_foes()
 {
-  uint hit;
   short res;
   
-  hit = check_hit_with_retry();
-  if ((short)hit == 0) {
+  if ((short)(check_hit_with_retry()) == 0) {
     if (g_caster_slot < 0x80) {
       g_actor_effect[g_current_actor & 0x7f] =
            g_freeze_amount[g_spell_param[(short)g_spell_index]] +
@@ -3896,7 +3856,6 @@ void regen_spell_points_tick()
 {
   BT_STATUS st;
   uint rate;
-  short regen;
   ushort item;
   short n;
   ushort slot;
@@ -3915,8 +3874,7 @@ void regen_spell_points_tick()
       g_characters[g_party_slot_to_char[(short)slot]].dwEffect_timer =
            g_characters[g_party_slot_to_char[(short)slot]].dwEffect_timer - 1;
     }
-    regen = find_equipped_item_of_power(slot,2);
-    if ((regen != 0) &&
+    if (((find_equipped_item_of_power(slot,2)) != 0) &&
        (g_characters[g_party_slot_to_char[(short)slot]].wSp <
         g_characters[g_party_slot_to_char[(short)slot]].wSp_max)) {
       g_characters[g_party_slot_to_char[(short)slot]].wSp =
@@ -4059,10 +4017,8 @@ short item_index;
 void set_experience_from_acc(party_slot)
 short party_slot;
 {
-  uint slot;
   
-  slot = (uint)party_slot;
-  g_characters[g_party_slot_to_char[slot]].dwExperience = g_number_acc;
+  g_characters[g_party_slot_to_char[((uint)party_slot)]].dwExperience = g_number_acc;
 }
 
 
@@ -4111,7 +4067,6 @@ BOOL16 doppleganger_joins_party()
 {
   BOOL16 joined;
   short slot;
-  uint rand;
   short i;
   
   i = 1;
@@ -4128,8 +4083,7 @@ BOOL16 doppleganger_joins_party()
     memcpy((byte *)g_cast_rows[g_party_slot_to_char[slot]].pText,
            (byte *)g_cast_rows[g_party_slot_to_char[i]].pText,0x24);
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    if ((rand & 1) == 0) {
+    if (((Random()) & 1) == 0) {
       g_characters[g_party_slot_to_char[i]].wIsDoppleganger = 1;
     }
     else {
@@ -4186,12 +4140,10 @@ void add_monster_to_group(type, group)
 byte type;
 short group;
 {
-  ushort hp;
   
   g_monster_group_type[group] = type;
   g_monster_group_count[group] = g_monster_group_count[group] + 1;
-  hp = roll_monster_hp(g_monster_group_type[group]);
-  g_monster_hp[group * 100] = (byte)hp;
+  g_monster_hp[group * 100] = (byte)(roll_monster_hp(g_monster_group_type[group]));
   g_monster_init[group * 100] = 0;
 }
 
@@ -4300,7 +4252,6 @@ void bard_song_effect()
   byte mask;
   long rand;
   ushort group;
-  ushort hp;
   ushort j;
   ushort i;
   
@@ -4359,8 +4310,7 @@ void bard_song_effect()
       }
       for (j = 0; j < g_monster_group_count[g_gen_group]; j = j + 1) {
         group = g_gen_group;
-        hp = roll_monster_hp(g_monster_group_type[g_gen_group]);
-        g_monster_hp[(long)(short)j + (short)group * 100] = (byte)hp;
+        g_monster_hp[(long)(short)j + (short)group * 100] = (byte)(roll_monster_hp(g_monster_group_type[g_gen_group]));
       }
       if (g_group_count <= g_gen_group) break;
       g_gen_group = g_gen_group + 1;
@@ -4392,14 +4342,12 @@ ushort type;
 {
   byte stats;
   byte mask;
-  long rand;
   ushort hp;
   
   stats = g_monster_stats[type];
   mask = g_group_size_mask[(short)(g_monster_flags[type] >> 4)];
                     /* long Random(void)   [XBIOS $11] */
-  rand = Random();
-  hp = (ushort)(stats >> 4) + ((ushort)mask & (ushort)rand);
+  hp = (ushort)(stats >> 4) + ((ushort)mask & (ushort)(Random()));
   if (0xff < hp) {
     hp = 0xff;
   }

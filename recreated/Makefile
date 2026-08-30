@@ -5,6 +5,7 @@
 #   make run        build the PRG and start it in hatari
 #   make verify     check the assembly against the program, instruction by instruction
 #   make verify-c DIR=x  check the C the same way, against what the ST compiler made
+#   make check-knr  compile knr/ with gcc, as a quick check that it is valid C
 #   make generate   rebuild src/ and include/ from the Ghidra database
 #   make clean
 #
@@ -96,6 +97,15 @@ play: $(DRIVE)
 #   make verify-c DIR=...      compare what the ST compiler made of it
 verify-c:
 	@python3 tools/verify_c.py $(DIR)
+
+# A gate before the slow one.  gcc will not tell us whether the code matches
+# the program, but it will say in a second whether knr/ is still valid C --
+# which is what catches a fold that took a declaration and left a use behind.
+check-knr:
+	@for f in knr/*.c; do \
+		$(CC) $(CFLAGS) -Iknr -std=gnu89 -S -o /dev/null $$f || exit 1; \
+	done
+	@echo "knr/ compiles: $(words $(wildcard knr/*.c)) modules, no errors."
 
 verify:
 	@python3 tools/verify_asm.py

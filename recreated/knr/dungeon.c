@@ -562,8 +562,6 @@ void load_dungeon_level()
 void load_levs(a1)
 short a1;
 {
-  long res;
-  BOOL16 retry;
   long offset;
   short handle;
   short index;
@@ -574,10 +572,8 @@ short a1;
   Fseek((long)(short)(index << 2), (short)handle, (short)0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(handle, 4, &offset);
-    if (-1 < res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (-1 < (Fread(handle, 4, &offset))) break;
+  } while ((disk_error_retry()) == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(offset, handle, 0);
   open_compressed_file(handle);
@@ -1352,7 +1348,6 @@ short count;
 short damage_party_by_level()
 {
   ushort target;
-  short result;
   
   g_monster_special = MATK_NONE;
   g_current_actor = 0;
@@ -1364,8 +1359,7 @@ short damage_party_by_level()
     }
     target = g_current_actor;
     g_current_actor = g_current_actor + 1;
-    result = apply_status_effect(target);
-  } while (result != 0xff);
+  } while ((apply_status_effect(target)) != 0xff);
   return 0xff;
 }
 
@@ -1765,7 +1759,6 @@ short a1;
   char *pcMsg2;
   char *pcMsg;
   byte wall;
-  short len;
   BOOL16 ok;
   long cmp;
   long slot;
@@ -2368,8 +2361,7 @@ LAB_000289ac:
     draw_picture_by_name("Mouth...");
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Two shapes yours,\n  one\'s around;\n Speak the shape\n  and final found\"\n\n");
-    len = prompt_name_input();
-    if (len == 0) {
+    if ((prompt_name_input()) == 0) {
       return 6;
     }
     cmp = strcmp(g_pInput_text,"CIRCLE");
@@ -2887,8 +2879,6 @@ BT_ITEM item_id;
 short trap_triggered()
 {
   long rand;
-  long hit;
-  short result;
   short n;
   short damage;
   
@@ -2915,8 +2905,7 @@ short trap_triggered()
     g_damage_total = (uint)damage;
     g_monster_group_type[0] = g_dungeon_level * '\x10' + 1;
     g_monster_special = MATK_NONE;
-    hit = resolve_hit_check();
-    if ((short)hit == 0) {
+    if ((short)(resolve_hit_check()) == 0) {
       if (g_close_call != 0) {
         g_damage_total = (long)g_damage_total >> 1;
       }
@@ -2924,8 +2913,7 @@ short trap_triggered()
     else {
       g_damage_total = 0;
     }
-    result = apply_status_effect(g_current_actor);
-    if (result == 0xff) break;
+    if ((apply_status_effect(g_current_actor)) == 0xff) break;
     if ((g_trap_is_area[(short)g_trap_type] == 0) ||
        (g_current_actor = g_current_actor + 1, 6 < g_current_actor)) {
       redraw_status_area();
