@@ -2314,7 +2314,7 @@ void draw_icon_row(void);                /* 0001E854 */
 void step_icon_anim(void);               /* 0001E8FE */
 void draw_picture_by_name(char * name);  /* 0001EA12 */
 void clear_input_flag(void);             /* 0001EB98 */
-short prompt_cancel_only(short count, void * printer, short a, short b, short a1); /* 0001EBA6 */
+short prompt_cancel_only(short count, void *printer, long a, short a1); /* 0001EBA6 */
 void reset_text_x(void);                 /* 0001EE8E */
 void restore_mouse_form(void);           /* 0001EE9C */
 void nop_func3(void);                    /* 0001EEC8 */

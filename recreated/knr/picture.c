@@ -296,18 +296,17 @@ void clear_input_flag()
    speed_slider_dialog has a horizontal one and sees -5 to -8.  Page moves nine lines
    here, line moves one. */
 
-short prompt_cancel_only(count, printer, a, b, a1)
+short prompt_cancel_only(count, printer, a, a1)
 short count;
 char *printer;
-short a;
-short b;
+long a;
 short a1;
 {
-  long pos;
-  BT_INPUT key;
+  long lVar1;
+  BT_INPUT BVar2;
   long divisor;
-  ushort scale;
-  short n;
+  ushort uVar4;
+  short local_6;
   
   clear_requester();
   g_view_flag2 = TRUE;
@@ -318,16 +317,16 @@ short a1;
     mouse_visibility(FALSE);
     clear_requester_body();
     divisor = count + -0xb;
-    pos = (long)g_list_sel * 1000;
-    pos = pos / divisor;
-    wind_set(g_gem_window, WF_VSLIDE, (short)pos);
+    lVar1 = (long)g_list_sel * 1000;
+    lVar1 = lVar1 / divisor;
+    wind_set(g_gem_window, WF_VSLIDE, (short)lVar1);
     wind_set(g_gem_window, WF_VSLSIZE, (1000 / count) * 0xb);
-    for (n = 0; (n < 0xb && ((short)(g_list_sel + n) < count));
-        n = n + 1) {
-      if (n != 0) {
+    for (local_6 = 0; (local_6 < 0xb && ((short)(g_list_sel + local_6) < count));
+        local_6 = local_6 + 1) {
+      if (local_6 != 0) {
         print_char(10);
       }
-      (*(long (*)())printer)(n + g_list_sel,a,b,a1);
+      (*(long (*)())printer)(local_6 + g_list_sel,a,a1);
       set_valid_choices(g_text_row,g_text_row);
     }
     g_text_row = 10;
@@ -335,8 +334,8 @@ short a1;
     set_valid_choices(0xb,0xf);
     mouse_visibility(TRUE);
     do {
-      key = wait_for_input();
-      if ((key == INPUT_MENU_12) || (key == 0x43)) {
+      BVar2 = wait_for_input();
+      if ((BVar2 == INPUT_MENU_12) || (BVar2 == 0x43)) {
         wind_close(g_gem_window);
         wind_delete(g_gem_window);
         g_fList_window = FALSE;
@@ -345,16 +344,16 @@ short a1;
         clear_valid_choices();
         return -1;
       }
-      if ((0x10d < (short)key) && ((short)key <= (short)(n + 0x10d))) {
+      if ((0x10d < (short)BVar2) && ((short)BVar2 <= (short)(local_6 + 0x10d))) {
         wind_close(g_gem_window);
         wind_delete(g_gem_window);
         g_fList_window = FALSE;
         g_view_flag2 = FALSE;
         clear_requester();
         clear_valid_choices();
-        return key + g_list_sel + -0x10e;
+        return BVar2 + g_list_sel + -0x10e;
       }
-    } while (key != INPUT_WIND_MSG);
+    } while (BVar2 != INPUT_WIND_MSG);
     clear_valid_choices();
     if (g_wind_msg_arg < 0) {
       switch(g_wind_msg_arg) {
@@ -378,10 +377,10 @@ short a1;
       }
     }
     else {
-      scale = 1000;
-      pos = (long)g_wind_msg_arg * ((long)(short)(count + -0xb));
-      pos = pos / scale;
-      g_list_sel = (short)pos;
+      uVar4 = 1000;
+      lVar1 = (long)g_wind_msg_arg * ((long)(short)(count + -0xb));
+      lVar1 = lVar1 / uVar4;
+      g_list_sel = (short)lVar1;
     }
   } while( true );
 }

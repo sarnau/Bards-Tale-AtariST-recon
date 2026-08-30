@@ -366,7 +366,7 @@ BT_DIRENT *out;
   short chosen;
   short i;
   
-  chosen = prompt_cancel_only(g_dir_count,print_dir_entry,0,0,0);
+  chosen = prompt_cancel_only(g_dir_count,print_dir_entry,(long)0L,0L);
   if (chosen == -1) {
     chosen = 0;
   }

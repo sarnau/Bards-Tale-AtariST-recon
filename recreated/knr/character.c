@@ -1478,7 +1478,7 @@ short choose_spell_class()
     }
     clear_input_flag();
     nMask = g_abSpells_thru_level[(long)(short)(nLevel + -1) + (g_magic_class / 3) * 7];
-    g_spell_index = prompt_cancel_only(nMask,print_spell_name_padded,0,g_magic_class,0);
+    g_spell_index = prompt_cancel_only(nMask,print_spell_name_padded,(long)g_magic_class,0L);
     clear_requester();
     if (g_spell_index != ~SPELL_C_MAFL) {
       nSpell = g_spell_index;

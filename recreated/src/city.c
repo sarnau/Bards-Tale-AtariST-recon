@@ -1158,8 +1158,7 @@ short buy_item(short party_slot)
                        also where a failed add_item_to_inventory comes back to, which cannot happen
                        in practice -- slot 7 was checked before the list was built and again after
                        each sale. */
-        chosen = prompt_cancel_only(nItems,show_item_line,(short)((uint)items >> 0x10),
-                                   (short)items,party_slot);
+        chosen = prompt_cancel_only(nItems,show_item_line,items,party_slot);
         if (chosen == -1) {
           return 0;
         }

@@ -530,6 +530,17 @@ def globals_decls(gl, funcs):
 # wind_set's four value slots take either four shorts or one pointer split
 # across two of them, so the call sites do not all pass six arguments.
 SIG_OVERRIDE = {
+    # Twelve bytes of arguments in four, not twelve in five.  The callee reads
+    # 0x8 as a word, 0xa as a long pointer, 0xe as a long and 0x12 as a word,
+    # and hands the last two straight to the printer -- which show_item_line
+    # spells out as (short, long, short).  The decompiler halved the long at
+    # 0xe into two shorts, which is why one caller passes an address as
+    # (short)(x >> 0x10) and (short)x.
+    #
+    # Two of the three callers push fourteen, not twelve: they pass a long
+    # where a1 is a short, and the callee reads the high half of it.  K&R lets
+    # them, so the call sites below say 0L and mean it.
+    "prompt_cancel_only": "short prompt_cancel_only(short count, void *printer, long a, short a1)",
     # Each of these is passed a second argument by every caller and reads only
     # the first.  K&R has no prototype to complain, so the original could do it
     # and the decompiler, seeing an unread parameter, dropped it.
@@ -1177,6 +1188,17 @@ FIXUPS = [
     ("g_monster_init[group * 100]", "g_monster_init[(long)group * 100]"),
     ("acStack_7c + local_80 * 0x11", "acStack_7c + (long)local_80 * 0x11"),
     ("acStack_7c[local_80 * 0x11]", "acStack_7c[(long)local_80 * 0x11]"),
+    ("short prompt_cancel_only(short count,void *printer,short a,short b,short a1)",
+     "short prompt_cancel_only(short count,void *printer,long a,short a1)"),
+    ("((long (*)())printer)(local_6 + g_list_sel,a,b,a1);",
+     "((long (*)())printer)(local_6 + g_list_sel,a,a1);"),
+    ("prompt_cancel_only(local_6,print_spell_name_padded,0,(ushort)g_magic_class,0)",
+     "prompt_cancel_only(local_6,print_spell_name_padded,(long)g_magic_class,0L)"),
+    ("prompt_cancel_only(g_dir_count,print_dir_entry,0,0,0)",
+     "prompt_cancel_only(g_dir_count,print_dir_entry,0L,0L)"),
+    ("prompt_cancel_only(local_86,show_item_line,(short)((uint)acStack_84 >> 0x10),\n"
+     "                                   (short)acStack_84,party_slot)",
+     "prompt_cancel_only(local_86,show_item_line,acStack_84,party_slot)"),
     # The definitions as well: SIG_OVERRIDE reaches the prototype in bt.h, and
     # the definition comes from the decompiler's own text.
     ("void play_song_tune(BT_TUNE2 tune)", "void play_song_tune(BT_TUNE2 tune,short slot)"),

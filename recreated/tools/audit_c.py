@@ -78,6 +78,13 @@ def instruction_defects(where):
                 pn = re.match(r"(?:addq|add|lea)\S* #?(-?\d+)", p)
                 mn = re.match(r"(?:addq|add|lea)\S* #?(-?\d+)", m)
                 if strip(p) == strip(m) and p != m:
+                    # clr.l against clr.w is not a wrong type when 2.1.7 follows
+                    # it with swap/clr/swap: that trio is how this release
+                    # widens a byte to a long, where the program's compiler
+                    # zeroes the whole register once and loads the byte into it.
+                    tail = " ".join(x.split()[0] for x in M[j2:j2 + 4])
+                    if p.startswith("clr.l") and m.startswith("clr.w") and "swap" in tail:
+                        continue
                     size.append("%s (%s against %s)" % (name, p, m))
                 elif pn and mn and "sp" in p and "sp" in m and pn.group(1) != mn.group(1):
                     args.append("%s (the program passes %s bytes, we pass %s)"
