@@ -47,7 +47,7 @@ def locals_of(lines, code, brace, end):
         d = g.declaration(lines[j].replace("register ", ""))
         if d:
             if "register" not in lines[j]:
-                out.append((d.group(2), d.group(1)))
+                out.append((d.group(2), d))
         elif lines[j].strip() and not lines[j].startswith("   "):
             break
         j += 1
@@ -112,12 +112,12 @@ def main():
                 continue
             end = g.body_range(lines, brace)
             decls = locals_of(lines, code, brace, end)
-            sizes = [g.local_size(t) for _, t in decls]
+            sizes = [g.declared_size(d) for _, d in decls]
             if None in sizes:
                 kinds["a local this cannot size"] += 1
                 named["unsized"].append(m.group(1))
                 continue
-            have, target = sum(sizes), got[2]
+            have, target = g.frame_bytes(sizes), got[2]
             if have == target:
                 kinds["frame agrees with the program"] += 1
                 continue
@@ -128,7 +128,7 @@ def main():
             once = [n for (n, _) in decls
                     if sum(len(re.findall(r"\b%s\b" % n, code[k]))
                            for k in range(brace + 1, end)) <= 2]
-            if sum(g.local_size(t) for (n, t) in decls if n in once) >= have - target:
+            if g.frame_bytes([g.declared_size(d) for (n, d) in decls if n in once]) >= have - target:
                 kinds["SOURCE: a local we invented, foldable"] += 1
                 named["foldable"].append(m.group(1))
             else:

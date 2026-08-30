@@ -2043,7 +2043,6 @@ LAB_00023c0e:
 void advance_level(party_slot)
 ushort party_slot;
 {
-  ulong roll;
   long pick;
   BOOL8 fStrength;
   uint nCandidates;
@@ -2083,8 +2082,7 @@ ushort party_slot;
   }
   if (nCandidates != 0) {
                     /* long Random(void)   [XBIOS $11] */
-    roll = Random();
-    pick = (long)(roll & 7) % nCandidates;
+    pick = (long)((Random()) & 7) % nCandidates;
     *pAttr[(long)pick * 2] = *pAttr[(long)pick * 2] + 1;
     *pAttr[(long)pick * 2 + 1] = *pAttr[(long)pick * 2 + 1] + 1;
     msg_attribute_increase((long)(char)attribs[pick]);

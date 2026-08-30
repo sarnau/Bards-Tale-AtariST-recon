@@ -1630,8 +1630,8 @@ void load_dungeon_pics()
 {
   register short wall_words;
   register short feature_words;
-  register long offset;
-  short i;
+  long offset;
+  register short i;
   char fname_char;
   short fh;
   

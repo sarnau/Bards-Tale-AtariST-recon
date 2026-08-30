@@ -258,7 +258,6 @@ BT_DIRENT *entry;
   short handle;
   long res;
   BT_DIRENT *buf;
-  BOOL16 retry;
   short mode;
   char name [18];
   short slot;
@@ -283,8 +282,7 @@ BT_DIRENT *entry;
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
       res = Fwrite(fhandle, 0x10, buf);
       if (-1 < res) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+    } while ((disk_error_retry()) == FALSE);
     slot = slot + 1;
   } while( true );
 }
@@ -385,7 +383,6 @@ ushort party_slot;
   long iVar2;
   short sVar4;
   long lVar3;
-  BOOL16 BVar5;
   long local_22;
   char acStack_1e [18];
   char *local_c;
@@ -398,8 +395,7 @@ LAB_0001c570:
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
     lVar3 = Fread(sVar4, 0x11, acStack_1e);
     if (lVar3 < 0) {
-      BVar5 = disk_error_retry();
-      if (BVar5 == FALSE) goto LAB_0001c570;
+      if ((disk_error_retry()) == FALSE) goto LAB_0001c570;
     }
     lVar3 = strcmp(acStack_1e,name);
     if (((short)lVar3 == 0) ||

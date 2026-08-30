@@ -4852,7 +4852,8 @@ WIDE_ARGS = {}            # functions with a long parameter, by argument index
 SHORT_OF_LOCALS = []      # the program has more register variables than we have locals
 MOVEM_ENTRY = re.compile(r"movem\.l \{([^}]*)\},\(SP\)")
 LINK_ENTRY = re.compile(r"link\.w A6,-(0x[0-9a-fA-F]+|\d+)")
-LOCAL_DECL = re.compile(r"^  ((?:[A-Za-z_]\w*\s+)+\**\s*)(\w+);$")
+LOCAL_DECL = re.compile(r"^  ((?:[A-Za-z_]\w*\s+)+\**\s*)(\w+)\s*((?:\[\d+\])+)?;$")
+DIMENSION = re.compile(r"\[(\d+)\]")
 FUNC_MARK = re.compile(r"^/\* ---- (\w+)\s+([0-9A-F]{8}) ---- \*/$")
 
 
@@ -4894,6 +4895,12 @@ def mark_registers(lines, at, ndata, naddr):
                 continue
             break
         typ = m.group(1)
+        if m.group(3):
+            i += 1              # an array has no register to live in
+            continue
+        if re.search(r"&\s*%s\b" % re.escape(m.group(2)), "\n".join(lines)):
+            i += 1              # nor has anything whose address is taken
+            continue
         if "*" in typ:
             if naddr:
                 lines[i] = "  register " + lines[i][2:]
@@ -4980,6 +4987,30 @@ def local_size(ctype):
     return SIZE_OF.get(ctype.strip().split()[-1])
 
 
+def declared_size(m):
+    """What one declaration costs, arrays included.
+
+    roll_dice keeps short rolls[200] on its stack -- 400 of the 408 bytes the
+    program frames it for.  A parser that cannot see the brackets calls that
+    function short of a variable when nothing is missing at all."""
+    base = local_size(m.group(1))
+    if base is None:
+        return None
+    for n in DIMENSION.findall(m.group(3) or ""):
+        base *= int(n)
+    return base
+
+
+def frame_bytes(sizes):
+    """What those locals cost in the frame.
+
+    A one-byte local still takes two: the compiler keeps the next one on an
+    even address, and start_detection proves it -- a single byte turns, and a
+    frame of two.  Counting the bytes raw called seven functions short of a
+    variable that was never missing."""
+    return sum(n + (n & 1) for n in sizes)
+
+
 def body_range(lines, open_brace):
     depth = 0
     for i in range(open_brace, len(lines)):
@@ -5000,7 +5031,7 @@ def next_statement(lines, i, end):
 
 def inline_one(lines, code, start, end, decls):
     """Fold away one single-use temporary.  True if one went."""
-    for at, (name, ctype) in list(decls.items()):
+    for at, (name, _) in list(decls.items()):
         # occurrences, not lines: one line can hold three of them, and one of
         # those can be an assignment, which is how (call()) = x got written once
         word = re.compile(r"\b%s\b" % re.escape(name))
@@ -5049,15 +5080,15 @@ def knr_inline_temps(text):
                 d = declaration(lines[j].replace("register ", ""))
                 if d:
                     if "register" not in lines[j]:
-                        decls[j] = (d.group(2), d.group(1))
+                        decls[j] = (d.group(2), d)
                 elif lines[j].strip() and not lines[j].startswith("   "):
                     break
                 j += 1
-            sizes = [local_size(t) for _, t in decls.values()]
+            sizes = [declared_size(d) for _, d in decls.values()]
             if None in sizes:        # something here cannot be sized; do not guess
                 break
             code = blank_comments("\n".join(lines)).split("\n")
-            if sum(sizes) <= target or not inline_one(lines, code, brace + 1, end, decls):
+            if frame_bytes(sizes) <= target or not inline_one(lines, code, brace + 1, end, decls):
                 break
             end = body_range(lines, brace)
         i = end

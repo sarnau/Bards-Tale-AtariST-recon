@@ -42,7 +42,7 @@ void draw_panel(panel, frame)
 BT_PANEL panel;
 short frame;
 {
-  register ushort i;
+  ushort i;
   register ushort *pDst;
   register ushort *pSrc;
   byte *pTail;

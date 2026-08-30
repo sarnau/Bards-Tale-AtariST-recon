@@ -49,7 +49,6 @@ short argc;
 char **argv;
 char **envp;
 {
-  short res;
   char ikbd_cmd [2];
   short fhandle;
   short i;
@@ -67,8 +66,7 @@ char **envp;
     } while( true );
   }
                     /* short Getrez(void)   [XBIOS $04] */
-  res = Getrez();
-  if (res != 0) {
+  if ((Getrez()) != 0) {
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
     Ikbdws(0, ikbd_cmd);
     clear_screen();

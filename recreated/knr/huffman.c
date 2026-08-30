@@ -66,8 +66,8 @@ long count;
   register long res;
   register BOOL16 retry;
   register byte bits;
-  register byte mask;
-  long done;
+  byte mask;
+  register long done;
   register byte *pAt;
   register HUFF_NODE *pNode;
   
