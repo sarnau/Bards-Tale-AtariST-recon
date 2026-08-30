@@ -1345,7 +1345,6 @@ void combat_choose_actions()
   char *pcMsg;
   short next;
   short result;
-  long hit;
   BOOL16 ok;
   ushort scope;
   uint roll;
@@ -1375,10 +1374,9 @@ void combat_choose_actions()
     clear_valid_choices();
     g_caster_slot = 0x80;
     g_current_actor = 1;
-    hit = resolve_hit_check();
                     /* long Random(void)   [XBIOS $11] */
                     /* long Random(void)   [XBIOS $11] */
-    if ((((short)hit != 0) || (roll = Random(), (roll & 7) == 0)) ||
+    if ((((short)(resolve_hit_check()) != 0) || (roll = Random(), (roll & 7) == 0)) ||
        ((g_picture_set == PICSET_CITY &&
         ((g_fNight == false && (roll = Random(), (roll & 3) == 0)))))) {
       g_combat_over = 1;
@@ -1628,9 +1626,7 @@ short a1;
 {
   BOOL8 fMember;
   BOOL8 fSummon;
-  short last;
   byte top;
-  short width;
   byte n;
   byte allow;
   ushort group;
@@ -1642,9 +1638,7 @@ short a1;
     print_string("Member #[1-");
     fSummon = false;
     fMember = true;
-    width = 0;
-    last = find_last_member();
-    print_number((long)last,width);
+    print_number((long)(find_last_member()),(0));
     if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) && (a1 != 0)
        ) {
       print_string(",S]");
@@ -2017,13 +2011,11 @@ short msg_spell_fizzles()
 
 BOOL16 deduct_spell_points()
 {
-  short item;
   BOOL8 enough;
   ushort cost;
   
   cost = g_spell_cost[(short)g_spell_index];
-  item = find_equipped_item_of_power(g_caster_slot,4);
-  if (item != 0) {
+  if ((find_equipped_item_of_power(g_caster_slot,4)) != 0) {
     cost = (short)cost >> 1;
   }
   enough = cost <=
@@ -2713,8 +2705,6 @@ short report_attack_damage()
 {
   char *pcMsg;
   BOOL8 fSeen;
-  long hit;
-  short res;
   char **ppMsg;
   uint type;
   byte pic;
@@ -2743,8 +2733,7 @@ LAB_00017e48:
   }
   print_string(" at ");
   print_actor_name();
-  hit = resolve_hit_check();
-  if ((short)hit != 0) {
+  if ((short)(resolve_hit_check()) != 0) {
     if (g_close_call == 0) {
       pcMsg = " but it had no effect!\n\n";
       goto LAB_000180da;
@@ -2775,8 +2764,7 @@ LAB_00017f66:
     print_number(g_damage_total,0);
     print_string(" point^^s^ of damage");
   }
-  res = apply_status_effect(g_current_actor);
-  if (res == 0) {
+  if ((apply_status_effect(g_current_actor)) == 0) {
     pcMsg = ".\n\n";
   }
   else {
@@ -2879,7 +2867,6 @@ short spell_damage_group()
 
 short monsters_attack_party()
 {
-  BT_CHARACTER *pTarget;
   char *pMsg;
   BOOL8 fSingle;
   byte nAnnounced;
@@ -2911,8 +2898,7 @@ short monsters_attack_party()
       }
       else {
         /* the target is a party member; skip the ones that cannot be hurt */
-        pTarget = &g_characters[g_party_slot_to_char[g_targets_left]];
-        if ((pTarget->status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto next_target;
+        if (((&g_characters[g_party_slot_to_char[g_targets_left]])->status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto next_target;
         pick_party_member(g_targets_left);
         g_current_actor = g_targets_left;
       }

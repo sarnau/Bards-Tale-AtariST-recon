@@ -4786,7 +4786,7 @@ def mark_registers(lines, at, ndata, naddr):
     passed over."""
     i = at
     while i < len(lines):
-        m = LOCAL_DECL.match(lines[i])
+        m = declaration(lines[i])
         if not m:
             if lines[i].strip() == "" or lines[i].startswith("   "):
                 i += 1
@@ -4860,8 +4860,15 @@ def blank_comments(text):
 
 SIZE_OF = {"char": 1, "byte": 1, "short": 2, "ushort": 2, "int": 2,
            "long": 4, "uint": 4, "ulong": 4}
-TYPEDEF = re.compile(r"^typedef\s+(?:unsigned\s+|signed\s+)?(char|short|int|long)\s+(\w+);",
-                     re.M)
+TYPEDEF = re.compile(r"^typedef\s+(?:unsigned\s+|signed\s+)?(\w+)\s+(\w+);", re.M)
+# "return 0;" and "goto LAB_1;" parse as a declaration of 0 and of LAB_1
+KEYWORD = frozenset("return goto break continue case else do if while switch".split())
+
+
+def declaration(line):
+    """The (type, name) a line declares, or None if it is a statement."""
+    m = LOCAL_DECL.match(line)
+    return m if m and m.group(1).strip() not in KEYWORD else None
 ASSIGN = re.compile(r"^(\s+)(\w+) = (.+);$")
 
 
@@ -4938,7 +4945,7 @@ def knr_inline_temps(text):
         while True:
             decls, j = {}, brace + 1
             while j < end:
-                d = LOCAL_DECL.match(lines[j].replace("register ", ""))
+                d = declaration(lines[j].replace("register ", ""))
                 if d:
                     if "register" not in lines[j]:
                         decls[j] = (d.group(2), d.group(1))
@@ -5046,7 +5053,13 @@ def write_knr():
     assembler spells things differently."""
     KNR.mkdir(exist_ok=True)
     head = knr_header((INC / "bt.h").read_text())
-    SIZE_OF.update({n: SIZE_OF[base] for base, n in TYPEDEF.findall(head)})
+    # a typedef of a typedef: BOOL8 is a byte is a char, and all three have to
+    # resolve or the functions using them cannot be sized and are left alone
+    chain = dict((n, b) for b, n in TYPEDEF.findall(head))
+    for _ in range(len(chain)):
+        for n, b in chain.items():
+            if n not in SIZE_OF and b in SIZE_OF:
+                SIZE_OF[n] = SIZE_OF[b]
     ARRAYS.update(ARRAY_DECL.findall(head))       # what &name must not be taken of
     (KNR / "bt.h").write_text(head)
     n = 0

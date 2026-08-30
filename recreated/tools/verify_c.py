@@ -25,6 +25,11 @@ FUNCS = ROOT.parent / "extracted" / "symbols" / "functions.txt"
 
 REGS = re.compile(r"\b([da])([0-7])[wbl]?\b", re.I)
 
+# Two spellings of one instruction.  bcc and bhs are the same opcode, and so
+# are bcs and blo; which one a disassembler prints says nothing about the code.
+ALIAS = {"bhs": "bcc", "blo": "bcs", "bhi": "bhi", "movea": "move", "adda": "add",
+         "suba": "sub", "cmpa": "cmp", "moveq": "moveq"}
+
 
 def addresses():
     out = {}
@@ -44,9 +49,29 @@ def mask_regs(mask):
     return "/".join(n for i, n in enumerate(names) if mask & (1 << i))
 
 
+# The size is part of the instruction and has to be compared: a byte read where
+# the program reads a word is a wrong type, not a spelling.  The program's
+# disassembly always carries the suffix; the assembly source leaves it off when
+# it means word, so the two only line up once the default is filled in.
+BRANCH = set("""bra bsr beq bne bge bgt ble blt bcc bcs bhi bls bmi bpl bvc bvs
+                bhs blo""".split())
+SIZED = set("""move add sub cmp cmpi addi subi andi ori eori clr tst neg not and or
+eor lsl lsr asl asr rol ror addq subq muls mulu divs divu ext link""".split())
+
+
 def split_op(line):
-    m = re.match(r"\s*([a-z]+)(?:\.[bwls])?\s*(.*)", line.strip().lower())
-    return (m.group(1), m.group(2)) if m else (line.strip().lower(), "")
+    m = re.match(r"\s*([a-z]+)(\.[bwls])?\s*(.*)", line.strip().lower())
+    if not m:
+        return line.strip().lower(), ""
+    op = ALIAS.get(m.group(1), m.group(1))
+    size = (m.group(2) or "")[1:]
+    # A branch's .b/.w/.s is how far it reaches, which the assembler picks; it
+    # says nothing about the code and must not count as a difference.
+    if op in BRANCH or size == "s":
+        size = ""
+    if not size and op in SIZED:
+        size = "w"                       # what the assembler assumes
+    return (op + "." + size if size else op), m.group(3)
 
 
 def regs(text):
@@ -86,6 +111,8 @@ def norm_mwc(line):
     rest = re.sub(r"\$0x([0-9a-f]+)", lambda m: "#%d" % int(m.group(1), 16), rest)
     if op[0] == "b" and op not in ("bset", "bclr", "btst", "bchg"):
         rest = re.sub(r"\bl\d+\b", "L", rest)
+    if op in ("jsr", "bsr"):
+        rest = "G"          # every call is to a symbol; lrmul has no underscore
     rest = re.sub(r"\$l\d+\b", "G", rest)                 # address of a string literal
     rest = re.sub(r"\$?\b[a-z_][\w]*_(?:\+\d+)?\b", "G", rest)   # symbol, maybe +offset
     rest = re.sub(r"\bl\d+\b", "L", rest)
