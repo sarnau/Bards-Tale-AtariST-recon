@@ -17,6 +17,20 @@
 #   * the host tools do not want those headers at all -- they want the tree's
 #     own cout.h, sendc68.h, portab.h and so on, which live in the same place
 #
+# Which tree to point it at is the open question.  Two build with this script,
+# the one under Hatari_C/Compiler and the one beside the MIDI Maze sources, and
+# both are the same generation: both answer unsigned char with "unsigned char
+# unimplemented, signed char assumed", both reach a global through an indexed
+# 0(R8,R9.l), and both give update_cast_class_label a -12 frame.  The program
+# zero-extends its chars with clr.w/move.b, reaches globals with adda.l, and
+# frames that function at -8.  So neither is the compiler that built it.
+#
+# The four trees under "Alcyon cpm68k1" are older still -- 1.01 through 1.03,
+# and 1.02 rejects unsigned char outright rather than warning.  The Atari
+# Developer Kit's own C068.PRG and C168.PRG say CLEAR68K V02.00, Copyright
+# 1984, Digital Research: a later compiler than any of the sources here, and
+# the likely one.  Those are Atari executables, so using them means Hatari.
+#
 # So a directory is made holding only the project's headers, and hostcompat.h
 # supplies the handful of things a 1985 Linux-ish build assumes: sighandler_t,
 # __intptr_t, lmalloc, and the _va_alist pair the old varargs spelling needs.
@@ -39,8 +53,11 @@ for f in "$SRC"/include/*.h; do
 done
 cp "$(dirname "$0")/hostcompat.h" "$HOSTINC/"
 FLAGS="-I../common -I../hostinc -include hostcompat.h"
-for d in cpp parser cgen as; do
+# the preprocessor is cpp/ in some trees and cp68/ in others
+for d in cpp cp68 parser cgen as; do
+	test -d "$SRC/$d" || continue
 	make -C "$SRC/$d" INC=../hostinc CPPFLAGS="$FLAGS" >/dev/null
 done
-make -C "$SRC/link68" CPPFLAGS="$FLAGS -DGEMDOS" >/dev/null
-ls -l "$SRC"/cpp/cp68 "$SRC"/parser/c068 "$SRC"/cgen/c168 "$SRC"/as/as68 "$SRC"/link68/link68
+test -d "$SRC/link68" && make -C "$SRC/link68" CPPFLAGS="$FLAGS -DGEMDOS" >/dev/null
+find "$SRC" -maxdepth 2 -type f -perm -u+x \
+     \( -name cp68 -o -name c068 -o -name c168 -o -name as68 -o -name link68 \) -print
