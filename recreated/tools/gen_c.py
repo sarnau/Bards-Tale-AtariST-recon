@@ -5229,6 +5229,30 @@ HEX_ESCAPE = re.compile(r"\\x([0-9a-fA-F]+)")
 # The U suffix is ANSI as well.  1.0.4 reads 1U as the number 1 followed by an
 # identifier U and says U is not defined.  L it does know.
 U_SUFFIX = re.compile(r"\b(0[xX][0-9a-fA-F]+|\d+)[uU]([lL]?)\b")
+# Names 1.0.4 will not let a program use.  entry is a reserved word in K&R C --
+# listed in the original book, never implemented, and still reserved here, so a
+# parameter called entry is answered with "argument list has incorrect syntax".
+# index and out are its own library's, and it says they are not defined, which
+# is a confusing way to say they are taken.  The original source cannot have
+# used these either; what it used instead is not recoverable, so these are
+# chosen to read rather than to be right.
+RESERVED_NAMES = {"entry": "ent", "index": "idx", "out": "dst"}
+
+
+def knr_rename_reserved(text):
+    """Rename what the compiler has already claimed, in code but not in prose."""
+    code = blank_comments(text)
+    for name, to in RESERVED_NAMES.items():
+        pat = re.compile(r"\b%s\b" % name)
+        out, at = [], 0
+        for m in pat.finditer(code):
+            out.append(text[at:m.start()])
+            out.append(to)
+            at = m.end()
+        out.append(text[at:])
+        text = "".join(out)
+        code = blank_comments(text)
+    return text
 ENUM_BLOCK = re.compile(r"^enum(?:\s+\w+)?\s*\{\n(?:.*?\n)*?\};", re.M)
 ENUM_MEMBER = re.compile(r"^(\s*)(\w+)\s*=\s*(.+?),?(\s*/\*.*)?$")
 INT16 = (-0x8000, 0x7FFF)
@@ -5727,7 +5751,7 @@ def to_knr(text):
     in.  The blank line goes: the parameter declarations stand there instead."""
     text = QUALIFIER.sub("", knr_enums(VOID_STAR.sub(r"char\1*", text)))
     text = HEX_ESCAPE.sub(lambda m: "\\%03o" % int(m.group(1), 16), text)
-    text = U_SUFFIX.sub(r"\1\2", text)
+    text = knr_rename_reserved(U_SUFFIX.sub(r"\1\2", text))
     text = TRAILING_COMMA.sub(r"\1", WIDE_LITERAL.sub("", text))
     text = FNPTR_CALL.sub(r"(*\1", knr_array_address(text))
     text = knr_inline_temps(knr_register_vars(text))
@@ -5776,8 +5800,9 @@ def knr_header(text):
     codes = dict((n, int(c)) for n, c in
                  re.findall(r"^    (\w+)\s+= (\d+),?\s*$", text, re.M))
     out = []
-    head = HEX_ESCAPE.sub(lambda m: "\\%03o" % int(m.group(1), 16),
-                          QUALIFIER.sub("", knr_trap_macros(knr_enums(text), codes)))
+    head = knr_rename_reserved(U_SUFFIX.sub(r"\1\2",
+           HEX_ESCAPE.sub(lambda m: "\\%03o" % int(m.group(1), 16),
+                          QUALIFIER.sub("", knr_trap_macros(knr_enums(text), codes)))))
     for line in head.split("\n"):
         if (line[:1].strip() and not line.startswith("#") and "(*" not in line
                 and PROTOTYPE.match(line)):

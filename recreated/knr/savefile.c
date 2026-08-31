@@ -134,8 +134,8 @@ short a1;
 
 /* ---- read_name_list  0001C0B4 ---- */
 
-short read_name_list(entry)
-BT_DIRENT *entry;
+short read_name_list(ent)
+BT_DIRENT *ent;
 {
   long res;
   BOOL16 retry;
@@ -158,16 +158,16 @@ BT_DIRENT *entry;
     n = n + -1;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
     Fseek(-0x11, handle, 1);
-    entry->bSlot = (byte)n;
+    ent->bSlot = (byte)n;
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      res = Fwrite(handle, 0x11, entry);
+      res = Fwrite(handle, 0x11, ent);
       if (-1 < res) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
     Fclose(handle);
-    add_dir_entry(entry);
+    add_dir_entry(ent);
   }
   else {
                     /* long Fclose(short handle)   [GEMDOS $3E] */
@@ -252,8 +252,8 @@ BT_DIRENT *a1;
    Was read_char_record, which is both the wrong direction and a name that collided
    with the record reader at 0x1F592. */
 
-void save_party_roster(entry)
-BT_DIRENT *entry;
+void save_party_roster(ent)
+BT_DIRENT *ent;
 {
   short handle;
   long res;
@@ -266,7 +266,7 @@ BT_DIRENT *entry;
   handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
   mode = 0;
   fhandle = handle;
-  res = ((long)(short)(char)entry->bSlot) * 100;
+  res = ((long)(short)(char)ent->bSlot) * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(res, handle, mode);
   slot = 1;
@@ -293,30 +293,30 @@ BT_DIRENT *entry;
 void check_duplicate_name(a1)
 BT_DIRENT *a1;
 {
-  BT_DIRENT *entry;
+  BT_DIRENT *ent;
   short res;
   char *s;
   
   redraw_screen();
   a1->type = DIRENT_PARTY;
   a1->pName[0xe] = '\0';
-  entry = find_dir_entry_by_name(a1->pName);
-  if (entry == (BT_DIRENT *)0x0) {
+  ent = find_dir_entry_by_name(a1->pName);
+  if (ent == (BT_DIRENT *)0x0) {
     res = read_name_list(a1);
-    entry = a1;
+    ent = a1;
     if (res < 0) {
       clear_requester();
       s = "No room left";
       goto LAB_0001c40a;
     }
   }
-  else if (entry->type != DIRENT_PARTY) {
+  else if (ent->type != DIRENT_PARTY) {
     s = "\n\nThere is a character with that same name.";
 LAB_0001c40a:
     print_and_wait_continue(s);
     return;
   }
-  save_party_roster(entry);
+  save_party_roster(ent);
 }
 
 
@@ -331,8 +331,8 @@ LAB_0001c40a:
    Was write_char_record -- wrong direction, and it collided with the record writer at
    0x1F438. */
 
-void load_party_roster(entry)
-BT_DIRENT *entry;
+void load_party_roster(ent)
+BT_DIRENT *ent;
 {
   /* acStackY_8807c, auStackY_8806c: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
@@ -351,7 +351,7 @@ BT_DIRENT *entry;
   handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
   mode = 0;
   handle_00 = handle;
-  res = ((long)(short)(char)entry->bSlot) * 100;
+  res = ((long)(short)(char)ent->bSlot) * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(res, handle_00, mode);
   slot = 1;

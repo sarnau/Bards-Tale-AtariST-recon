@@ -8,9 +8,9 @@
 
 /* ---- write_char_record  0001F438 ---- */
 
-void write_char_record(handle, index, buf)
+void write_char_record(handle, idx, buf)
 ushort handle;
-short index;
+short idx;
 byte *buf;
 {
   long res;
@@ -34,13 +34,13 @@ byte *buf;
   pDst[3] = (byte)sum;
   pSrc = g_record_buf;
   for (at = 0; at < 0x60; at = at + 1) {
-    *pSrc = (char)at * 3 ^ (byte)index ^
+    *pSrc = (char)at * 3 ^ (byte)idx ^
                (byte)sum ^ (byte)(sum >> 8) ^ (byte)(sum >> 16) ^
                (byte)(sum >> 24) ^ *pSrc;
     pSrc = pSrc + 1;
   }
   if (g_fTamper_detected == FALSE) {
-    res = (long)index * 100;
+    res = (long)idx * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
     Fseek(res, handle, 0);
     do {
@@ -56,9 +56,9 @@ byte *buf;
 
 /* ---- read_char_record  0001F592 ---- */
 
-void read_char_record(handle, index, buf)
+void read_char_record(handle, idx, buf)
 short handle;
-short index;
+short idx;
 byte *buf;
 {
   byte b0;
@@ -72,7 +72,7 @@ byte *buf;
   byte *pDst;
   short at;
   
-  res = (long)index * 100;
+  res = (long)idx * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(res, handle, 0);
   do {
@@ -95,7 +95,7 @@ byte *buf;
              ((uint)b2 << 8) | (uint)b3;
   pDst = buf;
   for (at = 0; at < 0x60; at = at + 1) {
-    *pDst = (char)at * 3 ^ (byte)index ^ b3 ^ b2 ^ b1 ^ b0 ^ *pDst;
+    *pDst = (char)at * 3 ^ (byte)idx ^ b3 ^ b2 ^ b1 ^ b0 ^ *pDst;
     pDst = pDst + 1;
   }
   pDst = buf;

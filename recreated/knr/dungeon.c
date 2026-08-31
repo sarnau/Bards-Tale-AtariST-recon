@@ -565,12 +565,12 @@ short a1;
 {
   long offset;
   short handle;
-  short index;
+  short idx;
   
-  index = a1 + (char)g_picset_level_base[(short)g_picture_set] + -1;
+  idx = a1 + (char)g_picset_level_base[(short)g_picture_set] + -1;
   handle = open_file_with_disk_prompt("levs",DISK_PICTURE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek((long)(short)(index << 2), (short)handle, (short)0);
+  Fseek((long)(short)(idx << 2), (short)handle, (short)0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
     if (-1 < (Fread(handle, 4, &offset))) break;

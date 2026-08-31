@@ -304,14 +304,14 @@ void show_guild_title()
 
 /* ---- delete_dir_entry  0001AB66 ---- */
 
-void delete_dir_entry(index)
-short index;
+void delete_dir_entry(idx)
+short idx;
 {
   long at;
   
-  for (index = index - 1; (ushort)index < (ushort)(g_dir_count - 1); index = index + 1) {
+  for (idx = idx - 1; (ushort)idx < (ushort)(g_dir_count - 1); idx = idx + 1) {
     for (at = 0; at < 0x11; at = at + 1) {
-      g_dir_entries[index].pName[at] = g_dir_entries[index + 1].pName[at];
+      g_dir_entries[idx].pName[at] = g_dir_entries[idx + 1].pName[at];
     }
   }
   g_dir_count = g_dir_count - 1;
@@ -320,15 +320,15 @@ short index;
 
 /* ---- add_dir_entry  0001ABCE ---- */
 
-void add_dir_entry(entry)
-BT_DIRENT *entry;
+void add_dir_entry(ent)
+BT_DIRENT *ent;
 {
   short i;
   
   if (g_dir_count < 100) {
     i = 0;
     while (i < 17) {
-      g_dir_entries[g_dir_count].pName[i] = entry->pName[i];
+      g_dir_entries[g_dir_count].pName[i] = ent->pName[i];
       i = i + 1;
     }
     g_dir_count = g_dir_count + 1;
@@ -338,29 +338,29 @@ BT_DIRENT *entry;
 
 /* ---- print_dir_entry  0001AC22 ---- */
 
-void print_dir_entry(index)
-short index;
+void print_dir_entry(idx)
+short idx;
 {
   short c;
   
-  if (g_dir_entries[index].type == DIRENT_CHARACTER) {
+  if (g_dir_entries[idx].type == DIRENT_CHARACTER) {
     c = ' ';
   }
-  else if (g_dir_entries[index].type == DIRENT_PARTY) {
+  else if (g_dir_entries[idx].type == DIRENT_PARTY) {
     c = '*';
   }
   else {
     c = '@';
   }
   print_char(c);
-  print_string(g_dir_entries[index].pName);
+  print_string(g_dir_entries[idx].pName);
 }
 
 
 /* ---- choose_dir_entry  0001AC82 ---- */
 
-short choose_dir_entry(out)
-BT_DIRENT *out;
+short choose_dir_entry(dst)
+BT_DIRENT *dst;
 {
   short chosen;
   short i;
@@ -372,7 +372,7 @@ BT_DIRENT *out;
   else {
     i = 0;
     while (i < 17) {
-      out->pName[i] = g_dir_entries[chosen].pName[i];
+      dst->pName[i] = g_dir_entries[chosen].pName[i];
       i = i + 1;
     }
     chosen = chosen + 1;
@@ -386,7 +386,7 @@ BT_DIRENT *out;
 void guild_add_members()
 {
   short ok;
-  BT_DIRENT entry;
+  BT_DIRENT ent;
   
   if ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) == 0) {
     clear_requester();
@@ -395,10 +395,10 @@ void guild_add_members()
   }
   else {
     while ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0) {
-      ok = choose_dir_entry(&entry);
+      ok = choose_dir_entry(&ent);
       if (ok == 0) break;
       clear_requester();
-      add_dir_entry_to_party(&entry);
+      add_dir_entry_to_party(&ent);
     }
   }
   clear_requester();

@@ -924,15 +924,15 @@ void print_string(s)
 char *s;
 {
   char c;
-  char *out;
+  char *dst;
   
-  out = g_print_buf;
+  dst = g_print_buf;
   do {
     if (*s == '^') {
       if (g_fPlural == 0) {
         while (s = s + 1, *s != '^') {
-          *out = *s;
-          out = out + 1;
+          *dst = *s;
+          dst = dst + 1;
         }
         do {
           s = s + 1;
@@ -943,18 +943,18 @@ char *s;
           s = s + 1;
         } while (*s != '^');
         while (s = s + 1, *s != '^') {
-          *out = *s;
-          out = out + 1;
+          *dst = *s;
+          dst = dst + 1;
         }
       }
-      out = out + -1;
+      dst = dst + -1;
     }
     else {
-      *out = *s;
+      *dst = *s;
     }
     s = s + 1;
-    c = *out;
-    out = out + 1;
+    c = *dst;
+    dst = dst + 1;
   } while (c != '\0');
   wrap_text(g_print_buf);
 }

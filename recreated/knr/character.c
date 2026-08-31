@@ -1098,9 +1098,9 @@ compact_check_end:
    
    The register left in D0 is an artefact -- every caller ignores it. */
 
-void format_char_name(party_slot, out)
+void format_char_name(party_slot, dst)
 short party_slot;
-char *out;
+char *dst;
 {
   short at;
   char *pSrc;
@@ -1108,15 +1108,15 @@ char *out;
   if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
     pSrc = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
     for (at = 0; at < 0x10; at = at + 1) {
-      out[at] = *pSrc;
+      dst[at] = *pSrc;
       pSrc = pSrc + 1;
     }
-    while (at = at + -1, out[at] == ' ') {
-      out[at] = '\0';
+    while (at = at + -1, dst[at] == ' ') {
+      dst[at] = '\0';
     }
   }
   else {
-    *out = '\0';
+    *dst = '\0';
   }
 }
 
