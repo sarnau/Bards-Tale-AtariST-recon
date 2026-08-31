@@ -1462,69 +1462,21 @@ LAB_000230c6:
     else {
       ailment = 3;
     }
-    if (ailment == 0) {
-      if (g_characters[g_party_slot_to_char[(short)key]].wLevel ==
-          g_characters[g_party_slot_to_char[(short)key]].wLevel_base) {
-        cost = ((long)g_characters[g_party_slot_to_char[(short)key]].
-                             nHp_max -
-                        (long)g_characters[g_party_slot_to_char[(short)key]].nHp) * 10;
-        if (cost == 0) {
-          print_string(" does not require any healing.");
-          goto LAB_000235a4;
-        }
-        print_string(" has wounds which need tending. It will cost ");
-        print_number(cost,0);
-        print_string(" in gold. Who will pay?");
-        payer = prompt_cancel();
-        if (payer == 0) goto LAB_000230c6;
-        if (cost <= g_characters[g_party_slot_to_char[payer]].dwGold) {
-          g_characters[g_party_slot_to_char[payer]].dwGold =
-               g_characters[g_party_slot_to_char[payer]].dwGold - cost;
-          g_characters[g_party_slot_to_char[(short)key]].nHp =
-               g_characters[g_party_slot_to_char[(short)key]].nHp_max;
-          goto LAB_00023576;
-        }
-      }
-      else {
-        print_string(" has been drained of life force. It will cost ");
-        cost = (uint)g_characters[g_party_slot_to_char[(short)key]].wLevel;
-        if (cost < 0xd) {
-          cost = (long)g_temple_rate * cost;
-        }
-        else {
-          cost = (uint)(short)(g_temple_rate * 0xd);
-        }
-        print_number(cost,0);
-        print_string(" in gold. Who will pay?");
-        payer = prompt_cancel();
-        if (payer == 0) goto LAB_000230c6;
-        if (cost <= g_characters[g_party_slot_to_char[payer]].dwGold) {
-          g_characters[g_party_slot_to_char[payer]].dwGold =
-               g_characters[g_party_slot_to_char[payer]].dwGold - cost;
-          g_characters[g_party_slot_to_char[(short)key]].wLevel =
-               g_characters[g_party_slot_to_char[(short)key]].wLevel_base;
-          restore_level_xp(key);
-          g_characters[g_party_slot_to_char[(short)key]].dwExperience =
-               g_number_acc;
-          goto LAB_00023576;
-        }
-      }
+    if (ailment == 0) goto LAB_000235b4;
+    print_string(" is in bad shape, indeed. It will cost ");
+    cost = (uint)g_characters[g_party_slot_to_char[(short)key]].wLevel;
+    if (cost < 0xd) {
+      cost = (long)g_temple_price[ailment] * cost;
     }
     else {
-      print_string(" is in bad shape, indeed. It will cost ");
-      cost = (uint)g_characters[g_party_slot_to_char[(short)key]].wLevel;
-      if (cost < 0xd) {
-        cost = (long)g_temple_price[ailment] * cost;
-      }
-      else {
-        cost = (uint)(short)(g_temple_price[ailment] * 0xd);
-      }
-      print_number(cost,0);
-      print_string(" in gold. Who will pay?");
-      payer = prompt_cancel();
-      if (payer == 0) goto LAB_000230c6;
-      if (cost <= g_characters[g_party_slot_to_char[payer]].dwGold) break;
+      cost = (uint)(short)(g_temple_price[ailment] * 0xd);
     }
+    print_number(cost,0);
+    print_string(" in gold. Who will pay?");
+    payer = prompt_cancel();
+    if (payer == 0) goto LAB_000230c6;
+    if (cost <= g_characters[g_party_slot_to_char[payer]].dwGold) break;
+LAB_00023362:
     g_text_row = 10;
     clear_requester();
     print_string("~\nNot enough gold.   ");
@@ -1566,6 +1518,52 @@ LAB_00023576:
 LAB_000235a4:
   scroll_delay(4);
   goto LAB_000230c6;
+LAB_000235b4:
+  if (g_characters[g_party_slot_to_char[(short)key]].wLevel ==
+      g_characters[g_party_slot_to_char[(short)key]].wLevel_base)
+  goto LAB_00023726;
+    print_string(" has been drained of life force. It will cost ");
+    cost = (uint)g_characters[g_party_slot_to_char[(short)key]].wLevel;
+    if (cost < 0xd) {
+      cost = (long)g_temple_rate * cost;
+    }
+    else {
+      cost = (uint)(short)(g_temple_rate * 0xd);
+    }
+    print_number(cost,0);
+    print_string(" in gold. Who will pay?");
+    payer = prompt_cancel();
+    if (payer == 0) goto LAB_000230c6;
+    if (g_characters[g_party_slot_to_char[payer]].dwGold < cost)
+    goto LAB_00023362;
+      g_characters[g_party_slot_to_char[payer]].dwGold =
+           g_characters[g_party_slot_to_char[payer]].dwGold - cost;
+      g_characters[g_party_slot_to_char[(short)key]].wLevel =
+           g_characters[g_party_slot_to_char[(short)key]].wLevel_base;
+      restore_level_xp(key);
+      g_characters[g_party_slot_to_char[(short)key]].dwExperience =
+           g_number_acc;
+      goto LAB_00023576;
+LAB_00023726:
+    cost = ((long)g_characters[g_party_slot_to_char[(short)key]].
+                         nHp_max -
+                    (long)g_characters[g_party_slot_to_char[(short)key]].nHp) * 10;
+    if (cost == 0) {
+      print_string(" does not require any healing.");
+      goto LAB_000235a4;
+    }
+    print_string(" has wounds which need tending. It will cost ");
+    print_number(cost,0);
+    print_string(" in gold. Who will pay?");
+    payer = prompt_cancel();
+    if (payer == 0) goto LAB_000230c6;
+    if (g_characters[g_party_slot_to_char[payer]].dwGold < cost)
+    goto LAB_00023362;
+      g_characters[g_party_slot_to_char[payer]].dwGold =
+           g_characters[g_party_slot_to_char[payer]].dwGold - cost;
+      g_characters[g_party_slot_to_char[(short)key]].nHp =
+           g_characters[g_party_slot_to_char[(short)key]].nHp_max;
+      goto LAB_00023576;
 }
 
 

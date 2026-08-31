@@ -3515,6 +3515,73 @@ def sound_tick_channel(text):
     return text[:a] + body + text[b:]
 
 
+def temple_healing_layout(text):
+    """The two costly arms of temple_healing, at the end where the program has
+    them.
+
+    ailment == 0 branches to 0x235b4, past the shared blessing at 0x23576 and
+    the scroll at 0x235a4: the drained-of-life arm runs 0x235b4..0x23726, the
+    wounds arm 0x23726..0x2383a, and the does-not-require print at 0x2383a
+    closes the function.  Both arms pay through the same not-enough test the
+    do-while carries at 0x23362, which now takes its label.  The decompilation
+    had structured all of it inline as if/else above the loop's exit."""
+    sig = "short temple_healing(short a1,short a2)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+
+    lines = body.split("\n")
+    i0 = next(i for i, l in enumerate(lines) if l.strip() == "if (ailment == 0) {")
+    depth = 0
+    for i in range(i0, len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if depth == 0 and not (i + 1 < len(lines)
+                               and lines[i + 1].lstrip().startswith("else")):
+            break                                # past the else chain too
+    close = i                                    # the "}" ending the else arm
+    span = lines[i0:close + 1]
+    # the wounds arm is the if-body, the drain arm its else, bad-shape the outer else
+    w0 = next(i for i, l in enumerate(span) if "wLevel_base) {" in l) + 1
+    d0 = next(i for i, l in enumerate(span) if l.strip() == "else {" and "drained" in span[i + 1])
+    o0 = next(i for i in range(d0 + 1, len(span)) if span[i].strip() == "else {" and "bad shape" in span[i + 1])
+    wounds = [l[4:] for l in span[w0:d0 - 1]]
+    drain = [l[4:] for l in span[d0 + 1:o0 - 2]]   # minus its own } and the ailment-if's
+    shape = [l[2:] for l in span[o0 + 1:len(span) - 1]]
+    head = lines[:i0] + ["    if (ailment == 0) goto LAB_000235b4;"] + shape + lines[close + 1:]
+    body = "\n".join(head)
+
+    at = body.index('print_string("~\\nNot enough gold.')
+    at = body.rindex("    g_text_row = 10;\n", 0, at)
+    body = body[:at] + "LAB_00023362:\n" + body[at:]
+
+    def degoto(arm):
+        """The gold check pays forward: below cost branches back to the
+        not-enough print, enough falls into the payment."""
+        t = "\n".join(arm)
+        t, n = re.subn(r"( *)if \(cost <= (.*?\.\n? *dwGold)\) \{\n"
+                       r"(.*?goto LAB_00023576;\n) *\}",
+                       lambda m: "%sif (%s < cost)\n%sgoto LAB_00023362;\n%s"
+                       % (m.group(1), m.group(2).replace("\n", "").replace("  ", " "),
+                          m.group(1), m.group(3).rstrip("\n")),
+                       t, flags=re.S)
+        assert n == 1, "degoto folded %d gold checks" % n
+        return t.split("\n")
+
+    tail = "\n  goto LAB_000230c6;\n"
+    assert body.count(tail) == 1
+    end_block = (["LAB_000235b4:",
+                  "  if (g_characters[g_party_slot_to_char[(short)key]].wLevel ==",
+                  "      g_characters[g_party_slot_to_char[(short)key]].wLevel_base)",
+                  "  goto LAB_00023726;"]
+                 + degoto(drain)
+                 + ["LAB_00023726:"]
+                 + degoto(wounds))
+    body = body.replace(tail, tail + "\n".join(end_block) + "\n", 1)
+    return text[:a] + body + text[b:]
+
+
 def spidergod_layout(text):
     """Six shared tails, each back at the address its label carries.
 
@@ -5974,9 +6041,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))))))
 
 
 
