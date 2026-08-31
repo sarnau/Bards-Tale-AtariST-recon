@@ -1736,11 +1736,11 @@ void load_dungeon_pics()
 short spidergod_statue_special(a1)
 short a1;
 {
+  BT_INPUT key;
+  ushort row;
   char *pcMsg2;
   char *pcMsg;
   byte wall;
-  ushort row;
-  BT_INPUT key;
   short result;
   ushort who;
   short n;

@@ -6509,6 +6509,50 @@ def mark_registers(lines, at, ndata, naddr):
     return ndata, naddr
 
 
+# Which locals the program frames first, where we know and the decompiler's
+# order does not.  Declaration order is allocation order, so naming the first
+# few puts them on the program's own offsets even when the frame as a whole is
+# still too big -- every reference to them then reads the same.
+LOCAL_ORDER = {
+    # -0x4 takes g_text_row straight off the global, nineteen times, and -0x2
+    # takes what wait_for_input hands back.  Those are row and key, and between
+    # them they are ninety-one of this routine's local references.
+    "spidergod_statue_special": ("key", "row"),
+}
+
+
+def order_locals(text):
+    """Put the named locals first, in the order the program frames them."""
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        m = FUNC_MARK.match(line)
+        if not m or m.group(1) not in LOCAL_ORDER:
+            continue
+        brace = next((j for j in range(i, min(i + 60, len(lines))) if lines[j] == "{"), None)
+        if brace is None:
+            continue
+        end = body_range(lines, brace)
+        decls, j = [], brace + 1
+        while j < end:
+            d = declaration(lines[j].replace("register ", ""))
+            if d:
+                decls.append((j, d.group(2)))
+            elif lines[j].strip():
+                break
+            j += 1
+        want = [n for n in LOCAL_ORDER[m.group(1)] if n in [x[1] for x in decls]]
+        if not want:
+            continue
+        at = [k for k, n in decls]
+        body = [lines[k] for k in at]
+        names = [n for _, n in decls]
+        first = [body[names.index(n)] for n in want]
+        rest = [b for b, n in zip(body, names) if n not in want]
+        for k, line in zip(at, first + rest):
+            lines[k] = line
+    return "\n".join(lines)
+
+
 def knr_register_vars(text):
     """Every function in an emitted module, with its register variables back."""
     lines = text.split("\n")
@@ -6952,7 +6996,7 @@ def to_knr(text):
     text = knr_rename_reserved(U_SUFFIX.sub(r"\1\2", text))
     text = TRAILING_COMMA.sub(r"\1", WIDE_LITERAL.sub("", text))
     text = FNPTR_CALL.sub(r"(*\1", knr_array_address(text))
-    text = knr_inline_temps(knr_register_vars(text))
+    text = order_locals(knr_inline_temps(knr_register_vars(text)))
     text = widen_arguments(text, WIDE_ARGS)
     lines, out, i = text.split("\n"), [], 0
     while i < len(lines):
