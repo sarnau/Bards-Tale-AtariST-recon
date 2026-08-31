@@ -2020,7 +2020,7 @@ extern short g_anVdi_work_out[57];
 extern byte g_actor_effect[7];
 extern byte g_linea_scratch[1024];
 extern FONT_HDR g_game_font;
-extern void *g_pHeap_next;
+extern byte *g_pHeap_next;
 extern MFDB g_pic_mfdb2[6];
 extern void *g_anim_pos[20];
 extern byte g_city_map[30][30];

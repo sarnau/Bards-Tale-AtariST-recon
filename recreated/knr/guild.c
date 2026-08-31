@@ -314,7 +314,7 @@ short idx;
       g_dir_entries[idx].pName[at] = g_dir_entries[idx + 1].pName[at];
     }
   }
-  g_dir_count = g_dir_count - 1;
+  g_dir_count--;
 }
 
 
@@ -465,10 +465,10 @@ LAB_0001ae36:
     if (0x37 < (short)key) {
       return 0;
     }
-    key = key - 0x31;
+    key -= 0x31;
   }
   else {
-    key = key - 0x112;
+    key -= 0x112;
   }
   ch.race = key;
   ch.wSt = roll_attribute(key,0);

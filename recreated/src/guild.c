@@ -317,7 +317,7 @@ void delete_dir_entry(short index)
       g_dir_entries[index].pName[at] = g_dir_entries[index + 1].pName[at];
     }
   }
-  g_dir_count = g_dir_count - 1;
+  g_dir_count--;
 }
 
 
@@ -471,10 +471,10 @@ LAB_0001ae36:
     if (0x37 < (short)key) {
       return 0;
     }
-    key = key - 0x31;
+    key -= 0x31;
   }
   else {
-    key = key - 0x112;
+    key -= 0x112;
   }
   ch.race = key;
   ch.wSt = roll_attribute(key,0);

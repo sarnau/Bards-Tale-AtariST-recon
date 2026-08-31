@@ -305,7 +305,7 @@ LAB_000261bc:
       }
       else {
 LAB_00026392:
-        g_dungeon_number = g_dungeon_number - 1;
+        g_dungeon_number--;
       }
       if (g_dungeon_number != 0) goto LAB_00025e90;
 LAB_000261cc:
@@ -897,7 +897,7 @@ void prepare_dungeon_view(void)
     if (g_light_radius <= far) {
       far = g_light_radius - 1;
     }
-    for (depth = far; -1 < (short)depth; depth = depth - 1) {
+    for (depth = far; -1 < (short)depth; depth--) {
       for (col = 2; -1 < col; col--) {
         cell = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
         if (cell != 0) {
@@ -928,7 +928,7 @@ void prepare_dungeon_view(void)
       }
     }
     mirror_view_rows();
-    for (depth = far; -1 < (short)depth; depth = depth - 1) {
+    for (depth = far; -1 < (short)depth; depth--) {
       cell = (ushort)(char)g_view_cells[(short)depth * 7 + 3];
       if (cell != 0) {
         if ((cell & 0x60) != 0) {
@@ -992,7 +992,7 @@ void clear_view_on_screen(void)
     pRow[0xb] = 0;
     pRow[0xc] = 0;
     pRow[0xd] = 0;
-    pRow = pRow + 0x28;
+    pRow += 0x28;
   }
 }
 
@@ -1052,12 +1052,12 @@ void reset_dungeon_view(void)
       pRow[6] = pSrc[6];
       pSrc7 = pSrc + 7;
       pEven[6] = pSrc[6];
-      pEven = pEven + 8;
-      pRow = pRow + 8;
+      pEven += 8;
+      pRow += 8;
       *pTmp = *pSrc7;
-      pSrc = pSrc + 8;
+      pSrc += 8;
       pOdd[6] = *pSrc7;
-      pOdd = pOdd + 8;
+      pOdd += 8;
     }
     *pRow = *pSrc;
     *pEven = *pSrc;
@@ -1067,7 +1067,7 @@ void reset_dungeon_view(void)
     pTmp = pSrc + 3;
     pEven[4] = pSrc[2];
     pRow[6] = *pTmp;
-    pSrc = pSrc + 4;
+    pSrc += 4;
     pEven[6] = *pTmp;
   }
   if (g_light_radius < 4) {
@@ -1329,7 +1329,7 @@ short find_maze_trigger(short offset,short count)
     }
     if ((g_party_row == (ushort)g_maze_data->level[offset]) &&
        (g_party_col == (ushort)g_maze_data->level[offset + 1])) break;
-    offset = offset + 2;
+    offset += 2;
     count--;
   }
   return offset;

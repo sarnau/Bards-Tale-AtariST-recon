@@ -95,7 +95,7 @@ short handle;
     pDst[0xc] = *(uint *)(pRow->pPlanes + 0x30);
     pRow++;
     pDst[0xd] = *(uint *)(pBits + 0x34);
-    pDst = pDst + 0x28;
+    pDst += 0x28;
   }
   mouse_visibility(TRUE);
   g_dungeon_palette[0] = colors[0];
@@ -196,7 +196,7 @@ void step_icon_anim()
       if (due == *pStep) {
         pSlot = g_anim_pos + i;
         *pSlot = (char *)((long)*pSlot + 2);
-        for (pStep = *pSlot; 0 < *pStep; pStep = pStep + 3) {
+        for (pStep = *pSlot; 0 < *pStep; pStep += 3) {
           pDst = (byte *)((long)*pStep + (long)pScreen);
           *pDst = *(byte *)(pStep + 1) ^ *pDst;
           pDst[2] = *(byte *)((long)pStep + 3) ^ pDst[2];
@@ -294,11 +294,11 @@ char *printer;
 long a;
 short a1;
 {
-  long lVar1;
-  BT_INPUT BVar2;
-  long divisor;
-  ushort uVar4;
   short local_6;
+  BT_INPUT BVar2;
+  long lVar1;
+  long divisor;
+  long uVar4;
   
   clear_requester();
   g_view_flag2 = TRUE;
@@ -308,17 +308,15 @@ short a1;
   do {
     mouse_visibility(FALSE);
     clear_requester_body();
-    divisor = count + -0xb;
-    lVar1 = (long)g_list_sel * 1000;
-    lVar1 = lVar1 / divisor;
-    wind_set(g_gem_window, WF_VSLIDE, (short)lVar1);
+    wind_set(g_gem_window, WF_VSLIDE,
+             (short)((long)g_list_sel * 1000 / ((long)count - 0xb)));
     wind_set(g_gem_window, WF_VSLSIZE, (1000 / count) * 0xb);
     for (local_6 = 0; (local_6 < 0xb && ((short)(g_list_sel + local_6) < count));
-        local_6 = local_6 + 1) {
+        local_6++) {
       if (local_6 != 0) {
         print_char(10);
       }
-      (*(long (*)())printer)(local_6 + g_list_sel,a,a1);
+      (*(long (*)())printer)(g_list_sel + local_6,a,a1);
       set_valid_choices(g_text_row,g_text_row);
     }
     g_text_row = 10;
@@ -336,14 +334,14 @@ short a1;
         clear_valid_choices();
         return -1;
       }
-      if ((0x10d < (short)BVar2) && ((short)BVar2 <= (short)(local_6 + 0x10d))) {
+      if ((0x10e <= (short)BVar2) && ((short)BVar2 <= (short)(local_6 + 0x10d))) {
         wind_close(g_gem_window);
         wind_delete(g_gem_window);
         g_fList_window = FALSE;
         g_view_flag2 = FALSE;
         clear_requester();
         clear_valid_choices();
-        return BVar2 + g_list_sel + -0x10e;
+        return BVar2 + g_list_sel - 0x10e;
       }
     } while (BVar2 != INPUT_WIND_MSG);
     clear_valid_choices();
@@ -356,10 +354,10 @@ short a1;
         g_list_sel--;
         break;
       case -2:
-        g_list_sel = g_list_sel + 9;
+        g_list_sel += 9;
         break;
       case -1:
-        g_list_sel = g_list_sel + -9;
+        g_list_sel -= 9;
       }
       if ((short)(count + -0xb) < g_list_sel) {
         g_list_sel = count + -0xb;
@@ -369,10 +367,8 @@ short a1;
       }
     }
     else {
-      uVar4 = 1000;
-      lVar1 = (long)g_wind_msg_arg * ((long)(short)(count + -0xb));
-      lVar1 = lVar1 / uVar4;
-      g_list_sel = (short)lVar1;
+      g_list_sel = (short)((long)g_wind_msg_arg *
+                           ((long)(short)(count + -0xb)) / 1000L);
     }
   } while( true );
 }
@@ -543,10 +539,11 @@ short bit;
 short speed_slider_dialog()
 {
   long pattern;
-  short handle;
-  short col;
-  ushort row;
+  byte unused [12];
   BT_INPUT key;
+  ushort row;
+  short col;
+  short handle;
   
   pattern = -1;
   g_fModal_dialog = TRUE;
@@ -566,7 +563,7 @@ short speed_slider_dialog()
                     /* -6 and -8 -- WA_RTPAGE and WA_RTLINE.  g_scroll_speed goes down and the thumb
                        moves right.  Page and line do the same thing here: one step either way,
                        whether the player clicks the arrow or the trough. */
-          g_scroll_speed = g_scroll_speed - 1;
+          g_scroll_speed--;
           break;
         case -7:
         case -5:
@@ -577,7 +574,7 @@ short speed_slider_dialog()
         }
       }
       else {
-        g_scroll_speed = 9 - (char)((long)g_wind_msg_arg / 0x6f);
+        g_scroll_speed = 9 - (char)(g_wind_msg_arg / 0x6f);
       }
       if (g_scroll_speed == 0xff) {
         g_scroll_speed = 0;
@@ -586,13 +583,13 @@ short speed_slider_dialog()
         g_scroll_speed = 9;
       }
     }
-    if ((0x30 < (short)key) && ((short)key < 0x37)) {
+    if ((0x31 <= (short)key) && ((short)key <= 0x36)) {
       row = (ushort)(0x33 < (short)key);
       col = (short)(g_click_x + -0x1f) / 0x2b;
-      if ((-1 < col) &&
-         ((col < 6 &&
+      if ((0 <= col) &&
+         ((col <= 5 &&
           (key = (BT_INPUT)
-                      "CPBAD?NUT***LO"[(long)col + (short)row * 6],
+                      "CPBAD?NUT***LO"[(short)row * 6 + (long)col],
           key == 0x2a)))) {
         key = INPUT_WIND_MSG;
       }
@@ -668,7 +665,7 @@ LAB_0001f434:
       c = (short)(Bconin(2));
       if ((c == '>') || (c == '.')) {
         if (g_scroll_speed != 0) {
-          g_scroll_speed = g_scroll_speed - 1;
+          g_scroll_speed--;
           print_string("\n<Faster...>\n");
         }
       }

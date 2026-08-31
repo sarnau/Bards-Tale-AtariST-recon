@@ -460,23 +460,28 @@ short memcmp(char *a,char *b,long n)
 void delete_member_from_disk(void)
 
 {
-  uint found;
-  short handle;
-  long res;
-  BOOL16 retry;
+  ushort chosen;
+  short done;
+  short at;
   short mode;
-  char rec [20];
+  short handle;
   BT_INPUT key;
   short fhandle;
-  short at;
-  short done;
-  ushort chosen;
+  char rec [17];
+  long found;
+  long res;
+  BOOL16 retry;
+  byte unused [20];
   
   done = 0;
   chosen = choose_dir_entry(rec);
   if (chosen != 0) {
-    found = find_party_member_by_name(rec);
-    if ((short)found == 0) {
+    if ((short)find_party_member_by_name(rec) != 0) {
+      clear_requester();
+      print_string("You can\'t delete a member in your party from the disk.");
+      prompt_continue();
+    }
+    else {
       clear_requester();
       print_string("This will permanently remove ");
       print_string(rec);
@@ -490,33 +495,22 @@ void delete_member_from_disk(void)
         }
         if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
           handle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
-          mode = 0;
-          fhandle = handle;
-          res = ((long)(short)rec[0xf]) * 0x11;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-          Fseek(res, handle, mode);
+          Fseek(((long)(short)rec[0xf]) * 0x11, handle, 0);
           at = 0;
           while (at < 0x11) {
-            rec[at] = '\0';
-            at++;
+            rec[at++] = '\0';
           }
           do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-            res = Fwrite(fhandle, 0x11, rec);
-            if (-1 < res) break;
-            retry = disk_error_retry();
-          } while (retry == FALSE);
+            if (-1 < Fwrite(handle, 0x11, rec)) break;
+          } while (disk_error_retry() == FALSE);
           delete_dir_entry(chosen);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-          Fclose(fhandle);
+          Fclose(handle);
           done = 1;
         }
       }
-    }
-    else {
-      clear_requester();
-      print_string("You can\'t delete a member in your party from the disk.");
-      prompt_continue();
     }
   }
 }

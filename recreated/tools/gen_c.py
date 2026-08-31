@@ -1106,6 +1106,11 @@ GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 # in include/bt.h.  The only difference is that Ghidra writes an array as
 # "ushort[8] pItems" where C writes "ushort pItems[8]".
 GLOBAL_TYPE = {
+    # addi.l #0x1d00,(0x3aa20).l -- the heap pointer is advanced in place, which
+    # is what += on a byte pointer gives.  Typed void * it cannot be added to at
+    # all, so the decompiler cast it to long and back and the compiler needed a
+    # register in between.
+    "g_pHeap_next": ("void *g_pHeap_next", "byte *g_pHeap_next", None),
     # Four rows of five, not twenty.  All three wall drawers index them with
     # col * 10 + depth * 2 -- a row of five shorts -- and the decompiler, which
     # only ever saw the flat arithmetic, wrote [20].
@@ -2234,6 +2239,251 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # Sixteen bytes and only four written: the loop counter at -0x2 and the key
+    # at -0x4.  The twelve left over are three longs, which is what the slider
+    # arithmetic needs and never keeps -- both quotients are pushed straight to
+    # the divide helper and read back out of D0.  So lVar1, divisor and uVar4
+    # were declared and the code never touched them; uVar4 is a long, not the
+    # ushort Ghidra gave it, or the three would only make ten bytes.
+    "short prompt_cancel_only(short count,void *printer,long a,short a1)": """short prompt_cancel_only(short count,void *printer,long a,short a1)
+
+{
+  short local_6;
+  BT_INPUT BVar2;
+  long lVar1;
+  long divisor;
+  long uVar4;
+  
+  clear_requester();
+  g_view_flag2 = TRUE;
+  g_gem_window = wind_create(UPARROW | DNARROW | VSLIDE,173,15,132,97);
+  wind_open(g_gem_window,173,15,132,97);
+  g_fList_window = TRUE;
+  do {
+    mouse_visibility(FALSE);
+    clear_requester_body();
+    wind_set(g_gem_window, WF_VSLIDE,
+             (short)((long)g_list_sel * 1000 / ((long)count - 0xb)));
+    wind_set(g_gem_window, WF_VSLSIZE, (1000 / count) * 0xb);
+    for (local_6 = 0; (local_6 < 0xb && ((short)(g_list_sel + local_6) < count));
+        local_6++) {
+      if (local_6 != 0) {
+        print_char(10);
+      }
+      ((long (*)())printer)(g_list_sel + local_6,a,a1);
+      set_valid_choices(g_text_row,g_text_row);
+    }
+    g_text_row = 10;
+    print_string("~\\n    (CANCEL)");
+    set_valid_choices(0xb,0xf);
+    mouse_visibility(TRUE);
+    do {
+      BVar2 = wait_for_input();
+      if ((BVar2 == INPUT_MENU_12) || (BVar2 == 0x43)) {
+        wind_close(g_gem_window);
+        wind_delete(g_gem_window);
+        g_fList_window = FALSE;
+        g_view_flag2 = FALSE;
+        clear_requester();
+        clear_valid_choices();
+        return -1;
+      }
+      if ((0x10e <= (short)BVar2) && ((short)BVar2 <= (short)(local_6 + 0x10d))) {
+        wind_close(g_gem_window);
+        wind_delete(g_gem_window);
+        g_fList_window = FALSE;
+        g_view_flag2 = FALSE;
+        clear_requester();
+        clear_valid_choices();
+        return BVar2 + g_list_sel - 0x10e;
+      }
+    } while (BVar2 != INPUT_WIND_MSG);
+    clear_valid_choices();
+    if (g_wind_msg_arg < 0) {
+      switch(g_wind_msg_arg) {
+      case -4:
+        g_list_sel++;
+        break;
+      case -3:
+        g_list_sel--;
+        break;
+      case -2:
+        g_list_sel = g_list_sel + 9;
+        break;
+      case -1:
+        g_list_sel = g_list_sel + -9;
+      }
+      if ((short)(count + -0xb) < g_list_sel) {
+        g_list_sel = count + -0xb;
+      }
+      if (g_list_sel < 0) {
+        g_list_sel = 0;
+      }
+    }
+    else {
+      g_list_sel = (short)((long)g_wind_msg_arg *
+                           ((long)(short)(count + -0xb)) / 1000L);
+    }
+  } while( true );
+}""",
+    # Sixty-two bytes.  rec is seventeen at -0x20 -- the loop that clears it
+    # counts to 0x11 and rec[0xf] is read at -0x11 -- and above it sit chosen,
+    # done, at, handle and key, two words apart each, with a word between at
+    # and handle and another between key and rec that nothing writes.  Those
+    # two are mode and fhandle, both of which the program has as constants: it
+    # passes 0 to Fseek and the open handle to Fwrite and Fclose.
+    #
+    # Below rec are thirty more bytes, none of them touched.  found, res and
+    # retry account for ten of those -- each is read straight back, so no store
+    # is made -- and the other twenty are gone: nothing in the program names
+    # them and inventing a type for them would be making it up.
+    "void delete_member_from_disk(void)": """void delete_member_from_disk(void)
+
+{
+  ushort chosen;
+  short done;
+  short at;
+  short mode;
+  short handle;
+  BT_INPUT key;
+  short fhandle;
+  char rec [17];
+  long found;
+  long res;
+  BOOL16 retry;
+  byte unused [20];
+  
+  done = 0;
+  chosen = choose_dir_entry(rec);
+  if (chosen != 0) {
+    if ((short)find_party_member_by_name(rec) != 0) {
+      clear_requester();
+      print_string("You can\\'t delete a member in your party from the disk.");
+      prompt_continue();
+    }
+    else {
+      clear_requester();
+      print_string("This will permanently remove ");
+      print_string(rec);
+      print_string(" from the disk! Do you wish to do this?\\n\\nYes\\nNo");
+      while (done == 0) {
+        set_valid_choices(g_text_row - 1,g_text_row);
+        key = wait_for_input();
+        clear_valid_choices();
+        if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
+          done = 1;
+        }
+        if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
+          handle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
+                    /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
+          Fseek(((long)(short)rec[0xf]) * 0x11, handle, 0);
+          at = 0;
+          while (at < 0x11) {
+            rec[at++] = '\\0';
+          }
+          do {
+                    /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
+            if (-1 < Fwrite(handle, 0x11, rec)) break;
+          } while (disk_error_retry() == FALSE);
+          delete_dir_entry(chosen);
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+          Fclose(handle);
+          done = 1;
+        }
+      }
+    }
+  }
+}""",
+    # Twenty bytes of frame and twelve of them ever written.  The eight that
+    # are not sit at -0x2 through -0x8, which is exactly a short, a long and a
+    # short: drives, res and retry, none of which the program stores because
+    # every one of them is read straight back.  They stay declared, because the
+    # frame says the room was reserved, and the code is written the way the
+    # program runs -- the Fread retry loop tests the call and the handler where
+    # Ghidra tests two locals it had to invent to say so.
+    #
+    # The rest is what the missing eight bytes were hiding:
+    #   fh is a short.  Fopen returns a long and only the low word is kept,
+    #     move.w D0w,(-0xa,A6), which is what all the (short)fh casts were for.
+    #   conterm is reached through a local pointer: move.l #0x484 into -0x14 is
+    #     the first instruction of the function, and the store is movea.l from
+    #     that slot.  -0x12 is not a slot at all, it is the middle of the long.
+    #   g_pHeap_next is advanced twice in place, 0x1d00 then 0x36b0, not once
+    #     by their sum with a second copy taken.
+    #   bbyte is or'd in place, or.b D0b,(-0xe,A6).
+    "void load_icons_and_cursor(void)": """void load_icons_and_cursor(void)
+
+{
+  short drives;
+  long res;
+  BOOL16 retry;
+  short fh;
+  byte i;
+  byte bbyte;
+  short bit;
+  byte *pConterm;
+  
+  pConterm = (byte *)0x484L;
+  g_pHz200 = &_hz_200;
+                    /* long Super(void *stack)   [GEMDOS $20] */
+  g_pSuper_ssp = (void *)Super(0x0);
+  g_nMax_drive = _nflops + -1;
+  *pConterm = 2;
+                    /* long Super(void *stack)   [GEMDOS $20] */
+  Super(g_pSuper_ssp);
+  gem_init();
+  install_critical_handler();
+                    /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
+  fh = Fopen("icons", 0);
+  open_compressed_file(fh);
+  huffman_decompress(g_icons_data,0x1cfc);
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+  Fclose(fh);
+  load_font();
+                    /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
+  fh = Fopen("curs", 0);
+  do {
+                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
+    if (0 <= Fread(fh, 0x172, &g_mform_arrow_up)) break;
+  } while (disk_error_retry() == FALSE);
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+  Fclose(fh);
+  linea_init();
+  g_pCur_font = &g_game_font;
+  (linea_regs.pLa_vars)->pFbase = (short *)g_pCur_font->pDat_table;
+  (linea_regs.pLa_vars)->nFwidth = g_pCur_font->wForm_width;
+  (linea_regs.pLa_vars)->nSourcey = 0;
+  (linea_regs.pLa_vars)->nDely = g_pCur_font->wForm_height;
+  g_font_max_width = g_pCur_font->wMax_char_width;
+  g_nFont_height_m1 = g_pCur_font->wForm_height + -1;
+  (linea_regs.pLa_vars)->nColbit0 = 1;
+  (linea_regs.pLa_vars)->nColbit1 = 0;
+  (linea_regs.pLa_vars)->nColbit2 = 0;
+  (linea_regs.pLa_vars)->nColbit3 = 0;
+  (linea_regs.pLa_vars)->nLitemask = 0x5555;
+  (linea_regs.pLa_vars)->nSkewmask = 0x1111;
+  (linea_regs.pLa_vars)->pScrtchp = g_linea_scratch;
+  (linea_regs.pLa_vars)->nWeight = 1;
+  (linea_regs.pLa_vars)->nLstlin = -1;
+  (linea_regs.pLa_vars)->nStyle = 0;
+                    /* void * Physbase(void)   [XBIOS $02] */
+  g_screen_base = Physbase();
+  g_pControlp_data = g_pHeap_next;
+  g_pHeap_next = (void *)((long)g_pHeap_next + 0x1d00);
+  g_pPanel_icons = (byte *)g_pHeap_next;
+  g_pHeap_next = (void *)((long)g_pHeap_next + 0x36b0);
+  i = 0;
+  do {
+    bbyte = 0;
+    for (bit = 0; bit < 8; bit++) {
+      if ((g_abBit_mask[bit] & i) != 0) {
+        bbyte |= g_abBit_mask[(short)(7 - bit)];
+      }
+    }
+    g_abBit_reverse[(short)i] = bbyte;
+    i++;
+  } while (i != 0);
+}""",
     # Three word locals, not one.  Both hit-dice figures are worked out once
     # into -0x2 and -0x4 and then read twice each, which is what the two
     # cmp.w against the same pair of slots are; the loop counter is at -0x6,
@@ -2747,6 +2997,36 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # speed_slider_dialog: the program's constants are 0x31 and 0x36, 0 and 5 --
+    # the ranges the source tested with >= and <=, not the pair either side of
+    # them that Ghidra prints.  And the arrow step divides a word by a word,
+    # ext.l / divs.w, where the (long) cast sends it to the helper.
+    ("    if ((0x30 < (short)key) && ((short)key < 0x37)) {",
+     "    if ((0x31 <= (short)key) && ((short)key <= 0x36)) {"),
+    ("""      if ((-1 < col) &&
+         ((col < 6 &&""",
+     """      if ((0 <= col) &&
+         ((col <= 5 &&"""),
+    ("        g_scroll_speed = 9 - (char)((long)g_wind_msg_arg / 0x6f);",
+     "        g_scroll_speed = 9 - (char)(g_wind_msg_arg / 0x6f);"),
+    ("""                      "CPBAD?NUT***LO"[(long)col + (short)row * 6],""",
+     """                      "CPBAD?NUT***LO"[(short)row * 6 + (long)col],"""),
+    # speed_slider_dialog frames 24 bytes: the pattern long at -0x4, then
+    # twelve nothing writes, then key, row, col and the window handle, which is
+    # declared last of all.  The twelve are unrecoverable -- no instruction
+    # names them -- so they are declared as the room they take up.
+    ("""  long pattern;
+  short handle;
+  short col;
+  ushort row;
+  BT_INPUT key;
+""", """  long pattern;
+  byte unused [12];
+  BT_INPUT key;
+  ushort row;
+  short col;
+  short handle;
+"""),
     # restore_level_xp: subi.b #0xb,(-0x2,A6) is the first instruction of the
     # else branch, so the level is decremented in place and the byte local
     # carries the result.  The multiply then widens it with clr.l / move.b,
@@ -2789,20 +3069,50 @@ def check_late_used():
 # move -48(a6),d0 / addq $1,-48(a6), the memory form, in the same module.
 # So the original wrote ++ and -- where the decompiler writes the long way
 # round.  321 places, two instructions each.
-STEP_STMT = re.compile(r"(?m)^(\s*)([A-Za-z_]\w*) = \2 \+ (-?1);\s*$")
-STEP_FOR = re.compile(r"([;(] ?)([A-Za-z_]\w*) = \2 \+ (-?1)\)")
+STEP_STMT = re.compile(r"(?m)^(\s*)([A-Za-z_]\w*) = \2 ([-+]) (-?(?:0x[0-9a-f]+|\d+));\s*$")
+STEP_FOR = re.compile(r"([;(] ?)([A-Za-z_]\w*) = \2 ([-+]) (-?(?:0x[0-9a-f]+|\d+))\)")
 STEP_SEEN = []
 
 
+def step_amount(op, num):
+    """(operator, text) for x <op> <num>, as ++ / -- / += / -= ."""
+    n = int(num, 0)
+    if op == "-":
+        n = -n
+    if n == 1:
+        return "++", ""
+    if n == -1:
+        return "--", ""
+    if n < 0:
+        return " -= ", num.lstrip("-") if num.startswith("-") else num
+    return " += ", num
+
+
 def step_operators(text):
-    """x = x + 1 back to x++, as a statement and as a for step."""
-    def one(m):
-        return "%s%s%s;" % (m.group(1), m.group(2), "++" if m.group(3) == "1" else "--")
-    def step(m):
-        return "%s%s%s)" % (m.group(1), m.group(2), "++" if m.group(3) == "1" else "--")
-    text, a = STEP_STMT.subn(one, text)
-    text, b = STEP_FOR.subn(step, text)
+    """x = x + 1 back to x++, and x = x + 9 back to x += 9.
+
+    The same three-instructions-against-one that ++ settles: a compound
+    assignment reaches memory once, addi.w #9 straight to the slot, where the
+    long way round loads, adds and stores."""
+    def rebuild(m, tail):
+        op, num = step_amount(m.group(3), m.group(4))
+        if not num:
+            return "%s%s%s%s" % (m.group(1), m.group(2), op, tail)
+        return "%s%s%s%s%s" % (m.group(1), m.group(2), op, num, tail)
+    text, a = STEP_STMT.subn(lambda m: rebuild(m, ";"), text)
+    text, b = STEP_FOR.subn(lambda m: rebuild(m, ")"), text)
     STEP_SEEN.append(a + b)
+    return text
+
+
+HEAP_BUMP = re.compile(r"g_pHeap_next = \(void \*\)\(\(long\)g_pHeap_next \+ (\d+|0x[0-9a-f]+)\);")
+HEAP_SEEN = []
+
+
+def heap_bump(text):
+    """The allocator's own idiom, which the void * had been hiding."""
+    text, n = HEAP_BUMP.subn(lambda m: "g_pHeap_next += %s;" % m.group(1), text)
+    HEAP_SEEN.append(n)
     return text
 
 
@@ -4576,9 +4886,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return step_operators(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return step_operators(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))
 
 
 

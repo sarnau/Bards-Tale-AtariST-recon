@@ -64,9 +64,9 @@ short frame;
     *(byte *)(pDst + 9) = *(byte *)((long)pSrc + 0x11);
     pTail = (byte *)((long)pSrc + 0x13);
     *(byte *)(pDst + 10) = *(byte *)(pSrc + 9);
-    pSrc = pSrc + 10;
+    pSrc += 10;
     *(byte *)(pDst + 0xb) = *pTail;
-    pDst = pDst + 80;
+    pDst += 80;
   }
 }
 
@@ -387,48 +387,47 @@ void install_critical_handler()
 void load_icons_and_cursor()
 {
   short drives;
-  long fh;
   long res;
   BOOL16 retry;
-  short bit;
-  byte bbyte;
+  short fh;
   byte i;
+  byte bbyte;
+  short bit;
+  byte *pConterm;
   
+  pConterm = (byte *)0x484L;
   g_pHz200 = &_hz_200;
                     /* long Super(char *stack)   [GEMDOS $20] */
   g_pSuper_ssp = (char *)Super(0x0);
-  drives = _nflops;
-  g_nMax_drive = drives + -1;
-  conterm = 2;
+  g_nMax_drive = _nflops + -1;
+  *pConterm = 2;
                     /* long Super(char *stack)   [GEMDOS $20] */
   Super(g_pSuper_ssp);
   gem_init();
   install_critical_handler();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
   fh = Fopen("icons", 0);
-  open_compressed_file((short)fh);
+  open_compressed_file(fh);
   huffman_decompress(g_icons_data,(long)0x1cfc);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose((short)fh);
+  Fclose(fh);
   load_font();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
   fh = Fopen("curs", 0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread((short)fh, 0x172, &g_mform_arrow_up);
-    if (-1 < res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (0 <= Fread(fh, 0x172, &g_mform_arrow_up)) break;
+  } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose((short)fh);
+  Fclose(fh);
   linea_init();
   g_pCur_font = &g_game_font;
-  (linea_regs.pLa_vars)->pFbase = (short *)g_game_font.pDat_table;
+  (linea_regs.pLa_vars)->pFbase = (short *)g_pCur_font->pDat_table;
   (linea_regs.pLa_vars)->nFwidth = g_pCur_font->wForm_width;
   (linea_regs.pLa_vars)->nSourcey = 0;
   (linea_regs.pLa_vars)->nDely = g_pCur_font->wForm_height;
   g_font_max_width = g_pCur_font->wMax_char_width;
-  g_nFont_height_m1 = g_pCur_font->wForm_height - 1;
+  g_nFont_height_m1 = g_pCur_font->wForm_height + -1;
   (linea_regs.pLa_vars)->nColbit0 = 1;
   (linea_regs.pLa_vars)->nColbit1 = 0;
   (linea_regs.pLa_vars)->nColbit2 = 0;
@@ -442,14 +441,15 @@ void load_icons_and_cursor()
                     /* char * Physbase(void)   [XBIOS $02] */
   g_screen_base = Physbase();
   g_pControlp_data = g_pHeap_next;
-  g_pPanel_icons = (byte *)((long)g_pHeap_next + 0x1d00);
-  g_pHeap_next = (char *)((long)g_pHeap_next + 0x53b0);
+  g_pHeap_next += 0x1d00;
+  g_pPanel_icons = (byte *)g_pHeap_next;
+  g_pHeap_next += 0x36b0;
   i = 0;
   do {
     bbyte = 0;
     for (bit = 0; bit < 8; bit++) {
       if ((g_abBit_mask[bit] & i) != 0) {
-        bbyte = g_abBit_mask[(short)(7 - bit)] | bbyte;
+        bbyte |= g_abBit_mask[(short)(7 - bit)];
       }
     }
     g_abBit_reverse[(short)i] = bbyte;

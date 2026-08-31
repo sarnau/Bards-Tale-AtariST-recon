@@ -1298,7 +1298,7 @@ short guarded_gate(short mirror_row,short col)
   while ((gate < 0x15 &&
          ((mirror_row != (char)g_gate_id[gate] ||
           (col != (char)g_gate_id[(short)(gate + 1)]))))) {
-    gate = gate + 2;
+    gate += 2;
   }
   if (0x14 < gate) {
     gate = 0;
@@ -1384,7 +1384,7 @@ BOOL16 iron_gate(short row,short col)
     if (((row == (char)g_iron_gate_pos[at]) &&
         (col == (char)g_iron_gate_pos[(short)(at + 1)])) &&
        ((short)(char)g_iron_gate_facing[at >> 1] == g_city_facing)) break;
-    at = at + 2;
+    at += 2;
   }
   return TRUE;
 }

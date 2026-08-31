@@ -260,7 +260,7 @@ LAB_0001cecc:
           asciiKey = (BT_INPUT)((uint)keyCode >> 0x10) | 0x1000;
         }
         else if ((0x60 < asciiKey) && (asciiKey < 0x7b)) {
-          asciiKey = asciiKey - 0x20;
+          asciiKey -= 0x20;
         }
         if (dragged != 0) {
           get_cast_row_elements(dragged);
@@ -708,7 +708,7 @@ void move_party_member(ushort from,ushort to)
     }
   }
   else {
-    for (i = from; i != to; i = i - 1) {
+    for (i = from; i != to; i--) {
       g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i - 1)];
     }
   }
@@ -768,22 +768,22 @@ void fade_palette_to(short *pal,short delay)
       mix = from & 0x777;
       to = pal[j];
       if ((from & 0x700) < (to & 0x700)) {
-        mix = mix + 0x100;
+        mix += 0x100;
       }
       else if ((to & 0x700) < (from & 0x700)) {
-        mix = mix - 0x100;
+        mix -= 0x100;
       }
       if ((mix & 0x70) < (to & 0x70)) {
-        mix = mix + 0x10;
+        mix += 0x10;
       }
       else if ((to & 0x70) < (mix & 0x70)) {
-        mix = mix - 0x10;
+        mix -= 0x10;
       }
       if ((mix & 7) < (to & 7)) {
         mix++;
       }
       else if ((to & 7) < (mix & 7)) {
-        mix = mix - 1;
+        mix--;
       }
       g_palette_saved[j] = mix;
     }

@@ -84,14 +84,14 @@ short main(short argc,char **argv,char **envp)
   g_pView_buf = (void *)((long)g_pHeap_next + 90000);
   g_maze_data = (BT_MAZE *)((long)g_pHeap_next + 95320);
   g_pChant_data = (void *)((long)g_pHeap_next + 97368);
-  g_pHeap_next = (void *)((long)g_pHeap_next + 124368);
+  g_pHeap_next += 124368;
   fhandle = open_file_with_disk_prompt("stchant",DISK_PROGRAM);
   open_compressed_file(fhandle);
   huffman_decompress(g_pChant_data,27000);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   g_pYou_sample = g_pHeap_next;
-  g_pHeap_next = (void *)((long)g_pHeap_next + 16384);
+  g_pHeap_next += 16384;
   fhandle = open_file_with_disk_prompt("you",DISK_PROGRAM);
   open_compressed_file(fhandle);
   huffman_decompress(g_pYou_sample,0x3fff);
@@ -104,7 +104,7 @@ short main(short argc,char **argv,char **envp)
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   g_pDpics_data = g_pHeap_next;
-  g_pHeap_next = (void *)((long)g_pHeap_next + 22464);
+  g_pHeap_next += 22464;
   fhandle = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);
   open_compressed_file(fhandle);
   huffman_decompress(g_anDpics_header,0x14);
@@ -1663,7 +1663,7 @@ LAB_00012334:
         goto LAB_00012334;
       }
       if (0 < at) {
-        at = at + -2;
+        at -= 2;
         goto LAB_000122d2;
       }
 LAB_00012302:

@@ -275,7 +275,7 @@ LAB_0001373e:
             if (g_monster_group_count[g_random_target] != 0) goto LAB_0001373e;
           }
 LAB_000134a4:
-          g_spell_caster_slot = g_spell_caster_slot - 1;
+          g_spell_caster_slot--;
         }
         else {
 LAB_000139ea:
@@ -293,7 +293,7 @@ LAB_000139ea:
               if (g_spell_blocked != false) {
                 return 0xff;
               }
-              monster = monster - 1;
+              monster--;
             }
           }
         }
@@ -946,7 +946,7 @@ short calc_hit_rating(short party_slot)
     }
     item = find_equipped_item_of_power(party_slot,6);
     if (item != 0) {
-      rating = rating + 2;
+      rating += 2;
     }
     if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_PALADIN) {
       bonus = g_characters[g_party_slot_to_char[party_slot]].wLevel >> 1;
@@ -1195,7 +1195,7 @@ void award_treasure_and_xp(void)
     if (g_level_max_items[g_dungeon_level] < nItems) {
       nItems = g_level_max_items[g_dungeon_level];
     }
-    for (; nItems != 0; nItems = nItems - 1) {
+    for (; nItems != 0; nItems--) {
       scroll_delay(5);
       from_level = g_level_type_base[g_dungeon_level];
       type_mask = g_level_type_mask[g_dungeon_level];
@@ -2086,13 +2086,13 @@ short resolve_hit_check(void)
   
   if (g_caster_slot < 0x80) {
     rating = calc_hit_rating(g_caster_slot);
-    rating = rating + 2;
+    rating += 2;
     init = roll_monster_initiative(g_current_actor);
   }
   else {
     rating = roll_monster_initiative(g_caster_slot);
     init = calc_hit_rating(g_current_actor);
-    init = init + 2;
+    init += 2;
   }
   if (rating < init) {
     g_close_call = (short)(init + -4) <= rating;
@@ -2250,7 +2250,7 @@ short party_disbelieves(void)
         restore_scroll_speed();
       }
     }
-    group = group - 1;
+    group--;
   } while( true );
 }
 
@@ -2579,7 +2579,7 @@ short dispatch_spell(void)
   
   at = (ushort)g_spell_index;
   if (0x4e < at) {
-    at = at - 0xb;
+    at -= 0xb;
   }
   if (0x50 < (short)at) {
     at = 0x51;
@@ -3029,7 +3029,7 @@ report:
       print_string(pMsg);
       restore_scroll_speed();
 next_target:
-      g_targets_left = g_targets_left - 1;
+      g_targets_left--;
     } while (g_targets_left != nStopAt);
 next_group:
     do {
@@ -3146,7 +3146,7 @@ void start_party_armor(void)
 void start_antimagic(void)
 
 {
-  g_eff_hit_bonus = g_eff_hit_bonus + 2;
+  g_eff_hit_bonus += 2;
   if (6 < (byte)g_eff_hit_bonus) {
     g_eff_hit_bonus = '\x06';
   }
@@ -3884,7 +3884,7 @@ long restore_level_xp(ushort party_slot)
                        
                        The multiply reads and writes the same global, which is what g_number_acc is
                        for. */
-    bVar2 = bVar2 - 0xb;
+    bVar2 -= 0xb;
     check_xp_threshold(g_class_row
                                [(ushort)(g_characters
                                          [g_party_slot_to_char[party_slot]].cls * 0xd

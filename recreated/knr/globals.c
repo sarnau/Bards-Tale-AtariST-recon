@@ -1512,7 +1512,7 @@ short g_anVdi_work_out[57];
 byte g_actor_effect[7];
 byte g_linea_scratch[1024];
 FONT_HDR g_game_font;
-char *g_pHeap_next;
+byte *g_pHeap_next;
 MFDB g_pic_mfdb2[6];
 char *g_anim_pos[20];
 byte g_city_map[30][30];

@@ -486,13 +486,13 @@ void clear_view_buffer()
   for (n = 0; n < 0x13b; n++) {
     pOdd = pRow + 1;
     *pRow = 0xffff;
-    pRow = pRow + 2;
+    pRow += 2;
     *pOdd = 0xffff0000;
   }
   for (n = 0; n < 0x12d; n++) {
     pOdd = pRow + 1;
     *pRow = 0xffffffff;
-    pRow = pRow + 2;
+    pRow += 2;
     *pOdd = 0xffff0000;
   }
 }
