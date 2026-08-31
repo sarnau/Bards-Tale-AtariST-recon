@@ -1422,7 +1422,46 @@ LAB_00015c92:
                     print_string("\n\nUse item #(1-8)\n");
                     g_text_row = 10;
                     print_string("~\n    (CANCEL)");
-                    goto LAB_00016084;
+  do {
+    set_valid_choices(0xb,0xb);
+    set_valid_choices(1,8);
+    key = wait_for_input();
+    clear_valid_choices();
+    if (((short)key < 0x31) || (0x38 < (short)key)) {
+      if (((short)key < 0x10f) || (0x116 < (short)key)) goto LAB_00015c92;
+      key -= INPUT_MENU_2;
+    }
+    else {
+      key -= INPUT_PARTY_1;
+    }
+    item = g_characters[g_party_slot_to_char[slot]].pItems[(short)key];
+  } while (item == 0);
+  if ((item & 0xff) == 0x29) {
+    g_party_spell[slot] = 0xff;
+    g_spell_index = ~SPELL_C_MAFL;
+    pField = g_party_item_slot + slot;
+    goto LAB_00016446;
+  }
+  power = g_item_power_by_id[(short)(item & 0xff)] & 0x7f;
+  if ((((power < 0x10) || ((item & 0x2000) != 0)) || ((item & 0x1000) != 0)) ||
+     ((item & 0x8000) == 0)) {
+    clear_requester();
+    print_line_delay("\nYou can\'t use that.");
+    goto LAB_00015c92;
+  }
+  g_spell_index = g_power_spell_id[(short)power];
+  g_party_spell[slot] = g_spell_index;
+  g_party_item_slot[slot] = (byte)key;
+  g_random_target = g_spell_flags[(short)g_spell_index] & 7;
+  if (3 < g_random_target) goto LAB_00016228;
+  clear_requester();
+  print_string("Use on:\n");
+  if ((prompt_member_number(g_random_target)) != FALSE) goto LAB_00016228;
+  goto LAB_00015c92;
+LAB_00016228:
+  pField = g_party_target + slot;
+  value = g_random_target;
+  goto LAB_0001644a;
                   }
                   if (g_party_action[slot] == ACT_CAST) {
                     g_spell_caster_slot = (byte)slot;
@@ -1515,48 +1554,8 @@ LAB_00016346:
       }
     }
   } while( true );
-LAB_00016084:
-  do {
-    set_valid_choices(0xb,0xb);
-    set_valid_choices(1,8);
-    key = wait_for_input();
-    clear_valid_choices();
-    if (((short)key < 0x31) || (0x38 < (short)key)) {
-      if (((short)key < 0x10f) || (0x116 < (short)key)) goto LAB_00015c92;
-      key -= INPUT_MENU_2;
-    }
-    else {
-      key -= INPUT_PARTY_1;
-    }
-    item = g_characters[g_party_slot_to_char[slot]].pItems[(short)key];
-  } while (item == 0);
-  if ((item & 0xff) == 0x29) {
-    g_party_spell[slot] = 0xff;
-    g_spell_index = ~SPELL_C_MAFL;
-    pField = g_party_item_slot + slot;
 LAB_00016446:
-    value = (BT_COMBAT_ACTION)key;
-    goto LAB_0001644a;
-  }
-  power = g_item_power_by_id[(short)(item & 0xff)] & 0x7f;
-  if ((((power < 0x10) || ((item & 0x2000) != 0)) || ((item & 0x1000) != 0)) ||
-     ((item & 0x8000) == 0)) {
-    clear_requester();
-    print_line_delay("\nYou can\'t use that.");
-    goto LAB_00015c92;
-  }
-  g_spell_index = g_power_spell_id[(short)power];
-  g_party_spell[slot] = g_spell_index;
-  g_party_item_slot[slot] = (byte)key;
-  g_random_target = g_spell_flags[(short)g_spell_index] & 7;
-  if (3 < g_random_target) goto LAB_00016228;
-  clear_requester();
-  print_string("Use on:\n");
-  if ((prompt_member_number(g_random_target)) != FALSE) goto LAB_00016228;
-  goto LAB_00015c92;
-LAB_00016228:
-  pField = g_party_target + slot;
-  value = g_random_target;
+  value = (BT_COMBAT_ACTION)key;
 LAB_0001644a:
   *pField = value;
 LAB_0001644c:
