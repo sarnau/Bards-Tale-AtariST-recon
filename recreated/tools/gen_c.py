@@ -3393,6 +3393,39 @@ def live_ranges_disjoint(body, *names):
     return True
 
 
+def dungeon_view_walk(text):
+    """row and row0 are one slot, and so are col and col0.
+
+    The program frames four words -- depth, row, col and wall -- and reads
+    g_party_row and g_party_col once, before the loop.  Inside it, -0x4 is
+    written by the step at the top of the body
+
+        muls.w #0x3,D0 / add.w (-0x4,A6),D0w / jsr wrap / move.w D0w,(-0x4,A6)
+
+    and again by the one at the bottom
+
+        move.w (0x8,A6),D0w / add.w (-0x4,A6),D0w / jsr wrap / move.w D0w,(-0x4,A6)
+
+    which is the pair the decompilation calls sVar1 and local_8.  Two names,
+    one slot: the bottom assignment is the last write either of them gets in
+    an iteration, so reading one at the top of the next is reading the other.
+    Merging them is what the frame says and it does not change what the
+    routine computes.
+    """
+    sig = "void draw_dungeon_view(short dx,short dy,BT_WALL_DIR shift_left,BT_WALL_DIR shift_ahead,"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+    for decl in ("  short col0;\n", "  short row0;\n"):
+        assert decl in body, "draw_dungeon_view: no %r" % decl.strip()
+        body = body.replace(decl, "", 1)
+    body = re.sub(r"\brow0\b", "row", body)
+    body = re.sub(r"\bcol0\b", "col", body)
+    return text[:a] + body + text[b:]
+
+
 def spidergod_slots(text):
     """Two words, and the six names the decompiler spread across them.
 
@@ -5350,9 +5383,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))
 
 
 
@@ -6668,6 +6701,10 @@ LOCAL_ORDER = {
     # seven names have no slot at all and are what the four saved registers
     # and the scratch ones hold.
     "dungeon_loop": ("key", "n", "src_at", "pic_name", "saved_row", "saved_col"),
+    # Four words under two saved registers: -0x2 is cleared and counted to 5,
+    # -0x4 and -0x6 are seeded from g_party_row and g_party_col and then walked,
+    # -0x8 takes what get_wall_type hands back.
+    "draw_dungeon_view": ("depth", "row", "col", "wall"),
 }
 
 

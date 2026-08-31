@@ -678,20 +678,18 @@ BT_WALL_DIR shift_left;
 BT_WALL_DIR shift_ahead;
 BT_WALL_DIR shift_right;
 {
+  short depth;
   short row;
   short col;
+  BT_WALL_TYPE wall;
   ushort ahead;
   BT_MAZE_CELL cell;
-  BT_WALL_TYPE wall;
-  short col0;
-  short row0;
-  short depth;
   
-  row0 = g_party_row;
-  col0 = g_party_col;
+  row = g_party_row;
+  col = g_party_col;
   for (depth = 0; depth < 5; depth++) {
-    row = wrap_maze_coord(row0 + dy * 3);
-    col = wrap_maze_coord(col0 + dx * -3);
+    row = wrap_maze_coord(row + dy * 3);
+    col = wrap_maze_coord(col + dx * -3);
     ahead = get_wall_type_flagged(row,col,shift_ahead);
     cell = get_maze_cell(row,col);
     row = wrap_maze_coord(row - dy);
@@ -743,8 +741,8 @@ BT_WALL_DIR shift_right;
     }
     row = wrap_maze_coord(row + dy * 3);
     col = wrap_maze_coord(col + dx * -3);
-    row0 = wrap_maze_coord(row + dx);
-    col0 = wrap_maze_coord(col + dy);
+    row = wrap_maze_coord(row + dx);
+    col = wrap_maze_coord(col + dy);
   }
 }
 
