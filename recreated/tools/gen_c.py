@@ -7002,7 +7002,11 @@ def blank_comments(text):
 
 
 SIZE_OF = {"char": 1, "byte": 1, "short": 2, "ushort": 2, "int": 2,
-           "long": 4, "uint": 4, "ulong": 4}
+           "long": 4, "uint": 4, "ulong": 4,
+           # the two structs that live on a stack: a character record is 100
+           # bytes -- Fread and Fwrite move 0x64 of them -- and a directory
+           # entry is the 17 bytes read_name_list reads
+           "BT_CHARACTER": 100, "BT_DIRENT": 17}
 TYPEDEF = re.compile(r"^typedef\s+(?:unsigned\s+|signed\s+)?(\w+)\s+(\w+);", re.M)
 # "return 0;" and "goto LAB_1;" parse as a declaration of 0 and of LAB_1
 KEYWORD = frozenset("return goto break continue case else do if while switch".split())

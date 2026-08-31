@@ -435,9 +435,6 @@ void remove_member_to_disk()
 short create_character()
 {
   char *name;
-  BT_DIRENT *pFound;
-  short roll;
-  long rand;
   uint picked [8];
   short nPicked;
   BT_RACE race_at;
@@ -523,7 +520,7 @@ LAB_0001b0ae:
         print_char(10);
         name = input_string();
         if ((name == (char *)0x0) ||
-           (pFound = find_dir_entry_by_name(name), pFound == (BT_DIRENT *)0x0)) break;
+           ((find_dir_entry_by_name(name)) == (BT_DIRENT *)0x0)) break;
         clear_requester();
         print_string("\n\nThere is already a person by that name on the disk.");
         prompt_continue2(1);
@@ -535,8 +532,7 @@ LAB_0001b0ae:
           ch.pItems[(short)race_at] = 0;
         }
         ch.dwExperience = 0;
-        roll = roll_dice(0x3c,2,1);
-        ch.dwGold = (uint)(short)(roll + 0x6e);
+        ch.dwGold = (uint)(short)((roll_dice(0x3c,2,1)) + 0x6e);
         ch.wLevel = 1;
         ch.wLevel_base = 1;
         ch.nAc = 10;
@@ -562,8 +558,7 @@ LAB_0001b0ae:
           ch.pSpell_level[2] = (ushort)(ch.cls != CLASS_CONJURER);
           ch.pSpell_level[1] = (ushort)(ch.cls == CLASS_CONJURER);
                     /* long Random(void)   [XBIOS $11] */
-          rand = Random();
-          ch.wSp_max = ((ushort)rand & 7) + 10;
+          ch.wSp_max = ((ushort)(Random()) & 7) + 10;
           if (0xf < ch.wIq) {
             ch.wSp_max = (ch.wIq + ch.wSp_max) - 0xf;
           }
