@@ -313,7 +313,7 @@ short fwd_dx;
   
   dcol = 0;
   drow = 0;
-  for (i = 0; i < 5; i = i + 1) {
+  for (i = 0; i < 5; i++) {
     g_city_view[i].bLeft =
          g_city_map[drow + side_dy + g_city_row][g_city_col + side_dx + dcol] & 7;
     g_city_view[i].bCentre = g_city_map[drow + g_city_row][g_city_col + dcol];
@@ -483,13 +483,13 @@ void clear_view_buffer()
   uint *pRow;
   
   pRow = g_pView_buf;
-  for (n = 0; n < 0x13b; n = n + 1) {
+  for (n = 0; n < 0x13b; n++) {
     pOdd = pRow + 1;
     *pRow = 0xffff;
     pRow = pRow + 2;
     *pOdd = 0xffff0000;
   }
-  for (n = 0; n < 0x12d; n = n + 1) {
+  for (n = 0; n < 0x12d; n++) {
     pOdd = pRow + 1;
     *pRow = 0xffffffff;
     pRow = pRow + 2;
@@ -535,7 +535,7 @@ void load_citypics()
   
   count = 0;
   g_view_mfdb.pFd_addr = g_pView_buf;
-  for (i = 0; i < 13; i = i + 1) {
+  for (i = 0; i < 13; i++) {
     g_city_tile_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
     words = (short)(g_city_tile_src[i][3].nX2 + 0x10) / 0x10;
     g_city_tile_mfdb[i].nFd_wdwidth = words;
@@ -549,7 +549,7 @@ void load_citypics()
     g_city_tile_mfdb[i].nFd_r2 = 0;
     g_city_tile_mfdb[i].nFd_r3 = 0;
   }
-  for (i = 0; i < 9; i = i + 1) {
+  for (i = 0; i < 9; i++) {
     g_city_thru_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
     words = (short)(g_city_thru_src[i][3].nX2 + 0x10) / 0x10;
     g_city_thru_mfdb[i].nFd_wdwidth = words;
@@ -563,7 +563,7 @@ void load_citypics()
     g_city_thru_mfdb[i].nFd_r2 = 0;
     g_city_thru_mfdb[i].nFd_r3 = 0;
   }
-  for (i = 0; i < 9; i = i + 1) {
+  for (i = 0; i < 9; i++) {
     g_city_ahead_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
     words = (short)(g_city_ahead_src[i][3].nX2 + 0x10) / 0x10;
     g_city_ahead_mfdb[i].nFd_wdwidth = words;
@@ -615,8 +615,8 @@ void play_chant_sample()
       tick = g_frame_tick;
     } while (tick == 5);
     digi_begin();
-    for (j = 0; j < 27000; j = j + 1) {
-      for (k = 0; k < 19; k = k + 1) {
+    for (j = 0; j < 27000; j++) {
+      for (k = 0; k < 19; k++) {
       }
       digi_output_byte();
     }

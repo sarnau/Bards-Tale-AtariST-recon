@@ -112,10 +112,10 @@ short main(short argc,char **argv,char **envp)
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   load_citypics();
-  for (i = 0; i < 7; i = i + 1) {
+  for (i = 0; i < 7; i++) {
     g_characters[g_party_slot_to_char[i]].status = ST_EMPTY;
   }
-  for (i = 0; i < 4; i = i + 1) {
+  for (i = 0; i < 4; i++) {
     g_anVibrato_rate_default[i] = g_instruments[i].nVibrato_rate;
     g_anVibrato_depth_default[i] = g_instruments[i].nVibrato_depth;
   }
@@ -143,9 +143,9 @@ void clear_screen(void)
   
                     /* void * Physbase(void)   [XBIOS $02] */
   pDst = Physbase();
-  for (n = 0; n < 32000; n = n + 1) {
+  for (n = 0; n < 32000; n++) {
     *pDst = 0;
-    pDst = pDst + 1;
+    pDst++;
   }
 }
 
@@ -263,7 +263,7 @@ LAB_00010748:
   do {
     clear_requester();
     print_cast_list_entry(party_slot);
-    for (i = 0; i < 8; i = i + 1) {
+    for (i = 0; i < 8; i++) {
       print_item_slot_line(i,party_slot);
     }
     print_string("\nConj:");
@@ -439,7 +439,7 @@ void equip_item(short item_index,short party_slot)
                        is no ring-or-figurine special case -- it is the whole type value masked to
                        four
                        bits, so this is a plain "same type" comparison. */
-    for (at = 0; at < 8; at = at + 1) {
+    for (at = 0; at < 8; at++) {
       if (((at != item_index) &&
           ((g_characters[g_party_slot_to_char[party_slot]].pItems[at] &
            0x8000) != 0)) &&
@@ -646,9 +646,9 @@ void format_item_name(ushort item,short width)
                        over the saved A6.  It cannot happen with the shipped data: the longest name
                        in the table is "Leather Armor", 13 characters, and both callers pass the
                        same 0x28. */
-      for (i = 1; (*pName != '\0' && (i <= width)); i = i + 1) {
+      for (i = 1; (*pName != '\0' && (i <= width)); i++) {
         str[i] = *pName;
-        pName = pName + 1;
+        pName++;
       }
       str[i] = '\0';
       s = str;
@@ -746,7 +746,7 @@ BOOL16 format_number(long value,char *buf,short width,short terminate)
   }
   digit = value % 10;
   buf[(short)(width + -1)] = (char)digit + '0';
-  for (at = (long)(short)(width + -1); 0 < at; at = at + -1) {
+  for (at = (long)(short)(width + -1); 0 < at; at--) {
     value = value / 10;
     if (value == 0) {
       buf[at + -1] = pad;
@@ -761,9 +761,9 @@ BOOL16 format_number(long value,char *buf,short width,short terminate)
     ok = FALSE;
   }
   else {
-    for (at = 0; at < width; at = at + 1) {
+    for (at = 0; at < width; at++) {
       *buf = '*';
-      buf = buf + 1;
+      buf++;
     }
     ok = TRUE;
   }
@@ -855,7 +855,7 @@ short roll_dice(short count,short sides,short bonus)
   if (199 < sides) {
     sides = 199;
   }
-  for (i = 0; i < sides; i = i + 1) {
+  for (i = 0; i < sides; i++) {
     divisor = (long)count;
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
@@ -864,9 +864,9 @@ short roll_dice(short count,short sides,short bonus)
     rolls[i] = value;
     diceValue = value + diceValue;
   }
-  for (j = 0; j < bonus; j = j + 1) {
+  for (j = 0; j < bonus; j++) {
     lowest = 0;
-    for (i = 1; i < sides; i = i + 1) {
+    for (i = 1; i < sides; i++) {
       if (rolls[i] < rolls[lowest]) {
         lowest = i;
       }
@@ -885,7 +885,7 @@ void pool_gold(short party_slot)
 {
   ushort i;
   
-  for (i = 1; (short)i < 7; i = i + 1) {
+  for (i = 1; (short)i < 7; i++) {
     if ((i != party_slot) &&
        ((g_characters[g_party_slot_to_char[(short)i]].status & ST_EMPTY) == 0)) {
       add_gold(party_slot,g_characters[g_party_slot_to_char[(short)i]].dwGold);
@@ -918,7 +918,7 @@ short number_width(long value)
   while( true ) {
     value = value / 10;
     if (value == 0) break;
-    n = n + 1;
+    n++;
   }
   return n;
 }
@@ -1055,7 +1055,7 @@ void compact_inventory(short party_slot)
     if (g_characters[g_party_slot_to_char[party_slot]].pItems[i] == 0) {
       do {
                     /* This slot is empty, so scan forward for the first one that is not. */
-        at = at + 1;
+        at++;
         if (7 < at) goto compact_check_end;
       } while (g_characters[g_party_slot_to_char[party_slot]].pItems[at] == 0);
                     /* Move the donor's whole word down, flags and all, and blank the slot it came
@@ -1071,7 +1071,7 @@ compact_check_end:
         return;
       }
     }
-    i = i + 1;
+    i++;
   } while( true );
 }
 
@@ -1105,9 +1105,9 @@ void format_char_name(short party_slot,char *out)
   
   if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
     pSrc = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
-    for (at = 0; at < 0x10; at = at + 1) {
+    for (at = 0; at < 0x10; at++) {
       out[at] = *pSrc;
-      pSrc = pSrc + 1;
+      pSrc++;
     }
     while (at = at + -1, out[at] == ' ') {
       out[at] = '\0';
@@ -1240,9 +1240,9 @@ void print_spell_name_padded(short spell_idx,ulong magic_class)
   char str [18];
   
   pName = g_spell_names_by_class[magic_class][spell_idx];
-  for (i = 1; i < 16; i = i + 1) {
+  for (i = 1; i < 16; i++) {
     str[(short)i] = *pName;
-    pName = pName + 1;
+    pName++;
   }
   str[0] = '~';
   str[0x10] = '\0';
@@ -1345,11 +1345,11 @@ BOOL16 lookup_spell_by_code(void)
       }
     } while (b < 8);
     match = true;
-    for (b = 0; b < 4; b = b + 1) {
+    for (b = 0; b < 4; b++) {
       if (g_pInput_text[(short)b] != *pEntry) {
         match = false;
       }
-      pEntry = pEntry + 1;
+      pEntry++;
     }
     if (match) break;
     g_spell_index = g_spell_index + SPELL_C_ARFI;
@@ -1398,7 +1398,7 @@ short choose_spell_class(void)
   if (nConjurer != '\0') {
     nMask = nMask | 2;
     g_magic_class = 1;
-    nCount = nCount + 1;
+    nCount++;
     nLevel = nConjurer;
   }
   nMagician = g_characters
@@ -1407,7 +1407,7 @@ short choose_spell_class(void)
   if (nMagician != '\0') {
     nMask = nMask | 4;
     g_magic_class = 2;
-    nCount = nCount + 1;
+    nCount++;
     nLevel = nMagician;
   }
   nWizard = g_characters
@@ -1416,7 +1416,7 @@ short choose_spell_class(void)
   if (nWizard != '\0') {
     nMask = nMask | 8;
     g_magic_class = 3;
-    nCount = nCount + 1;
+    nCount++;
     nLevel = nWizard;
   }
   if (nCount == 0) {
@@ -1537,7 +1537,7 @@ long unpack_number(ushort packed)
                     /* Build 10 to the power of the low three bits by repeated multiplication -- no
                        table, and one _lmul per step, so the largest exponent costs seven long
                        multiplies. */
-  for (i = 0; i < (packed & 7); i = i + 1) {
+  for (i = 0; i < (packed & 7); i++) {
     mulValue = mulValue * 10;
   }
                     /* Multiply by the top five bits, through the by-address _lmul_p entry point.
@@ -1667,7 +1667,7 @@ LAB_00012334:
         goto LAB_000122d2;
       }
 LAB_00012302:
-      at = at + -1;
+      at--;
     }
     else {
       if ((0xd < at) || (0x11 < (ushort)(g_text_x + 4 + g_text_col * 6) / 6))
@@ -1675,7 +1675,7 @@ LAB_00012302:
 LAB_000122d2:
       clear_to_end_of_line(g_input_buffer.pName,at);
     }
-    at = at + 1;
+    at++;
   } while( true );
 }
 
@@ -1693,7 +1693,7 @@ void clear_to_end_of_line(char *str,short len)
   g_text_col = 0;
   g_text_x = 0;
   mouse_visibility(FALSE);
-  for (i = 0; i <= len; i = i + 1) {
+  for (i = 0; i <= len; i++) {
     print_char((short)str[i]);
   }
   row = g_text_row;
@@ -2029,7 +2029,7 @@ void music_restore_vibrato(void)
 {
   short i;
   
-  for (i = 0; i < 4; i = i + 1) {
+  for (i = 0; i < 4; i++) {
     g_instruments[i].nVibrato_rate = g_anVibrato_rate_default[i];
     g_instruments[i].nVibrato_depth = g_anVibrato_depth_default[i];
   }
@@ -2043,7 +2043,7 @@ void music_set_deep_vibrato(void)
 {
   short i;
   
-  for (i = 0; i < 4; i = i + 1) {
+  for (i = 0; i < 4; i++) {
     g_instruments[i].nVibrato_rate = 0x80;
     g_instruments[i].nVibrato_depth = 0xa00;
   }
@@ -2218,7 +2218,7 @@ LAB_00012f66:
   }
   else {
     value = 0;
-    for (at = 0; g_pInput_text[at] != '\0'; at = at + 1) {
+    for (at = 0; g_pInput_text[at] != '\0'; at++) {
       if (((byte)g_pInput_text[at] < 0x30) || (0x39 < (byte)g_pInput_text[at]))
       goto LAB_00012f66;
       ch = g_pInput_text[at];
@@ -2333,8 +2333,8 @@ void play_you_sample(void)
       tick = g_frame_tick;
     } while (tick == 5);
     digi_begin();
-    for (j = 0; (short)j < 0x3fff; j = j + 1) {
-      for (k = 0; k < 1; k = k + 1) {
+    for (j = 0; (short)j < 0x3fff; j++) {
+      for (k = 0; k < 1; k++) {
       }
       digi_output_byte();
     }

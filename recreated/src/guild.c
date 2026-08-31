@@ -68,7 +68,7 @@ BOOL16 adventurers_guild_menu(void)
   short i;
   
   g_characters[g_party_slot_to_char[0]].status = ST_EMPTY;
-  for (i = 0; i < 7; i = i + 1) {
+  for (i = 0; i < 7; i++) {
     g_characters[g_party_slot_to_char[i]].dwEffect_timer = 0;
   }
   clear_input_flag();
@@ -90,10 +90,10 @@ BOOL16 adventurers_guild_menu(void)
       if (-1 < err) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
-    for (i = 0; i < 0x80; i = i + 1) {
+    for (i = 0; i < 0x80; i++) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
     }
-    for (i = 0; i < 0x80; i = i + 1) {
+    for (i = 0; i < 0x80; i++) {
       checksum = g_saved_items[i] ^ checksum;
     }
     if (fChecksumValue[0] != checksum) {
@@ -103,10 +103,10 @@ BOOL16 adventurers_guild_menu(void)
   }
   else {
     fChecksumValue[0] = 0;
-    for (i = 0; i < 0x80; i = i + 1) {
+    for (i = 0; i < 0x80; i++) {
       fChecksumValue[0] = g_saved_items[i] ^ fChecksumValue[0];
     }
-    for (i = 0; i < 0x80; i = i + 1) {
+    for (i = 0; i < 0x80; i++) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
     }
     do {
@@ -121,7 +121,7 @@ BOOL16 adventurers_guild_menu(void)
       if (-1 < err) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
-    for (i = 0; i < 0x80; i = i + 1) {
+    for (i = 0; i < 0x80; i++) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
     }
   }
@@ -140,9 +140,9 @@ LAB_0001a6b4:
         if (-1 < err) break;
         retry = disk_error_retry();
       } while (retry == FALSE);
-      n = n + 1;
+      n++;
       if (g_dir_entries[g_dir_count].pName[0] != '\0') {
-        g_dir_count = g_dir_count + 1;
+        g_dir_count++;
       }
     }
                     /* long Fclose(short handle)   [GEMDOS $3E] */
@@ -194,7 +194,7 @@ LAB_0001a6b4:
       clear_valid_choices();
       if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
         clear_requester();
-        for (key = 1; key < 7; key = key + 1) {
+        for (key = 1; key < 7; key++) {
           save_party_members(key);
         }
         return TRUE;
@@ -312,8 +312,8 @@ void delete_dir_entry(short index)
 {
   long at;
   
-  for (index = index - 1; (ushort)index < (ushort)(g_dir_count - 1); index = index + 1) {
-    for (at = 0; at < 0x11; at = at + 1) {
+  for (index = index - 1; (ushort)index < (ushort)(g_dir_count - 1); index++) {
+    for (at = 0; at < 0x11; at++) {
       g_dir_entries[index].pName[at] = g_dir_entries[index + 1].pName[at];
     }
   }
@@ -332,9 +332,9 @@ void add_dir_entry(BT_DIRENT *entry)
     i = 0;
     while (i < 17) {
       g_dir_entries[g_dir_count].pName[i] = entry->pName[i];
-      i = i + 1;
+      i++;
     }
-    g_dir_count = g_dir_count + 1;
+    g_dir_count++;
   }
 }
 
@@ -376,9 +376,9 @@ short choose_dir_entry(BT_DIRENT *out)
     i = 0;
     while (i < 17) {
       out->pName[i] = g_dir_entries[chosen].pName[i];
-      i = i + 1;
+      i++;
     }
-    chosen = chosen + 1;
+    chosen++;
   }
   return chosen;
 }
@@ -496,7 +496,7 @@ LAB_0001ae36:
     picked[(short)race_at] = 0xff;
     if ((ushort)((short)(char)g_race_class_mask[ch.race] & 1 << (race_at & 0x3f)) != 0) {
       picked[nPicked] = (long)(short)race_at;
-      nPicked = nPicked + 1;
+      nPicked++;
       print_string("\n");
       print_number((long)nPicked,1);
       print_string(") ");
@@ -537,7 +537,7 @@ LAB_0001b0ae:
       if (name != (char *)0x0) {
         ch.status = 0;
         ch.nHp = ch.nHp_max;
-        for (race_at = 0; (short)race_at < 8; race_at = race_at + 1) {
+        for (race_at = 0; (short)race_at < 8; race_at++) {
           ch.pItems[(short)race_at] = 0;
         }
         ch.dwExperience = 0;
@@ -641,7 +641,7 @@ BT_DIRENT * find_dir_entry_by_name(char *name)
     }
     cmp = strcmp(g_dir_entries[(short)i].pName,name);
     if ((short)cmp == 0) break;
-    i = i + 1;
+    i++;
   }
   return g_dir_entries + (short)i;
 }
@@ -665,7 +665,7 @@ uint find_party_member_by_name(char *name)
     format_char_name(slot,name_buf);
     cmp = strcmp(name,name_buf);
     if ((short)cmp == 0) break;
-    slot = slot + 1;
+    slot++;
   }
   return 1;
 }

@@ -103,8 +103,8 @@ LAB_00025eac:
   do {
     at = (uint)n;
     b = g_maze_data->level[(uint)src_at] & 0x7f;
-    src_at = src_at + 1;
-    n = n + 1;
+    src_at++;
+    n++;
     pic_name[at] = b;
   } while (b != 0x5c);
   pic_name[(ushort)(n - 1)] = 0;
@@ -300,7 +300,7 @@ LAB_00025fa0:
     else {
       if ((g_maze_data->level[0x15] & 1) == 0) {
 LAB_000261bc:
-        g_dungeon_number = g_dungeon_number + 1;
+        g_dungeon_number++;
       }
       else {
 LAB_00026392:
@@ -498,7 +498,7 @@ short a2;
   fSpecial = false;
   fTrap = false;
   fStairs = false;
-  for (n = 0; n < 3; n = n + 1) {
+  for (n = 0; n < 3; n++) {
     a1 = wrap_maze_coord(a1 + drow);
     a2 = wrap_maze_coord(a2 + dcol);
     cell = get_maze_cell(a1,a2);
@@ -542,7 +542,7 @@ void apply_dungeon_palette()
 {
   register short i;
   
-  for (i = 0; i < 9; i = i + 1) {
+  for (i = 0; i < 9; i++) {
     g_dungeon_palette[i] = g_dungeon_palette_ptr[i];
   }
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
@@ -701,7 +701,7 @@ BT_WALL_DIR shift_right;
   
   row0 = g_party_row;
   col0 = g_party_col;
-  for (depth = 0; depth < 5; depth = depth + 1) {
+  for (depth = 0; depth < 5; depth++) {
     row = wrap_maze_coord(row0 + dy * 3);
     col = wrap_maze_coord(col0 + dx * -3);
     ahead = get_wall_type_flagged(row,col,shift_ahead);
@@ -893,13 +893,13 @@ void prepare_dungeon_view()
     far = 0;
     while (((short)far < 4 && (((short)(char)g_view_cells[(short)far * 7 + 3] & 0x9f) == 0)
            )) {
-      far = far + 1;
+      far++;
     }
     if (g_light_radius <= far) {
       far = g_light_radius - 1;
     }
     for (depth = far; -1 < (short)depth; depth = depth - 1) {
-      for (col = 2; -1 < col; col = col + -1) {
+      for (col = 2; -1 < col; col--) {
         cell = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
         if (cell != 0) {
           if ((cell & 0x60) != 0) {
@@ -914,7 +914,7 @@ void prepare_dungeon_view()
           }
         }
       }
-      for (col = 4; col < 7; col = col + 1) {
+      for (col = 4; col < 7; col++) {
         cell = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
         if (cell != 0) {
           if ((cell & 0x60) != 0) {
@@ -977,7 +977,7 @@ void clear_view_on_screen()
   do {
     tick = g_frame_tick;
   } while (tick == 4);
-  for (tick = 0; tick < 0x58; tick = tick + 1) {
+  for (tick = 0; tick < 0x58; tick++) {
     *pRow = 0;
     pRow[1] = 0;
     pRow[2] = 0;
@@ -1030,11 +1030,11 @@ void reset_dungeon_view()
   byte *pOdd;
   
   pSrc = g_pDpics_base;
-  for (i = 0; i < 90; i = i + 1) {
+  for (i = 0; i < 90; i++) {
     pRow = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
     pEven = pRow + 0x19;
     pOdd = pRow + 0x20;
-    for (j = 0; j < 3; j = j + 1) {
+    for (j = 0; j < 3; j++) {
       *pRow = *pSrc;
       *pEven = *pSrc;
       pRow[1] = pSrc[1];
@@ -1073,10 +1073,10 @@ void reset_dungeon_view()
     i = g_light_clip[g_light_radius * 2] - 0xf;
     last = g_light_clip[g_light_radius * 2 + 1];
     pClip = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
-    for (; i <= (ushort)(last - 0xf); i = i + 1) {
-      for (j = 0; j < 0x38; j = j + 1) {
+    for (; i <= (ushort)(last - 0xf); i++) {
+      for (j = 0; j < 0x38; j++) {
         *pClip = 0;
-        pClip = pClip + 1;
+        pClip++;
       }
     }
   }
@@ -1161,7 +1161,7 @@ BT_MAZE_CELL cell;
     }
     res = find_maze_trigger(0x40,0x10);
     if (res != 0xff) {
-      g_bAntimagic = g_bAntimagic + 1;
+      g_bAntimagic++;
       if (g_cLevitation_turns != '\0') {
         g_cLevitation_turns = '\0';
         redraw_panel(PANEL_LEVITATION);
@@ -1304,8 +1304,8 @@ register byte *msg;
       ch = 10;
     }
     *pDst = ch;
-    pDst = pDst + 1;
-    msg = msg + 1;
+    pDst++;
+    msg++;
   }
   *pDst = 0;
   print_string((char *)buf);
@@ -1332,7 +1332,7 @@ short count;
     if ((g_party_row == (ushort)g_maze_data->level[offset]) &&
        (g_party_col == (ushort)g_maze_data->level[offset + 1])) break;
     offset = offset + 2;
-    count = count + -1;
+    count--;
   }
   return offset;
 }
@@ -1359,7 +1359,7 @@ short damage_party_by_level()
       return 0;
     }
     target = g_current_actor;
-    g_current_actor = g_current_actor + 1;
+    g_current_actor++;
   } while ((apply_status_effect(target)) != 0xff);
   return 0xff;
 }
@@ -1398,7 +1398,7 @@ void disarm_traps_ahead()
     else if (g_facing == FACE_WEST) {
       dcol = -1;
     }
-    for (n = 0; n < 3; n = n + 1) {
+    for (n = 0; n < 3; n++) {
       row = wrap_maze_coord(row + drow);
       col = wrap_maze_coord(col + dcol);
       pCell = &g_maze_data->cell[row][col];
@@ -1694,7 +1694,7 @@ void load_dungeon_pics()
   }
   g_view_mfdb.pFd_addr = g_pView_buf;
   offset = 2520;
-  for (i = 0; i < 11; i = i + 1) {
+  for (i = 0; i < 11; i++) {
     wall_words = (short)(g_side_wall_src_dx[i] + g_side_wall_src[i].nX2 + 0xf) / 0x10;
     g_pic_mfdb[i].nFd_wdwidth = wall_words;
     g_pic_mfdb[i].nFd_w = wall_words << 4;
@@ -1713,7 +1713,7 @@ void load_dungeon_pics()
   g_pic_mfdb[8].pFd_addr = g_pic_mfdb[2].pFd_addr;
   g_pic_mfdb[9].pFd_addr = g_pic_mfdb[3].pFd_addr;
   g_pic_mfdb[10].pFd_addr = g_pic_mfdb[3].pFd_addr;
-  for (i = 0; i < 6; i = i + 1) {
+  for (i = 0; i < 6; i++) {
     feature_words = (short)(g_feature_src_dx[i] + g_feature_src[i].nX2 + 0xf) / 0x10;
     g_pic_mfdb2[i].nFd_wdwidth = feature_words;
     g_pic_mfdb2[i].nFd_w = feature_words << 4;
@@ -1727,7 +1727,7 @@ void load_dungeon_pics()
     g_pic_mfdb2[i].nFd_h = wall_words;
     offset = (short)(feature_words * 8 * wall_words) + offset;
   }
-  for (i = 0; i < 10; i = i + 1) {
+  for (i = 0; i < 10; i++) {
     wall_words = (short)(g_ahead_wall_src_dx[i] + g_ahead_wall_src[i].nX2 + 0xf) / 0x10;
     g_pic_mfdb3[i].nFd_wdwidth = wall_words;
     g_pic_mfdb3[i].nFd_w = wall_words << 4;
@@ -1859,7 +1859,7 @@ short a1;
         return 6;
       }
     } while ((key != INPUT_T) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
-    for (who = 0; (short)who < 7; who = who + 1) {
+    for (who = 0; (short)who < 7; who++) {
       g_damage_total = 0x1e;
       g_monster_special = MATK_NONE;
       result = apply_status_effect(who);
@@ -1932,7 +1932,7 @@ LAB_000285be:
     if (g_combat_over != 0) {
       return 6;
     }
-    for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+    for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       slot = find_item_slot(g_current_actor,ITEMID_EYE);
       if ((short)slot != 0) {
         clear_requester();
@@ -2012,10 +2012,10 @@ LAB_000287a8:
       return 6;
     }
     n = 0;
-    for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+    for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       slot = find_item_slot(g_current_actor,ITEMID_ROBES);
       if ((short)slot != 0) {
-        n = n + 1;
+        n++;
       }
     }
     if (n != 0) {
@@ -2031,7 +2031,7 @@ LAB_000286f4:
     clear_requester();
     ok = party_has_item(ITEMID_CRYSTAL_SWORD);
     if (ok == FALSE) {
-      for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+      for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
         slot = find_item_slot(g_current_actor,ITEMID_CRYSTAL_SWORD);
         if ((short)slot != 0) {
           clear_requester();
@@ -2094,7 +2094,7 @@ LAB_0002898e:
     if (ok != FALSE) {
       return 0;
     }
-    for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+    for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       slot = find_item_slot(g_current_actor,ITEMID_SILVR_SQUARE);
       if ((short)slot != 0) {
         clear_requester();
@@ -2116,7 +2116,7 @@ LAB_0002898e:
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"SHIELDS");
     if ((short)cmp == 0) {
-      for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+      for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
         slot = find_item_slot(g_current_actor,ITEMID_YBARRASHIELD);
         if ((short)slot != 0) {
           clear_requester();
@@ -2143,12 +2143,12 @@ LAB_0002898e:
       while ((n < 8 &&
              ((g_characters[g_party_slot_to_char[g_current_actor]].
                pItems[n] & 0xff) != 0x10))) {
-        n = n + 1;
+        n++;
       }
       if (7 < n) {
         return robed_men_encounter();
       }
-      g_current_actor = g_current_actor + 1;
+      g_current_actor++;
     }
     return 0;
   case 0x20:
@@ -2273,7 +2273,7 @@ LAB_0002841a:
     if (ok != FALSE) {
       return 0;
     }
-    for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+    for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       slot = find_item_slot(g_current_actor,ITEMID_SILVR_TRIANG);
       if ((short)slot != 0) {
         clear_requester();
@@ -2313,7 +2313,7 @@ LAB_000289ac:
         return 0xff;
       }
       if (g_combat_over != 0) break;
-      for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+      for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
         result = find_equipped_item_of_power(g_current_actor,9);
         if (result != 0) goto LAB_00028408;
       }
@@ -2346,7 +2346,7 @@ LAB_000289ac:
               );
     clear_requester();
     print_line_delay("Good luck, and remember, seeing is not always believing.\n\n");
-    for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+    for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       slot = find_item_slot(g_current_actor,ITEMID_ONYX_KEY);
       if ((short)slot != 0) {
         clear_requester();
@@ -2366,7 +2366,7 @@ LAB_000289ac:
     print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_and_wait_continue("Perseverence in all things.\"");
     clear_requester();
-    g_dungeon_number = g_dungeon_number + 1;
+    g_dungeon_number++;
     return 4;
   case 0x2c:
                     /* code 44 -- magic mouth -- "Two shapes yours, one's around", answer CIRCLE */
@@ -2390,7 +2390,7 @@ LAB_000289ac:
       return 6;
     }
     clear_requester();
-    for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+    for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       slot = find_item_slot(g_current_actor,ITEMID_SILVR_CIRCLE);
       if ((short)slot != 0) {
         pick_party_member(g_current_actor);
@@ -2499,7 +2499,7 @@ LAB_000289ac:
       prompt_name_input();
       cmp = strcmp(g_pInput_text,g_apszSpidergod_words[n]);
       if ((short)cmp != 0) break;
-      n = n + 1;
+      n++;
     }
     goto LAB_00028ff2;
   case 0x2f:
@@ -2559,7 +2559,7 @@ LAB_000285e8:
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"THOR");
     if ((short)cmp == 0) {
-      for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+      for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
         slot = find_item_slot(g_current_actor,ITEMID_THOR_FGN);
         if ((short)slot != 0) {
           clear_requester();
@@ -2601,10 +2601,10 @@ LAB_000285e8:
                     /* code 52 -- magic mouth -- "What can bind the mightiest foes?", answer SPECTRE
                        SNARE.  Skipped entirely if anyone already carries item 0x7F */
     clear_current_cell_bits(0xfb);
-    for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+    for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       if ((g_characters[g_party_slot_to_char[g_current_actor]].status
           & ST_EMPTY) == 0) {
-        for (who = 0; (short)who < 8; who = who + 1) {
+        for (who = 0; (short)who < 8; who++) {
           if ((g_characters[g_party_slot_to_char[g_current_actor]].
                pItems[(short)who] & 0xff) == 0x7f) {
             return 1;
@@ -2629,7 +2629,7 @@ LAB_000285e8:
       }
       slot = find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE);
       if ((short)slot != 0) break;
-      g_current_actor = g_current_actor + 1;
+      g_current_actor++;
     }
     clear_requester();
     pick_party_member(g_current_actor);
@@ -2656,7 +2656,7 @@ LAB_00028af6:
         return 6;
       }
     } while ((key != 0x44) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
-    for (who = 0; (short)who < 7; who = who + 1) {
+    for (who = 0; (short)who < 7; who++) {
       g_damage_total = 5;
       g_monster_special = MATK_NONE;
       result = apply_status_effect(who);
@@ -2701,7 +2701,7 @@ LAB_00028ff2:
       g_damage_total = 0xf;
       result = apply_status_effect(who);
       if (result == 0xff) break;
-      who = who + 1;
+      who++;
     }
     return 0xff;
   case 0x39:
@@ -2769,7 +2769,7 @@ LAB_00028ff2:
               );
     clear_requester();
     print_line_delay("Kylearan vanishes.");
-    for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+    for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       add_experience(g_current_actor,(long)300000);
       add_gold(g_current_actor,(long)300000);
     }
@@ -2824,7 +2824,7 @@ LAB_00029f42:
       compact_inventory(g_current_actor);
       goto LAB_00029f42;
     }
-    i = i + 1;
+    i++;
   } while( true );
 }
 
@@ -2843,7 +2843,7 @@ short robed_men_encounter()
             (
             "The legions of Baron Harkyn stand before you, recognizing you as intruders, \"Death to them!\" they scream."
             );
-  for (i = 0; i < 4; i = i + 1) {
+  for (i = 0; i < 4; i++) {
     g_monster_group_type[i] = 0x42;
     g_monster_group_count[i] = 99;
   }
@@ -2882,13 +2882,13 @@ BT_ITEM item_id;
     if (6 < g_current_actor) {
       return FALSE;
     }
-    for (at = 0; at < 8; at = at + 1) {
+    for (at = 0; at < 8; at++) {
       if ((g_characters[g_party_slot_to_char[g_current_actor]].pItems
            [at] & 0xff) == item_id) {
         return TRUE;
       }
     }
-    g_current_actor = g_current_actor + 1;
+    g_current_actor++;
   } while( true );
 }
 
@@ -2910,7 +2910,7 @@ short trap_triggered()
   scroll_delay(4);
   damage = 0;
   for (n = g_trap_damage_dice[(short)g_trap_type] * g_dungeon_level +
-                 1; 0 < n; n = n + -1) {
+                 1; 0 < n; n--) {
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
     damage = ((ushort)rand & 3) + 1 + damage;

@@ -106,10 +106,10 @@ LAB_000217ea:
   case INPUT_KEY_UP:
     to_col = g_city_col;
     if (g_city_facing == 0) {
-      to_row = to_row + -1;
+      to_row--;
     }
     else if (g_city_facing == 2) {
-      to_row = to_row + 1;
+      to_row++;
     }
     else if (g_city_facing == 1) {
       to_col = g_city_col + 1;
@@ -519,7 +519,7 @@ LAB_00021efe:
                  ) {
                 drink = 0;
                 while ((drink < nDrinks && ((short)(char)g_tavern_keys[drink] != key))) {
-                  drink = drink + 1;
+                  drink++;
                 }
               }
               else {
@@ -914,7 +914,7 @@ short party_slot;
                     /* Lists the inventory, stopping at the first empty slot -- unlike
                        print_item_list, which numbers all eight regardless.  The names are drawn
                        nine columns wide rather than the 0x28 the full sheet uses. */
-  for (nItems = 0; nItems < 8; nItems = nItems + 1) {
+  for (nItems = 0; nItems < 8; nItems++) {
     print_char(10);
     item_id = g_characters[g_party_slot_to_char[party_slot]].pItems[nItems];
     if (item_id == ITEMID_NONE) break;
@@ -1134,10 +1134,10 @@ short party_slot;
                     /* Walks ids 1 to 127 and collects the ones with a non-zero count in
                        g_saved_items into a stack array.  The shop's window lists only what it
                        actually holds, and the list is rebuilt after every purchase. */
-      for (i = 1; i < 0x80; i = i + 1) {
+      for (i = 1; i < 0x80; i++) {
         if (g_saved_items[i] != 0) {
           items[nItems] = (char)i;
-          nItems = nItems + 1;
+          nItems++;
         }
       }
       do {
@@ -1240,7 +1240,7 @@ short col;
     g_group_count = 0;
     g_scripted_fight = 0;
     g_monster_group_count[0] = 1;
-    g_fixed_encounter = g_fixed_encounter + 1;
+    g_fixed_encounter++;
     if ((combat_round()) == 0xff) {
       return CITY_PARTY_LOST;
     }
@@ -1330,10 +1330,10 @@ short col;
                        
                        Note this compares the item id directly, where mangars_tower_entry goes
                        through find_equipped_item_of_power instead. */
-  for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+  for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
     if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_EMPTY) == 0) {
-      for (at = 0; at < 8; at = at + 1) {
+      for (at = 0; at < 8; at++) {
         if (g_characters[g_party_slot_to_char[g_current_actor]].pItems
             [at] == 0x8078) {
           return TRUE;
@@ -1809,14 +1809,14 @@ review_cmd_exit:
       }
       at = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[2] == 0) {
-        nClasses = nClasses + 1;
+        nClasses++;
         classKeys[(short)at] = 'M';
         classMask = classMask | 2;
         print_string("\nMagician");
       }
       at = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[0] == 0) {
-        nClasses = nClasses + 1;
+        nClasses++;
         classKeys[(short)at] = 'S';
         classMask = classMask | 4;
         print_string("\nSorcerer");
@@ -1824,7 +1824,7 @@ review_cmd_exit:
       at = nClasses;
       if ((g_characters[g_party_slot_to_char[slot]].pSpell_level[3] == 0) &&
          ((short)nClasses < 2)) {
-        nClasses = nClasses + 1;
+        nClasses++;
         classKeys[(short)at] = 'W';
         classMask = classMask | 8;
         print_string("\nWizard");
@@ -2330,7 +2330,7 @@ BOOL16 mangars_tower_entry()
                     /* Walks the party for an equipped item of power 14 -- the Onyx Key, item 112,
                        the only item in g_item_power_by_id with that power.  It has to be equipped,
                        not just carried. */
-  for (g_current_actor = 1; g_current_actor < 7; g_current_actor = g_current_actor + 1) {
+  for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
     entered = find_equipped_item_of_power(g_current_actor,0xe);
     if (entered != 0) break;
   }
@@ -2396,7 +2396,7 @@ void show_title()
   
   load_bpics(BPIC_TITLE);
   draw_picture_by_name("Bard\'s Tale");
-  for (i = 0; g_apszCredits[i] != (char *)0x0; i = i + 1) {
+  for (i = 0; g_apszCredits[i] != (char *)0x0; i++) {
     print_string(g_apszCredits[i]);
     scroll_delay(4);
     print_string("\n\n");

@@ -22,22 +22,22 @@ byte *buf;
   pSrc = buf;
   pDst = g_record_buf;
   sum = 0;
-  for (at = 0; at < 0x60; at = at + 1) {
+  for (at = 0; at < 0x60; at++) {
     sum = (uint)*pSrc + sum;
     *pDst = *pSrc;
-    pDst = pDst + 1;
-    pSrc = pSrc + 1;
+    pDst++;
+    pSrc++;
   }
   pDst[0] = (byte)(sum >> 24);
   pDst[1] = (byte)(sum >> 16);
   pDst[2] = (byte)(sum >> 8);
   pDst[3] = (byte)sum;
   pSrc = g_record_buf;
-  for (at = 0; at < 0x60; at = at + 1) {
+  for (at = 0; at < 0x60; at++) {
     *pSrc = (char)at * 3 ^ (byte)idx ^
                (byte)sum ^ (byte)(sum >> 8) ^ (byte)(sum >> 16) ^
                (byte)(sum >> 24) ^ *pSrc;
-    pSrc = pSrc + 1;
+    pSrc++;
   }
   if (g_fTamper_detected == FALSE) {
     res = (long)idx * 100;
@@ -82,10 +82,10 @@ byte *buf;
   } while ((disk_error_retry()) == FALSE);
   pDst = buf;
   pSrc = g_record_buf;
-  for (at = 0; at < 0x60; at = at + 1) {
+  for (at = 0; at < 0x60; at++) {
     *pDst = *pSrc;
-    pSrc = pSrc + 1;
-    pDst = pDst + 1;
+    pSrc++;
+    pDst++;
   }
   b0 = pSrc[0];
   b1 = pSrc[1];
@@ -94,15 +94,15 @@ byte *buf;
   want = ((uint)b0 << 24) | ((uint)b1 << 16) |
              ((uint)b2 << 8) | (uint)b3;
   pDst = buf;
-  for (at = 0; at < 0x60; at = at + 1) {
+  for (at = 0; at < 0x60; at++) {
     *pDst = (char)at * 3 ^ (byte)idx ^ b3 ^ b2 ^ b1 ^ b0 ^ *pDst;
-    pDst = pDst + 1;
+    pDst++;
   }
   pDst = buf;
   sum = 0;
-  for (at = 0; at < 0x60; at = at + 1) {
+  for (at = 0; at < 0x60; at++) {
     sum = (uint)*pDst + sum;
-    pDst = pDst + 1;
+    pDst++;
   }
   if (sum != want) {
     g_fTamper_detected = TRUE;
@@ -212,11 +212,11 @@ LAB_0001fc26:
           print_string("\n\nYou set off a ");
           print_line_delay(g_apszTrap_names[(short)g_trap_type]);
           damage = 0;
-          for (n = g_dungeon_level + 1; n != 0; n = n + -1) {
+          for (n = g_dungeon_level + 1; n != 0; n--) {
             damage = g_trap_damage[(short)g_trap_type] + damage;
           }
           g_damage_total = 0;
-          for (; damage != 0; damage = damage + -1) {
+          for (; damage != 0; damage--) {
                     /* long Random(void)   [XBIOS $11] */
             roll = Random();
             g_damage_total = (roll & 3) + 1 + g_damage_total;

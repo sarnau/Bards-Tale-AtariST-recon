@@ -29,7 +29,7 @@ void gem_init(void)
   i = 0;
   while (i < 10) {
     g_anVdi_work_in[i] = 1;
-    i = i + 1;
+    i++;
   }
   g_anVdi_work_in[10] = 2;
   g_nVdi_handle = g_nGem_handle;
@@ -51,7 +51,7 @@ void draw_panel(BT_PANEL panel,short frame)
   pSrc = g_panel_desc[(short)panel].pPapFrames[frame];
   pDst = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
   height = g_panel_desc[(short)panel].nHeight;
-  for (i = 0; i < height; i = i + 1) {
+  for (i = 0; i < height; i++) {
     *pDst = *pSrc;
     pDst[1] = pSrc[1];
     pDst[2] = pSrc[2];
@@ -134,7 +134,7 @@ void next_animation_frame(void)
 {
   short frame;
   
-  g_anim_frame = g_anim_frame + 1;
+  g_anim_frame++;
   if (0xb < g_anim_frame) {
     g_anim_frame = 0;
     if (g_anPanel_active[0] != 0) {
@@ -458,12 +458,12 @@ void load_icons_and_cursor(void)
   i = 0;
   do {
     bbyte = 0;
-    for (bit = 0; bit < 8; bit = bit + 1) {
+    for (bit = 0; bit < 8; bit++) {
       if ((g_abBit_mask[bit] & i) != 0) {
         bbyte = g_abBit_mask[(short)(7 - bit)] | bbyte;
       }
     }
     g_abBit_reverse[(short)i] = bbyte;
-    i = i + 1;
+    i++;
   } while (i != 0);
 }

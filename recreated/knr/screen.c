@@ -185,7 +185,7 @@ LAB_0001ca5c:
           if ((g_last_hour_tick != (g_tick >> 7 & 0xffff)) &&
              (g_last_hour_tick = g_tick >> 7 & 0xffff, g_fPause_upkeep == 0)) {
             expired = 22 < g_hour;
-            g_hour = g_hour + 1;
+            g_hour++;
             if (expired) {
               g_hour = 0;
             }
@@ -352,14 +352,14 @@ void party_needs_sp_restore()
   register short slot;
   
   n = 0;
-  for (slot = 1; slot < 7; slot = slot + 1) {
+  for (slot = 1; slot < 7; slot++) {
     if (((g_characters[g_party_slot_to_char[slot]].status &
          (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
        (g_characters[g_party_slot_to_char[slot]].wSp !=
         g_characters[g_party_slot_to_char[slot]].wSp_max)) {
       g_characters[g_party_slot_to_char[slot]].wSp =
            g_characters[g_party_slot_to_char[slot]].wSp + 1;
-      n = n + 1;
+      n++;
     }
   }
   if (n != 0) {
@@ -401,7 +401,7 @@ short y;
     }
     if ((((list[i]->nX1 <= (long)x) && ((long)x <= list[i]->nX2)) &&
         (list[i]->nY1 <= (long)(short)(y + 2))) && ((long)(short)(y + 2) <= list[i]->nY2)) break;
-    i = i + 1;
+    i++;
   }
   return list[i]->nCode;
 }
@@ -413,7 +413,7 @@ void restore_saved_palette()
 {
   short at;
   
-  for (at = 0; at < 0x10; at = at + 1) {
+  for (at = 0; at < 0x10; at++) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
     Setcolor(at, g_palette_saved[at]);
   }
@@ -460,7 +460,7 @@ BOOL16 show;
     }
   }
   else {
-    g_mouse_hide_depth = g_mouse_hide_depth + -1;
+    g_mouse_hide_depth--;
     if (g_mouse_hide_depth == 0) {
       linea_show_mouse();
     }
@@ -499,7 +499,7 @@ void redraw_cast_area()
   short slot;
   
   refresh_cast_list();
-  for (slot = 0; slot < 7; slot = slot + 1) {
+  for (slot = 0; slot < 7; slot++) {
     if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
       list = g_cast_rows + g_party_slot_to_char[slot];
     }
@@ -619,7 +619,7 @@ LAB_0001d7c2:
                     g_text_elements[g_party_slot_to_char[i] + 1].pText,4,0);
       format_number((long)((uint)g_characters[g_party_slot_to_char[i]].wSp),sp + 0x1d,4,0);
     }
-    i = i + 1;
+    i++;
   } while( true );
 }
 
@@ -632,8 +632,8 @@ char *src;
 {
   while (*src != '\0') {
     *dst = *src;
-    dst = dst + 1;
-    src = src + 1;
+    dst++;
+    src++;
   }
 }
 
@@ -697,7 +697,7 @@ ushort to;
   at = (uint)from;
   who = g_party_slot_to_char[at];
   if (from < to) {
-    for (i = from; i != to; i = i + 1) {
+    for (i = from; i != to; i++) {
       g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i + 1)];
     }
   }
@@ -725,7 +725,7 @@ short fhandle;
   i = 0;
   while (i < 0x10) {
     palette[i] = 0;
-    i = i + 1;
+    i++;
   }
   fade_palette_to(palette,2);
   img = g_screen_base;
@@ -752,13 +752,13 @@ short delay;
   short j;
   short i;
   
-  for (i = 0; i < 0x10; i = i + 1) {
+  for (i = 0; i < 0x10; i++) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
     cur = Setcolor(i, -1);
     g_palette_saved[i] = cur;
   }
-  for (i = 0; i < 8; i = i + 1) {
-    for (j = 0; j < 0x10; j = j + 1) {
+  for (i = 0; i < 8; i++) {
+    for (j = 0; j < 0x10; j++) {
       from = g_palette_saved[j];
       mix = from & 0x777;
       to = pal[j];
@@ -775,14 +775,14 @@ short delay;
         mix = mix - 0x10;
       }
       if ((mix & 7) < (to & 7)) {
-        mix = mix + 1;
+        mix++;
       }
       else if ((to & 7) < (mix & 7)) {
         mix = mix - 1;
       }
       g_palette_saved[j] = mix;
     }
-    for (j = 0; j < delay; j = j + 1) {
+    for (j = 0; j < delay; j++) {
       do {
         cur = g_frame_tick;
       } while (cur != 5);
@@ -853,7 +853,7 @@ short c;
     *g_cursor_element.pText = (char)c;
     g_cursor_element.pText[1] = '\0';
     col = g_text_col;
-    g_text_col = g_text_col + 1;
+    g_text_col++;
     draw_element_list(&g_cursor_element,g_text_x + col * 6,g_text_row << 3);
     advance_text_x(c);
   }
@@ -932,29 +932,29 @@ char *s;
       if (g_fPlural == 0) {
         while (s = s + 1, *s != '^') {
           *dst = *s;
-          dst = dst + 1;
+          dst++;
         }
         do {
-          s = s + 1;
+          s++;
         } while (*s != '^');
       }
       else {
         do {
-          s = s + 1;
+          s++;
         } while (*s != '^');
         while (s = s + 1, *s != '^') {
           *dst = *s;
-          dst = dst + 1;
+          dst++;
         }
       }
-      dst = dst + -1;
+      dst--;
     }
     else {
       *dst = *s;
     }
-    s = s + 1;
+    s++;
     c = *dst;
-    dst = dst + 1;
+    dst++;
   } while (c != '\0');
   wrap_text(g_print_buf);
 }
@@ -985,7 +985,7 @@ char *str;
   
   ch = *str;
   if (ch == '~') {
-    str = str + 1;
+    str++;
   }
   x = 0;
   limit = 20 - (short)(g_text_x + 4) / 6;
@@ -996,9 +996,9 @@ char *str;
         str = str + (short)(i + 1);
       }
       else {
-        for (; (str[i] != ' ' && (i != 0)); i = i + -1) {
+        for (; (str[i] != ' ' && (i != 0)); i--) {
         }
-        for (str = str + i; *str == ' '; str = str + 1) {
+        for (str = str + i; *str == ' '; str++) {
         }
       }
       g_wrap_line[i] = 0;
@@ -1013,7 +1013,7 @@ char *str;
       x = (g_font_offsets[(ushort)((byte)str[i] - 0x1f)] -
                 g_font_offsets[(ushort)((byte)str[i] - 0x20)]) + -5 + x;
       limit = 20 - (short)(x + g_text_x + 4) / 6;
-      i = i + 1;
+      i++;
     }
   }
   g_wrap_line[i] = 0;
@@ -1024,15 +1024,15 @@ char *str;
     i = 0;
   }
   else {
-    for (; (str[i] != ' ' && (i != 0)); i = i + -1) {
+    for (; (str[i] != ' ' && (i != 0)); i--) {
     }
     if (i != 0) {
       g_wrap_line[i] = 0;
       draw_text_at_cursor(g_wrap_line);
-      i = i + 1;
+      i++;
     }
     if (g_wrap_line[i] == ' ') {
-      i = i + 1;
+      i++;
     }
     newline();
   }
@@ -1056,7 +1056,7 @@ void newline()
 {
   g_text_col = 0;
   if (g_text_row < 11) {
-    g_text_row = g_text_row + 1;
+    g_text_row++;
   }
   else {
     set_scroll_delay();
@@ -1203,6 +1203,6 @@ LAB_0001e666:
         return;
       }
     }
-    slot = slot + 1;
+    slot++;
   } while( true );
 }

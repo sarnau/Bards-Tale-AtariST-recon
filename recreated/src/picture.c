@@ -78,11 +78,11 @@ void draw_city_scene(short handle)
   huffman_decompress(colors,20);
   huffman_decompress(g_scene_buf,0x1340);
   draw_icon_row();
-  for (i = 0; i < 9; i = i + 1) {
+  for (i = 0; i < 9; i++) {
     g_dungeon_palette[i] = 0;
   }
   mouse_visibility(FALSE);
-  for (i = 0; i < 88; i = i + 1) {
+  for (i = 0; i < 88; i++) {
     *pDst = *(uint *)pRow->pPlanes;
     pDst[1] = *(uint *)(pRow->pPlanes + 4);
     pDst[2] = *(uint *)(pRow->pPlanes + 8);
@@ -97,7 +97,7 @@ void draw_city_scene(short handle)
     pDst[0xb] = *(uint *)(pRow->pPlanes + 0x2c);
     pBits = pRow->pPlanes;
     pDst[0xc] = *(uint *)(pRow->pPlanes + 0x30);
-    pRow = pRow + 1;
+    pRow++;
     pDst[0xd] = *(uint *)(pBits + 0x34);
     pDst = pDst + 0x28;
   }
@@ -155,10 +155,10 @@ void draw_icon_row(void)
     huffman_decompress(dest,(long)len);
     g_anim_base[n] = dest;
     dest = dest + (len / 2) * 2;
-    n = n + 1;
+    n++;
   }
   g_anim_count = n;
-  for (i = 0; i < g_anim_count; i = i + 1) {
+  for (i = 0; i < g_anim_count; i++) {
     g_anim_frames[i] = 0;
     g_anim_pos[i] = g_anim_base[i];
   }
@@ -191,10 +191,10 @@ void step_icon_anim(void)
   short *pStep;
   
   pScreen = g_screen_base;
-  g_anim_tick = g_anim_tick + 1;
+  g_anim_tick++;
   if ((6 < g_anim_tick) && (g_view_flag != FALSE)) {
     g_anim_tick = 0;
-    for (i = 0; i < g_anim_count; i = i + 1) {
+    for (i = 0; i < g_anim_count; i++) {
       pStep = g_anim_pos[i];
       pFrame = g_anim_frames + i;
       due = *pFrame;
@@ -247,28 +247,28 @@ void draw_picture_by_name(char *name)
   (linea_regs.pLa_vars)->nWmode = 0;
   (linea_regs.pLa_vars)->nClip = 0;
   linea_fill_rect();
-  for (i = 0; i < 16; i = i + 1) {
+  for (i = 0; i < 16; i++) {
     if (*name == '^') {
       if (g_fPlural == 0) {
         while ((name = name + 1, *name != '^' && (i < 0x10))) {
           g_title_element.pText[i] = *name;
-          i = i + 1;
+          i++;
         }
         do {
-          name = name + 1;
+          name++;
         } while (*name != '^');
       }
       else {
         do {
-          name = name + 1;
+          name++;
         } while (*name != '^');
         while ((name = name + 1, *name != '^' && (i < 0x10))) {
           g_title_element.pText[i] = *name;
-          i = i + 1;
+          i++;
         }
       }
-      name = name + 1;
-      i = i + -1;
+      name++;
+      i--;
     }
     else if ((g_title_element.pText[i] = *name++) == '\0') break;
   }
@@ -354,10 +354,10 @@ short prompt_cancel_only(short count,void *printer,long a,short a1)
     if (g_wind_msg_arg < 0) {
       switch(g_wind_msg_arg) {
       case -4:
-        g_list_sel = g_list_sel + 1;
+        g_list_sel++;
         break;
       case -3:
-        g_list_sel = g_list_sel + -1;
+        g_list_sel--;
         break;
       case -2:
         g_list_sel = g_list_sel + 9;
@@ -581,7 +581,7 @@ short speed_slider_dialog(void)
                     /* -5 and -7 -- WA_LFPAGE and WA_LFLINE, the left arrow and the trough left of
                        the thumb.  g_scroll_speed goes up, which moves the thumb left, since the
                        position is (9 - g_scroll_speed) * 0x6F. */
-          g_scroll_speed = g_scroll_speed + 1;
+          g_scroll_speed++;
         }
       }
       else {
@@ -692,11 +692,11 @@ LAB_0001f434:
           goto LAB_0001f434;
         }
         if (g_scroll_speed < 9) {
-          g_scroll_speed = g_scroll_speed + 1;
+          g_scroll_speed++;
           print_string("\n<Slower...>\n");
         }
       }
     }
-    i = i + 1;
+    i++;
   } while( true );
 }

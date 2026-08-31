@@ -60,19 +60,19 @@ void load_font(void)
   g_game_font.pDat_table = (ushort *)g_font_data;
   g_game_font.pOff_table = (ushort *)g_font_offsets;
   pFont = g_font_data;
-  for (i = 0; i < 0x580; i = i + 1) {
+  for (i = 0; i < 0x580; i++) {
     g_font_checksum = (uint)*pFont + g_font_checksum;
-    pFont = pFont + 1;
+    pFont++;
   }
   pFont = (byte *)g_font_offsets;
-  for (i = 0; i < 0xe0; i = i + 1) {
+  for (i = 0; i < 0xe0; i++) {
     g_font_checksum = (uint)*pFont + g_font_checksum;
-    pFont = pFont + 1;
+    pFont++;
   }
   pFont = g_icons_data;
-  for (i = 0; i < 0x1cfc; i = i + 1) {
+  for (i = 0; i < 0x1cfc; i++) {
     g_font_checksum = (uint)*pFont + g_font_checksum;
-    pFont = pFont + 1;
+    pFont++;
   }
 }
 
@@ -117,7 +117,7 @@ void blit_glyph(short x,short y,char *text,long spacing)
   lineav->nClip = 0;
   lineav->nDesty = y;
   lineav->nWmode = 7;
-  for (; *text != 0; text = text + 1) {
+  for (; *text != 0; text++) {
     glyph = (ushort)(byte)*text - font->wFirst_ade;
     srcx = font->pOff_table[glyph];
     lineav->nSourcex = srcx;

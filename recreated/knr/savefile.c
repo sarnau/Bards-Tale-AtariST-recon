@@ -35,9 +35,9 @@ BT_DISK flags;
       path[1] = ':';
       while (*filename != '\0') {
         i = (long)at;
-        at = at + 1;
+        at++;
         path[i] = *filename;
-        filename = filename + 1;
+        filename++;
       }
       path[at] = '\0';
                     /* long Rwabs(short rwflag, char *buf, short count, short recno, short dev)
@@ -74,9 +74,9 @@ BT_DISK flags;
     }
     while (*filename != '\0') {
       i = (long)at;
-      at = at + 1;
+      at++;
       path[i] = *filename;
-      filename = filename + 1;
+      filename++;
     }
     path[at] = '\0';
                     /* long Rwabs(short rwflag, char *buf, short count, short recno, short dev)
@@ -146,7 +146,7 @@ BT_DIRENT *ent;
   handle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
   n = 0;
   do {
-    n = n + 1;
+    n++;
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
       res = Fread(handle, 0x11, rec);
@@ -155,7 +155,7 @@ BT_DIRENT *ent;
     } while (retry == FALSE);
   } while ((n < 100) && (rec[0] != '\0'));
   if (rec[0] == '\0') {
-    n = n + -1;
+    n--;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
     Fseek(-0x11, handle, 1);
     ent->bSlot = (byte)n;
@@ -283,7 +283,7 @@ BT_DIRENT *ent;
       res = Fwrite(fhandle, 0x10, buf);
       if (-1 < res) break;
     } while ((disk_error_retry()) == FALSE);
-    slot = slot + 1;
+    slot++;
   } while( true );
 }
 
@@ -364,7 +364,7 @@ BT_DIRENT *ent;
     if ((short)(find_party_member_by_name(names + slot * 0x11)) == 0) {
       load_member_from_disk(names + slot * 0x11,6);
     }
-    slot = slot + 1;
+    slot++;
   }
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(handle);
@@ -402,10 +402,10 @@ LAB_0001c570:
       Fclose(sVar4);
       if (local_22 < 100) {
         local_8 = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
-        for (local_22 = 0; name[local_22] != '\0'; local_22 = local_22 + 1) {
+        for (local_22 = 0; name[local_22] != '\0'; local_22++) {
           local_8[local_22] = name[local_22];
         }
-        for (; local_22 < 0xf; local_22 = local_22 + 1) {
+        for (; local_22 < 0xf; local_22++) {
           local_8[local_22] = ' ';
         }
         sVar4 = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
@@ -445,9 +445,9 @@ register long n;
       return 1;
     }
     if ((short)*a != (short)*b) break;
-    at = at + 1;
-    b = b + 1;
-    a = a + 1;
+    at++;
+    b++;
+    a++;
   }
   return 0;
 }
@@ -495,7 +495,7 @@ void delete_member_from_disk()
           at = 0;
           while (at < 0x11) {
             rec[at] = '\0';
-            at = at + 1;
+            at++;
           }
           do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */

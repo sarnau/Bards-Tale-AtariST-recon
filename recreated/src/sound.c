@@ -20,7 +20,7 @@ void sound_driver_tick(void)
   short ch;
   ushort op;
   
-  for (ch = 0; ch < 3; ch = ch + 1) {
+  for (ch = 0; ch < 3; ch++) {
     pCh = g_snd_channels + ch;
     if ((g_snd_channels[ch].pInstrument)->nVibrato_rate == 0) {
       g_snd_channels[ch].nVibrato_pos = 0;

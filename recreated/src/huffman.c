@@ -111,12 +111,12 @@ short huffman_decompress(void *dest,long count)
       mask = mask >> 1;
       if (mask == 0) {
         mask = 0x80;
-        pAt = pAt + 1;
+        pAt++;
         bits = *pAt;
       }
     }
     *(char *)dest = (char)pNode->nValue;
-    done = done + 1;
+    done++;
     dest = (void *)((long)dest + 1);
   } while( true );
 }
@@ -236,7 +236,7 @@ HUFF_NODE * huffman_alloc_node(void)
   
   a = g_huff_node_count;
   if (g_huff_node_count < 0x300) {
-    g_huff_node_count = g_huff_node_count + 1;
+    g_huff_node_count++;
     off = a * 10;
     pNode = (HUFF_NODE *)((long)&g_huff_nodes[0].pLeft + off);
     *(uint *)((long)&g_huff_nodes[0].pRight + off) = 0;

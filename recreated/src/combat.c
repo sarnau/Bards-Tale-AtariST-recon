@@ -62,7 +62,7 @@ short combat_round(void)
     mouse_visibility(FALSE);
     roll_combat_initiative();
     g_text_row = 11;
-    for (g_init_step = -1; g_init_step != '\0'; g_init_step = g_init_step + -1) {
+    for (g_init_step = -1; g_init_step != '\0'; g_init_step--) {
       for (g_spell_caster_slot = 0; g_spell_caster_slot < 7;
           g_spell_caster_slot = g_spell_caster_slot + 1) {
         if ((g_party_init[g_spell_caster_slot] != g_init_step) ||
@@ -282,7 +282,7 @@ LAB_000139ea:
           g_unread_word = 0;
         }
       }
-      for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group = g_attacker_group + 1) {
+      for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group++) {
         if ((g_monster_group_count[g_attacker_group] != 0) &&
            (g_group_blind[g_attacker_group] == 0)) {
           (*(uint *)((char *)&g_monster_group_type + 4)) = g_monster_init + g_attacker_group * 100;
@@ -328,7 +328,7 @@ LAB_000139ea:
     if (g_random_target != 0) {
       return 0xff;
     }
-    for (group = 0; group < 4; group = group + 1) {
+    for (group = 0; group < 4; group++) {
       if (g_monster_group_count[group] != 0) goto LAB_00013220;
     }
     res = party_can_act();
@@ -365,7 +365,7 @@ LAB_00013c3a:
     start_bard_song(tune,g_song_arg);
   }
   redraw_status_area();
-  for (i = 0; i < 4; i = i + 1) {
+  for (i = 0; i < 4; i++) {
     g_monster_group_count[i] = 0;
     g_monster_group_type[i] = 0;
   }
@@ -398,16 +398,16 @@ void reset_combat_state(void)
   byte *pHp;
   
   pHp = g_monster_hp;
-  for (i = 0; i < 400; i = i + 1) {
+  for (i = 0; i < 400; i++) {
     *pHp = 0;
-    pHp = pHp + 1;
+    pHp++;
   }
-  for (i = 0; i < 7; i = i + 1) {
+  for (i = 0; i < 7; i++) {
     g_slot_weapon_bonus[i] = 0;
     g_slot_attr_bonus[i] = 0;
     g_slot_protection[i] = 0;
   }
-  for (i = 0; i < 4; i = i + 1) {
+  for (i = 0; i < 4; i++) {
     g_actor_effect[1] = 0;
     g_group_song_effect[i] = 0;
     g_monster_ac_mod[i] = 0;
@@ -415,7 +415,7 @@ void reset_combat_state(void)
     g_monster_hit_bonus[i] = 0;
     g_group_summoned[i] = 0;
   }
-  for (i = 0; i < 0x10; i = i + 1) {
+  for (i = 0; i < 0x10; i++) {
     g_kill_count[i] = 0;
     g_kill_type[i] = 0;
   }
@@ -585,7 +585,7 @@ LAB_000140f6:
     at = 0;
     while ((at < g_monster_group_count[which] &&
            ((g_monster_init[(long)(short)at + (uint)which * 100] & 1) == 0))) {
-      at = at + 1;
+      at++;
     }
     g_monster_init[(long)(short)at + (uint)which * 100] =
          g_monster_init[(long)(short)at + (uint)which * 100] & 0xfe;
@@ -598,7 +598,7 @@ LAB_000140f6:
                     /* MATK_NONE -- nothing to apply; returns 0.  MATK_AGE also lands here when the
                        target is slot 0, after clearing g_monster_special. */
     }
-    for (; at < g_monster_group_count[which]; at = at + 1) {
+    for (; at < g_monster_group_count[which]; at++) {
       g_monster_hp[(long)(short)at + (uint)which * 100] =
            g_monster_hp[(long)(short)(at + 1) + (uint)which * 100];
       g_monster_init[(long)(short)at + (uint)which * 100] =
@@ -609,7 +609,7 @@ LAB_000140f6:
     if (left == 0) {
       g_group_summoned[which] = 0;
     }
-    for (at = 0; (short)at < 0x10; at = at + 1) {
+    for (at = 0; (short)at < 0x10; at++) {
       if ((g_kill_type[(short)at] == 0) ||
          (g_kill_type[(short)at] == g_monster_group_type[which])) {
         g_kill_type[(short)at] = g_monster_group_type[which];
@@ -711,11 +711,11 @@ ushort pick_random_target(ushort mask)
            ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_DEAD) !=
             0)) || ((g_characters[g_party_slot_to_char[(short)pick]].status &
                     ST_STONED) != 0))))) {
-    tries = tries + -1;
+    tries--;
     if (tries == 0) {
       return 1;
     }
-    pick = pick + 1;
+    pick++;
     if ((6 < (short)pick) || ((mask < 4 && (3 < (short)pick)))) {
       pick = 0;
     }
@@ -733,7 +733,7 @@ void monsters_advance(void)
   short hdPrev;
   short group;
   
-  for (group = 3; 0 < group; group = group + -1) {
+  for (group = 3; 0 < group; group--) {
     if (g_monster_group_count[group] != 0) {
       hd = g_monster_hd[g_monster_group_type[group]] & 0x1f;
       hdPrev = g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f;
@@ -792,14 +792,14 @@ BOOL16 bard_play_tune_travel(void)
       g_eff_song_misc = g_level_song_spell[g_dungeon_level] + g_eff_song_misc;
     }
     else if (tune == 2) {
-      for (group = 0; group < 4; group = group + 1) {
+      for (group = 0; group < 4; group++) {
         g_group_song_effect[(short)group] =
              g_level_song_spell[g_dungeon_level] +
              g_group_song_effect[(short)group];
       }
     }
     else if (tune == 3) {
-      for (group = 0; group < 7; group = group + 1) {
+      for (group = 0; group < 7; group++) {
         if (((g_characters[g_party_slot_to_char[(short)group]].status &
              (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
            (g_characters[g_party_slot_to_char[(short)group]].nHp <
@@ -889,11 +889,11 @@ LAB_00014efc:
         init = 0xff;
       }
       g_party_init[(short)slot] = (byte)init;
-      slot = slot + 1;
+      slot++;
     }
   }
   else {
-    for (slot = 0; (short)slot < 7; slot = slot + 1) {
+    for (slot = 0; (short)slot < 7; slot++) {
       g_party_init[(short)slot] = 0;
     }
     g_eff_blind = '\0';
@@ -904,10 +904,10 @@ LAB_00014efc:
     roll = Random();
     g_party_init[0] = ((byte)roll & 0x1f) + ((byte)st & 0x1f) * '\x04';
   }
-  for (group = 0; group <= g_group_count; group = group + 1) {
+  for (group = 0; group <= g_group_count; group++) {
     if (g_monster_group_type[(short)group] != 0) {
       hd = g_monster_hd[g_monster_group_type[(short)group]];
-      for (n = 0; n < g_monster_group_count[(short)group]; n = n + 1) {
+      for (n = 0; n < g_monster_group_count[(short)group]; n++) {
                     /* long Random(void)   [XBIOS $11] */
         roll = Random();
         raw = (hd & 0x1f) * 4 + ((ushort)roll & 0x1f);
@@ -993,9 +993,9 @@ void roll_attributes_for_race(BT_RACE race)
       *pRow = '?';
       pRow[1] = '?';
       pSpell = g_race_attack_spell + (short)(race << 2);
-      for (at = 0; at < 4; at = at + 1) {
+      for (at = 0; at < 4; at++) {
         g_characters[g_party_slot_to_char[0]].pItems[at] = (ushort)*pSpell;
-        pSpell = pSpell + 1;
+        pSpell++;
       }
       g_characters[g_party_slot_to_char[0]].wSt = g_monster_hd[(short)race];
       g_characters[g_party_slot_to_char[0]].race = race;
@@ -1015,16 +1015,16 @@ LAB_00015292:
       done = n != '\0';
       n = next;
       if (done) goto LAB_00015292;
-      pName = pName + 1;
-      at = at + -1;
+      pName++;
+      at--;
       pDst = pRow;
     }
     else {
       *pRow = *pName;
-      pName = pName + 1;
+      pName++;
       pDst = pRow + 1;
     }
-    at = at + 1;
+    at++;
     pRow = pDst;
   } while( true );
 }
@@ -1053,7 +1053,7 @@ short check_special_slot(void)
     g_summon_expired = 0;
     g_characters[g_party_slot_to_char[0]].status = ST_EMPTY;
   }
-  for (src_group = 1; src_group < 7; src_group = src_group + 1) {
+  for (src_group = 1; src_group < 7; src_group++) {
     if (((g_characters[g_party_slot_to_char[src_group]].status &
          (ST_PARALYSED|ST_STONED|ST_DEAD)) != 0) &&
        (g_characters[g_party_slot_to_char[src_group]].wIsDoppleganger != 0)) {
@@ -1076,10 +1076,10 @@ short check_special_slot(void)
       }
       pSrc = g_monster_hp + src_group * 100;
       pDst = g_monster_hp + dst_group * 100;
-      for (n = 0; n < 100; n = n + 1) {
+      for (n = 0; n < 100; n++) {
         *pDst = *pSrc;
-        pSrc = pSrc + 1;
-        pDst = pDst + 1;
+        pSrc++;
+        pDst++;
       }
       g_monster_group_count[dst_group] = g_monster_group_count[src_group];
       g_monster_group_type[dst_group] = g_monster_group_type[src_group];
@@ -1140,13 +1140,13 @@ void award_treasure_and_xp(void)
   }
   load_bpics(BPIC_TREASURE);
   draw_picture_by_name("Treasure!");
-  for (at = 0; at < 7; at = at + 1) {
+  for (at = 0; at < 7; at++) {
     *(byte *)((long)vdi_ptsin + at + 0x100) = 0;
   }
   gold_total = 0;
   xp_total = 0;
   nItems = 0;
-  for (at = 0; at < 0x10; at = at + 1) {
+  for (at = 0; at < 0x10; at++) {
     if ((g_kill_type[at] != 0) && (g_kill_count[at] != 0)) {
       xp = g_monster_xp[g_kill_type[at]];
       if (0xf < g_kill_type[at]) {
@@ -1155,11 +1155,11 @@ void award_treasure_and_xp(void)
       from_level = g_level_gold_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
       roll = Random();
-      for (n = 1; n <= g_kill_count[at]; n = n + 1) {
+      for (n = 1; n <= g_kill_count[at]; n++) {
                     /* long Random(void)   [XBIOS $11] */
         chance = Random();
         if ((chance & 7) == 0) {
-          nItems = nItems + 1;
+          nItems++;
         }
         xp_total = (short)xp + xp_total;
         if (g_trap_type == CHEST_TRAP_NONE) {
@@ -1175,7 +1175,7 @@ void award_treasure_and_xp(void)
   print_number(xp_each,0);
   print_string(" experience points for valor and battle knowledge, and ");
   gold_each = gold_total / (long)nAlive;
-  for (slot = 1; (short)slot < 7; slot = slot + 1) {
+  for (slot = 1; (short)slot < 7; slot++) {
     if ((g_characters[g_party_slot_to_char[(short)slot]].status &
         (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
       add_experience(slot,xp_each);
@@ -1217,14 +1217,14 @@ void award_treasure_and_xp(void)
       while (((g_characters[g_party_slot_to_char[target]].status &
               (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
              (item_slot = find_item_slot(target,item), (short)item_slot == 0))) {
-        target = target + -1;
+        target--;
         if (target == 0) {
           target = 6;
         }
         if (tries == 6) {
           return;
         }
-        tries = tries + 1;
+        tries++;
       }
       print_string("\n");
       pick_party_member(target);
@@ -1254,7 +1254,7 @@ void party_dissention(void)
   short group;
   
   clear_requester();
-  for (group = 0; (group < 4 && (g_monster_group_count[group] == 0)); group = group + 1) {
+  for (group = 0; (group < 4 && (g_monster_group_count[group] == 0)); group++) {
   }
   if (group < 4) {
                     /* long Random(void)   [XBIOS $11] */
@@ -1308,7 +1308,7 @@ LAB_00015acc:
     fCanAct = 1;
   }
   else {
-    for (i = 1; i < 7; i = i + 1) {
+    for (i = 1; i < 7; i++) {
       if (((g_characters[g_party_slot_to_char[i]].status &
            (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
          ((g_characters[g_party_slot_to_char[i]].wIsHostile != 0 ||
@@ -1329,12 +1329,12 @@ void memswap(byte *a,byte *b,short n)
   byte t;
   short at;
   
-  for (at = 0; at < n; at = at + 1) {
+  for (at = 0; at < n; at++) {
     t = *a;
     *a = *b;
     *b = t;
-    b = b + 1;
-    a = a + 1;
+    b++;
+    a++;
   }
 }
 
@@ -1474,7 +1474,7 @@ LAB_00015c92:
             keys[nOptions] = 'B';
             print_string("Bard song\n");
             mask = mask | 8;
-            nOptions = nOptions + 1;
+            nOptions++;
           }
           print_string("\nSelect an option.");
           do {
@@ -1486,10 +1486,10 @@ LAB_00015c92:
               key = (nOptions - ((g_text_row - 2) - (key - INPUT_MENU_1))) + -1;
               key = (BT_INPUT)keys[(short)key];
             }
-            for (action = 0; action < 7; action = action + 1) {
+            for (action = 0; action < 7; action++) {
               if (key == g_action_keys[action]) {
                 if ((g_action_mask[action] == 0) || ((mask & g_action_mask[action]) != 0)) {
-                  action = action + 1;
+                  action++;
                   g_party_action[slot] = (BT_COMBAT_ACTION)action;
                   if (g_party_action[slot] == ACT_USE_ITEM) {
                     clear_requester();
@@ -1585,7 +1585,7 @@ LAB_00016346:
       if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) break;
       if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
         clear_requester();
-        for (action = 0; action < 7; action = action + 1) {
+        for (action = 0; action < 7; action++) {
           if (g_party_action[action] == ACT_PARTY_ATTACK) {
             g_party_action[action] = ACT_ATTACK_FOES;
           }
@@ -1645,7 +1645,7 @@ LAB_0001644c:
   }
 LAB_00016478:
   g_unread_word = 0;
-  slot = slot + 1;
+  slot++;
   goto LAB_00015c88;
 }
 
@@ -1730,7 +1730,7 @@ BOOL16 prompt_member_number(short a1)
       (g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) != 0)))) {
     if ((0x10d < (short)key) && ((short)key < 0x11a)) {
       key = key - INPUT_MENU_1;
-      for (n = 0; n < 4; n = n + 1) {
+      for (n = 0; n < 4; n++) {
         if (g_group_keys[(short)n] == key) {
           key = n + 0x41;
           break;
@@ -1848,7 +1848,7 @@ LAB_00016b14:
   for (blow = 0;
       blow <=
       g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-      wPossessed_flag; blow = blow + 1) {
+      wPossessed_flag; blow++) {
     roll = roll_dice(g_dice_mask[(short)effect >> 5] + 1,((byte)effect & 0x1f) + 1,0);
     g_damage_total =
          (long)(short)(g_slot_attr_bonus[g_spell_caster_slot] +
@@ -1883,7 +1883,7 @@ short find_instrument(short party_slot)
     item = g_characters[g_party_slot_to_char[party_slot]].pItems[at];
     if (((g_item_type_by_id[(short)(item & 0xff)] == ITEM_INSTRUMENT) && ((item & 0x8000) != 0))
        && ((item & 0x3000) == 0)) break;
-    at = at + 1;
+    at++;
   }
   return item & 0xff;
 }
@@ -1992,7 +1992,7 @@ short find_last_active_member(void)
          (((g_characters[g_party_slot_to_char[slot]].status &
            (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
           (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0))))) {
-    slot = slot + -1;
+    slot--;
   }
   g_random_target = (byte)slot;
   return slot;
@@ -2016,7 +2016,7 @@ ushort find_item_of_class(ushort a,ushort b)
     slot = (uint)b;
     item = g_characters[g_party_slot_to_char[slot]].pItems[at];
     if (((g_item_type_by_id[(short)(item & 0xff)] & 0xf) == a) && ((item & 0x8000) != 0)) break;
-    at = at + 1;
+    at++;
   }
   return item & 0xff;
 }
@@ -2145,7 +2145,7 @@ short find_equipped_item_of_power(short party_slot,ushort power)
   short at;
   
   if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
-    for (at = 0; at < 8; at = at + 1) {
+    for (at = 0; at < 8; at++) {
       item = g_characters[g_party_slot_to_char[party_slot]].pItems[at];
       if (((item & 0x8000) != 0) && (g_item_power_by_id[(short)(item & 0xff)] == power)) {
         return g_item_power_by_id[(short)(item & 0xff)];
@@ -2165,7 +2165,7 @@ void apply_poison_damage(void)
   short slot;
   
   fAny = false;
-  for (slot = 0; slot < 8; slot = slot + 1) {
+  for (slot = 0; slot < 8; slot++) {
     if (((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) &&
        ((g_characters[g_party_slot_to_char[slot]].status & ST_POISONED) != 0)) {
       g_characters[g_party_slot_to_char[slot]].nHp =
@@ -2206,7 +2206,7 @@ void spell_heal_restore(void)
     roll_spell_damage();
   }
   else {
-    for (slot = 0; slot < 7; slot = slot + 1) {
+    for (slot = 0; slot < 7; slot++) {
       g_current_actor = (byte)slot;
       if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
         roll_spell_damage();
@@ -2288,7 +2288,7 @@ short spell_spellbind(void)
           return redraw_status_area2();
         }
         if (g_monster_hp[(long)at + (short)group * 100] != 0) break;
-        at = at + 1;
+        at++;
       }
       who = g_party_slot_to_char[0];
       hp = g_monster_hp[(long)at + (short)group * 100];
@@ -2686,7 +2686,7 @@ short spell_damage_undead_demon(void)
     else {
       at = 0xb;
     }
-    for (n = 0; n < 0xb; n = n + 1) {
+    for (n = 0; n < 0xb; n++) {
       if (kind == g_undead_types[at]) {
         if ((g_spell_index == SPELL_W_REDE) || (g_spell_index == SPELL_W_DMST)) {
           spell_damage_group();
@@ -2699,7 +2699,7 @@ short spell_damage_undead_demon(void)
         }
         goto LAB_00017bae;
       }
-      at = at + 1;
+      at++;
     }
     print_string(" but it fizzles!\n\n");
     refresh_cast_row(g_caster_slot);
@@ -2742,7 +2742,7 @@ short spell_damage_one_foe(void)
     g_damage_total = 0;
     g_monster_special = MATK_NONE;
     level = g_characters[g_party_slot_to_char[g_caster_slot]].wLevel;
-    for (n = 1; n <= g_spell_param[(short)g_spell_index]; n = n + 1)
+    for (n = 1; n <= g_spell_param[(short)g_spell_index]; n++)
     {
       res = roll_dice(4,level + 1,0);
       g_damage_total = (long)res + g_damage_total;
@@ -3037,7 +3037,7 @@ next_group:
         refresh_after_message();
         return 0;
       }
-      g_current_actor = g_current_actor + 1;
+      g_current_actor++;
       if (g_current_actor == 0x84) {
         if (nAnnounced == 0) {
           redraw_status_area2();
@@ -3059,7 +3059,7 @@ announce_group:
       }
       goto next_group;
     }
-    nAnnounced = nAnnounced + 1;
+    nAnnounced++;
     print_string(" at ");
     fSingle = g_targets_left < 2;
     if (fSingle) {
@@ -3311,7 +3311,7 @@ short spell_disbelieve(void)
   if (g_caster_slot < 0x80) {
     g_eff_disbelieve = g_spell_param[(short)g_spell_index];
     if (g_eff_disbelieve == 0xff) {
-      for (slot = 1; slot < 7; slot = slot + 1) {
+      for (slot = 1; slot < 7; slot++) {
         if (((g_characters[g_party_slot_to_char[(short)slot]].status &
              ST_EMPTY) == 0) &&
            (g_characters[g_party_slot_to_char[(short)slot]].
@@ -3319,10 +3319,10 @@ short spell_disbelieve(void)
           pSrc = "DOPPLEGANGER   ";
           pDst = g_cast_rows[g_party_slot_to_char[(short)slot]]
                     .pText;
-          for (n = 0; n < 0xf; n = n + 1) {
+          for (n = 0; n < 0xf; n++) {
             *pDst = *pSrc;
-            pSrc = pSrc + 1;
-            pDst = pDst + 1;
+            pSrc++;
+            pDst++;
           }
         }
       }
@@ -3330,7 +3330,7 @@ short spell_disbelieve(void)
     res = redraw_status_area2();
   }
   else {
-    g_summon_expired = g_summon_expired + 1;
+    g_summon_expired++;
     redraw_status_area2();
     res = 0;
   }
@@ -3387,9 +3387,9 @@ short spell_summon_special(void)
       if (monster_id < 6) {
         pNpc = g_summon_npc_ptrs[monster_id >> 1];
         pRow = g_cast_rows[g_party_slot_to_char[0]].pText;
-        for (at = 0; (short)at < 0x10; at = at + 1) {
+        for (at = 0; (short)at < 0x10; at++) {
           *pRow = pNpc->pName[(short)at];
-          pRow = pRow + 1;
+          pRow++;
         }
         pRow[0x12] = '-';
         pRow[0x13] = '-';
@@ -3399,7 +3399,7 @@ short spell_summon_special(void)
         else {
           g_characters[g_party_slot_to_char[0]].status = 0x8000;
         }
-        for (at = 0; (short)at < 4; at = at + 1) {
+        for (at = 0; (short)at < 4; at++) {
           g_characters[g_party_slot_to_char[0]].pItems[(short)at] =
                (ushort)pNpc->pItems[(short)at];
         }
@@ -3435,7 +3435,7 @@ short spell_summon_special(void)
         g_characters[g_party_slot_to_char[0]].status =
              g_characters[g_party_slot_to_char[0]].status | 0x4000;
       }
-      for (at = 1; (short)at < 7; at = at + 1) {
+      for (at = 1; (short)at < 7; at++) {
         if ((g_party_action[(short)at] == ACT_ATTACK_FOES) &&
            (g_party_spell[(short)at] == 0)) {
           g_party_action[(short)at] = ACT_DEFEND;
@@ -3583,13 +3583,13 @@ LAB_00019078:
       }
       if ((key == INPUT_MENU_5) || (key == 0x55)) goto LAB_000190aa;
       if (key == INPUT_KEY_DOWN) {
-        at = at + 1;
+        at++;
         if (2 < at) goto LAB_00019078;
         goto LAB_00018db4;
       }
     } while (key != INPUT_KEY_UP);
     done = at < 1;
-    at = at + -1;
+    at--;
     if (done) {
 LAB_000190aa:
       at = 2;
@@ -3736,8 +3736,8 @@ LAB_00019382:
       g_fPlural = 0;
       goto LAB_00019382;
     }
-    pick = pick + 1;
-    tries = tries + -1;
+    pick++;
+    tries--;
     if (tries == 0) {
       return 0;
     }
@@ -3757,7 +3757,7 @@ short find_item_slot(short party_slot,BT_ITEM item)
   uVar1 = 0;
   iVar2 = 0;
   if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
-    for (local_6 = 0; uVar1 = (ushort)((uint)iVar2 >> 0x10), local_6 < 8; local_6 = local_6 + 1) {
+    for (local_6 = 0; uVar1 = (ushort)((uint)iVar2 >> 0x10), local_6 < 8; local_6++) {
       iVar2 = local_6 * 2 + g_party_slot_to_char[party_slot] * 100;
       if (g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] == 0) {
         g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] = item;
@@ -3776,7 +3776,7 @@ void refresh_all_cast_rows(void)
 {
   short slot;
   
-  for (slot = 0; slot < 7; slot = slot + 1) {
+  for (slot = 0; slot < 7; slot++) {
     if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
       calc_initiative(slot);
     }
@@ -3808,8 +3808,8 @@ short strlen(char *s)
   
   n = 0;
   while (*s != '\0') {
-    n = n + 1;
-    s = s + 1;
+    n++;
+    s++;
   }
   return n;
 }
@@ -3833,7 +3833,7 @@ void print_item_list(short party_slot)
 {
   ushort i;
   
-  for (i = 0; i < 8; i = i + 1) {
+  for (i = 0; i < 8; i++) {
     print_item_slot_line(i,party_slot);
   }
 }
@@ -3979,7 +3979,7 @@ void regen_spell_points_tick(void)
         g_characters[g_party_slot_to_char[(short)slot]].wSp_max)) {
       g_characters[g_party_slot_to_char[(short)slot]].wSp =
            g_characters[g_party_slot_to_char[(short)slot]].wSp + 1;
-      n = n + 1;
+      n++;
     }
     if (((g_song_active == false) || (slot != g_song_bard_slot)) ||
        (g_song_tune != TUNE_BADHR_KILNFEST)) {
@@ -4000,10 +4000,10 @@ LAB_00019930:
         rate = g_party_slot_to_char[(short)slot] * 100;
         g_characters[g_party_slot_to_char[(short)slot]].nHp =
              g_characters[g_party_slot_to_char[(short)slot]].nHp + 1;
-        n = n + 1;
+        n++;
       }
     }
-    slot = slot + 1;
+    slot++;
   } while( true );
 }
 
@@ -4025,9 +4025,9 @@ short print_monster_groups(void)
     g_fPlural = g_monster_group_count[(short)group] - 1;
     print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)group] - 1)]);
     print_string("\n");
-    group = group + 1;
+    group++;
   }
-  for (; group < 4; group = group + 1) {
+  for (; group < 4; group++) {
     g_group_keys[(short)group] = 0xff;
   }
   print_string("\n");
@@ -4104,7 +4104,7 @@ void remove_item_at(short item_index)
 {
   short at;
   
-  for (at = item_index; at < 7; at = at + 1) {
+  for (at = item_index; at < 7; at++) {
     g_characters[g_party_slot_to_char[g_caster_slot]].pItems[at]
          = g_characters[g_party_slot_to_char[g_caster_slot]].pItems
            [(short)(at + 1)];
@@ -4135,7 +4135,7 @@ short find_last_able_member(void)
   i = 6;
   while ((0 < i && ((g_characters[g_party_slot_to_char[i]].status &
                     (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0))) {
-    i = i + -1;
+    i--;
   }
   return i;
 }
@@ -4179,7 +4179,7 @@ BOOL16 doppleganger_joins_party(void)
   i = 1;
   while ((i < 7 && ((g_characters[g_party_slot_to_char[i]].status & ST_EMPTY) == 0)))
   {
-    i = i + 1;
+    i++;
   }
   if (i < 7) {
     do {
@@ -4219,10 +4219,10 @@ void memcpy(byte *src,byte *dst,short n)
 {
   short i;
   
-  for (i = 0; i < n; i = i + 1) {
+  for (i = 0; i < n; i++) {
     *dst = *src;
-    src = src + 1;
-    dst = dst + 1;
+    src++;
+    dst++;
   }
 }
 
@@ -4327,7 +4327,7 @@ short find_last_member(void)
   member = 6;
   while ((0 < member &&
          ((g_characters[g_party_slot_to_char[member]].status & ST_EMPTY) != 0))) {
-    member = member + -1;
+    member--;
   }
   return member;
 }
@@ -4419,17 +4419,17 @@ void bard_song_effect(void)
           g_monster_group_count[g_gen_group] = 99;
         }
       }
-      for (j = 0; j < g_monster_group_count[g_gen_group]; j = j + 1) {
+      for (j = 0; j < g_monster_group_count[g_gen_group]; j++) {
         group = g_gen_group;
         hp = roll_monster_hp(g_monster_group_type[g_gen_group]);
         g_monster_hp[(long)(short)j + (short)group * 100] = (byte)hp;
       }
       if (g_group_count <= g_gen_group) break;
-      g_gen_group = g_gen_group + 1;
+      g_gen_group++;
     }
   }
   else {
-    for (i = 0; (short)i < 4; i = i + 1) {
+    for (i = 0; (short)i < 4; i++) {
       g_monster_group_count[(short)i] = 0;
       g_monster_group_type[(short)i] = 0;
     }
@@ -4481,7 +4481,7 @@ void list_hostile_party_members(void)
     pcMsg = "\nhostile party members!\n\n";
   }
   else {
-    for (group = 0; group < 4; group = group + 1) {
+    for (group = 0; group < 4; group++) {
       if (g_monster_group_count[group] == 0) {
         print_string(".\n\n");
         break;

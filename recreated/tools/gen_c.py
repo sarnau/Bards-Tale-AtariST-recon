@@ -2783,6 +2783,29 @@ def check_late_used():
         len(dead), "\n".join("  " + repr(d[:90]) for d in dead))
 
 
+# x = x + 1 as a statement is three instructions -- load, addq, store -- and
+# the program has one, addq.w #1 straight to the slot.  advance_level settles
+# which spelling produces which: attribs[nCandidates++] compiles to
+# move -48(a6),d0 / addq $1,-48(a6), the memory form, in the same module.
+# So the original wrote ++ and -- where the decompiler writes the long way
+# round.  321 places, two instructions each.
+STEP_STMT = re.compile(r"(?m)^(\s*)([A-Za-z_]\w*) = \2 \+ (-?1);\s*$")
+STEP_FOR = re.compile(r"([;(] ?)([A-Za-z_]\w*) = \2 \+ (-?1)\)")
+STEP_SEEN = []
+
+
+def step_operators(text):
+    """x = x + 1 back to x++, as a statement and as a for step."""
+    def one(m):
+        return "%s%s%s;" % (m.group(1), m.group(2), "++" if m.group(3) == "1" else "--")
+    def step(m):
+        return "%s%s%s)" % (m.group(1), m.group(2), "++" if m.group(3) == "1" else "--")
+    text, a = STEP_STMT.subn(one, text)
+    text, b = STEP_FOR.subn(step, text)
+    STEP_SEEN.append(a + b)
+    return text
+
+
 LINEA_SEEN = []
 
 
@@ -4553,9 +4576,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return step_operators(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))
 
 
 
