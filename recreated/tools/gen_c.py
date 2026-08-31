@@ -3326,6 +3326,37 @@ def step_operators(text):
     return text
 
 
+def status_effect_locals(text):
+    """apply_status_effect keeps one word, and it is the loop counter.
+
+    andi.w #0x7f,(0x8,A6): the routine masks its own parameter and uses it for
+    the rest of the monster arm, so the masked value never needed a name -- and
+    Ghidra gave the switch selector the same name over again, two live ranges
+    of one variable standing for two things the program does not keep.  The
+    group count is decremented in place, subq.b #1 / bne, and the branch reads
+    the flags the decrement set."""
+    sig = "short apply_status_effect(ushort target)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    m = re.compile(r"^\}$", re.M).search(text, a)
+    b = m.end()
+    body = text[a:b]
+    for old, new in (
+            ("        which = (ushort)g_monster_special;\n        switch(which) {",
+             "        switch(g_monster_special) {"),
+            ("    which = target & 0x7f;", "    target &= 0x7f;"),
+            ("    left = g_monster_group_count[which] - 1;\n"
+             "    g_monster_group_count[which] = left;\n"
+             "    if (left == 0) {",
+             "    if (--g_monster_group_count[which] == 0) {"),
+            ("  byte left;\n", ""),
+            ("  ushort which;\n", "")):
+        assert old in body, "apply_status_effect: %r" % old[:60]
+        body = body.replace(old, new, 1)
+    return text[:a] + re.sub(r"\bwhich\b", "target", body) + text[b:]
+
+
 def drop_dead_locals(text, names):
     """Remove declarations of `names` that nothing in their function reads.
 
@@ -5209,9 +5240,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))
 
 
 

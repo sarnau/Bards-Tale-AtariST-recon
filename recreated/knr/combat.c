@@ -453,8 +453,6 @@ void reset_combat_state()
 short apply_status_effect(target)
 ushort target;
 {
-  byte left;
-  ushort which;
   ushort at;
   
   if ((target & 0x80) == 0) {
@@ -483,8 +481,7 @@ switchD_00014112_caseD_7:
       else {
         if (g_monster_special != MATK_POSSESS) goto LAB_0001459c;
 LAB_000140f6:
-        which = (ushort)g_monster_special;
-        switch(which) {
+        switch(g_monster_special) {
         case 0:
           return 0;
         case 1:
@@ -512,7 +509,7 @@ LAB_000140f6:
         case 4:
                     /* MATK_AGE -- copies all five attributes into their _base backups and sets
                        every one to 1, then sets ST_OLD.  It runs only when ST_OLD is not already
-                       set, which is what stops a second hit from overwriting the backups with the
+                       set, target is what stops a second hit from overwriting the backups with the
                        ruined values. */
           if ((g_characters[g_party_slot_to_char[target]].status & ST_OLD) == 0) {
             if (target == 0) {
@@ -541,7 +538,7 @@ LAB_000140f6:
         case 5:
                     /* MATK_POSSESS -- hit points to 100, ST_POSSESSED set and ST_DEAD cleared, so a
                        dead character can be possessed back onto their feet.  When the caster is a
-                       monster (bit 7 of g_caster_slot) it also sets wIsHostile, which is what makes
+                       monster (bit 7 of g_caster_slot) it also sets wIsHostile, target is what makes
                        party_can_act refuse and takes the Run option away. */
           g_characters[g_party_slot_to_char[target]].nHp = 100;
           if ((g_caster_slot & 0x80) != 0) {
@@ -574,50 +571,48 @@ LAB_000140f6:
     }
   }
   else {
-    which = target & 0x7f;
-    if (g_monster_group_count[which] == 0) {
+    target &= 0x7f;
+    if (g_monster_group_count[target] == 0) {
       return 0;
     }
     at = 0;
-    while ((at < g_monster_group_count[which] &&
-           ((g_monster_init[(long)(short)at + (uint)which * 100] & 1) == 0))) {
+    while ((at < g_monster_group_count[target] &&
+           ((g_monster_init[(long)(short)at + (uint)target * 100] & 1) == 0))) {
       at++;
     }
-    g_monster_init[(long)(short)at + (uint)which * 100] =
-         g_monster_init[(long)(short)at + (uint)which * 100] & 0xfe;
+    g_monster_init[(long)(short)at + (uint)target * 100] =
+         g_monster_init[(long)(short)at + (uint)target * 100] & 0xfe;
     if ((g_monster_special < MATK_STONE) &&
        (g_monster_special = MATK_NONE,
-       g_damage_total < g_monster_hp[(long)(short)at + (uint)which * 100])) {
-      g_monster_hp[(long)(short)at + (uint)which * 100] =
-           g_monster_hp[(long)(short)at + (uint)which * 100] - (char)g_damage_total;
+       g_damage_total < g_monster_hp[(long)(short)at + (uint)target * 100])) {
+      g_monster_hp[(long)(short)at + (uint)target * 100] =
+           g_monster_hp[(long)(short)at + (uint)target * 100] - (char)g_damage_total;
       return 0;
                     /* MATK_NONE -- nothing to apply; returns 0.  MATK_AGE also lands here when the
                        target is slot 0, after clearing g_monster_special. */
     }
-    for (; at < g_monster_group_count[which]; at++) {
-      g_monster_hp[(long)(short)at + (uint)which * 100] =
-           g_monster_hp[(long)(short)(at + 1) + (uint)which * 100];
-      g_monster_init[(long)(short)at + (uint)which * 100] =
-           g_monster_init[(long)(short)(at + 1) + (uint)which * 100];
+    for (; at < g_monster_group_count[target]; at++) {
+      g_monster_hp[(long)(short)at + (uint)target * 100] =
+           g_monster_hp[(long)(short)(at + 1) + (uint)target * 100];
+      g_monster_init[(long)(short)at + (uint)target * 100] =
+           g_monster_init[(long)(short)(at + 1) + (uint)target * 100];
     }
-    left = g_monster_group_count[which] - 1;
-    g_monster_group_count[which] = left;
-    if (left == 0) {
-      g_group_summoned[which] = 0;
+    if (--g_monster_group_count[target] == 0) {
+      g_group_summoned[target] = 0;
     }
     for (at = 0; (short)at < 0x10; at++) {
       if ((g_kill_type[(short)at] == 0) ||
-         (g_kill_type[(short)at] == g_monster_group_type[which])) {
-        g_kill_type[(short)at] = g_monster_group_type[which];
+         (g_kill_type[(short)at] == g_monster_group_type[target])) {
+        g_kill_type[(short)at] = g_monster_group_type[target];
         g_kill_count[(short)at] = g_kill_count[(short)at] + 1;
         break;
       }
     }
   }
 LAB_0001459c:
-  which = 1;
+  target = 1;
 switchD_00014112_default:
-  return which;
+  return target;
 }
 
 
