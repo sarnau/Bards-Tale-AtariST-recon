@@ -144,33 +144,27 @@ LAB_0001ca5c:
           if ((mark != g_last_spell_tick) && (g_fPause_upkeep == 0)) {
             g_last_spell_tick = mark;
             if ((g_cSong_turns != 0) &&
-               (left = g_cSong_turns + -1, expired = g_cSong_turns == '\x01', g_cSong_turns = left,
-               expired)) {
+               (g_cSong_turns-- == 1)) {
               stop_bard_song();
             }
             if (((g_cLight_turns != 0) && (g_cLight_turns != -1)) &&
-               (left = g_cLight_turns + -1, expired = g_cLight_turns == '\x01',
-               g_cLight_turns = left, expired)) {
+               (g_cLight_turns-- == 1)) {
               close_panel(PANEL_LIGHT);
             }
             if (((g_cLevitation_turns != 0) && (g_cLevitation_turns != -1)) &&
-               (left = g_cLevitation_turns + -1, expired = g_cLevitation_turns == '\x01',
-               g_cLevitation_turns = left, expired)) {
+               (g_cLevitation_turns-- == 1)) {
               close_panel(PANEL_LEVITATION);
             }
             if (((g_cCompass_turns != 0) && (g_cCompass_turns != -1)) &&
-               (left = g_cCompass_turns + -1, expired = g_cCompass_turns == '\x01',
-               g_cCompass_turns = left, expired)) {
+               (g_cCompass_turns-- == 1)) {
               close_panel(PANEL_COMPASS);
             }
             if (((g_cDetect_turns != 0) && (g_cDetect_turns != -1)) &&
-               (left = g_cDetect_turns + -1, expired = g_cDetect_turns == '\x01',
-               g_cDetect_turns = left, expired)) {
+               (g_cDetect_turns-- == 1)) {
               close_panel(PANEL_DETECT);
             }
             if (((g_cArmor_turns != 0) && (g_cArmor_turns != -1)) &&
-               (left = g_cArmor_turns + -1, expired = g_cArmor_turns == '\x01',
-               g_cArmor_turns = left, expired)) {
+               (g_cArmor_turns-- == 1)) {
               close_panel(PANEL_ARMOR);
             }
             if (g_fExploring != 0) {
@@ -186,9 +180,7 @@ LAB_0001ca5c:
           }
           if ((g_last_hour_tick != (g_tick >> 7 & 0xffffU)) &&
              (g_last_hour_tick = g_tick >> 7 & 0xffff, g_fPause_upkeep == 0)) {
-            expired = 22 < g_hour;
-            g_hour++;
-            if (expired) {
+            if (22 < g_hour++) {
               g_hour = 0;
             }
             if ((g_hour < 6) || (18 < g_hour)) {

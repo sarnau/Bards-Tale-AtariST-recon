@@ -3676,6 +3676,33 @@ def sound_tick_channel(text):
     return text[:a] + body + text[b:]
 
 
+def wait_input_timers(text):
+    """The upkeep timers count down with a post-decrement, not a spilled pair.
+
+    Every one of the six is move.b G,d0 / subq.b #1,G / cmpi.w #1 -- the
+    pre-value compared after the store, which is (g_X-- == 1) and nothing
+    more.  The decompilation spelled each as a comma triple through two
+    locals, left and expired, that the program has no slots for; and the
+    hour rolls over the same way, addq.b #1 to the global with the old
+    value in d0, (22 < g_hour++)."""
+    sig = "BT_INPUT wait_for_input(void)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+    body, n = re.subn(
+        r"\(left = (g_\w+) \+ -1,\s*expired = \1 == '\\x01',\s*\1\s*=\s*left,\s*expired\)",
+        r"(\1-- == 1)", body)
+    assert n == 6, "wait_for_input: %d timers folded, wanted 6" % n
+    old = ("            expired = 22 < g_hour;\n"
+           "            g_hour = g_hour + 1;\n"
+           "            if (expired) {\n")
+    assert body.count(old) == 1
+    body = body.replace(old, "            if (22 < g_hour++) {\n", 1)
+    return text[:a] + body + text[b:]
+
+
 def combat_round_layout(text):
     """The round loop, rotated the way the program runs it.
 
@@ -6336,9 +6363,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(wait_input_timers(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))))))))
 
 
 
