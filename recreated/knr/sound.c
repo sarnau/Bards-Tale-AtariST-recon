@@ -10,115 +10,113 @@
 
 void sound_driver_tick()
 {
-  register byte *pNote;
   register SND_CHANNEL *pCh;
-  register BOOL8 done;
-  register short phase;
+  register byte *psgWrite;
+  register byte *psgSelect;
+  register ushort cmd;
+  register short ch;
   register ushort octave;
-  byte cmd;
-  short ch;
-  ushort op;
+  BOOL8 done;
+  short phase;
   
+  psgSelect = (byte *)0x00FF8800L;
+  psgWrite = (byte *)0x00FF8802L;
   for (ch = 0; ch < 3; ch++) {
     pCh = g_snd_channels + ch;
-    if ((g_snd_channels[ch].pInstrument)->nVibrato_rate == 0) {
-      g_snd_channels[ch].nVibrato_pos = 0;
+    if (pCh->pInstrument->nVibrato_rate == 0) {
+      pCh->nVibrato_pos = 0;
     }
-    else if (g_snd_channels[ch].nVibrato_up == 0) {
-      g_snd_channels[ch].nVibrato_pos =
-           g_snd_channels[ch].nVibrato_pos - (g_snd_channels[ch].pInstrument)->nVibrato_rate;
-      if (g_snd_channels[ch].nVibrato_pos <= -(g_snd_channels[ch].pInstrument)->nVibrato_depth) {
-        g_snd_channels[ch].nVibrato_pos = -(g_snd_channels[ch].pInstrument)->nVibrato_depth;
-        g_snd_channels[ch].nVibrato_up = 1;
+    else if (pCh->nVibrato_up == 0) {
+      pCh->nVibrato_pos =
+           pCh->nVibrato_pos - pCh->pInstrument->nVibrato_rate;
+      if (pCh->nVibrato_pos <= -pCh->pInstrument->nVibrato_depth) {
+        pCh->nVibrato_pos = -pCh->pInstrument->nVibrato_depth;
+        pCh->nVibrato_up = 1;
       }
     }
     else {
-      g_snd_channels[ch].nVibrato_pos =
-           (g_snd_channels[ch].pInstrument)->nVibrato_rate + g_snd_channels[ch].nVibrato_pos;
-      if ((g_snd_channels[ch].pInstrument)->nVibrato_depth <= g_snd_channels[ch].nVibrato_pos) {
-        g_snd_channels[ch].nVibrato_pos = (g_snd_channels[ch].pInstrument)->nVibrato_depth;
-        g_snd_channels[ch].nVibrato_up = 0;
+      pCh->nVibrato_pos =
+           pCh->pInstrument->nVibrato_rate + pCh->nVibrato_pos;
+      if (pCh->pInstrument->nVibrato_depth <= pCh->nVibrato_pos) {
+        pCh->nVibrato_pos = pCh->pInstrument->nVibrato_depth;
+        pCh->nVibrato_up = 0;
       }
     }
-    if (0 < g_snd_channels[ch].nNote_timer) {
-      g_snd_channels[ch].nNote_timer--;
+    if (0 < pCh->nNote_timer) {
+      pCh->nNote_timer--;
     }
-    if (g_snd_channels[ch].nNote_timer == (g_snd_channels[ch].pInstrument)->nRelease_at) {
-      g_snd_channels[ch].nPhase = 3;
+    if (pCh->nNote_timer == pCh->pInstrument->nRelease_at) {
+      pCh->nPhase = 3;
     }
-    if (g_snd_channels[ch].nNote_timer < 1) {
-      if (g_snd_channels[ch].pScore != (byte *)0x0) {
-        done = false;
-        while (!done) {
-          pNote = g_snd_channels[ch].pScore;
-          g_snd_channels[ch].pScore++;
-          cmd = *pNote;
-          op = (ushort)cmd;
+    if (pCh->nNote_timer < 1) {
+      if (pCh->pScore != (byte *)0x0) {
+        while (!(false)) {
+          cmd = *pCh->pScore++;
           if ((cmd & 0x80) == 0) {
-            if (op == 1) {
-              g_snd_channels[ch].pScore = g_snd_channels[ch].pScore_start;
+            if (cmd == 1) {
+              pCh->pScore = pCh->pScore_start;
             }
-            else if (op == 2) {
-              g_snd_channels[ch].pScore = (byte *)0x0;
-              g_snd_channels[ch].nNote_timer = 0;
+            else if (cmd == 2) {
+              pCh->pScore = (byte *)0x0;
+              pCh->nNote_timer = 0;
               done = true;
             }
           }
           else if ((cmd & 0x40) == 0) {
-            g_snd_channels[ch].nNote_timer = g_snd_channels[ch].nNote_len;
+            pCh->nNote_timer = pCh->nNote_len;
             pCh->nVolume = 0;
             done = true;
             if ((cmd & 0x3f) == 0) {
               phase = 3;
             }
             else {
-              octave = (g_snd_channels[ch].pInstrument)->nOctave_shift +
-                      (short)((uint)(short)(op & 0x3f) / 0xc);
+              octave = pCh->pInstrument->nOctave_shift +
+                      (short)((uint)(short)(cmd & 0x3f) / 0xc);
               if ((short)octave < 0) {
                 octave = 0;
               }
-              g_snd_channels[ch].nBase_period =
-                   g_anNote_periods[(short)((uint)(short)(op & 0x3f) % 0xc)] >>
+              pCh->nBase_period =
+                   g_anNote_periods[(short)((uint)(short)(cmd & 0x3f) % 0xc)] >>
                    (octave & 0x3f);
               phase = 1;
             }
-            g_snd_channels[ch].nPhase = phase;
+            pCh->nPhase = phase;
           }
           else {
-            g_snd_channels[ch].nNote_len = (op & 0x3f) * g_nTempo;
+            pCh->nNote_len = (cmd & 0x3f) * g_nTempo;
           }
         }
       }
     }
-    else if (g_snd_channels[ch].nPhase == 1) {
-      pCh->nVolume += (g_snd_channels[ch].pInstrument)->nAttack_rate;
-      if ((g_snd_channels[ch].pInstrument)->nPeak_volume < pCh->nVolume) {
-        pCh->nVolume = (g_snd_channels[ch].pInstrument)->nPeak_volume;
-        g_snd_channels[ch].nPhase++;
+    else if (pCh->nPhase == 1) {
+      pCh->nVolume += pCh->pInstrument->nAttack_rate;
+      if (pCh->pInstrument->nPeak_volume < pCh->nVolume) {
+        pCh->nVolume = pCh->pInstrument->nPeak_volume;
+        pCh->nPhase++;
       }
     }
-    else if (g_snd_channels[ch].nPhase == 2) {
-      pCh->nVolume -= (g_snd_channels[ch].pInstrument)->nDecay_rate;
-      if (pCh->nVolume < (g_snd_channels[ch].pInstrument)->nSustain_level) {
-        pCh->nVolume = (g_snd_channels[ch].pInstrument)->nSustain_level;
+    else if (pCh->nPhase == 2) {
+      pCh->nVolume -= pCh->pInstrument->nDecay_rate;
+      if (pCh->nVolume < pCh->pInstrument->nSustain_level) {
+        pCh->nVolume = pCh->pInstrument->nSustain_level;
       }
     }
-    else if ((g_snd_channels[ch].nPhase == 3) &&
-            (pCh->nVolume = pCh->nVolume - (g_snd_channels[ch].pInstrument)->nRelease_rate,
+    else if ((pCh->nPhase == 3) &&
+            (pCh->nVolume = pCh->nVolume - pCh->pInstrument->nRelease_rate,
             pCh->nVolume < 0)) {
       pCh->nVolume = 0;
     }
-    g_snd_channels[ch].nPeriod =
-         (short)*(char *)&g_snd_channels[ch].nVibrato_pos + g_snd_channels[ch].nBase_period;
-    if (g_snd_channels[ch].nPeriod < 0) {
-      g_snd_channels[ch].nPeriod = 0;
+    pCh->nPeriod =
+         (short)*(char *)&pCh->nVibrato_pos + pCh->nBase_period;
+    if (pCh->nPeriod < 0) {
+      pCh->nPeriod = 0;
     }
-    else if (0xfff < g_snd_channels[ch].nPeriod) {
-      g_snd_channels[ch].nPeriod = 0xfff;
+    else if (0xfff < pCh->nPeriod) {
+      pCh->nPeriod = 0xfff;
     }
   }
-  PSG_SELECT = 7;
-  cmd = PSG_SELECT;
+  *psgSelect = 7;
+  cmd = *psgSelect;
   cmd = cmd | 0x3f;
   if (((g_snd_channels[0].pInstrument)->nTone_enable != 0) &&
      (g_snd_channels[0].pScore != (byte *)0x0)) {
@@ -144,26 +142,26 @@ void sound_driver_tick()
      (g_snd_channels[0].pScore != (byte *)0x0)) {
     cmd = cmd & 0xdf;
   }
-  PSG_SELECT = 7;
-  PSG_WRITE = cmd;
-  PSG_SELECT = 0;
-  PSG_WRITE = (byte)g_snd_channels[0].nPeriod;
-  PSG_SELECT = 1;
-  PSG_WRITE = (*(byte *)((char *)&g_snd_channels[0].nPeriod + 0));
-  PSG_SELECT = 2;
-  PSG_WRITE = (byte)g_snd_channels[1].nPeriod;
-  PSG_SELECT = 3;
-  PSG_WRITE = (*(byte *)((char *)&g_snd_channels[1].nPeriod + 0));
-  PSG_SELECT = 4;
-  PSG_WRITE = (byte)g_snd_channels[2].nPeriod;
-  PSG_SELECT = 5;
-  PSG_WRITE = (*(byte *)((char *)&g_snd_channels[2].nPeriod + 0));
-  PSG_SELECT = 8;
-  PSG_WRITE = (*(byte *)((char *)&g_snd_channels[0].nVolume + 0));
-  PSG_SELECT = 9;
-  PSG_WRITE = (*(byte *)((char *)&g_snd_channels[1].nVolume + 0));
-  PSG_SELECT = 10;
-  PSG_WRITE = (*(byte *)((char *)&g_snd_channels[2].nVolume + 0));
+  *psgSelect = 7;
+  *psgWrite = cmd;
+  *psgSelect = 0;
+  *psgWrite = (byte)g_snd_channels[0].nPeriod;
+  *psgSelect = 1;
+  *psgWrite = (*(byte *)((char *)&g_snd_channels[0].nPeriod + 0));
+  *psgSelect = 2;
+  *psgWrite = (byte)g_snd_channels[1].nPeriod;
+  *psgSelect = 3;
+  *psgWrite = (*(byte *)((char *)&g_snd_channels[1].nPeriod + 0));
+  *psgSelect = 4;
+  *psgWrite = (byte)g_snd_channels[2].nPeriod;
+  *psgSelect = 5;
+  *psgWrite = (*(byte *)((char *)&g_snd_channels[2].nPeriod + 0));
+  *psgSelect = 8;
+  *psgWrite = (*(byte *)((char *)&g_snd_channels[0].nVolume + 0));
+  *psgSelect = 9;
+  *psgWrite = (*(byte *)((char *)&g_snd_channels[1].nVolume + 0));
+  *psgSelect = 10;
+  *psgWrite = (*(byte *)((char *)&g_snd_channels[2].nVolume + 0));
 }
 
 

@@ -3393,6 +3393,56 @@ def live_ranges_disjoint(body, *names):
     return True
 
 
+def sound_tick_channel(text):
+    """The tick walks the channel through a pointer and the PSG through two more.
+
+    Six registers saved and two bytes of frame, which is the whole of what this
+    routine keeps.  Reading them off the entry and the body:
+
+        A5   ch * 0x1c + g_snd_channels, reloaded each time round        pCh
+        A4   movea.l #0xff8802, the PSG data port                        psgWrite
+        A3   movea.l #0xff8800, the PSG register-select port             psgSelect
+        D7   move.b (A0),D0b / move.w D0w,D7w off pScore, then tested
+             andi.w #0x80 and #0x40 -- a byte kept as a word             cmd
+        D6   clr.w / cmpi.w #3, the channel loop                         ch
+        D5   divs.w #0xc then + nOctave_shift, clamped at zero           octave
+        -0x2 cleared, set to 1, and retested at the top of the loop      done
+
+    So every g_snd_channels[ch] in the decompilation is one indexing the
+    program does once into A5, and every PSG_SELECT and PSG_WRITE is a store
+    through a register the original set up before the loop.  pNote and op are
+    not there at all: movea.l (0x18,A5),A0 / addq.l #0x1,(0x18,A5) is
+    *pCh->pScore++ in one breath, and op is cmd read again."""
+    sig = "void sound_driver_tick(void)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+    old_decls = ("  byte *pNote;\n  SND_CHANNEL *pCh;\n  BOOL8 done;\n  short phase;\n"
+                 "  ushort octave;\n  byte cmd;\n  short ch;\n  ushort op;\n")
+    assert old_decls in body, "sound_driver_tick: the declarations have moved"
+    body = body.replace(old_decls,
+                        "  SND_CHANNEL *pCh;\n  byte *psgWrite;\n  byte *psgSelect;\n"
+                        "  ushort cmd;\n  short ch;\n  ushort octave;\n"
+                        "  BOOL8 done;\n  short phase;\n", 1)
+    body = body.replace("(g_snd_channels[ch].pInstrument)->", "pCh->pInstrument->")
+    body = body.replace("g_snd_channels[ch].", "pCh->")
+    body = body.replace("PSG_SELECT", "*psgSelect").replace("PSG_WRITE", "*psgWrite")
+    # the note fetch, whichever way the increment is still spelled
+    body = re.sub(r"( *)pNote = pCh->pScore;\n *pCh->pScore(\+\+| = pCh->pScore \+ 1);\n"
+                  r" *cmd = \*pNote;\n *op = \(ushort\)cmd;\n",
+                  lambda m: "%scmd = *pCh->pScore++;\n" % m.group(1), body, count=1)
+    assert "pNote" not in body, "sound_driver_tick: pNote survived the fold"
+    body = re.sub(r"\bop\b", "cmd", body)
+    # and the two ports, set up before anything else
+    at = body.index("\n{\n") + 4
+    end = body.index("\n  \n", at) + 4
+    body = body[:end] + ("  psgSelect = (byte *)0x00FF8800L;\n"
+                         "  psgWrite = (byte *)0x00FF8802L;\n") + body[end:]
+    return text[:a] + body + text[b:]
+
+
 def summon_special_arms(text):
     """The monster arm is the one that falls through, and the and is a long one.
 
@@ -5444,9 +5494,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))
 
 
 
@@ -6699,7 +6749,11 @@ def mark_registers(lines, at, ndata, naddr):
         if m.group(3):
             i += 1              # an array has no register to live in
             continue
-        if re.search(r"&\s*%s\b" % re.escape(m.group(2)), "\n".join(lines)):
+        # &p->field and &p[i] are the address of what p points at, not of p:
+        # the pointer itself can still live in a register.  sound_driver_tick
+        # writes &pCh->nVibrato_pos, and reading that as &pCh cost it a5.
+        if re.search(r"&\s*%s\b(?!\s*(?:->|\.|\[))" % re.escape(m.group(2)),
+                     "\n".join(lines)):
             i += 1              # nor has anything whose address is taken
             continue
         if "*" in typ:
