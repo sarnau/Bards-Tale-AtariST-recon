@@ -3515,6 +3515,41 @@ def sound_tick_channel(text):
     return text[:a] + body + text[b:]
 
 
+def guild_menu_layout(text):
+    """The save-party body and the add body, at their table addresses.
+
+    The pair table at 0x2b452 puts every case where the program has it, and
+    ours already lists the cases in that order -- but two bodies were pushed
+    out past the loop and reached by goto: save-party (0x1a854, straight
+    after case S's clr of found at 0x1a850) and guild_cmd_add (0x1a828, the
+    whole of case A).  Splicing each back where its address says leaves no
+    goto the program does not have."""
+    sig = "BOOL16 adventurers_guild_menu(void)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+
+    save = "\nLAB_0001a854:\n"
+    save_end = "  goto LAB_0001a6b4;\n"
+    i1 = body.index(save)
+    i2 = body.index(save_end, i1) + len(save_end)
+    sblock = body[i1+1:i2]
+    body = body[:i1] + "\n" + body[i2:]
+    hook = "      found = 0;\n      goto LAB_0001a854;\n"
+    assert body.count(hook) == 1
+    body = body.replace(hook, "      found = 0;\n" + sblock, 1)
+
+    add = "guild_cmd_add:\n  guild_add_members();\n  goto LAB_0001a6b4;"
+    assert body.count(add) == 1
+    body = body.replace(add, "", 1)
+    hook2 = "      goto guild_cmd_add;\n"
+    assert body.count(hook2) == 1
+    body = body.replace(hook2, "      guild_add_members();\n      goto LAB_0001a6b4;\n", 1)
+    return text[:a] + body + text[b:]
+
+
 def review_board_layout(text):
     """The case bodies, in the order the program lays them out.
 
@@ -5641,9 +5676,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))))
 
 
 

@@ -157,7 +157,8 @@ LAB_0001a6b4:
     switch (key) {
   case 'A':
   case INPUT_MENU_5:
-      goto guild_cmd_add;
+      guild_add_members();
+      goto LAB_0001a6b4;
   case 'R':
   case INPUT_MENU_6:
       remove_member_to_disk();
@@ -173,7 +174,48 @@ LAB_0001a6b4:
   case INPUT_S:
   case INPUT_MENU_9:
       found = 0;
-      goto LAB_0001a854;
+LAB_0001a854:
+  if (found == 0) {
+    clear_requester();
+    if ((g_characters[g_party_slot_to_char[1]].status & ST_EMPTY) != 0) {
+      print_and_wait_continue("\nThere is no party to save!");
+      goto LAB_0001a6b2;
+    }
+    print_string("\nName to save party under?\n");
+    pEntry = (BT_DIRENT *)input_string();
+    if (pEntry == (BT_DIRENT *)0x0) {
+LAB_0001a99c:
+      found = 1;
+    }
+    else {
+      pEntry->type = DIRENT_PARTY;
+      pEntry->pName[14] = '\0';
+      pFound = find_dir_entry_by_name(pEntry->pName);
+      if ((pFound == (BT_DIRENT *)0x0) || (pFound->type != DIRENT_PARTY)) {
+        check_duplicate_name(pEntry);
+        goto LAB_0001a99c;
+      }
+      clear_requester();
+      print_string("That name is already in use.");
+      print_string("\nDo you still want to use it?\n\nYes\nNo");
+      set_valid_choices(g_text_row - 1,g_text_row);
+      done = 0;
+      while (done == 0) {
+        answer = wait_for_input();
+        clear_valid_choices();
+        if ((answer == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == answer)) {
+          done = 1;
+        }
+        if ((answer == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == answer)) {
+          done = 1;
+          found = 1;
+          check_duplicate_name(pEntry);
+        }
+      }
+    }
+    goto LAB_0001a854;
+  }
+  goto LAB_0001a6b4;
   case 'L':
   case INPUT_MENU_10:
       clear_requester();
@@ -236,51 +278,7 @@ LAB_0001a6b4:
       goto LAB_0001a6b4;
     }
   } while( true );
-LAB_0001a854:
-  if (found == 0) {
-    clear_requester();
-    if ((g_characters[g_party_slot_to_char[1]].status & ST_EMPTY) != 0) {
-      print_and_wait_continue("\nThere is no party to save!");
-      goto LAB_0001a6b2;
-    }
-    print_string("\nName to save party under?\n");
-    pEntry = (BT_DIRENT *)input_string();
-    if (pEntry == (BT_DIRENT *)0x0) {
-LAB_0001a99c:
-      found = 1;
-    }
-    else {
-      pEntry->type = DIRENT_PARTY;
-      pEntry->pName[14] = '\0';
-      pFound = find_dir_entry_by_name(pEntry->pName);
-      if ((pFound == (BT_DIRENT *)0x0) || (pFound->type != DIRENT_PARTY)) {
-        check_duplicate_name(pEntry);
-        goto LAB_0001a99c;
-      }
-      clear_requester();
-      print_string("That name is already in use.");
-      print_string("\nDo you still want to use it?\n\nYes\nNo");
-      set_valid_choices(g_text_row - 1,g_text_row);
-      done = 0;
-      while (done == 0) {
-        answer = wait_for_input();
-        clear_valid_choices();
-        if ((answer == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == answer)) {
-          done = 1;
-        }
-        if ((answer == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == answer)) {
-          done = 1;
-          found = 1;
-          check_duplicate_name(pEntry);
-        }
-      }
-    }
-    goto LAB_0001a854;
-  }
-  goto LAB_0001a6b4;
-guild_cmd_add:
-  guild_add_members();
-  goto LAB_0001a6b4;
+
 }
 
 
