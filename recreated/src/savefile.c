@@ -148,7 +148,7 @@ short read_name_list(BT_DIRENT *entry)
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
       res = Fread(handle, 0x11, rec);
-      if (-1 < res) break;
+      if (0 <= res) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
   } while ((n < 100) && (rec[0] != '\0'));
@@ -160,7 +160,7 @@ short read_name_list(BT_DIRENT *entry)
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
       res = Fwrite(handle, 0x11, entry);
-      if (-1 < res) break;
+      if (0 <= res) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
@@ -281,7 +281,7 @@ void save_party_roster(BT_DIRENT *entry)
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
       res = Fwrite(fhandle, 0x10, buf);
-      if (-1 < res) break;
+      if (0 <= res) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
     slot++;
@@ -503,7 +503,7 @@ void delete_member_from_disk(void)
           }
           do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-            if (-1 < Fwrite(handle, 0x11, rec)) break;
+            if (0 <= Fwrite(handle, 0x11, rec)) break;
           } while (disk_error_retry() == FALSE);
           delete_dir_entry(chosen);
                     /* long Fclose(short handle)   [GEMDOS $3E] */

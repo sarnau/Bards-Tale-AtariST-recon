@@ -42,7 +42,7 @@ void write_char_record(ushort handle,short index,byte *buf)
     Fseek((long)index * 100, handle, 0);
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      if (-1 < Fwrite(handle, 100, g_record_buf)) {
+      if (0 <= Fwrite(handle, 100, g_record_buf)) {
         return;
       }
     } while (disk_error_retry() == FALSE);
@@ -73,7 +73,7 @@ void read_char_record(short handle,short index,byte *buf)
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(handle, 100, g_record_buf);
-    if (-1 < res) break;
+    if (0 <= res) break;
     retry = disk_error_retry();
   } while (retry == FALSE);
   pDst = buf;

@@ -3676,6 +3676,23 @@ def sound_tick_channel(text):
     return text[:a] + body + text[b:]
 
 
+ZERO_LE = re.compile(r"-1 < (res\b|err\b|\(?F(?:read|write|open|seek)\b)")
+ZERO_LE_SEEN = []
+
+
+def sign_tests(text):
+    """-1 < x back to 0 <= x, for the long results of the disk calls.
+
+    MWC compiles the first as cmpi.l #-1 / bgt and the second as tst.l /
+    bge, and the program has tst at every one of these -- most of them
+    spellings this generator itself introduced folding the retry loops.
+    Only the disk-result forms are touched: the program keeps a real
+    cmpi #-1 in a dozen other places, where -1 is what the routine means."""
+    text, n = ZERO_LE.subn(r"0 <= \1", text)
+    ZERO_LE_SEEN.append(n)
+    return text
+
+
 def wait_input_timers(text):
     """The upkeep timers count down with a post-decrement, not a spilled pair.
 
@@ -6363,9 +6380,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(wait_input_timers(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(sign_tests(wait_input_timers(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))))))))))))
 
 
 

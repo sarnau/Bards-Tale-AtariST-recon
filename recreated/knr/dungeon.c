@@ -541,7 +541,7 @@ short a1;
   Fseek((long)(short)(idx << 2), (short)handle, (short)0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (-1 < (Fread(handle, 4, &offset))) break;
+    if (0 <= (Fread(handle, 4, &offset))) break;
   } while ((disk_error_retry()) == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(offset, handle, 0);

@@ -93,6 +93,11 @@ def norm_program(line):
     rest = re.sub(r"#(-?0x[0-9a-f]+)",
                   lambda m: "G" if abs(int(m.group(1), 16)) >= 0x10000
                   else "#%d" % int(m.group(1), 16), rest)
+    # a byte immediate is the same byte either way round: Ghidra writes
+    # move.b #-128 where the assembler spells #128
+    if op.endswith(".b"):
+        rest = re.sub(r"#(-?\d+)",
+                      lambda m: "#%d" % (int(m.group(1)) & 0xff), rest)
     rest = re.sub(r"\(0x[0-9a-f]+\)(\.l)?", "G", rest)         # absolute, (0x2ca02).l
     rest = re.sub(r"\b0x[0-9a-f]+\.l\b", "G", rest)
     if op[0] == "b" and op not in ("bset", "bclr", "btst", "bchg"):
@@ -112,6 +117,9 @@ def norm_mwc(line):
     rest = regs(rest)
     rest = re.sub(r"\$(-?\d+)", r"#\1", rest)
     rest = re.sub(r"\$0x([0-9a-f]+)", lambda m: "#%d" % int(m.group(1), 16), rest)
+    if op.endswith(".b"):
+        rest = re.sub(r"#(-?\d+)",
+                      lambda m: "#%d" % (int(m.group(1)) & 0xff), rest)
     if op[0] == "b" and op not in ("bset", "bclr", "btst", "bchg"):
         rest = re.sub(r"\bl\d+\b", "L", rest)
     if op in ("jsr", "bsr"):

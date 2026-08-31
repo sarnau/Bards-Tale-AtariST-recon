@@ -40,19 +40,19 @@ void load_font(void)
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(i, 0x58, &g_game_font);
-    if (-1 < res) break;
+    if (0 <= res) break;
     retry = disk_error_retry();
   } while (retry == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(i, 0x580, g_font_data);
-    if (-1 < res) break;
+    if (0 <= res) break;
     retry = disk_error_retry();
   } while (retry == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(i, 0x1c0, g_font_offsets);
-    if (-1 < res) break;
+    if (0 <= res) break;
     retry = disk_error_retry();
   } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */

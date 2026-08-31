@@ -29,7 +29,7 @@ BT_BPIC2 pic;
   Fseek((long)(short)(pic << 2), (short)fhandle, (short)0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (-1 < (Fread(fhandle, 4, &offset))) break;
+    if (0 <= (Fread(fhandle, 4, &offset))) break;
   } while ((disk_error_retry()) == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(offset, fhandle, 0);

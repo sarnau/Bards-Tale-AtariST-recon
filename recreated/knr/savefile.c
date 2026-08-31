@@ -144,7 +144,7 @@ BT_DIRENT *ent;
     n++;
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-      if (-1 < (Fread(handle, 0x11, rec))) break;
+      if (0 <= (Fread(handle, 0x11, rec))) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
   } while ((n < 100) && (rec[0] != '\0'));
@@ -155,7 +155,7 @@ BT_DIRENT *ent;
     ent->bSlot = (byte)n;
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      if (-1 < (Fwrite(handle, 0x11, ent))) break;
+      if (0 <= (Fwrite(handle, 0x11, ent))) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
@@ -270,7 +270,7 @@ BT_DIRENT *ent;
     buf = find_dir_entry_by_name(name);
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      if (-1 < (Fwrite(fhandle, 0x10, buf))) break;
+      if (0 <= (Fwrite(fhandle, 0x10, buf))) break;
     } while ((disk_error_retry()) == FALSE);
     slot++;
   } while( true );
@@ -477,7 +477,7 @@ void delete_member_from_disk()
           }
           do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-            if (-1 < Fwrite(handle, 0x11, rec)) break;
+            if (0 <= Fwrite(handle, 0x11, rec)) break;
           } while (disk_error_retry() == FALSE);
           delete_dir_entry(chosen);
                     /* long Fclose(short handle)   [GEMDOS $3E] */

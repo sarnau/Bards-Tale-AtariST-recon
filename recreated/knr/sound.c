@@ -175,7 +175,7 @@ void load_instruments()
   fh = Fopen("instrums", 2);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (-1 < (Fread((short)fh, 0x58, g_instruments))) break;
+    if (0 <= (Fread((short)fh, 0x58, g_instruments))) break;
   } while ((disk_error_retry()) == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose((short)fh);

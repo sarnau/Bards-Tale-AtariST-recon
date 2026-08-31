@@ -44,7 +44,7 @@ byte *buf;
     Fseek((long)idx * 100, handle, 0);
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      if (-1 < Fwrite(handle, 100, g_record_buf)) {
+      if (0 <= Fwrite(handle, 100, g_record_buf)) {
         return;
       }
     } while (disk_error_retry() == FALSE);
@@ -73,7 +73,7 @@ byte *buf;
   Fseek(((long)idx * 100), handle, 0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (-1 < (Fread(handle, 100, g_record_buf))) break;
+    if (0 <= (Fread(handle, 100, g_record_buf))) break;
   } while ((disk_error_retry()) == FALSE);
   pDst = buf;
   pSrc = g_record_buf;

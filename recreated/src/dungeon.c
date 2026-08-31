@@ -561,7 +561,7 @@ void load_levs(short a1)
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(handle, 4, &offset);
-    if (-1 < res) break;
+    if (0 <= res) break;
     retry = disk_error_retry();
   } while (retry == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */

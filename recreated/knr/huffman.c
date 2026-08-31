@@ -19,7 +19,7 @@ short fhandle;
   g_res.nFhandle = fhandle;
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (-1 < (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
+    if (0 <= (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
   } while ((disk_error_retry()) == FALSE);
   g_huff_node_count = 0;
   g_res.pBit_pos = g_res.pBuf_start + 8;
@@ -41,7 +41,7 @@ short a1;
     g_res.nFhandle = open_file_with_disk_prompt("citytree",DISK_PICTURE);
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-      if (-1 < (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
+      if (0 <= (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
     } while ((disk_error_retry()) == FALSE);
     g_huff_node_count = 0;
     g_res.bBit_mask = 0x80;
@@ -88,7 +88,7 @@ register long count;
         do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
           res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-          if (-1 < res) break;
+          if (0 <= res) break;
           retry = disk_error_retry();
         } while (retry == FALSE);
         mask = 0x80;
@@ -157,7 +157,7 @@ BOOL16 huffman_read_bit()
   if (g_res.pBit_pos == g_res.pBuf_end) {
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-      if (-1 < (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
+      if (0 <= (Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start))) break;
     } while ((disk_error_retry()) == FALSE);
     g_res.bBit_mask = 0x80;
     g_res.pBit_pos = g_res.pBuf_start;

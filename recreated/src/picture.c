@@ -32,7 +32,7 @@ void load_bpics(BT_BPIC2 pic)
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(fhandle, 4, &offset);
-    if (-1 < res) break;
+    if (0 <= res) break;
     retry = disk_error_retry();
   } while (retry == FALSE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */

@@ -22,7 +22,7 @@ void open_compressed_file(short fhandle)
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
     res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-    if (-1 < res) break;
+    if (0 <= res) break;
     retry = disk_error_retry();
   } while (retry == FALSE);
   g_huff_node_count = 0;
@@ -48,7 +48,7 @@ void load_citytree(short a1)
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
       res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-      if (-1 < res) break;
+      if (0 <= res) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
     g_huff_node_count = 0;
@@ -95,7 +95,7 @@ short huffman_decompress(void *dest,long count)
         do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
           res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-          if (-1 < res) break;
+          if (0 <= res) break;
           retry = disk_error_retry();
         } while (retry == FALSE);
         mask = 0x80;
@@ -170,7 +170,7 @@ BOOL16 huffman_read_bit(void)
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
       res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-      if (-1 < res) break;
+      if (0 <= res) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
     g_res.bBit_mask = 0x80;

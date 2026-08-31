@@ -79,11 +79,11 @@ BOOL16 adventurers_guild_menu(void)
     checksum = 0;
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      if (-1 < Fread(fhandle, 0x80, g_saved_items)) break;
+      if (0 <= Fread(fhandle, 0x80, g_saved_items)) break;
     } while (disk_error_retry() == FALSE);
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      if (-1 < Fread(fhandle, 1, fChecksumValue)) break;
+      if (0 <= Fread(fhandle, 1, fChecksumValue)) break;
     } while (disk_error_retry() == FALSE);
     for (i = 0; i < 0x80; i++) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
@@ -106,11 +106,11 @@ BOOL16 adventurers_guild_menu(void)
     }
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      if (-1 < Fwrite(fhandle, 0x80, g_saved_items)) break;
+      if (0 <= Fwrite(fhandle, 0x80, g_saved_items)) break;
     } while (disk_error_retry() == FALSE);
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      if (-1 < Fwrite(fhandle, 0x140, fChecksumValue)) break;
+      if (0 <= Fwrite(fhandle, 0x140, fChecksumValue)) break;
     } while (disk_error_retry() == FALSE);
     for (i = 0; i < 0x80; i++) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
@@ -127,7 +127,7 @@ LAB_0001a6b4:
     n = 0;
     while (n < 100) {
       do {
-        if (-1 < Fread(fhandle, 0x11, g_dir_entries + g_dir_count)) break;
+        if (0 <= Fread(fhandle, 0x11, g_dir_entries + g_dir_count)) break;
       } while (disk_error_retry() == FALSE);
       n++;
       if (g_dir_entries[g_dir_count].pName[0] != '\0') {
