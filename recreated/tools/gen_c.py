@@ -2211,6 +2211,52 @@ WHOLE = {
   }
   redraw_status_area2();
 }""",
+    # Four bytes of frame and one short used, so another local was declared
+    # and never read.  The rest of this one is 2.1.7 inlining the Fclose trap
+    # where the program calls its library, which is not ours to close.
+    "void load_and_show_picture(char *filename)": """void load_and_show_picture(char *filename)
+
+{
+  short fhandle;
+  short unused;
+  
+  fhandle = open_file_with_disk_prompt(filename,DISK_PROGRAM);
+  load_compressed_image(fhandle);
+  Fclose(fhandle);
+}""",
+    # Four bytes of frame and not one slot touched: two locals declared and
+    # neither read.  facing is one of them here -- the program keeps it in D0,
+    # which is the same register 2.1.7 spills, so the two pushes below the
+    # frame stay different however this is written.
+    "void refresh_dungeon_view(void)": """void refresh_dungeon_view(void)
+
+{
+  BT_FACING facing;
+  short unused;
+  
+  if (!g_fSpinner) {
+    if (g_facing == FACE_NORTH) {
+      facing = FACE_NORTH;
+    }
+    else if (g_facing == FACE_SOUTH) {
+      facing = FACE_SOUTH;
+    }
+    else if (g_facing == FACE_EAST) {
+      facing = FACE_EAST;
+    }
+    else {
+      if (g_facing != FACE_WEST) goto LAB_00026626;
+      facing = FACE_WEST;
+    }
+    update_compass_panel(facing);
+  }
+LAB_00026626:
+  build_view_cells();
+  prepare_dungeon_view();
+  if (g_cDetect_turns != '\\0') {
+    detect_nearby_features(g_party_row,g_party_col);
+  }
+}""",
     # Four bytes of frame and only -0x2 ever touched: the original declared a
     # second local and read it nowhere.  That is the same habit the decompiler
     # preserved in check_xp_threshold and adventurers_guild_menu, where an

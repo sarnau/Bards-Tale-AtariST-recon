@@ -440,6 +440,7 @@ code_r0x000262cc:
 void refresh_dungeon_view()
 {
   BT_FACING facing;
+  short unused;
   
   if (!g_fSpinner) {
     if (g_facing == FACE_NORTH) {

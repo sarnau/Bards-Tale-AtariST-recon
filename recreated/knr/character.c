@@ -696,10 +696,10 @@ void load_and_show_picture(filename)
 char *filename;
 {
   short fhandle;
+  short unused;
   
   fhandle = open_file_with_disk_prompt(filename,DISK_PROGRAM);
   load_compressed_image(fhandle);
-                    /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
 }
 

@@ -442,6 +442,7 @@ void refresh_dungeon_view(void)
 
 {
   BT_FACING facing;
+  short unused;
   
   if (!g_fSpinner) {
     if (g_facing == FACE_NORTH) {

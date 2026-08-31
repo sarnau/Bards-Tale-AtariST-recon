@@ -157,6 +157,12 @@ find "$SRC" -maxdepth 2 -type f -perm -u+x \
 #	cp "$MW"/bin/cc.ttp work/CC.TTP
 #	echo 'C:\CC.TTP| -S u.c' > work/CMD.TXT
 #
+# Overclock before starting: the emulated CPU at 32 MHz and turbo on.  Nothing
+# here is timing-critical -- it is a compiler, not a demo -- and the difference
+# is not small: a fifteen-module build that had been taking half an hour of
+# waiting finished the last five in the time the first ten had wanted.  Both
+# settings reset when Hatari restarts, so set them again after a crash.
+#
 # A run needs a keypress per file, and there is no way round it.  Redirecting
 # the compiler's stdout is the only way to keep its diagnostics, and cc answers
 # that by stopping at "type return to continue" after every one -- fifteen of
