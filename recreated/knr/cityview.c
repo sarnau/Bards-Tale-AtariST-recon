@@ -227,16 +227,8 @@ short depth;
 
 void build_city_view()
 {
-  short side_dy;
-  short fwd_dy;
-  short side_dx;
-  short fwd_dx;
-  
   if (g_city_facing == 0) {
-    fwd_dx = 0;
-    side_dx = -1;
-    fwd_dy = -1;
-    side_dy = 0;
+    sample_city_view(0,-1,-1,0);
   }
   else {
     if (g_city_facing == 2) {
@@ -271,12 +263,8 @@ void build_city_view()
       clear_city_view_row(2);
       return;
     }
-    fwd_dx = 1;
-    fwd_dy = 0;
-    side_dx = 0;
-    side_dy = -1;
+    sample_city_view(-1,0,0,1);
   }
-  sample_city_view(side_dy,fwd_dy,side_dx,fwd_dx);
 }
 
 

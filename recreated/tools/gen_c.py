@@ -2239,6 +2239,52 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # Each arm has its own jsr and its own four constants pushed straight to
+    # the stack -- clr.w / moveq -1 / moveq -1 / clr.w and then the call -- so
+    # the four direction shorts are not held anywhere between being chosen and
+    # being passed.  There was never one call at the end to hold them for.
+    "void build_city_view(void)": """void build_city_view(void)
+
+{
+  if (g_city_facing == 0) {
+    sample_city_view(0,-1,-1,0);
+  }
+  else {
+    if (g_city_facing == 2) {
+      sample_city_view(0,1,1,0);
+      if (g_city_row != 26) {
+        return;
+      }
+      if (g_city_col != 25) {
+        return;
+      }
+      g_city_view[4].bLeft = 3;
+      g_city_view[4].bCentre = 0;
+      g_city_view[4].bRight = 4;
+      return;
+    }
+    if (g_city_facing != 1) {
+      sample_city_view(1,0,0,-1);
+      if (g_city_row != 14) {
+        return;
+      }
+      if (3 < g_city_col) {
+        return;
+      }
+      clear_city_view_row(4);
+      if (2 < g_city_col) {
+        return;
+      }
+      clear_city_view_row(3);
+      if (1 < g_city_col) {
+        return;
+      }
+      clear_city_view_row(2);
+      return;
+    }
+    sample_city_view(-1,0,0,1);
+  }
+}""",
     # check_hit_with_retry leaves its answer in D0 and the tst reads it there;
     # both of these named it, and named the value coming back as well, and the
     # program has a frame for neither.  The two test the caster slot with
