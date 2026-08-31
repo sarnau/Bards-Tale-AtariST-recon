@@ -552,9 +552,9 @@ void calc_initiative(short party_slot)
     }
   }
   init -= g_nArmor_bonus;
-  init -= (byte)g_eff_party_ac;
+  init -= g_eff_party_ac;
   init -= g_eff_song_ac;
-  init += (byte)g_eff_freeze;
+  init += g_eff_freeze;
   init -= g_slot_protection[party_slot];
   if (10 < init) {
     init = 10;

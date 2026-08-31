@@ -1097,6 +1097,13 @@ GLOBAL_TYPE = {
     # can never be true, and gcc deletes the arm that reveals the doppelganger
     # along with the "DOPPLEGANGER   " it writes over the character's row.
     "g_eff_disbelieve": ("signed char g_eff_disbelieve", "byte g_eff_disbelieve", None),
+    # The same again, and the same evidence: calc_initiative reaches both with
+    # clr.l D0 / move.b, which is a byte widened without a sign.  Declared
+    # signed, the recreation had to cast them back -- (byte)g_eff_party_ac --
+    # and that cast compiles to ext.w, andi.w #255 and andi.l #255 where the
+    # program has nothing at all.
+    "g_eff_party_ac": ("signed char g_eff_party_ac", "byte g_eff_party_ac", None),
+    "g_eff_freeze": ("signed char g_eff_freeze", "byte g_eff_freeze", None),
     # Ghidra says byte[10] now -- ten gates -- and the export predates that.
     # Declared [128] it swallowed the four globals that follow it, and the C
     # reached the one at +10 by indexing past the end.
@@ -2254,9 +2261,9 @@ WHOLE = {
     }
   }
   init -= g_nArmor_bonus;
-  init -= (byte)g_eff_party_ac;
+  init -= g_eff_party_ac;
   init -= g_eff_song_ac;
-  init += (byte)g_eff_freeze;
+  init += g_eff_freeze;
   init -= g_slot_protection[party_slot];
   if (10 < init) {
     init = 10;
