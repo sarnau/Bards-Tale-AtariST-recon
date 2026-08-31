@@ -366,6 +366,11 @@ ENUM_SIZE = {1: "byte", 2: "short", 4: "long"}
 # get_race_name and print_class_name are one instruction each from the program
 # and this is the instruction.
 UNSIGNED_ENUM = {"BT_RACE", "BT_CLASS"}
+# And the other way for the byte-wide ones: BT_CURSOR is read move.b / ext.w
+# everywhere it is touched -- the local in d4, the g_cursor store, and the two
+# g_mouse_shapes subscripts -- so it is a signed char, not a byte.  Declaring it
+# unsigned is what made Ghidra write (short)(char) back over every use.
+SIGNED_ENUM = {"BT_CURSOR"}
 
 
 def recovered_types():
@@ -392,6 +397,8 @@ def recovered_types():
         base = ENUM_SIZE.get(int(size), "int")
         if name in UNSIGNED_ENUM and base == "short":
             base = "unsigned short"
+        if name in SIGNED_ENUM and base == "byte":
+            base = "char"
         enums.append("typedef %s %s;" % (base, name))
         body = []
         for cname, val in re.findall(r"(\w+)\s*=\s*(-?\d+)", block):
@@ -556,6 +563,13 @@ SIG_OVERRIDE = {
     # It returns moveq #1 or clr.w D0 -- a word, not the long the decompiler
     # typed it.  Its one caller reads (short)item_slot, which agrees.
     "find_item_slot": "short find_item_slot(short party_slot, BT_ITEM item)",
+    # tst.w -0x30(A6) / bne into the body, and the fall-through is clr.w D0 /
+    # bra to the unlk.  A void function has no reason to clear D0 on the way
+    # out: the source returns 0 when nothing was under 18, and lets the other
+    # arm fall off the end with whatever the last call left behind.  Nobody
+    # reads it -- the one caller throws it away -- which is how the return type
+    # went missing in the first place.
+    "advance_level": "short advance_level(ushort party_slot)",
     # Each of these is passed a second argument by every caller and reads only
     # the first.  K&R has no prototype to complain, so the original could do it
     # and the decompiler, seeing an unread parameter, dropped it.
@@ -2215,6 +2229,70 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # The frame is 48 bytes and every one is spoken for: pAttr at -0x28,
+    # attribs at -0x2e, nCandidates at -0x30.  The compiler puts the first
+    # declaration nearest a6, so that is the order they have to be written in,
+    # and it is the reverse of the one Ghidra prints.
+    #
+    # pAttr is five pairs, not ten pointers: the program widens the subscript
+    # and then scales it once, ext.l / lsl.l #3, where pAttr[n * 2] doubles it
+    # first and comes out lsl.w #1 / ext.l / lsl.l #2.  The two stores land at
+    # -0x28 and -0x24 off the same computed a1, which is [n][0] and [n][1].  There is no movem, so there are no
+    # register variables either, and roll, pick and fStrength are three things
+    # Ghidra needed to write down what the program keeps in flight.
+    #
+    # nCandidates is the pick: the modulo result goes back into -0x30, the slot
+    # the count was counting in.  All five blocks are the same shape --
+    # attribs[nCandidates++] = N, read the index, bump it, then store -- and the
+    # first only looked different because Ghidra knew the count was 0 there.
+    #
+    # The subscript is a word: adda.w (-0x30,A6),A0 at the last call, and
+    # muls.w #0x64 on the character index says that one is not a long either.
+    # attribs is read move.b / ext.w, so it is signed, and the argument goes
+    # out as a word.  Both casts in (long)(char)attribs[pick] were saying that
+    # the array had been declared the other way round.
+    "void advance_level(ushort party_slot)": """short advance_level(ushort party_slot)
+
+{
+  ushort *pAttr [5][2];
+  char attribs [6];
+  short nCandidates;
+  
+  nCandidates = 0;
+  if (g_characters[g_party_slot_to_char[party_slot]].wSt_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wSt;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wSt_base;
+    attribs[nCandidates++] = 0;
+  }
+  if (g_characters[g_party_slot_to_char[party_slot]].wIq_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wIq;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wIq_base;
+    attribs[nCandidates++] = 1;
+  }
+  if (g_characters[g_party_slot_to_char[party_slot]].wDx_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wDx;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wDx_base;
+    attribs[nCandidates++] = 2;
+  }
+  if (g_characters[g_party_slot_to_char[party_slot]].wCn_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wCn;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wCn_base;
+    attribs[nCandidates++] = 3;
+  }
+  if (g_characters[g_party_slot_to_char[party_slot]].wLk_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wLk;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wLk_base;
+    attribs[nCandidates++] = 4;
+  }
+  if (nCandidates == 0) {
+    return 0;
+  }
+                    /* long Random(void)   [XBIOS $11] */
+  nCandidates = (Random() & 7) % nCandidates;
+  *pAttr[nCandidates][0] += 1;
+  *pAttr[nCandidates][1] += 1;
+  msg_attribute_increase(attribs[nCandidates]);
+}""",
     # The spell parameter is read once into a byte local before the test, and
     # both arms index g_partydef_amount with it.  move.b (A0),(-0x2,A6) ahead
     # of the cmpi is the whole of the two bytes this frame was short.
@@ -2476,6 +2554,55 @@ LAB_00026626:
 }
 
 
+LATE_SEEN = set()
+
+LATE = [
+    # restore_level_xp: subi.b #0xb,(-0x2,A6) is the first instruction of the
+    # else branch, so the level is decremented in place and the byte local
+    # carries the result.  The multiply then widens it with clr.l / move.b,
+    # which is unsigned.  Ghidra folded the statement back into the expression
+    # and needed (uint)(byte) to say what the slot already was.
+    ("""    check_xp_threshold(g_class_row
+                               [(ushort)(g_characters
+                                         [g_party_slot_to_char[party_slot]].cls * 0xd
+                                        + 0xc) + 10],""",
+     """    bVar2 = bVar2 - 0xb;
+    check_xp_threshold(g_class_row
+                               [(ushort)(g_characters
+                                         [g_party_slot_to_char[party_slot]].cls * 0xd
+                                        + 0xc) + 10],"""),
+    ("""    g_number_acc = ((ulong)((uint)(byte)(bVar2 - 0xb))) * ((ulong)(g_number_acc));""",
+     """    g_number_acc = ((ulong)bVar2) * ((ulong)(g_number_acc));"""),
+    # update_mouse_shape: the shape lives in d4 and is stored to g_cursor, and
+    # the program then reads g_cursor back for both subscripts rather than
+    # using the register it just wrote.  Every read of either is move.b / ext.w,
+    # so BT_CURSOR is signed and (short)(char) was Ghidra restoring the sign
+    # that the byte typedef had thrown away.
+    ("""    graf_mouse(g_mouse_shapes[(short)(char)shape].nMode,g_mouse_shapes[(short)(char)shape].pForm);""",
+     """    graf_mouse(g_mouse_shapes[g_cursor].nMode,g_mouse_shapes[g_cursor].pForm);"""),
+]
+
+
+def late_fixups(text):
+    """Replacements in the finished spelling, after long_operators and the rest
+    have had their say -- these anchors do not exist in the decompiler's own
+    text, so FIXUPS above cannot reach them."""
+    for old, new in LATE:
+        if old in text:
+            LATE_SEEN.add(old)
+            text = text.replace(old, new, 1)
+    return text
+
+
+def check_late_used():
+    dead = [old for old, _ in LATE if old not in LATE_SEEN]
+    assert not dead, "%d late fixups never matched:\n%s" % (
+        len(dead), "\n".join("  " + repr(d[:90]) for d in dead))
+
+
+WHOLE_SEEN = set()
+
+
 def whole_functions(text):
     """Replace a function outright where its shape is what differs."""
     for sig, body in WHOLE.items():
@@ -2483,8 +2610,19 @@ def whole_functions(text):
             continue
         out = re.sub(r"%s\n\n\{.*?\n\}" % re.escape(sig), lambda m: body, text, flags=re.S)
         assert out != text, "%s: the anchor no longer matches" % sig
+        WHOLE_SEEN.add(sig)
         text = out
     return text
+
+
+def check_whole_used():
+    """The key is the signature as the decompiler writes it, which is not
+    necessarily the one in the replacement -- give the return type back to a
+    function and the entry stops matching without a word.  Every one has to
+    have fired by the time the tree is generated."""
+    dead = [sig for sig in WHOLE if sig not in WHOLE_SEEN]
+    assert not dead, "%d whole-function replacements never matched:\n%s" % (
+        len(dead), "\n".join("  " + s for s in dead))
 
 
 def clean_wall_drawers(text):
@@ -4191,9 +4329,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return whole_functions(clean_wall_drawers(clean_monsters_attack_party(
+    return late_fixups(whole_functions(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))
 
 
 
@@ -5160,6 +5298,9 @@ def main():
 
     check_slots_used()
     check_fixups_used()
+    check_late_used()
+    check_whole_used()
+
 
 def check_slots_used():
     """Every REUSED_SLOTS entry has to have matched a routine.

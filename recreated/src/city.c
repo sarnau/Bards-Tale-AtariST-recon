@@ -2048,55 +2048,47 @@ LAB_00023c0e:
 
 /* ---- advance_level  000246CC ---- */
 
-void advance_level(ushort party_slot)
+short advance_level(ushort party_slot)
 
 {
-  ulong roll;
-  long pick;
-  BOOL8 fStrength;
-  uint nCandidates;
-  byte attribs [6];
-  ushort *pAttr [10];
+  ushort *pAttr [5][2];
+  char attribs [6];
+  short nCandidates;
   
-  fStrength = g_characters[(long)g_party_slot_to_char[party_slot]].wSt_base < 18;
-  if (fStrength) {
-    pAttr[0] = &g_characters[(long)g_party_slot_to_char[party_slot]].wSt;
-    pAttr[1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wSt_base;
-    attribs[0] = 0;
+  nCandidates = 0;
+  if (g_characters[g_party_slot_to_char[party_slot]].wSt_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wSt;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wSt_base;
+    attribs[nCandidates++] = 0;
   }
-  nCandidates = (uint)fStrength;
-  if (g_characters[(long)g_party_slot_to_char[party_slot]].wIq_base < 18) {
-    pAttr[(long)nCandidates * 2] = &g_characters[(long)g_party_slot_to_char[party_slot]].wIq;
-    pAttr[(long)nCandidates * 2 + 1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wIq_base;
-    attribs[(long)nCandidates] = 1;
-    nCandidates = nCandidates + 1;
+  if (g_characters[g_party_slot_to_char[party_slot]].wIq_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wIq;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wIq_base;
+    attribs[nCandidates++] = 1;
   }
-  if (g_characters[(long)g_party_slot_to_char[party_slot]].wDx_base < 18) {
-    pAttr[(long)nCandidates * 2] = &g_characters[(long)g_party_slot_to_char[party_slot]].wDx;
-    pAttr[(long)nCandidates * 2 + 1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wDx_base;
-    attribs[(long)nCandidates] = 2;
-    nCandidates = nCandidates + 1;
+  if (g_characters[g_party_slot_to_char[party_slot]].wDx_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wDx;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wDx_base;
+    attribs[nCandidates++] = 2;
   }
-  if (g_characters[(long)g_party_slot_to_char[party_slot]].wCn_base < 18) {
-    pAttr[(long)nCandidates * 2] = &g_characters[(long)g_party_slot_to_char[party_slot]].wCn;
-    pAttr[(long)nCandidates * 2 + 1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wCn_base;
-    attribs[(long)nCandidates] = 3;
-    nCandidates = nCandidates + 1;
+  if (g_characters[g_party_slot_to_char[party_slot]].wCn_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wCn;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wCn_base;
+    attribs[nCandidates++] = 3;
   }
-  if (g_characters[(long)g_party_slot_to_char[party_slot]].wLk_base < 18) {
-    pAttr[(long)nCandidates * 2] = &g_characters[(long)g_party_slot_to_char[party_slot]].wLk;
-    pAttr[(long)nCandidates * 2 + 1] = &g_characters[(long)g_party_slot_to_char[party_slot]].wLk_base;
-    attribs[(long)nCandidates] = 4;
-    nCandidates = nCandidates + 1;
+  if (g_characters[g_party_slot_to_char[party_slot]].wLk_base < 18) {
+    pAttr[nCandidates][0] = &g_characters[g_party_slot_to_char[party_slot]].wLk;
+    pAttr[nCandidates][1] = &g_characters[g_party_slot_to_char[party_slot]].wLk_base;
+    attribs[nCandidates++] = 4;
   }
-  if (nCandidates != 0) {
+  if (nCandidates == 0) {
+    return 0;
+  }
                     /* long Random(void)   [XBIOS $11] */
-    roll = Random();
-    pick = (long)(roll & 7) % nCandidates;
-    *pAttr[(long)pick * 2] = *pAttr[(long)pick * 2] + 1;
-    *pAttr[(long)pick * 2 + 1] = *pAttr[(long)pick * 2 + 1] + 1;
-    msg_attribute_increase((long)(char)attribs[pick]);
-  }
+  nCandidates = (Random() & 7) % nCandidates;
+  *pAttr[nCandidates][0] += 1;
+  *pAttr[nCandidates][1] += 1;
+  msg_attribute_increase(attribs[nCandidates]);
 }
 
 

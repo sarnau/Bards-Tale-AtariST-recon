@@ -43,7 +43,7 @@ typedef byte BT_BUILDING;
 typedef byte BT_CHEST_TRAP;
 typedef unsigned short BT_CLASS;
 typedef byte BT_COMBAT_ACTION;
-typedef byte BT_CURSOR;
+typedef char BT_CURSOR;
 typedef byte BT_DAMAGE_MSG;
 typedef byte BT_DIRENT_TYPE;
 typedef short BT_FACING;
@@ -2369,7 +2369,7 @@ short temple_healing(); /* 000230B2 */
 void get_temple_name(); /* 00023850 */
 BOOL16 mad_god_temple();             /* 000238B8 */
 short review_board();                /* 00023A3C */
-void advance_level();           /* 000246CC */
+short advance_level();  /* 000246CC */
 BOOL16 roscoes_energy_emporium();    /* 00024A12 */
 BOOL16 kylearans_tower_entry();      /* 00024C70 */
 BOOL16 sewer_entrance();             /* 00024D48 */

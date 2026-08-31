@@ -3882,12 +3882,13 @@ long restore_level_xp(ushort party_slot)
                        
                        The multiply reads and writes the same global, which is what g_number_acc is
                        for. */
+    bVar2 = bVar2 - 0xb;
     check_xp_threshold(g_class_row
                                [(ushort)(g_characters
                                          [g_party_slot_to_char[party_slot]].cls * 0xd
                                         + 0xc) + 10],
                        &g_characters[g_party_slot_to_char[party_slot]].dwExperience);
-    g_number_acc = ((ulong)((uint)(byte)(bVar2 - 0xb))) * ((ulong)(g_number_acc));
+    g_number_acc = ((ulong)bVar2) * ((ulong)(g_number_acc));
                     /* Then has_enough_xp against the character's own experience, using the scaled
                        value still sitting in g_number_acc. */
     BVar1 = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].

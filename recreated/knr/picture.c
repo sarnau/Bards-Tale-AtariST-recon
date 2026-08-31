@@ -499,7 +499,7 @@ LAB_0001efe0:
       tick = g_frame_tick;
     } while (tick == 5);
     g_cursor = shape;
-    graf_mouse(g_mouse_shapes[(short)(char)shape].nMode,g_mouse_shapes[(short)(char)shape].pForm);
+    graf_mouse(g_mouse_shapes[g_cursor].nMode,g_mouse_shapes[g_cursor].pForm);
   }
 }
 
