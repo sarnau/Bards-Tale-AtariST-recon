@@ -2381,6 +2381,48 @@ LAB_00026626:
   clear_requester();
   return FALSE;
 }""",
+    # Five locals, not six, and every arm returns rather than parking an event
+    # to return at the end -- clr.w D0 / bra straight to the unlk is the first
+    # of them.  The three vq_mouse outputs come first, at -2, -4 and -6, which
+    # is what the pea order says, and the two masks after them.
+    #
+    # The two masks are also the other way round from ours.  -0xa holds
+    # wanted & buttons and -0x8 is wanted itself, narrowed by g_mouse_buttons
+    # with an and.w straight into the slot; we had computed the first into a
+    # variable called pressed and left the second as an expression in the if.
+    "BT_MOUSE_EVENT poll_mouse_buttons(void)": """BT_MOUSE_EVENT poll_mouse_buttons(void)
+
+{
+  short mx;
+  short my;
+  short buttons;
+  ushort wanted;
+  ushort pressed;
+  
+  vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
+  if (g_mouse_buttons == buttons) {
+    return MOUSE_NONE;
+  }
+  if (((buttons ^ g_mouse_buttons) & 1U) != 0) {
+    wanted = 1;
+  }
+  else {
+    wanted = 2;
+  }
+  pressed = buttons & wanted;
+  wanted &= g_mouse_buttons;
+  g_mouse_buttons = buttons;
+  if (pressed != 0) {
+    if (pressed & 1) {
+      return MOUSE_LEFT_DOWN;
+    }
+    return MOUSE_RIGHT_DOWN;
+  }
+  if (wanted & 1) {
+    return MOUSE_LEFT_UP;
+  }
+  return MOUSE_RIGHT_UP;
+}""",
     # Each arm returns.  The program has moveq -1 / bra and clr.w D0 at the
     # exit with no slot between them, so there is no result to hold.
     "short mouse_in_area(void)": """short mouse_in_area(void)

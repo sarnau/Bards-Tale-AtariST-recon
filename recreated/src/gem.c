@@ -215,42 +215,35 @@ void update_compass_panel(BT_FACING facing)
 BT_MOUSE_EVENT poll_mouse_buttons(void)
 
 {
-  ushort pressed;
-  BT_MOUSE_EVENT event;
-  ushort wanted;
-  short buttons;
-  short my;
   short mx;
+  short my;
+  short buttons;
+  ushort wanted;
+  ushort pressed;
   
   vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
   if (g_mouse_buttons == buttons) {
-    event = MOUSE_NONE;
+    return MOUSE_NONE;
+  }
+  if (((buttons ^ g_mouse_buttons) & 1U) != 0) {
+    wanted = 1;
   }
   else {
-    if (((buttons ^ g_mouse_buttons) & 1U) == 0) {
-      wanted = 2;
-    }
-    else {
-      wanted = 1;
-    }
-    pressed = g_mouse_buttons & wanted;
-    g_mouse_buttons = buttons;
-    if ((buttons & wanted) == 0) {
-      if ((pressed & 1) == 0) {
-        event = MOUSE_RIGHT_UP;
-      }
-      else {
-        event = MOUSE_LEFT_UP;
-      }
-    }
-    else if ((buttons & wanted & 1) == 0) {
-      event = MOUSE_RIGHT_DOWN;
-    }
-    else {
-      event = MOUSE_LEFT_DOWN;
-    }
+    wanted = 2;
   }
-  return event;
+  pressed = buttons & wanted;
+  wanted &= g_mouse_buttons;
+  g_mouse_buttons = buttons;
+  if (pressed != 0) {
+    if (pressed & 1) {
+      return MOUSE_LEFT_DOWN;
+    }
+    return MOUSE_RIGHT_DOWN;
+  }
+  if (wanted & 1) {
+    return MOUSE_LEFT_UP;
+  }
+  return MOUSE_RIGHT_UP;
 }
 
 
