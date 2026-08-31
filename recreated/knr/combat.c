@@ -76,21 +76,47 @@ LAB_00013220:
           goto LAB_000139ea;
         }
         g_party_init[g_spell_caster_slot] = 0;
-        if (g_spell_caster_slot != 0) {
-          if (g_party_action[g_spell_caster_slot] == ACT_USE_ITEM) {
+        if (g_spell_caster_slot != 0) goto LAB_00013400;
+        if (((g_characters[g_party_slot_to_char[0]].status & 0x4000) != 0) &&
+           (g_summon_expired != 0)) goto LAB_000139ea;
+          item = g_characters[g_party_slot_to_char[0]].pItems[(short)((roll_dice(3,1,0)) + -1)];
+          if (item == 0xff) goto LAB_000139ea;
+          if (item != 0) {
+            if ((short)item < 0x4f) {
+              g_spell_index = g_summon_monster_id[(short)item + 0x1e];
+            }
+            else {
+              g_spell_index = (BT_SPELL)item;
+            }
+            g_caster_slot = 0;
+            g_current_actor = 0x80;
+            if ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0) {
+              g_current_actor = (byte)(pick_random_party_target());
+            }
+            goto LAB_00013470;
+          }
+          g_current_actor = 0x80;
+          if ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0) {
+            g_current_actor = (byte)(pick_random_party_target());
+          }
+          goto LAB_000136dc;
+LAB_00013400:
+        if (g_party_action[g_spell_caster_slot] != ACT_USE_ITEM) goto LAB_00013516;
             g_spell_index = g_party_spell[g_spell_caster_slot];
             g_current_actor = g_party_target[g_spell_caster_slot];
             g_caster_slot = g_spell_caster_slot;
             maybe_break_item(g_party_item_slot[g_spell_caster_slot]);
 LAB_00013470:
             pick_party_member(g_spell_caster_slot);
-            if (g_spell_index == ~SPELL_C_MAFL) {
+        if (g_spell_index != ~SPELL_C_MAFL) goto LAB_000134b4;
               play_you_sample();
               print_line_delay(" uses an item with no effect...\n\n");
-            }
-            else {
-              if ((g_spell_index < SPELL_ITEM_SUMMON_THOR) ||
-                 (SPELL_ITEM_SUMMON_MONGO_WAND < g_spell_index)) {
+LAB_000134a4:
+        g_spell_caster_slot--;
+        continue;
+LAB_000134b4:
+        if ((SPELL_ITEM_SUMMON_THOR <= g_spell_index) &&
+           (g_spell_index <= SPELL_ITEM_SUMMON_MONGO_WAND)) goto LAB_000134d0;
                 if ((g_spell_index == SPELL_ITEM_LIGHT_TORCH) ||
                    (g_spell_index == SPELL_ITEM_LIGHT_LAMP)) {
                   pcMsg = " makes a light";
@@ -100,29 +126,26 @@ LAB_00013470:
                 }
                 print_string(pcMsg);
                 dispatch_spell();
-              }
-              else {
+                goto LAB_00013cdc;
 LAB_000134d0:
                 monster_breath_attack();
-              }
-LAB_00013cdc:
-              if (g_spell_blocked != false) {
-                return 0xff;
-              }
-            }
-          }
-          else {
-            if (g_party_action[g_spell_caster_slot] != ACT_BARD_SONG) {
-              if (g_party_action[g_spell_caster_slot] == ACT_CAST) {
+                goto LAB_00013cdc;
+LAB_00013516:
+        if (g_party_action[g_spell_caster_slot] != ACT_BARD_SONG) goto LAB_00013542;
+        if ((bard_play_tune_travel()) == FALSE) goto LAB_000134a4;
+LAB_00013538:
+        restore_scroll_speed();
+        goto LAB_000134a4;
+LAB_00013542:
+        if (g_party_action[g_spell_caster_slot] != ACT_CAST) goto LAB_000135c8;
                 g_spell_index = g_party_cast_spell[g_spell_caster_slot];
                 g_current_actor = g_party_spell[g_spell_caster_slot];
                 g_caster_slot = g_spell_caster_slot;
                 pick_party_member(g_spell_caster_slot);
                 if ((SPELL_W_GRSU < g_spell_index) && (g_spell_index < SPELL_ITEM_LIGHT_TORCH))
                 goto LAB_000134d0;
-                msg_spell_fizzles();
-                goto LAB_00013cdc;
-              }
+                goto LAB_00013cd6;
+LAB_000135c8:
               if (g_party_action[g_spell_caster_slot] == ACT_ATTACK_FOES) {
                 g_random_target = g_party_spell[g_spell_caster_slot];
               }
@@ -154,36 +177,6 @@ LAB_00013cdc:
                      g_characters[g_party_slot_to_char[0]].status | 0x8000;
               }
               goto LAB_000136dc;
-            }
-            if ((bard_play_tune_travel()) != FALSE) {
-LAB_00013538:
-              restore_scroll_speed();
-            }
-          }
-          goto LAB_000134a4;
-        }
-        if (((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0) ||
-           (g_summon_expired == 0)) {
-          item = g_characters[g_party_slot_to_char[0]].pItems[(short)((roll_dice(3,1,0)) + -1)];
-          if (item == 0xff) goto LAB_000139ea;
-          if (item != 0) {
-            if ((short)item < 0x4f) {
-              g_spell_index = g_summon_monster_id[(short)item + 0x1e];
-            }
-            else {
-              g_spell_index = (BT_SPELL)item;
-            }
-            g_caster_slot = 0;
-            g_current_actor = 0x80;
-            if ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0) {
-              g_current_actor = (byte)(pick_random_party_target());
-            }
-            goto LAB_00013470;
-          }
-          g_current_actor = 0x80;
-          if ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0) {
-            g_current_actor = (byte)(pick_random_party_target());
-          }
 LAB_000136dc:
           if (g_current_actor < 0x80) {
             if ((g_characters[g_party_slot_to_char[g_current_actor]].
@@ -266,13 +259,8 @@ LAB_0001373e:
             g_random_target = g_current_actor & 0x7f;
             if (g_monster_group_count[g_random_target] != 0) goto LAB_0001373e;
           }
-LAB_000134a4:
-          g_spell_caster_slot--;
-        }
-        else {
 LAB_000139ea:
           g_unread_word = 0;
-        }
       }
       for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group++) {
         if ((g_monster_group_count[g_attacker_group] != 0) &&
@@ -355,6 +343,11 @@ LAB_00013c3a:
     g_monster_group_type[i] = 0;
   }
   return 0;
+LAB_00013cd6:
+  msg_spell_fizzles();
+LAB_00013cdc:
+  if (g_spell_blocked == false) goto LAB_000134a4;
+  return 0xff;
 }
 
 

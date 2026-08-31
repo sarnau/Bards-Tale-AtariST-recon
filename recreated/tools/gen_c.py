@@ -3559,6 +3559,93 @@ def combat_round_layout(text):
                       "LAB_00013c2c:\n  if (g_combat_over == 0) {\n")):
         assert body.count(was) == 1, was[:40]
         body = body.replace(was, now, 1)
+
+    # -- and the slot-action region flattened into the program's own order.
+    # The map, read off the disassembly:
+    #   0x1331a  the possessed/doppleganger action, guarded by tst.b slot /
+    #            bne 0x13400; its item==0 tail bra.w's to 0x136dc
+    #   0x13400  ITEM: sets, maybe_break, 0x13470 pick; the no-effect print
+    #            falls into 0x134a4 -- subq the slot and rejoin the loop, so
+    #            the for's own increment undoes it -- and the torch/cast and
+    #            breath paths bra.w to 0x13cdc at the far end
+    #   0x13516  BARD, whose restore at 0x13538 melee's win path borrows
+    #   0x13542  CAST, fizzling through the trampoline at 0x13cd6
+    #   0x135c8  ATTACK and the type-8 action, falling into 0x136dc
+    #   0x136dc  target checks, 0x1373e melee, unchanged in themselves
+    #   0x139ea  the continue that clears g_unread_word
+    #   0x13cd6  msg_spell_fizzles, falling into 0x13cdc's blocked test and
+    #            the return of 0xff at 0x13ce6 -- after the epilogue, where
+    #            the program keeps its trampolines
+    lines = body.split("\n")
+    def at(pred, start=0):
+        return next(i for i in range(start, len(lines)) if pred(lines[i]))
+    i_arms = at(lambda l: l.strip() == "if (g_spell_caster_slot != 0) {")
+    i_sets0 = i_arms + 2
+    i_break = at(lambda l: "maybe_break_item" in l, i_arms)
+    i_pick = at(lambda l: l.strip() == "LAB_00013470:", i_arms) + 1
+    i_play = at(lambda l: "play_you_sample" in l, i_arms)
+    i_torch0 = at(lambda l: "SPELL_ITEM_LIGHT_TORCH" in l, i_arms)
+    i_disp = at(lambda l: "dispatch_spell();" in l, i_arms)
+    i_breath = at(lambda l: "monster_breath_attack();" in l, i_arms)
+    i_cast0 = at(lambda l: "== ACT_CAST) {" in l, i_arms) + 1
+    i_fizz = at(lambda l: "msg_spell_fizzles();" in l, i_arms)
+    i_melee0 = at(lambda l: "== ACT_ATTACK_FOES) {" in l, i_arms)
+    i_melee1 = at(lambda l: l.strip() == "goto LAB_000136dc;", i_melee0)
+    i_dop = at(lambda l: "status & 0x4000) == 0) ||" in l, i_melee1)
+    i_res0 = at(lambda l: l.strip() == "LAB_000136dc:", i_dop)
+    i_cont = at(lambda l: l.strip() == "LAB_000134a4:", i_res0)
+    i_unread = at(lambda l: l.strip() == "g_unread_word = 0;", i_cont)
+    i_close = i_unread + 1                       # the else's }
+    assert lines[i_close].strip() == "}"
+    i_ret0 = at(lambda l: l.strip() == "return 0;", i_close)
+
+    N = (["        if (g_spell_caster_slot != 0) goto LAB_00013400;",
+          "        if (((g_characters[g_party_slot_to_char[0]].status & 0x4000) != 0) &&",
+          "           (g_summon_expired != 0)) goto LAB_000139ea;"]
+         + lines[i_dop + 2:i_res0]
+         + ["          goto LAB_000136dc;",
+            "LAB_00013400:",
+            "        if (g_party_action[g_spell_caster_slot] != ACT_USE_ITEM)"
+            " goto LAB_00013516;"]
+         + lines[i_sets0:i_break + 1]
+         + ["LAB_00013470:", lines[i_pick],
+            "        if (g_spell_index != ~SPELL_C_MAFL) goto LAB_000134b4;",
+            lines[i_play], lines[i_play + 1],
+            "LAB_000134a4:",
+            "        g_spell_caster_slot--;",
+            "        continue;",
+            "LAB_000134b4:",
+            "        if ((SPELL_ITEM_SUMMON_THOR <= g_spell_index) &&",
+            "           (g_spell_index <= SPELL_ITEM_SUMMON_MONGO_WAND))"
+            " goto LAB_000134d0;"]
+         + lines[i_torch0:i_disp + 1]
+         + ["                goto LAB_00013cdc;",
+            "LAB_000134d0:", lines[i_breath],
+            "                goto LAB_00013cdc;",
+            "LAB_00013516:",
+            "        if (g_party_action[g_spell_caster_slot] != ACT_BARD_SONG)"
+            " goto LAB_00013542;",
+            "        if ((bard_play_tune_travel()) == FALSE) goto LAB_000134a4;",
+            "LAB_00013538:",
+            "        restore_scroll_speed();",
+            "        goto LAB_000134a4;",
+            "LAB_00013542:",
+            "        if (g_party_action[g_spell_caster_slot] != ACT_CAST)"
+            " goto LAB_000135c8;"]
+         + lines[i_cast0:i_fizz]
+         + ["                goto LAB_00013cd6;",
+            "LAB_000135c8:"]
+         + lines[i_melee0:i_melee1 + 1]
+         + lines[i_res0:i_cont]
+         + ["LAB_000139ea:", lines[i_unread]])
+    lines = (lines[:i_arms] + N + lines[i_close + 1:i_ret0 + 1]
+             + ["LAB_00013cd6:",
+                "  msg_spell_fizzles();",
+                "LAB_00013cdc:",
+                "  if (g_spell_blocked == false) goto LAB_000134a4;",
+                "  return 0xff;"]
+             + lines[i_ret0 + 1:])
+    body = "\n".join(lines)
     return text[:a] + body + text[b:]
 
 
