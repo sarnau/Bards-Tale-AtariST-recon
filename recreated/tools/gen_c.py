@@ -2239,6 +2239,52 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # No frame: the call leaves its answer in D0, the store to the global is a
+    # byte out of the same register, and the rts hands D0 straight back.  Both
+    # of these had a local for a value that never needed one, and neither
+    # writes a return statement -- the value simply survives.
+    "short pick_random_party_target(void)": """short pick_random_party_target(void)
+
+{
+  g_random_target = pick_random_target(7);
+}""",
+    "byte pick_random_front_target(void)": """byte pick_random_front_target(void)
+
+{
+  g_random_target = pick_random_target(3);
+}""",
+    # and.b D0b,(A0) is a compound assignment straight to the cell; the pointer
+    # local is the decompiler giving the address a name.
+    "void set_maze_cell(short row,short col,byte value)": """void set_maze_cell(short row,short col,byte value)
+
+{
+  g_maze_data->cell[row][col] &= value;
+}""",
+    "void clear_current_cell_bits(byte mask)": """void clear_current_cell_bits(byte mask)
+
+{
+  g_maze_data->cell[g_party_row][g_party_col] &= mask;
+}""",
+    # move.b D0b,G sets the flags the bne reads, so the test is on the store,
+    # and both arms hand back what they have in D0 without a name for it.
+    "short prompt_spell_target(void)": """short prompt_spell_target(void)
+
+{
+  clear_requester();
+  print_string("\\n\\nWho do you wish to cast the spell?");
+  if ((g_spell_caster_slot = prompt_cancel()) == 0) {
+    clear_requester();
+    return 0;
+  }
+  return check_can_cast_spell();
+}""",
+    # Two subscripts, each worked out from the parameter -- ch - 0x20 and
+    # ch - 0x1f -- not one index and its successor.  add.w D0w,G is the += .
+    "void advance_text_x(short ch)": """void advance_text_x(short ch)
+
+{
+  g_text_x += (g_font_offsets[ch - 0x1f] - g_font_offsets[ch - 0x20]) + -5;
+}""",
     # No frame at all, so col does not exist: clr.w / move.b on g_text_col and
     # then addq.b #1 straight to it, inside the argument.  Ghidra had to write
     # the post-increment down as a statement and a name.
@@ -3144,11 +3190,82 @@ def step_operators(text):
     return text
 
 
+def drop_dead_locals(text, names):
+    """Remove declarations of `names` that nothing in their function reads.
+
+    Finding the function by its opening brace rather than by the ---- marker:
+    these passes run before the markers are put in, and matching on them
+    quietly found nothing at all."""
+    lines = text.split("\n")
+    code = blank_comments("\n".join(lines)).split("\n")
+    dead = []
+    for brace, line in enumerate(lines):
+        if line != "{":
+            continue
+        end = body_range(lines, brace)
+        for j in range(brace + 1, end):
+            d = declaration(lines[j])
+            if not d:
+                if lines[j].strip() and not lines[j].startswith("   "):
+                    break               # past the declarations
+                continue
+            if d.group(2) not in names:
+                continue
+            if sum(len(re.findall(r"\b%s\b" % d.group(2), code[k]))
+                   for k in range(brace + 1, end)) == 1:
+                dead.append(j)
+    for j in reversed(dead):
+        del lines[j]
+    # the blank line that separated the declarations from the code, when there
+    # are no declarations left for it to separate
+    return re.sub(r"(?m)^\{\n[ \t]+\n", "{\n", "\n".join(lines))
+
+
+# x = <expr> + x is add.l to the slot in the program and a load, an add and a
+# store here -- the same three-against-one as ++ and +=, one step further out.
+# The read-modify-write happens after the expression is evaluated, which is what
+# += means and what the program does.
+ACC_L = re.compile(r"(?m)^(\s*)([A-Za-z_]\w*) = (.+?) \+ \2;$")
+ACC_R = re.compile(r"(?m)^(\s*)([A-Za-z_]\w*) = \2 ([-+]) (.+?);$")
+ACC_SEEN = []
+
+
+def accumulate(text):
+    """x = e + x and x = x + e back to x += e."""
+    text, a = ACC_L.subn(lambda m: "%s%s += %s;" % (m.group(1), m.group(2), m.group(3)), text)
+    text, b = ACC_R.subn(
+        lambda m: "%s%s %s= %s;" % (m.group(1), m.group(2), m.group(3), m.group(4)), text)
+    ACC_SEEN.append(a + b)
+    return text
+
+
+# x = f(); if (c) { x = K; } return x; -- the name is only ever the answer, and
+# the program has no slot for it: the call leaves it in D0 and the one arm that
+# overrides it moves a literal there instead.
+ANSWER = re.compile(r"(?m)^  (\w+) = ([a-z_]\w*\([^;]*\));\n"
+                    r"  if \(([^\n]+)\) \{\n    \1 = (\w+);\n  \}\n  return \1;\n\}")
+ANSWER_SEEN = []
+
+
+def only_the_answer(text):
+    """Drop a local that is nothing but the value coming back."""
+    names = [m.group(1) for m in ANSWER.finditer(text)]
+    if not names:
+        return text
+    text, n = ANSWER.subn(
+        lambda m: "  %s;\n  if (%s) {\n    return %s;\n  }\n}"
+                  % (m.group(2), m.group(3), m.group(4)), text)
+    ANSWER_SEEN.append(n)
+    return drop_dead_locals(text, set(names))
+
+
 # do { x = g_frame_tick; } while (x == 5) is a spin on a global and the program
 # has no local for it at all: cmpi.w #5 against the global and beq to itself.
 # Eight of them, and in six the name is not wanted again, so the declaration
 # goes with the loop.
-SPIN = re.compile(r"(?m)^(\s*)do \{\n\s*(\w+) = (g_\w+);\n\s*\} while \(\2 == (\w+)\);")
+SPIN = re.compile(r"(?m)^(\s*)do \{\n\s*(\w+) = (g_\w+);\n\s*\} while \(\2 (==|!=|<|>|<=|>=) (\w+)\);")
+# and the other way round, "while (4 < tick)"
+SPIN_REV = re.compile(r"(?m)^(\s*)do \{\n\s*(\w+) = (g_\w+);\n\s*\} while \((\w+) (==|!=|<|>|<=|>=) \2\);")
 SPIN_SEEN = []
 
 
@@ -3158,33 +3275,21 @@ def frame_tick_spin(text):
 
     def one(m):
         names.append(m.group(2))
-        return "%swhile (%s == %s) {\n%s}" % (m.group(1), m.group(3), m.group(4), m.group(1))
+        return "%swhile (%s %s %s) {\n%s}" % (
+            m.group(1), m.group(3), m.group(4), m.group(5), m.group(1))
+
+    def rev(m):
+        names.append(m.group(2))
+        return "%swhile (%s %s %s) {\n%s}" % (
+            m.group(1), m.group(4), m.group(5), m.group(3), m.group(1))
     text, n = SPIN.subn(one, text)
+    text, r = SPIN_REV.subn(rev, text)
+    n += r
     if not n:
         return text
     SPIN_SEEN.append(n)
     # a name the loop was the only reader of takes its declaration with it
-    lines = text.split("\n")
-    code = blank_comments("\n".join(lines)).split("\n")
-    dead = []
-    for i, line in enumerate(lines):
-        if not FUNC_MARK.match(line):
-            continue
-        brace = next((j for j in range(i, min(i + 60, len(lines))) if lines[j] == "{"), None)
-        if brace is None:
-            continue
-        end = body_range(lines, brace)
-        for j in range(brace + 1, end):
-            d = declaration(lines[j])
-            if not d or d.group(2) not in names:
-                continue
-            uses = sum(len(re.findall(r"\b%s\b" % d.group(2), code[k]))
-                       for k in range(brace + 1, end))
-            if uses == 1:
-                dead.append(j)
-    for j in reversed(dead):
-        del lines[j]
-    return "\n".join(lines)
+    return drop_dead_locals(text, set(names))
 
 
 HEAP_BUMP = re.compile(r"g_pHeap_next = \(void \*\)\(\(long\)g_pHeap_next \+ (\d+|0x[0-9a-f]+)\);")
@@ -4968,9 +5073,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return step_operators(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))
 
 
 

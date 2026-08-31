@@ -199,7 +199,7 @@ LAB_0001373e:
                      1;
                     /* long Random(void)   [XBIOS $11] */
                 rand = Random();
-                g_random_target = ((byte)rand & 1) + g_random_target;
+                g_random_target += ((byte)rand & 1);
                 verb_hi = (ushort)
                         ((uint)g_apszMelee_verbs[g_random_target] >> 0x10);
               }
@@ -638,7 +638,7 @@ short roll_spell_damage(void)
   sides = g_spell_param[(short)g_spell_index] & 0xf;
   if (sides != 0) {
     roll = (uint)roll_dice(4,sides,0);
-    g_damage_total = roll + g_damage_total;
+    g_damage_total += roll;
   }
   if (sides != 0xf) {
     g_characters[g_party_slot_to_char[g_current_actor]].nHp =
@@ -786,10 +786,10 @@ BOOL16 bard_play_tune_travel(void)
     tune = g_party_spell[g_spell_caster_slot];
     start_tune((ushort)tune,instrument & 0xff);
     if (tune == 0) {
-      g_eff_song_spell = g_level_song_spell[g_dungeon_level] + g_eff_song_spell;
+      g_eff_song_spell += g_level_song_spell[g_dungeon_level];
     }
     else if (tune == 1) {
-      g_eff_song_misc = g_level_song_spell[g_dungeon_level] + g_eff_song_misc;
+      g_eff_song_misc += g_level_song_spell[g_dungeon_level];
     }
     else if (tune == 2) {
       for (group = 0; group < 4; group++) {
@@ -810,10 +810,10 @@ BOOL16 bard_play_tune_travel(void)
       }
     }
     else if (tune == 4) {
-      g_eff_party_ac = g_level_song_spell[g_dungeon_level] + g_eff_party_ac;
+      g_eff_party_ac += g_level_song_spell[g_dungeon_level];
     }
     else if (tune == 5) {
-      g_eff_hit_bonus = g_eff_hit_bonus + '\x02';
+      g_eff_hit_bonus += '\x02';
     }
     redraw_status_area();
     return TRUE;
@@ -858,7 +858,7 @@ void roll_combat_initiative(void)
       init = g_characters[g_party_slot_to_char[(short)slot]].wBattles >> 9;
       dxBonus = g_characters[g_party_slot_to_char[(short)slot]].wDx - 0xe;
       if (0 < dxBonus) {
-        init = dxBonus * 8 + init;
+        init += dxBonus * 8;
       }
                     /* long Random(void)   [XBIOS $11] */
       roll = Random();
@@ -881,7 +881,7 @@ LAB_00014efc:
           levelBonus = levelBonus << 1;
         }
       }
-      init = levelBonus + ((ushort)roll & 0x1f) + init;
+      init += levelBonus + ((ushort)roll & 0x1f);
       if (init == 0) {
         init = 1;
       }
@@ -960,7 +960,7 @@ short calc_hit_rating(short party_slot)
                g_class_row
                               [g_characters[g_party_slot_to_char[party_slot]].cls];
     }
-    rating = *pDice + rating;
+    rating += *pDice;
     bonus = g_characters[g_party_slot_to_char[party_slot]].wLk - 0xf;
     if ((short)bonus < 0) {
       bonus = 0;
@@ -1161,9 +1161,9 @@ void award_treasure_and_xp(void)
         if ((chance & 7) == 0) {
           nItems++;
         }
-        xp_total = (short)xp + xp_total;
+        xp_total += (short)xp;
         if (g_trap_type == CHEST_TRAP_NONE) {
-          gold_total = (short)((ushort)from_level & (ushort)roll) + gold_total;
+          gold_total += (short)((ushort)from_level & (ushort)roll);
         }
       }
     }
@@ -1273,11 +1273,7 @@ void party_dissention(void)
 short pick_random_party_target(void)
 
 {
-  ushort target;
-  
-  target = pick_random_target(7);
-  g_random_target = (byte)target;
-  return target;
+  g_random_target = pick_random_target(7);
 }
 
 
@@ -1286,11 +1282,7 @@ short pick_random_party_target(void)
 byte pick_random_front_target(void)
 
 {
-  ushort target;
-  
-  target = pick_random_target(3);
-  g_random_target = (byte)target;
-  return (byte)target;
+  g_random_target = pick_random_target(3);
 }
 
 
@@ -1602,10 +1594,10 @@ LAB_00016084:
     clear_valid_choices();
     if (((short)key < 0x31) || (0x38 < (short)key)) {
       if (((short)key < 0x10f) || (0x116 < (short)key)) goto LAB_00015c92;
-      key = key - INPUT_MENU_2;
+      key -= INPUT_MENU_2;
     }
     else {
-      key = key - INPUT_PARTY_1;
+      key -= INPUT_PARTY_1;
     }
     item = g_characters[g_party_slot_to_char[slot]].pItems[(short)key];
   } while (item == 0);
@@ -1729,7 +1721,7 @@ BOOL16 prompt_member_number(short a1)
       (g_random_target = 0,
       (g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) != 0)))) {
     if ((0x10d < (short)key) && ((short)key < 0x11a)) {
-      key = key - INPUT_MENU_1;
+      key -= INPUT_MENU_1;
       for (n = 0; n < 4; n++) {
         if (g_group_keys[(short)n] == key) {
           key = n + 0x41;
@@ -2313,14 +2305,11 @@ short spell_spellbind(void)
 short monster_breath_attack(void)
 
 {
-  short result;
-  
   print_string(" breathes");
-  result = spell_damage_group();
+  spell_damage_group();
   if (g_spell_blocked != false) {
-    result = 0xff;
+    return 0xff;
   }
-  return result;
 }
 
 
@@ -2745,7 +2734,7 @@ short spell_damage_one_foe(void)
     for (n = 1; n <= g_spell_param[(short)g_spell_index]; n++)
     {
       res = roll_dice(4,level + 1,0);
-      g_damage_total = (long)res + g_damage_total;
+      g_damage_total += (long)res;
     }
     res = report_attack_damage();
     if (g_spell_blocked == false) {
@@ -2771,12 +2760,11 @@ short spell_spectre_touch(void)
   g_damage_total = 0;
   g_monster_special = MATK_NONE;
   roll = roll_dice(4,g_spell_param[(short)g_spell_index] + 1,0);
-  g_damage_total = (long)roll + g_damage_total;
-  roll = report_attack_damage();
+  g_damage_total += (long)roll;
+  report_attack_damage();
   if (g_spell_blocked != false) {
-    roll = 0xff;
+    return 0xff;
   }
-  return roll;
 }
 
 
@@ -2894,15 +2882,12 @@ LAB_000180da:
 short spell_status_one_foe(void)
 
 {
-  short result;
-  
   g_monster_special = g_spell_param[(short)g_spell_index];
   g_damage_total = 0;
-  result = report_attack_damage();
+  report_attack_damage();
   if (g_spell_blocked != false) {
-    result = 0xff;
+    return 0xff;
   }
-  return result;
 }
 
 
@@ -2916,15 +2901,12 @@ short spell_status_one_foe(void)
 short spell_damage_all_foes(void)
 
 {
-  short result;
-  
   g_eff_all_foes = '\x01';
   g_current_actor = 0x80;
-  result = monsters_attack_party();
+  monsters_attack_party();
   if (g_spell_blocked != false) {
-    result = 0xff;
+    return 0xff;
   }
-  return result;
 }
 
 
@@ -2941,14 +2923,11 @@ short spell_damage_all_foes(void)
 short spell_damage_group(void)
 
 {
-  short result;
-  
   g_eff_all_foes = '\0';
-  result = monsters_attack_party();
+  monsters_attack_party();
   if (g_spell_blocked != false) {
-    result = 0xff;
+    return 0xff;
   }
-  return result;
 }
 
 
@@ -3174,7 +3153,7 @@ short spell_blind_group(void)
       g_group_blind[g_current_actor & 0x7f] = g_group_blind[g_current_actor & 0x7f] + 1;
     }
     else {
-      g_eff_blind = g_eff_blind + '\x01';
+      g_eff_blind += '\x01';
       print_string(" and the party misses an attack");
     }
     res = redraw_status_area2();
@@ -3259,7 +3238,7 @@ void spell_party_defence(void)
   
   param = g_spell_param[(short)g_spell_index];
   if (g_caster_slot < 0x80) {
-    g_eff_party_ac = g_partydef_amount[param] + g_eff_party_ac;
+    g_eff_party_ac += g_partydef_amount[param];
     refresh_all_cast_rows();
   }
   else {
@@ -3379,7 +3358,7 @@ short spell_summon_special(void)
   if ((g_spell_param[(short)g_spell_index] & 0x40) != 0) {
                     /* long Random(void)   [XBIOS $11] */
     roll = Random();
-    which = ((byte)roll & 1) + which;
+    which += ((byte)roll & 1);
   }
   if (g_caster_slot != 0) {
     if (g_caster_slot < 0x80) {

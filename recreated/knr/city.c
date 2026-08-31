@@ -144,7 +144,7 @@ LAB_000217ea:
       g_city_col = (long)to_col;
     }
     else {
-      g_city_facing = g_city_facing + 2 & 3;
+      g_city_facing += 2 & 3;
     }
     select_city_view_variant();
     draw_picture_by_name("Skara Brae");
@@ -332,7 +332,7 @@ LAB_00021e92:
     panel = PANEL_LIGHT;
     while ((short)panel < 5) {
       redraw_panel(panel);
-      panel = panel + PANEL_LEVITATION;
+      panel += PANEL_LEVITATION;
     }
     temple_healing(row,col);
     if (g_cLight_turns != '\0') {

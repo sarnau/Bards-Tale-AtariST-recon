@@ -780,9 +780,8 @@ void fade_palette_to(short *pal,short delay)
       g_palette_saved[j] = mix;
     }
     for (j = 0; j < delay; j++) {
-      do {
-        cur = g_frame_tick;
-      } while (cur != 5);
+      while (g_frame_tick != 5) {
+      }
       while (g_frame_tick == 5) {
       }
     }
@@ -896,10 +895,7 @@ void draw_text_at_cursor(byte *s)
 void advance_text_x(short ch)
 
 {
-  short i;
-  
-  i = ch - ' ';
-  g_text_x = (g_font_offsets[i + 1] - g_font_offsets[i]) - 5 + g_text_x;
+  g_text_x += (g_font_offsets[ch - 0x1f] - g_font_offsets[ch - 0x20]) + -5;
 }
 
 
@@ -986,7 +982,7 @@ void wrap_text(char *str)
   while (str[i] != '\0') {
     if ((str[i] == '\n') || (limit <= (ushort)(g_text_col + i))) {
       if (str[i] == '\n') {
-        str = str + (short)(i + 1);
+        str += (short)(i + 1);
       }
       else {
         for (; (str[i] != ' ' && (i != 0)); i--) {

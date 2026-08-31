@@ -845,10 +845,7 @@ BT_MAZE_CELL get_maze_cell(short row,short col)
 void set_maze_cell(short row,short col,byte value)
 
 {
-  byte *pCell;
-  
-  pCell = &g_maze_data->cell[row][col];
-  *pCell = value & *pCell;
+  g_maze_data->cell[row][col] &= value;
 }
 
 
@@ -971,9 +968,8 @@ void clear_view_on_screen(void)
   uint *pRow;
   
   pRow = (uint *)((long)g_screen_base + 0x968);
-  do {
-    tick = g_frame_tick;
-  } while (tick != 4);
+  while (g_frame_tick != 4) {
+  }
   while (g_frame_tick == 4) {
   }
   for (tick = 0; tick < 0x58; tick++) {
@@ -1703,7 +1699,7 @@ void load_dungeon_pics(void)
     if (i < 4) {
       g_pic_mfdb[(short)(i + 4)].pFd_addr = g_pDpics_base + offset;
       g_pic_mfdb[i].pFd_addr = g_pDpics_base + offset;
-      offset = (short)(wall_words * 8 * g_pic_mfdb[i].nFd_h) + offset;
+      offset += (short)(wall_words * 8 * g_pic_mfdb[i].nFd_h);
     }
   }
   g_pic_mfdb[8].pFd_addr = g_pic_mfdb[2].pFd_addr;
@@ -1721,7 +1717,7 @@ void load_dungeon_pics(void)
     g_pic_mfdb2[i].pFd_addr = g_pDpics_base + offset;
     wall_words = g_feature_src[i].nY2 + 1;
     g_pic_mfdb2[i].nFd_h = wall_words;
-    offset = (short)(feature_words * 8 * wall_words) + offset;
+    offset += (short)(feature_words * 8 * wall_words);
   }
   for (i = 0; i < 10; i++) {
     wall_words = (short)(g_ahead_wall_src_dx[i] + g_ahead_wall_src[i].nX2 + 0xf) / 0x10;
@@ -1735,7 +1731,7 @@ void load_dungeon_pics(void)
     g_pic_mfdb3[i].nFd_h = g_ahead_wall_src[i].nY2 + 1;
     if (i < 8) {
       g_pic_mfdb3[i].pFd_addr = g_pDpics_base + offset;
-      offset = (short)(wall_words * 8 * g_pic_mfdb3[i].nFd_h) + offset;
+      offset += (short)(wall_words * 8 * g_pic_mfdb3[i].nFd_h);
     }
   }
   g_pic_mfdb3[8].pFd_addr = g_pic_mfdb3[5].pFd_addr;
@@ -2916,7 +2912,7 @@ short trap_triggered(void)
                  1; 0 < n; n--) {
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
-    damage = ((ushort)rand & 3) + 1 + damage;
+    damage += ((ushort)rand & 3) + 1;
   }
   g_current_actor = 0;
   if (g_trap_is_area[(short)g_trap_type] == 0) {
@@ -2977,10 +2973,7 @@ BOOL16 prompt_yes_no(void)
 void clear_current_cell_bits(byte mask)
 
 {
-  byte *pCell;
-  
-  pCell = &g_maze_data->cell[g_party_row][g_party_col];
-  *pCell = mask & *pCell;
+  g_maze_data->cell[g_party_row][g_party_col] &= mask;
 }
 
 

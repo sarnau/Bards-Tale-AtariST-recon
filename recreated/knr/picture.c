@@ -149,7 +149,7 @@ void draw_icon_row()
     if (len < 1) break;
     huffman_decompress(dest,(long)len);
     g_anim_base[n] = dest;
-    dest = dest + (len / 2) * 2;
+    dest += (len / 2) * 2;
     n++;
   }
   g_anim_count = n;
@@ -386,7 +386,6 @@ void reset_text_x()
 
 void restore_mouse_form()
 {
-  
   while (g_frame_tick == 5) {
   
   }

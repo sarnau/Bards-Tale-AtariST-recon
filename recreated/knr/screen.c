@@ -739,15 +739,13 @@ short delay;
 {
   ushort from;
   ushort to;
-  short cur;
   ushort mix;
   short j;
   short i;
   
   for (i = 0; i < 0x10; i++) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-    cur = Setcolor(i, -1);
-    g_palette_saved[i] = cur;
+    g_palette_saved[i] = (Setcolor(i, -1));
   }
   for (i = 0; i < 8; i++) {
     for (j = 0; j < 0x10; j++) {
@@ -775,9 +773,8 @@ short delay;
       g_palette_saved[j] = mix;
     }
     for (j = 0; j < delay; j++) {
-      do {
-        cur = g_frame_tick;
-      } while (cur != 5);
+      while (g_frame_tick != 5) {
+      }
       while (g_frame_tick == 5) {
       }
     }
@@ -890,10 +887,7 @@ byte *s;
 void advance_text_x(ch)
 short ch;
 {
-  short i;
-  
-  i = ch - ' ';
-  g_text_x = (g_font_offsets[i + 1] - g_font_offsets[i]) - 5 + g_text_x;
+  g_text_x += (g_font_offsets[ch - 0x1f] - g_font_offsets[ch - 0x20]) + -5;
 }
 
 
@@ -980,7 +974,7 @@ char *str;
   while (str[i] != '\0') {
     if ((str[i] == '\n') || (limit <= (ushort)(g_text_col + i))) {
       if (str[i] == '\n') {
-        str = str + (short)(i + 1);
+        str += (short)(i + 1);
       }
       else {
         for (; (str[i] != ' ' && (i != 0)); i--) {

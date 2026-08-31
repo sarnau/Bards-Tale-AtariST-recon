@@ -862,7 +862,7 @@ short roll_dice(short count,short sides,short bonus)
     roll = (rand & 0x7fff) % divisor;
     value = (short)roll + 1;
     rolls[i] = value;
-    diceValue = value + diceValue;
+    diceValue += value;
   }
   for (j = 0; j < bonus; j++) {
     lowest = 0;
@@ -871,7 +871,7 @@ short roll_dice(short count,short sides,short bonus)
         lowest = i;
       }
     }
-    diceValue = diceValue - rolls[lowest];
+    diceValue -= rolls[lowest];
     rolls[lowest] = 0xff;
   }
   return diceValue;
@@ -1144,20 +1144,13 @@ short do_class_action(byte party_slot)
 short prompt_spell_target(void)
 
 {
-  short slot;
-  
   clear_requester();
   print_string("\n\nWho do you wish to cast the spell?");
-  slot = prompt_cancel();
-  g_spell_caster_slot = (byte)slot;
-  if (g_spell_caster_slot == 0) {
+  if ((g_spell_caster_slot = prompt_cancel()) == 0) {
     clear_requester();
-    slot = 0;
+    return 0;
   }
-  else {
-    slot = check_can_cast_spell();
-  }
-  return slot;
+  return check_can_cast_spell();
 }
 
 
@@ -1352,7 +1345,7 @@ BOOL16 lookup_spell_by_code(void)
       pEntry++;
     }
     if (match) break;
-    g_spell_index = g_spell_index + SPELL_C_ARFI;
+    g_spell_index += SPELL_C_ARFI;
     pNext = pEntry;
     b = g_bSpell_level_req;
   }
@@ -1482,7 +1475,7 @@ short choose_spell_class(void)
     clear_requester();
     if (g_spell_index != ~SPELL_C_MAFL) {
       nSpell = g_spell_index;
-      g_spell_index = g_spell_index + g_class_spell_base[g_magic_class] * 22;
+      g_spell_index += g_class_spell_base[g_magic_class] * 22;
       g_bSpell_level_req = g_spell_menu_level[(long)(short)nSpell + (g_magic_class / 3) * 0x16] + 1;
       return 1;
     }
@@ -2307,7 +2300,6 @@ void add_gold(short party_slot,long amount)
 void play_you_sample(void)
 
 {
-  short tick;
   BT_PANEL panel;
   char cmd_pause [2];
   char cmd_resume [2];
@@ -2320,7 +2312,7 @@ void play_you_sample(void)
     g_pDigi_sample = g_pYou_sample;
     j = PANEL_LIGHT;
     while (panel = j, (short)j < 5) {
-      j = j + PANEL_LEVITATION;
+      j += PANEL_LEVITATION;
       redraw_panel(panel);
     }
     mouse_visibility(FALSE);
@@ -2337,12 +2329,10 @@ void play_you_sample(void)
       digi_output_byte();
     }
     digi_end();
-    do {
-      tick = g_frame_tick;
-    } while (tick != 5);
-    do {
-      tick = g_frame_tick;
-    } while (tick != 1);
+    while (g_frame_tick != 5) {
+    }
+    while (g_frame_tick != 1) {
+    }
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
     Ikbdws(0, cmd_pause);
     mouse_visibility(TRUE);

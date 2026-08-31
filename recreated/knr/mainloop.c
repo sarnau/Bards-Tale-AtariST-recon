@@ -23,7 +23,7 @@ byte *buf;
   pDst = g_record_buf;
   sum = 0;
   for (at = 0; at < 0x60; at++) {
-    sum = (uint)*pSrc + sum;
+    sum += (uint)*pSrc;
     *pDst = *pSrc;
     pDst++;
     pSrc++;
@@ -101,7 +101,7 @@ byte *buf;
   pDst = buf;
   sum = 0;
   for (at = 0; at < 0x60; at++) {
-    sum = (uint)*pDst + sum;
+    sum += (uint)*pDst;
     pDst++;
   }
   if (sum != want) {
@@ -213,13 +213,13 @@ LAB_0001fc26:
           print_line_delay(g_apszTrap_names[(short)g_trap_type]);
           damage = 0;
           for (n = g_dungeon_level + 1; n != 0; n--) {
-            damage = g_trap_damage[(short)g_trap_type] + damage;
+            damage += g_trap_damage[(short)g_trap_type];
           }
           g_damage_total = 0;
           for (; damage != 0; damage--) {
                     /* long Random(void)   [XBIOS $11] */
             roll = Random();
-            g_damage_total = (roll & 3) + 1 + g_damage_total;
+            g_damage_total += (roll & 3) + 1;
           }
           if (CHEST_BLADES < g_trap_type) {
             g_current_actor = 0;
@@ -299,7 +299,7 @@ LAB_0001fbae:
         goto LAB_0001fa86;
       }
       if ((key == 0x4c) || (key == INPUT_MENU_8)) {
-        g_trap_type = g_trap_type + CHEST_POISON_NEEDLE;
+        g_trap_type += CHEST_POISON_NEEDLE;
         return 0;
       }
     }

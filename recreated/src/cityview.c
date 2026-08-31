@@ -315,8 +315,8 @@ void sample_city_view(short side_dy,short fwd_dy,short side_dx,short fwd_dx)
     g_city_view[i].bCentre = g_city_map[drow + g_city_row][g_city_col + dcol];
     g_city_view[i].bRight =
          g_city_map[drow + (g_city_row - side_dy)][dcol + g_city_col - side_dx] & 7;
-    drow = fwd_dy + drow;
-    dcol = fwd_dx + dcol;
+    drow += fwd_dy;
+    dcol += fwd_dx;
   }
   g_city_view[2].bCentre = g_city_view[2].bCentre & 7;
   g_city_view[3].bCentre = g_city_view[3].bCentre & 7;
@@ -540,7 +540,7 @@ void load_citypics(void)
     g_city_tile_mfdb[i].nFd_w = words << 4;
     h = g_city_tile_src[i][3].nY2 + 1;
     g_city_tile_mfdb[i].nFd_h = h;
-    count = (short)(words * 8 * h) + count;
+    count += (short)(words * 8 * h);
     g_city_tile_mfdb[i].nFd_nplanes = 4;
     g_city_tile_mfdb[i].nFd_stand = 1;
     g_city_tile_mfdb[i].nFd_r1 = 0;
@@ -554,7 +554,7 @@ void load_citypics(void)
     g_city_thru_mfdb[i].nFd_w = words << 4;
     h = g_city_thru_src[i][3].nY2 + 1;
     g_city_thru_mfdb[i].nFd_h = h;
-    count = (short)(words * 8 * h) + count;
+    count += (short)(words * 8 * h);
     g_city_thru_mfdb[i].nFd_nplanes = 4;
     g_city_thru_mfdb[i].nFd_stand = 1;
     g_city_thru_mfdb[i].nFd_r1 = 0;
@@ -568,7 +568,7 @@ void load_citypics(void)
     g_city_ahead_mfdb[i].nFd_w = words << 4;
     h = g_city_ahead_src[i][3].nY2 + 1;
     g_city_ahead_mfdb[i].nFd_h = h;
-    count = (short)(words * 8 * h) + count;
+    count += (short)(words * 8 * h);
     g_city_ahead_mfdb[i].nFd_nplanes = 4;
     g_city_ahead_mfdb[i].nFd_stand = 1;
     g_city_ahead_mfdb[i].nFd_r1 = 0;
@@ -594,7 +594,6 @@ void load_citypics(void)
 void play_chant_sample(void)
 
 {
-  short tick;
   char cmd_pause [2];
   char cmd_resume [2];
   short k;
@@ -618,12 +617,10 @@ void play_chant_sample(void)
       digi_output_byte();
     }
     digi_end();
-    do {
-      tick = g_frame_tick;
-    } while (tick != 5);
-    do {
-      tick = g_frame_tick;
-    } while (tick != 1);
+    while (g_frame_tick != 5) {
+    }
+    while (g_frame_tick != 1) {
+    }
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
     Ikbdws(0, cmd_pause);
     mouse_visibility(TRUE);

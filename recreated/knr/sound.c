@@ -222,8 +222,6 @@ short oneshot;
 
 void wait_for_sound_driver()
 {
-  short tick;
-  
   g_snd_driver_on = FALSE;
   g_snd_channels[0].nNote_timer = 0;
   g_snd_channels[0].pScore = (byte *)0x0;
@@ -232,11 +230,9 @@ void wait_for_sound_driver()
   g_snd_channels[2].nNote_timer = 0;
   g_snd_channels[2].pScore = (byte *)0x0;
   g_snd_driver_on = TRUE;
-  do {
-    tick = g_frame_tick;
-  } while (tick != 5);
-  do {
-    tick = g_frame_tick;
-  } while (4 < tick);
+  while (g_frame_tick != 5) {
+  }
+  while (4 < g_frame_tick) {
+  }
   g_snd_driver_on = FALSE;
 }

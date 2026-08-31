@@ -504,11 +504,11 @@ LAB_0001ae36:
   key = wait_for_input();
   clear_valid_choices();
   if (((short)key < 0x111) || (0x118 < (short)key)) goto LAB_0001b094;
-  key = key - INPUT_MENU_4;
+  key -= INPUT_MENU_4;
   goto LAB_0001b0ae;
 LAB_0001b094:
   if ((0x30 < (short)key) && ((short)key < 0x39)) {
-    key = key - INPUT_PARTY_1;
+    key -= INPUT_PARTY_1;
 LAB_0001b0ae:
     if (picked[(short)key] != 0xff) {
       clear_requester();
@@ -598,7 +598,7 @@ short attrib;
   
   min = (&g_race_attr_min[race].bSt)[attrib];
   value = roll_dice(7,2,1);
-  value = (char)min + value;
+  value += (char)min;
   if (0x12 < value) {
     value = 0x12;
   }
