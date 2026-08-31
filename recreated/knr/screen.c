@@ -516,45 +516,44 @@ void redraw_cast_area()
 void calc_initiative(party_slot)
 short party_slot;
 {
-  ushort item;
-  long i;
-  /* signed: the clamp is `cmpi.l #10` / ble and `cmpi.l #-10` / bge. */
   long init;
+  long n;
+  long item;
   
   init = 10;
-  if (0xf < g_characters[g_party_slot_to_char[party_slot]].wDx) {
-    init = 10 - (g_characters[g_party_slot_to_char[party_slot]].wDx - 0xf);
+  n = g_characters[g_party_slot_to_char[party_slot]].wDx;
+  if (0xf < n) {
+    init -= n - 0xf;
   }
   if (party_slot == 0) {
-    if (g_characters[g_party_slot_to_char[0]].race == RACE_HUMAN) {
-      init = (long)g_characters[g_party_slot_to_char[0]].nAc;
+    if (g_characters[g_party_slot_to_char[0]].race != RACE_HUMAN) {
+      init -= g_monster_stats[g_characters[g_party_slot_to_char[0]].race] & 0x1f;
     }
     else {
-      init = init - (uint)(g_monster_stats[((uint)g_characters[g_party_slot_to_char[0]].race)] & 0x1f);
+      init = g_characters[g_party_slot_to_char[0]].nAc;
     }
   }
   else {
     if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_MONK) {
-      init = init - (uint)g_characters[g_party_slot_to_char[party_slot]].wLevel
-      ;
+      init -= g_characters[g_party_slot_to_char[party_slot]].wLevel;
     }
-    for (i = 0; i < 8; i = i + 1) {
-      item = g_characters[g_party_slot_to_char[party_slot]].pItems[i];
+    for (n = 0; n < 8; n++) {
+      item = g_characters[g_party_slot_to_char[party_slot]].pItems[n];
       if ((item != 0) && ((item & 0x8000) != 0)) {
-        init = init - (uint)(g_level_bonus[item & 0xff] & 0xf);
+        init -= g_level_bonus[item & 0xff] & 0xf;
       }
     }
   }
-  init = ((uint)(byte)g_eff_freeze +
-            (((init - (uint)g_nArmor_bonus) - (uint)(byte)g_eff_party_ac) - (uint)g_eff_song_ac))
-            - (uint)g_slot_protection[party_slot];
-  if (init < 0xb) {
-    if (init < -10) {
-      init = -10;
-    }
-  }
-  else {
+  init -= g_nArmor_bonus;
+  init -= (byte)g_eff_party_ac;
+  init -= g_eff_song_ac;
+  init += (byte)g_eff_freeze;
+  init -= g_slot_protection[party_slot];
+  if (10 < init) {
     init = 10;
+  }
+  else if (init < -10) {
+    init = -10;
   }
   g_characters[g_party_slot_to_char[party_slot]].nAc = init;
 }

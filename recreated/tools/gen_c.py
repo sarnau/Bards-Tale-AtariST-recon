@@ -2211,6 +2211,61 @@ WHOLE = {
   }
   redraw_status_area2();
 }""",
+    # Three longs, and the second does double duty: it holds the dexterity
+    # before the loop and the loop counter inside it, which is why -0x8 is
+    # written twice with nothing between the two lives.  init is -0x4 and the
+    # item is -0xc, both longs, both zero-extended from a word.
+    #
+    # The rest is spelling the program back:
+    #   tst.w (A0) / beq  puts the non-human arm first
+    #   ext.l on nAc      reads that field signed
+    #   five sub.l/add.l into the slot are five compound assignments, not one
+    #   cmpi.l #10 / ble then cmpi.l #-10 / bge is two clamps in a row, and
+    #     neither writes when the value is already inside the range
+    "void calc_initiative(short party_slot)": """void calc_initiative(short party_slot)
+
+{
+  long init;
+  long n;
+  long item;
+  
+  init = 10;
+  n = g_characters[g_party_slot_to_char[party_slot]].wDx;
+  if (0xf < n) {
+    init -= n - 0xf;
+  }
+  if (party_slot == 0) {
+    if (g_characters[g_party_slot_to_char[0]].race != RACE_HUMAN) {
+      init -= g_monster_stats[g_characters[g_party_slot_to_char[0]].race] & 0x1f;
+    }
+    else {
+      init = g_characters[g_party_slot_to_char[0]].nAc;
+    }
+  }
+  else {
+    if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_MONK) {
+      init -= g_characters[g_party_slot_to_char[party_slot]].wLevel;
+    }
+    for (n = 0; n < 8; n++) {
+      item = g_characters[g_party_slot_to_char[party_slot]].pItems[n];
+      if ((item != 0) && ((item & 0x8000) != 0)) {
+        init -= g_level_bonus[item & 0xff] & 0xf;
+      }
+    }
+  }
+  init -= g_nArmor_bonus;
+  init -= (byte)g_eff_party_ac;
+  init -= g_eff_song_ac;
+  init += (byte)g_eff_freeze;
+  init -= g_slot_protection[party_slot];
+  if (10 < init) {
+    init = 10;
+  }
+  else if (init < -10) {
+    init = -10;
+  }
+  g_characters[g_party_slot_to_char[party_slot]].nAc = init;
+}""",
     # Declaration order is allocation order, and the program's is the other way
     # round in both pairs: D7 counts the rows and D6 the longs, A5 walks the
     # screen and A4 the data.  Then move.l (A4)+,(A5)+ is one instruction for
