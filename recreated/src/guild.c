@@ -53,7 +53,6 @@ BOOL16 adventurers_guild_menu(void)
      name; the switch above left the frame open.  Each is given
      room either side, because the code writes around it. */
   BOOL16 retry;
-  long err;
   byte unused [8];
   BT_INPUT key;
   BT_DIRENT *pFound;
@@ -80,16 +79,12 @@ BOOL16 adventurers_guild_menu(void)
     checksum = 0;
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      err = Fread(fhandle, 0x80, g_saved_items);
-      if (-1 < err) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (-1 < Fread(fhandle, 0x80, g_saved_items)) break;
+    } while (disk_error_retry() == FALSE);
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      err = Fread(fhandle, 1, fChecksumValue);
-      if (-1 < err) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (-1 < Fread(fhandle, 1, fChecksumValue)) break;
+    } while (disk_error_retry() == FALSE);
     for (i = 0; i < 0x80; i++) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
     }
@@ -111,16 +106,12 @@ BOOL16 adventurers_guild_menu(void)
     }
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      err = Fwrite(fhandle, 0x80, g_saved_items);
-      if (-1 < err) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (-1 < Fwrite(fhandle, 0x80, g_saved_items)) break;
+    } while (disk_error_retry() == FALSE);
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      err = Fwrite(fhandle, 0x140, fChecksumValue);
-      if (-1 < err) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (-1 < Fwrite(fhandle, 0x140, fChecksumValue)) break;
+    } while (disk_error_retry() == FALSE);
     for (i = 0; i < 0x80; i++) {
       g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
     }
@@ -136,10 +127,8 @@ LAB_0001a6b4:
     n = 0;
     while (n < 100) {
       do {
-        err = Fread(fhandle, 0x11, g_dir_entries + g_dir_count);
-        if (-1 < err) break;
-        retry = disk_error_retry();
-      } while (retry == FALSE);
+        if (-1 < Fread(fhandle, 0x11, g_dir_entries + g_dir_count)) break;
+      } while (disk_error_retry() == FALSE);
       n++;
       if (g_dir_entries[g_dir_count].pName[0] != '\0') {
         g_dir_count++;

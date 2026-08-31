@@ -3515,6 +3515,36 @@ def sound_tick_channel(text):
     return text[:a] + body + text[b:]
 
 
+def guild_menu_frame(text):
+    """The retry loops read their calls straight back, and the frame says so.
+
+    With the case bodies in the oracle at last, adventurers_guild_menu frames
+    36 bytes and its every slot names itself -- key at -0x1c, the two pointers
+    above it, auStack_28's eight bytes at the bottom -- except two: -0x4 is a
+    word nothing writes, and there is no slot anywhere for err.  Every Fread
+    and Fwrite is tested in D0 and every disk_error_retry in the flags, which
+    is the shape delete_member_from_disk already has: retry was declared and
+    never stored, and err never existed.  Dropping err and writing the five
+    loops the way the program runs is 32 - 4 + the buffer's 8 = 36 exactly."""
+    sig = "BOOL16 adventurers_guild_menu(void)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+    assert "  long err;\n" in body, "guild_menu: no err to drop"
+    body = body.replace("  long err;\n", "", 1)
+    pat = re.compile(
+        r"( *)err = (F\w+\([^;]*\));\n"
+        r" *if \(-1 < err\) break;\n"
+        r" *retry = disk_error_retry\(\);\n"
+        r"( *)\} while \(retry == FALSE\);")
+    body, n = pat.subn(lambda m: "%sif (-1 < %s) break;\n%s} while (disk_error_retry() == FALSE);"
+                       % (m.group(1), m.group(2), m.group(3)), body)
+    assert n == 5, "guild_menu: %d retry loops folded, wanted 5" % n
+    return text[:a] + body + text[b:]
+
+
 def summon_special_arms(text):
     """The monster arm is the one that falls through, and the and is a long one.
 
@@ -5566,9 +5596,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))
 
 
 
