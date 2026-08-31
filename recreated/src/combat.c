@@ -55,10 +55,17 @@ short combat_round(void)
   show_party_picture();
   party_dissention();
   g_spell_caster_slot = 0x44;
-  while( true ) {
+LAB_00013212:
+  if (g_spell_caster_slot != 0x44) {
+LAB_00013220:
+    clear_requester();
+    print_string("\nYou still face ");
+    list_hostile_party_members();
+    monsters_advance();
+  }
     show_party_picture();
     combat_choose_actions();
-    if (g_combat_over != 0) break;
+    if (g_combat_over != 0) goto LAB_00013c2c;
     mouse_visibility(FALSE);
     roll_combat_initiative();
     g_text_row = 11;
@@ -333,7 +340,7 @@ LAB_000139ea:
     }
     res = party_can_act();
     if (res == 0) {
-      if (g_scripted_fight == 0) break;
+      if (g_scripted_fight == 0) goto LAB_00013c2c;
       clear_requester();
       print_string("Do you wish to continue?\n\nYes\nNo");
       do {
@@ -344,12 +351,8 @@ LAB_000139ea:
         goto LAB_00013c3a;
       } while ((key != INPUT_Y) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != key));
     }
-LAB_00013220:
-    clear_requester();
-    print_string("\nYou still face ");
-    list_hostile_party_members();
-    monsters_advance();
-  }
+    goto LAB_00013212;
+LAB_00013c2c:
   if (g_combat_over == 0) {
     award_treasure_and_xp();
   }

@@ -3515,6 +3515,53 @@ def sound_tick_channel(text):
     return text[:a] + body + text[b:]
 
 
+def combat_round_layout(text):
+    """The round loop, rotated the way the program runs it.
+
+    The program's loop top is the test at 0x13212: g_spell_caster_slot still
+    holds 'D' from the seed on the way in, so the first pass skips the
+    you-still-face block at 0x13220 and every later pass -- the slot counter
+    having run past 'D' never equals it again -- prints the survivors and
+    advances the groups before show_party_picture at 0x13240.  The
+    decompilation wrote it as while(true) with the block at the bottom, which
+    is the same rotation with every instruction in the wrong place.  The two
+    breaks become the program's own bne.w to 0x13c2c."""
+    sig = "short combat_round(void)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+
+    blk = ("LAB_00013220:\n    clear_requester();\n"
+           '    print_string("\\nYou still face ");\n'
+           "    list_hostile_party_members();\n    monsters_advance();\n  }\n")
+    assert body.count(blk) == 1
+    body = body.replace(blk, "    goto LAB_00013212;\n", 1)
+
+    old = "  while( true ) {\n"
+    assert body.count(old) == 1
+    body = body.replace(old,
+        "LAB_00013212:\n"
+        "  if (g_spell_caster_slot != 0x44) {\n"
+        "LAB_00013220:\n"
+        "    clear_requester();\n"
+        '    print_string("\\nYou still face ");\n'
+        "    list_hostile_party_members();\n"
+        "    monsters_advance();\n"
+        "  }\n", 1)
+
+    for was, now in (("    if (g_combat_over != 0) break;\n",
+                      "    if (g_combat_over != 0) goto LAB_00013c2c;\n"),
+                     ("      if (g_scripted_fight == 0) break;\n",
+                      "      if (g_scripted_fight == 0) goto LAB_00013c2c;\n"),
+                     ("  if (g_combat_over == 0) {\n",
+                      "LAB_00013c2c:\n  if (g_combat_over == 0) {\n")):
+        assert body.count(was) == 1, was[:40]
+        body = body.replace(was, now, 1)
+    return text[:a] + body + text[b:]
+
+
 def temple_healing_layout(text):
     """The two costly arms of temple_healing, at the end where the program has
     them.
@@ -6041,9 +6088,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))))))))))
 
 
 
