@@ -448,8 +448,7 @@ void delete_member_from_disk()
   byte unused [20];
   
   done = 0;
-  chosen = choose_dir_entry(rec);
-  if (chosen != 0) {
+  if ((chosen = choose_dir_entry(rec)) != 0) {
     if ((short)find_party_member_by_name(rec) != 0) {
       clear_requester();
       print_string("You can\'t delete a member in your party from the disk.");

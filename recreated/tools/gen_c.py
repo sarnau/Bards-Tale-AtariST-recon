@@ -563,6 +563,8 @@ SIG_OVERRIDE = {
     # It returns moveq #1 or clr.w D0 -- a word, not the long the decompiler
     # typed it.  Its one caller reads (short)item_slot, which agrees.
     "find_item_slot": "short find_item_slot(short party_slot, BT_ITEM item)",
+    # Its callers test the answer tst.w; the long was the decompiler's.
+    "check_hit_with_retry": "ushort check_hit_with_retry(void)",
     # Seven call sites and not one of them pushes anything, nor moves the stack
     # after: the line-A fill reads the variables it was just given and takes no
     # argument at all.  Which makes the LINEA * local at every site Ghidra's,
@@ -1106,6 +1108,9 @@ GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 # in include/bt.h.  The only difference is that Ghidra writes an array as
 # "ushort[8] pItems" where C writes "ushort pItems[8]".
 GLOBAL_TYPE = {
+    # read move.b / ext.w straight into the unpack call: signed, no mask
+    "g_item_price_packed": ("const byte g_item_price_packed[128]",
+                            "const char g_item_price_packed[128]", None),
     # addi.l #0x1d00,(0x3aa20).l -- the heap pointer is advanced in place, which
     # is what += on a byte pointer gives.  Typed void * it cannot be added to at
     # all, so the decompiler cast it to long and back and the compiler needed a
@@ -2239,6 +2244,24 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # bcs forward past the monster arm, and inside it the strangest line in
+    # the module: tst.b on g_monster_group_count[1] with the result thrown
+    # away -- a bare expression statement, which is what Ghidra's
+    # hit & 0xffff0000 was trying to say.  The answer is a word; the long
+    # was the decompiler's.
+    "uint check_hit_with_retry(void)": """ushort check_hit_with_retry(void)
+
+{
+  if (0x80 <= g_caster_slot) {
+    g_current_actor = 1;
+    if (resolve_hit_check() != 0) {
+      return 1;
+    }
+    g_monster_group_count[1] != 0;
+    return 0;
+  }
+  return resolve_hit_check();
+}""",
     # One local does the work of three.  wall at -0x8 holds the ahead-wall
     # ORed with the cell's feature bits -- or.w D0w,(-0x8,A6) is the |= --
     # and the left store is an assignment tested in place, move.b D0b,(A3)
@@ -3535,6 +3558,42 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # spell_heal_restore's actor store, same cast.
+    ("""      g_current_actor = (byte)slot;""",
+     """      g_current_actor = slot;"""),
+    # The near-exact tier: each of these is one or two instructions from the
+    # program, and each difference names its own correction.
+    #
+    # An assignment tested through the variable re-tests what the store's
+    # flags already say; tested in the condition, the tst goes.
+    ("""  g_pInput_text = input_string();
+  if (g_pInput_text == (char *)0x0) {""",
+     """  if ((g_pInput_text = input_string()) == (char *)0x0) {"""),
+    ("""    value = value / 10;
+    if (value == 0) break;""",
+     """    if ((value = value / 10) == 0) break;"""),
+    ("""  chosen = choose_dir_entry(rec);
+  if (chosen != 0) {""",
+     """  if ((chosen = choose_dir_entry(rec)) != 0) {"""),
+    # A (byte) cast on a word local reads the low byte and masks; the plain
+    # assignment is move.w then move.b, which is what the program has.
+    ("  g_song_tune = (BT_TUNE)tune;", "  g_song_tune = tune;"),
+    ("""  g_random_target = (byte)slot;
+  return slot;""",
+     """  g_random_target = slot;
+  return slot;"""),
+    # and the double conversion in the price lookup: (short)(char) is an ext
+    # after a clr, where (char) alone is the program's one ext.w.
+    ("  return unpack_number((short)(char)g_item_price_packed[(short)(item_id & 0xff)]);",
+     "  return unpack_number(g_item_price_packed[item_id & 0xff]);"),
+    ("""void print_item_list(short party_slot)
+
+{
+  ushort i;""",
+     """void print_item_list(short party_slot)
+
+{
+  short i;"""),
     # get_wall_type reads the wall block through the base like the rest, and
     # shifts by the parameter raw -- the & 0x3f is the decompiler describing
     # the hardware's own masking.

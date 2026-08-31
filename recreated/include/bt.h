@@ -1891,7 +1891,7 @@ extern const char *g_monster_name_ptrs[127];
 extern long g_font_checksum;
 extern char *g_apszStreet_names[20];
 extern char *g_apszFacing_names[4];
-extern const byte g_item_price_packed[128];
+extern const char g_item_price_packed[128];
 extern byte g_gate_msg[10];
 extern void *g_gate_msg_ptrs[5];
 extern byte g_hour_phrase[24];
@@ -2160,7 +2160,7 @@ void combat_choose_actions(void);        /* 00015B7A */
 BOOL16 prompt_member_number(short a1);   /* 00016542 */
 BOOL16 cast_spell(void);                 /* 0001682E */
 short find_instrument(short party_slot); /* 00016C74 */
-uint check_hit_with_retry(void);         /* 00016CE4 */
+ushort check_hit_with_retry(void);       /* 00016CE4 */
 void pick_party_member(short a1);        /* 00016D20 */
 void print_actor_name(void);             /* 00016D34 */
 void show_party_picture(void);           /* 00016DAE */

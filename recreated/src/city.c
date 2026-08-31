@@ -749,7 +749,7 @@ long get_item_price(BT_ITEM item_id)
 {
   long price;
   
-  return unpack_number((short)(char)g_item_price_packed[(short)(item_id & 0xff)]);
+  return unpack_number(g_item_price_packed[item_id & 0xff]);
 }
 
 

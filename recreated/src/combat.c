@@ -1870,25 +1870,18 @@ short find_instrument(short party_slot)
 
 /* ---- check_hit_with_retry  00016CE4 ---- */
 
-uint check_hit_with_retry(void)
+ushort check_hit_with_retry(void)
 
 {
-  uint hit;
-  
-  if (g_caster_slot < 0x80) {
-    hit = resolve_hit_check();
-  }
-  else {
+  if (0x80 <= g_caster_slot) {
     g_current_actor = 1;
-    hit = resolve_hit_check();
-    if ((short)hit == 0) {
-      hit = hit & 0xffff0000;
+    if (resolve_hit_check() != 0) {
+      return 1;
     }
-    else {
-      hit = 1;
-    }
+    g_monster_group_count[1] != 0;
+    return 0;
   }
-  return hit;
+  return resolve_hit_check();
 }
 
 
@@ -1973,7 +1966,7 @@ short find_last_active_member(void)
           (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0))))) {
     slot--;
   }
-  g_random_target = (byte)slot;
+  g_random_target = slot;
   return slot;
 }
 
@@ -2186,7 +2179,7 @@ void spell_heal_restore(void)
   }
   else {
     for (slot = 0; slot < 7; slot++) {
-      g_current_actor = (byte)slot;
+      g_current_actor = slot;
       if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
         roll_spell_damage();
       }
@@ -3742,8 +3735,7 @@ void refresh_all_cast_rows(void)
 short prompt_name_input(void)
 
 {
-  g_pInput_text = input_string();
-  if (g_pInput_text == (char *)0x0) {
+  if ((g_pInput_text = input_string()) == (char *)0x0) {
     g_pInput_text = g_empty_string;
   }
   print_char(10);
@@ -3783,7 +3775,7 @@ short strlen(char *s)
 void print_item_list(short party_slot)
 
 {
-  ushort i;
+  short i;
   
   for (i = 0; i < 8; i++) {
     print_item_slot_line(i,party_slot);

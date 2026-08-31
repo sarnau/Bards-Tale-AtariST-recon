@@ -916,8 +916,7 @@ short number_width(long value)
     n = 1;
   }
   while( true ) {
-    value = value / 10;
-    if (value == 0) break;
+    if ((value = value / 10) == 0) break;
     n++;
   }
   return n;
@@ -2057,7 +2056,7 @@ void msg_attribute_increase(BT_ATTRIB attr)
 void start_tune(BT_TUNE2 tune,short slot)
 
 {
-  g_song_tune = (BT_TUNE)tune;
+  g_song_tune = tune;
   g_fTune_oneshot = true;
   play_song_tune(tune,slot);
 }
@@ -2082,7 +2081,7 @@ void start_bard_song(BT_TUNE2 tune,ushort bard_slot)
   if (g_song_active) {
     stop_bard_song();
   }
-  g_song_tune = (BT_TUNE)tune;
+  g_song_tune = tune;
   g_song_arg = (byte)bard_slot;
   g_song_active = true;
   g_fTune_oneshot = false;

@@ -911,8 +911,7 @@ long value;
     n = 1;
   }
   while( true ) {
-    value = value / 10;
-    if (value == 0) break;
+    if ((value = value / 10) == 0) break;
     n++;
   }
   return n;
@@ -2027,7 +2026,7 @@ void start_tune(tune, slot)
 BT_TUNE2 tune;
 short slot;
 {
-  g_song_tune = (BT_TUNE)tune;
+  g_song_tune = tune;
   g_fTune_oneshot = true;
   play_song_tune(tune,slot);
 }
@@ -2054,7 +2053,7 @@ ushort bard_slot;
   if (g_song_active) {
     stop_bard_song();
   }
-  g_song_tune = (BT_TUNE)tune;
+  g_song_tune = tune;
   g_song_arg = (byte)bard_slot;
   g_song_active = true;
   g_fTune_oneshot = false;
