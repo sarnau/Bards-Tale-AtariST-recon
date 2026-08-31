@@ -3337,10 +3337,13 @@ short spell_summon_special(void)
   if ((g_spell_param[(short)g_spell_index] & 0x40) != 0) {
                     /* long Random(void)   [XBIOS $11] */
     roll = Random();
-    which += ((byte)roll & 1);
+    which += (roll & 1);
   }
-  if (g_caster_slot != 0) {
-    if (g_caster_slot < 0x80) {
+  if (g_caster_slot == 0) {
+    redraw_status_area2();
+    return 0;
+  }
+    if (0x7f < g_caster_slot) goto LAB_summon_group;
       monster_id = g_summon_monster_id[(short)which];
       if (monster_id < 6) {
         pNpc = g_summon_npc_ptrs[monster_id >> 1];
@@ -3400,7 +3403,6 @@ short spell_summon_special(void)
         }
       }
       return redraw_status_area2();
-    }
     for (at = 0; ((short)at < 4 && (g_monster_group_count[(short)at] != 0));
         at = at + 1) {
     }
@@ -3417,7 +3419,7 @@ short spell_summon_special(void)
       refresh_after_message();
       return 0;
     }
-  }
+LAB_summon_group:
   redraw_status_area2();
   return 0;
 }

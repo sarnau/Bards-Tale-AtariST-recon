@@ -3393,6 +3393,67 @@ def live_ranges_disjoint(body, *names):
     return True
 
 
+def summon_special_arms(text):
+    """The monster arm is the one that falls through, and the and is a long one.
+
+    cmpi.w #0x7f / bls: the test the program writes is 0x7f < g_caster_slot,
+    with the summon-into-a-group arm following it and the arm that rebuilds
+    party slot 0 reached by the branch -- the opposite way round to the
+    decompilation, which nests if (g_caster_slot < 0x80) and lets its body run
+    on into the group code when the monster id is 6 or more.  A goto keeps
+    that fall-through and gets the branch the right way round; swapping the two
+    blocks would not, because the first can reach the second.
+
+    And andi.l #1 on what Random hands back is a long and, so the (byte) cast
+    in front of it is the decompiler saying the same thing in two ands."""
+    sig = "short spell_summon_special(void)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+    for old, new in (("    which = ((byte)roll & 1) + which;",
+                      "    which = (roll & 1) + which;"),
+                     ("    if (g_caster_slot < 0x80) {",
+                      "    if (0x7f < g_caster_slot) goto LAB_summon_group;")):
+        assert old in body, "spell_summon_special: %r" % old[:44]
+        body = body.replace(old, new, 1)
+    # tst.b / bne into the body: the empty-slot case is an early return, not a
+    # wrapper round everything else.
+    old = "  if (g_caster_slot != 0) {"
+    assert old in body, "spell_summon_special: no g_caster_slot wrapper"
+    body = body.replace(old, "  if (g_caster_slot == 0) {\n"
+                             "    redraw_status_area2();\n"
+                             "    return 0;\n"
+                             "  }", 1)
+    lines = body.split("\n")
+    at = next(i for i, l in enumerate(lines) if "if (g_caster_slot == 0)" in l)
+    depth = 0
+    for i in range(at + 4, len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if depth < 0:
+            assert lines[i].strip() == "}", "spell_summon_special: %r closes it" % lines[i]
+            del lines[i]
+            break
+    else:
+        raise AssertionError("spell_summon_special: the wrapper never closes")
+    body = "\n".join(lines)
+
+    # the brace that used to close that arm, and the label the goto reaches
+    lines = body.split("\n")
+    at = next(i for i, l in enumerate(lines) if "goto LAB_summon_group" in l)
+    depth = 0
+    for i in range(at + 1, len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if depth < 0:
+            assert lines[i].strip() == "}", "spell_summon_special: %r closes it" % lines[i]
+            lines[i] = "LAB_summon_group:"
+            break
+    else:
+        raise AssertionError("spell_summon_special: the arm never closes")
+    return text[:a] + "\n".join(lines) + text[b:]
+
+
 def dungeon_view_walk(text):
     """row and row0 are one slot, and so are col and col0.
 
@@ -5383,9 +5444,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))
 
 
 
@@ -6705,6 +6766,16 @@ LOCAL_ORDER = {
     # -0x4 and -0x6 are seeded from g_party_row and g_party_col and then walked,
     # -0x8 takes what get_wall_type hands back.
     "draw_dungeon_view": ("depth", "row", "col", "wall"),
+    # Fourteen bytes under four saved registers, and the widths alone nearly
+    # name them: a byte, two longs, a byte, a word.
+    #   -0x2   a byte masked andi.w #0x3f                which
+    #   -0x6   a long out of the table at 0x2dd7a        pNpc
+    #   -0xa   a long out of the table at 0x2ca02        pRow
+    #   -0xc   a byte out of the table at 0x2dd86        monster_id
+    #   -0xe   cleared, then counted round the loop      at
+    # 2+4+4+2+2 is 14 exactly.  ch, hp and hpRoll have no slot and are what
+    # the four saved registers hold.
+    "spell_summon_special": ("which", "pNpc", "pRow", "monster_id", "at"),
 }
 
 
