@@ -753,14 +753,10 @@ ushort get_wall_type_flagged(short row,short col,BT_WALL_DIR shift)
 {
   BT_WALL_TYPE wall;
   
-  wall = get_wall_type(row,col,shift);
-  if (wall == WALL_NONE) {
-    wall = WALL_NONE;
+  if ((wall = get_wall_type(row,col,shift)) != WALL_NONE) {
+    return wall | 0x80;
   }
-  else {
-    wall = wall | 0x80;
-  }
-  return wall;
+  return WALL_NONE;
 }
 
 
@@ -782,8 +778,7 @@ BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 {
   BT_WALL_TYPE wall;
   
-  wall = g_maze_data->wall[row][col] >> (shift & 0x3f) &
-            WALL_SECRET;
+  wall = ((byte *)g_maze_data)[row * 0x16 + col] >> shift & WALL_SECRET;
   if ((wall == WALL_SECRET) && (g_bSee_secret_doors != 0)) {
     wall = WALL_DOOR;
   }
@@ -804,7 +799,7 @@ BT_WALL_TYPE get_wall_type(short row,short col,BT_WALL_DIR shift)
 BT_MAZE_CELL get_maze_cell(short row,short col)
 
 {
-  return (BT_MAZE_CELL)g_maze_data->cell[row][col];
+  return (BT_MAZE_CELL)((byte *)g_maze_data)[row * 0x16 + col + 0x200];
 }
 
 
@@ -813,7 +808,7 @@ BT_MAZE_CELL get_maze_cell(short row,short col)
 void set_maze_cell(short row,short col,byte value)
 
 {
-  g_maze_data->cell[row][col] &= value;
+  ((byte *)g_maze_data)[row * 0x16 + col + 0x200] &= value;
 }
 
 
@@ -1118,7 +1113,7 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
   if ((cell & MC_SPECIAL) != 0) {
     res = find_maze_trigger(0x20,8);
     if (res != 0xff) {
-      a1 = (ushort)g_maze_data->level[(ushort)(res + 0x10)];
+      a1 = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x410));
       goto LAB_000273fa;
     }
     res = find_maze_trigger(0x40,0x10);
@@ -1154,8 +1149,8 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     }
     res = find_maze_trigger(0x60,8);
     if (res != 0xff) {
-      g_party_row = (ushort)g_maze_data->level[(ushort)(res + 0x10)];
-      g_party_col = (ushort)g_maze_data->level[(ushort)(res + 0x11)];
+      g_party_row = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x410));
+      g_party_col = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x411));
       return 1;
     }
     res = find_maze_trigger(0x80,8);
@@ -2939,7 +2934,7 @@ BOOL16 prompt_yes_no(void)
 void clear_current_cell_bits(byte mask)
 
 {
-  g_maze_data->cell[g_party_row][g_party_col] &= mask;
+  ((byte *)g_maze_data)[g_party_row * 0x16 + g_party_col + 0x200] &= mask;
 }
 
 
@@ -2951,7 +2946,7 @@ void clear_current_cell_bits(byte mask)
 void store_maze_content(byte value,short row,short col)
 
 {
-  g_maze_data->cell[row][col] = value;
+  ((byte *)g_maze_data)[row * 0x16 + col + 0x200] = value;
 }
 
 
@@ -2962,5 +2957,5 @@ void store_maze_content(byte value,short row,short col)
 void store_maze_wall(byte value,short row,short col)
 
 {
-  g_maze_data->wall[row][col] = value;
+  ((byte *)g_maze_data)[row * 0x16 + col] = value;
 }

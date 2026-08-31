@@ -3535,6 +3535,49 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # get_wall_type reads the wall block through the base like the rest, and
+    # shifts by the parameter raw -- the & 0x3f is the decompiler describing
+    # the hardware's own masking.
+    ("""  wall = g_maze_data->wall[row][col] >> (shift & 0x3f) &
+            WALL_SECRET;""",
+     """  wall = ((byte *)g_maze_data)[row * 0x16 + col] >> shift & WALL_SECRET;"""),
+    # flagged tests its assignment and returns each arm's own value.
+    ("""  wall = get_wall_type(row,col,shift);
+  if (wall == WALL_NONE) {
+    wall = WALL_NONE;
+  }
+  else {
+    wall = wall | 0x80;
+  }
+  return wall;""",
+     """  if ((wall = get_wall_type(row,col,shift)) != WALL_NONE) {
+    return wall | 0x80;
+  }
+  return WALL_NONE;"""),
+    # The five maze accessors index the raw base too -- muls.w #0x16, add
+    # the column, the block offset folded into the index, movea.w and one
+    # adda.l of the stored pointer.  Field syntax puts the offset in the
+    # displacement instead and costs the shape.
+    ("  return (BT_MAZE_CELL)g_maze_data->cell[row][col];",
+     "  return (BT_MAZE_CELL)((byte *)g_maze_data)[row * 0x16 + col + 0x200];"),
+    ("  g_maze_data->wall[row][col] = value;",
+     "  ((byte *)g_maze_data)[row * 0x16 + col] = value;"),
+    ("  g_maze_data->cell[row][col] = value;",
+     "  ((byte *)g_maze_data)[row * 0x16 + col + 0x200] = value;"),
+    ("  g_maze_data->cell[row][col] &= value;",
+     "  ((byte *)g_maze_data)[row * 0x16 + col + 0x200] &= value;"),
+    ("  g_maze_data->cell[g_party_row][g_party_col] &= mask;",
+     "  ((byte *)g_maze_data)[g_party_row * 0x16 + g_party_col + 0x200] &= mask;"),
+    # dungeon_move reaches the level block through the maze base, not the
+    # field: addi.w #0x410 into the index, zero-extended unsigned -- the
+    # swap/clr/swap -- and the raw pointer added last.  The same spelling
+    # Ghidra itself used two lines down for the +0x430 pair.
+    ("""      a1 = (ushort)g_maze_data->level[(ushort)(res + 0x10)];""",
+     """      a1 = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x410));"""),
+    ("""      g_party_row = (ushort)g_maze_data->level[(ushort)(res + 0x10)];
+      g_party_col = (ushort)g_maze_data->level[(ushort)(res + 0x11)];""",
+     """      g_party_row = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x410));
+      g_party_col = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x411));"""),
     # step_icon_anim: one data register and three address registers, and the
     # busiest names -- the frame counter, the position pointer, the screen
     # cursor -- were not the ones declared first.
