@@ -3435,7 +3435,7 @@ def merge_locals(text):
             assert live_ranges_disjoint(body, was, now), \
                 "%s: %s and %s are live at the same time" % (sig, was, now)
             body = re.sub(r"(?m)^  \w[\w ]*\*?%s;\n" % re.escape(was), "", body, count=1)
-            body = re.sub(r"\b%s\b" % re.escape(was), now, body)
+            body = rename_outside_strings(body, was, now)
         text = text[:a] + body + text[b:]
     return text
 
@@ -3512,6 +3512,90 @@ def sound_tick_channel(text):
     end = body.index("\n  \n", at) + 4
     body = body[:end] + ("  psgSelect = (byte *)0x00FF8800L;\n"
                          "  psgWrite = (byte *)0x00FF8802L;\n") + body[end:]
+    return text[:a] + body + text[b:]
+
+
+def spidergod_layout(text):
+    """Six shared tails, each back at the address its label carries.
+
+    The decompiler hangs a shared tail off the first case that reaches it,
+    wherever that case sits; the program placed each at its own address and
+    the label still says where.  After these, every label in the routine
+    reads in ascending address order:
+
+      0x28408/0x2841a  inside case 0x11 -- not-over falls into the
+                       clear-and-return-1, and the over path's target
+                       stands just below it, before case 0x12.
+      0x28504          the Wrong-print at the end of case 0x12's region.
+      0x285d4..0x285e8 the shared combat launch, after 0x285be's group
+                       type where case 0x14 falls into it.
+      0x286f4          the found-print before case 0x18.
+      0x289ac          the clear-and-return-0 before case 0x1c.
+      0x28af6          the found-something print before case 0x1d.
+      0x28ff2          the teleport tail inside case 0x25's region."""
+    sig = "short spidergod_statue_special(short a1)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+
+    def cut(anchor_re):
+        m = re.search(anchor_re, body, re.S)
+        assert m, anchor_re[:50]
+        blk = m.group(0)
+        return blk, body.replace(blk, "", 1)
+
+    def before(case, blk):
+        hook = "  case %s:\n" % case
+        assert body.count(hook) == 1, case
+        return body.replace(hook, blk + hook, 1)
+
+    # 0x26 tail -> goto; the pair splits between 0x11's end and 0x12's end
+    m = re.search(r'( *pcMsg = "(?:[^"\\]|\\.)*Wrong\.\.\.(?:[^"\\]|\\.)*";\n)'
+                  r'LAB_00028504:\n( *)print_line_delay\(pcMsg\);\n'
+                  r'LAB_0002841a:\n *clear_requester\(\);\n *return 6;\n', body)
+    assert m
+    body = body.replace(m.group(0), m.group(1) + m.group(2) + "goto LAB_00028504;\n", 1)
+    old = "    if (g_combat_over != 0) goto LAB_0002841a;\n    break;\n"
+    assert body.count(old) == 1
+    body = body.replace(old, "    if (g_combat_over != 0) goto LAB_0002841a;\n"
+                             "    clear_current_cell_bits(0xfb);\n"
+                             "    return 1;\n"
+                             "LAB_0002841a:\n"
+                             "    clear_requester();\n"
+                             "    return 6;\n", 1)
+    body = before("0x13", "LAB_00028504:\n    print_line_delay(pcMsg);\n"
+                          "    goto LAB_0002841a;\n")
+
+    blk, body = cut(r"LAB_000285d4:\n.*?LAB_000285e8:\n.*?\n *break;\n")
+    assert "goto LAB_000285d4;" in body              # 285be's own, still there
+    old = "    g_monster_group_type[0] = 0x6e;\n"
+    assert body.count(old) == 1
+    body = body.replace(old, old + "    goto LAB_000285d4;\n", 1)
+    body = before("0x15", blk)
+
+    blk, body = cut(r"LAB_000286f4:\n *print_string\(pcMsg\);\n *scroll_delay\(4\);\n")
+    old = '      pcMsg = "You found some robes.";\n'
+    assert body.count(old) == 1
+    body = body.replace(old, old + "      goto LAB_000286f4;\n", 1)
+    body = before("0x18", blk.replace("      ", "    ") + "    break;\n")
+
+    blk, body = cut(r"LAB_000289ac:\n *clear_current_cell_bits\(0xfb\);\n *return 0;\n")
+    body = re.sub(r"( *\}\n)(  case 0x28:\n)", r"\1    goto LAB_000289ac;\n\2", body, count=1)
+    body = before("0x1c", blk)
+
+    blk, body = cut(r"LAB_00028af6:\n *print_line_delay\(pcMsg\);\n *return 1;\n")
+    old = '    pcMsg = " found something.";\n'
+    assert body.count(old) == 1
+    body = body.replace(old, old + "    goto LAB_00028af6;\n", 1)
+    body = before("0x1d", blk)
+
+    blk, body = cut(r"LAB_00028ff2:\n *clear_requester\(\);\n *return 1;\n")
+    old = "    g_party_col = 10;\n"
+    assert body.count(old) == 1
+    body = body.replace(old, old + "    goto LAB_00028ff2;\n", 1)
+    body = before("0x26", blk)
     return text[:a] + body + text[b:]
 
 
@@ -3919,6 +4003,20 @@ def dungeon_view_walk(text):
     return text[:a] + body + text[b:]
 
 
+def rename_outside_strings(body, was, now):
+    """\\bn\\b matches the n of a \\n escape -- the backslash is a non-word
+    character, so both boundaries hold -- and renaming n to key turned every
+    newline in spidergod's strings into \\key.  Split on the literals and
+    rename only between them."""
+    # comments join the protected spans: an apostrophe in prose otherwise
+    # opens a phantom char literal that swallows the code after it
+    parts = re.split(r'("(?:[^"\\]|\\.)*"|' + r"'(?:[^'\\]|\\.)*'" + r'|/\*.*?\*/)',
+                     body, flags=re.S)
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"\b%s\b" % re.escape(was), now, parts[i])
+    return "".join(parts)
+
+
 def spidergod_slots(text):
     """Two words, and the six names the decompiler spread across them.
 
@@ -3958,7 +4056,7 @@ def spidergod_slots(text):
         assert decl in body, "spidergod: no %r to drop" % decl.strip()
         body = body.replace(decl, "", 1)
     for was, now in (("who", "row"), ("wall", "row"), ("n", "key"), ("result", "key")):
-        body = re.sub(r"\b%s\b" % was, now, body)
+        body = rename_outside_strings(body, was, now)
     return text[:a] + body + text[b:]
 
 
@@ -5876,9 +5974,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))))))))
 
 
 

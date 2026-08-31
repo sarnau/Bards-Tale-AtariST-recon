@@ -1710,7 +1710,7 @@ short review_board()
      the one line that prints it. */
   BT_INPUT key;
 
-  /* nClasses, conBonus, conBonus and ch are the original's scratch
+  /* nClasses, conBonus, at and ch are the original's scratch
      slots, each reused for more than one thing along the way: the
      magic class and then the number of classes offered, an attribute
      bonus, an index into classKeys, and a roll mask. */
@@ -1819,7 +1819,7 @@ review_cmd_exit:
     }
     goto LAB_00023a66;
   }
-  pcMsg = "\n\nThou art conBonus highest level of spell ability!";
+  pcMsg = "\n\nThou art at highest level of spell ability!";
 LAB_00023c0e:
   print_line_delay(pcMsg);
   goto LAB_00023a64;
@@ -1836,7 +1836,7 @@ LAB_00023c0e:
       if (nClasses == 0xffff) goto LAB_00023a66;
       if ((short)nClasses < 3) {
         pcMsg =
-             "\nThou must know conBonus least 3 spell levels in your present art first.";
+             "\nThou must know at least 3 spell levels in your present art first.";
         goto LAB_00023c0e;
       }
       clear_requester();

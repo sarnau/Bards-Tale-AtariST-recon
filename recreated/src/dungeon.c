@@ -1774,10 +1774,10 @@ short spidergod_statue_special(short a1)
     load_bpics_wrapper(BPIC_SPIDERGOD);
     draw_picture_by_name("Spidergod");
     clear_requester();
-    print_string("There is a statue of a large spider here. you can\key\nSearch it");
+    print_string("There is a statue of a large spider here. you can\n\nSearch it");
     row = g_text_row;
     g_text_row = 10;
-    print_string("~\key     (EXIT)   ");
+    print_string("~\n     (EXIT)   ");
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
@@ -1785,7 +1785,7 @@ short spidergod_statue_special(short a1)
       clear_valid_choices();
       if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
     } while ((key != INPUT_S) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
-    print_string("\key\nThat was not a wise move!");
+    print_string("\n\nThat was not a wise move!");
     scroll_delay(8);
     g_monster_group_type[0] = 0x28;
     g_monster_group_count[0] = 1;
@@ -1796,7 +1796,11 @@ short spidergod_statue_special(short a1)
       return 0xff;
     }
     if (g_combat_over != 0) goto LAB_0002841a;
-    break;
+    clear_current_cell_bits(0xfb);
+    return 1;
+LAB_0002841a:
+    clear_requester();
+    return 6;
   case 0x12:
                     /* code 18 -- a light beam mirrored down from the surface; the party cannot pass
                        through the burning */
@@ -1805,11 +1809,11 @@ short spidergod_statue_special(short a1)
       return 0;
     }
     print_string(
-                "A light beam from the surface is mirrored down here and focused to a burning ray, blocking the corridor. Do you wish to:\key\nTry crossing"
+                "A light beam from the surface is mirrored down here and focused to a burning ray, blocking the corridor. Do you wish to:\n\nTry crossing"
                 );
     row = g_text_row;
     g_text_row = 10;
-    print_string("~\key     (EXIT)   ");
+    print_string("~\n     (EXIT)   ");
     do {
       set_valid_choices(row,row);
       set_valid_choices(0xb,0xb);
@@ -1834,6 +1838,9 @@ short spidergod_statue_special(short a1)
     clear_requester();
     pcMsg = "\nYou try but are unable to pass through burning ray of light!";
     goto LAB_00028504;
+LAB_00028504:
+    print_line_delay(pcMsg);
+    goto LAB_0002841a;
   case 0x13:
                     /* code 19 -- magic mouth -- "Know this, that a man proclaimed himself a god in
                        Skara Brae a hundred years ago" */
@@ -1842,7 +1849,7 @@ short spidergod_statue_special(short a1)
     draw_picture_by_name("Mouth...");
     print_and_wait_continue
               (
-              "A magic mouth on the row speaks: \"Know this, that a man called Tarjan, thought to many to be insane, had through wizardly powers"
+              "A magic mouth on the wall speaks: \"Know this, that a man called Tarjan, thought to many to be insane, had through wizardly powers"
               );
     clear_requester();
     print_and_wait_continue
@@ -1852,19 +1859,33 @@ short spidergod_statue_special(short a1)
     clear_requester();
     break;
   case 0x14:
-                    /* code 20 -- the living chambers of Bashar Kavilor, row attacks */
+                    /* code 20 -- the living chambers of Bashar Kavilor, who attacks */
     clear_requester();
     load_bpics_wrapper(BPIC_BASHA_KAVILOR);
     draw_picture_by_name("Bashar Kavilor");
     print_string("You have entered the living chambers of Bashar Kavilor, the High Priest. ");
-    print_string("He screams, \"Infidel! Face now the wrath of a servant of the Mad One!\"\key\key");
+    print_string("He screams, \"Infidel! Face now the wrath of a servant of the Mad One!\"\n\n");
     prompt_continue();
     clear_requester();
-    print_string("\key\nI think you\'re in trouble.");
+    print_string("\n\nI think you\'re in trouble.");
     scroll_delay(6);
 LAB_000285be:
     g_monster_group_type[0] = 0x69;
     goto LAB_000285d4;
+LAB_000285d4:
+    g_group_count = 0;
+LAB_000285da:
+    g_monster_group_count[0] = 1;
+    g_fixed_encounter = 1;
+    key = combat_round();
+    if (key == 0xff) {
+      return 0xff;
+    }
+LAB_000285e8:
+    if (g_combat_over != 0) {
+      return 6;
+    }
+    break;
   case 0x15:
                     /* code 21 -- the High Priest's treasure chamber, guarded by his pet dragon */
     clear_requester();
@@ -1905,6 +1926,10 @@ LAB_000285be:
       }
     }
     break;
+LAB_000286f4:
+    print_string(pcMsg);
+    scroll_delay(4);
+    break;
   case 0x18:
     while( true ) {
                     /* code 24 -- the Baron's throne: whoever sits on it hears grating stone, or
@@ -1929,11 +1954,11 @@ LAB_000285be:
       if (key == 0xff) {
         return 0xff;
       }
-      print_string("\key\nOuch! That hurt!");
+      print_string("\n\nOuch! That hurt!");
       scroll_delay(6);
       redraw_status_area();
     }
-    print_string("\key\nThe sound of grating stone is heard.");
+    print_string("\n\nThe sound of grating stone is heard.");
     scroll_delay(6);
     row = 0x52;
     key = g_party_row;
@@ -1941,12 +1966,12 @@ LAB_000287a8:
     store_maze_wall(row,key,g_party_col);
     break;
   case 0x19:
-                    /* code 25 -- the Captain of the Guard, row attacks */
+                    /* code 25 -- the Captain of the Guard, who attacks */
     clear_requester();
     load_bpics_wrapper(BPIC_GUARD_CAPTAIN);
     draw_picture_by_name("Guard Captain");
     print_string(
-                "You see the Captain of the Guard standing before you.\key\"Die, scum!\" he screams as he runs insanely toward you."
+                "You see the Captain of the Guard standing before you.\n\"Die, scum!\" he screams as he runs insanely toward you."
                 );
     prompt_continue();
     g_monster_group_type[0] = 0x54;
@@ -1956,7 +1981,7 @@ LAB_000287a8:
     combat_round();
     goto LAB_000285e8;
   case 0x1a:
-                    /* code 26 -- six warriors in bright green robes, row attack */
+                    /* code 26 -- six warriors in bright green robes, who attack */
     clear_requester();
     load_bpics_wrapper(BPIC_ROBED_MEN);
     draw_picture_by_name("Robed Men");
@@ -1984,9 +2009,7 @@ LAB_000287a8:
     if (key != 0) {
       clear_requester();
       pcMsg = "You found some robes.";
-LAB_000286f4:
-      print_string(pcMsg);
-      scroll_delay(4);
+      goto LAB_000286f4;
     }
     break;
   case 0x1b:
@@ -2008,6 +2031,9 @@ LAB_0002898e:
       }
     }
     goto LAB_000289ac;
+LAB_000289ac:
+    clear_current_cell_bits(0xfb);
+    return 0;
   case 0x1c:
                     /* code 28 -- a wizened man: "Once man alive, now living death, it drinketh
                        blood" -- answer or fight */
@@ -2021,10 +2047,10 @@ LAB_0002898e:
       print_and_wait_continue
                 ("\"Once man alive\nNow living death\nIt drinketh blood\nN\' stealeth breath.\"");
       clear_requester();
-      print_string("Will you:\key\nAnswer riddle\nFight him");
+      print_string("Will you:\n\nAnswer riddle\nFight him");
       row = g_text_row;
       g_text_row = 10;
-      print_string("~\key     (EXIT)   ");
+      print_string("~\n     (EXIT)   ");
       do {
         set_valid_choices(row - 1,row);
         set_valid_choices(0xb,0xb);
@@ -2039,7 +2065,7 @@ LAB_0002898e:
         if ((key == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == key)) goto LAB_000285be;
       } while ((key != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != key));
       clear_requester();
-      print_string("\"What say thee?\"\key\key");
+      print_string("\"What say thee?\"\n\n");
       prompt_name_input();
       cmp = strcmp(g_pInput_text,"VAMPIRE");
       if ((short)cmp == 0) break;
@@ -2050,6 +2076,9 @@ LAB_0002898e:
     clear_current_cell_bits(0xfb);
     pcMsg = "\"Pass at your leisure,\" the Master Sorcerer says.";
     goto LAB_00028af6;
+LAB_00028af6:
+    print_line_delay(pcMsg);
+    return 1;
   case 0x1d:
                     /* code 29 -- gives the silver square */
     clear_requester();
@@ -2072,10 +2101,10 @@ LAB_0002898e:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_and_wait_continue("A magic mouth on the row speaks to you, saying this riddle:");
+    print_and_wait_continue("A magic mouth on the wall speaks to you, saying this riddle:");
     clear_requester();
     print_string("Past warscapes fought by men long dead, and treasures lost on bloodied fields, ");
-    print_string("the One God lifts his thorn-crowned head, and lays a strength on friendly..\key\key");
+    print_string("the One God lifts his thorn-crowned head, and lays a strength on friendly..\n\n");
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"SHIELDS");
     if ((short)cmp == 0) {
@@ -2092,7 +2121,7 @@ LAB_0002898e:
     break;
   case 0x1f:
                     /* code 31 -- a gate rather than an event: it walks the party looking for item
-                       0x10, the robes, and sets robed_men_encounter on anyone row is not carrying
+                       0x10, the robes, and sets robed_men_encounter on anyone who is not carrying
                        them */
     clear_requester();
     g_current_actor = 1;
@@ -2123,11 +2152,11 @@ LAB_0002898e:
     do {
       clear_requester();
       print_string(
-                  "An old statue of a fifteen foot tall warrior stands before you. Will you:\key\nApproach it"
+                  "An old statue of a fifteen foot tall warrior stands before you. Will you:\n\nApproach it"
                   );
       row = g_text_row;
       g_text_row = 10;
-      print_string("~\key     (EXIT)   ");
+      print_string("~\n     (EXIT)   ");
       do {
         set_valid_choices(row,row);
         set_valid_choices(0xb,0xb);
@@ -2151,15 +2180,15 @@ LAB_0002898e:
       clear_requester();
       print_and_wait_continue
                 (
-                "An old man stands before you saying, \"Answer this question to pass:\key\nWhat tavern lies off Night Archer street?\""
+                "An old man stands before you saying, \"Answer this question to pass:\n\nWhat tavern lies off Night Archer street?\""
                 );
       do {
         clear_requester();
         print_string("Will you:");
-        print_string("\key\nAnswer question\nFight him");
+        print_string("\n\nAnswer question\nFight him");
         row = g_text_row;
         g_text_row = 10;
-        print_string("~\key     (EXIT)   ");
+        print_string("~\n     (EXIT)   ");
         set_valid_choices(0xb,0xb);
         set_valid_choices(row - 1,row);
         key = wait_for_input();
@@ -2176,7 +2205,7 @@ LAB_0002898e:
         }
       } while ((key != 0x41) && ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) != key));
       clear_requester();
-      print_string("\"Speak up, youngster!\"\key\key");
+      print_string("\"Speak up, youngster!\"\n\n");
       prompt_name_input();
       cmp = strcmp(g_pInput_text,"SKULL");
       if (((short)cmp == 0) || (cmp = strcmp(g_pInput_text,"SKULL TAVERN"), (short)cmp == 0))
@@ -2194,8 +2223,8 @@ LAB_0002898e:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the row speaks to you, saying this:\key\"");
-    print_string("Name the one of cold, foretold twofold:\"\key\key");
+    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string("Name the one of cold, foretold twofold:\"\n\n");
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"STONE GOLEM");
     if ((short)cmp == 0) {
@@ -2203,31 +2232,30 @@ LAB_0002898e:
       g_party_col = 9;
       goto LAB_00028ff2;
     }
-    pcMsg = "\key\"Wrong!\"";
+    pcMsg = "\n\"Wrong!\"";
     goto LAB_00028504;
+LAB_00028ff2:
+    clear_requester();
+    return 1;
   case 0x26:
                     /* code 38 -- magic mouth -- "Name the endless byway", answer SINISTER */
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the row speaks to you, saying this:\key\"");
-    print_string("Name the endless byway and your path shall be guaranteed:\"\key");
+    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string("Name the endless byway and your path shall be guaranteed:\"\n");
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"SINISTER");
     if ((short)cmp == 0) {
-      print_line_delay("\key\"Right...\"");
+      print_line_delay("\n\"Right...\"");
       clear_requester();
       pcMsg = "m^an^en^";
       row = 0x58;
       key = 6;
       goto LAB_000287a8;
     }
-    pcMsg = "\key\"Wrong...\"";
-LAB_00028504:
-    print_line_delay(pcMsg);
-LAB_0002841a:
-    clear_requester();
-    return 6;
+    pcMsg = "\n\"Wrong...\"";
+    goto LAB_00028504;
   case 0x27:
                     /* code 39 -- gives the silver triangle */
     clear_requester();
@@ -2244,9 +2272,7 @@ LAB_0002841a:
         goto LAB_0002898e;
       }
     }
-LAB_000289ac:
-    clear_current_cell_bits(0xfb);
-    return 0;
+    goto LAB_000289ac;
   case 0x28:
     while( true ) {
                     /* code 40 -- a crystal statue comes to life and attacks */
@@ -2254,11 +2280,11 @@ LAB_000289ac:
       draw_picture_by_name("Golem!");
       clear_requester();
       print_string(
-                  "A crystal statue comes to life before you, ready to attack! Will you:\key\nFight it"
+                  "A crystal statue comes to life before you, ready to attack! Will you:\n\nFight it"
                   );
       row = g_text_row;
       g_text_row = 10;
-      print_string("~\key     (EXIT)   ");
+      print_string("~\n     (EXIT)   ");
       do {
         set_valid_choices(row,row);
         set_valid_choices(0xb,0xb);
@@ -2294,26 +2320,26 @@ LAB_000289ac:
     draw_picture_by_name("Kylearan");
     print_and_wait_continue
               (
-              "Greetings! I am Kylearan, oh perseverent ones, the good wizard of Skara Brae. Put away your weapons, for I am your ally, not an enemy.\key"
+              "Greetings! I am Kylearan, oh perseverent ones, the good wizard of Skara Brae. Put away your weapons, for I am your ally, not an enemy.\n"
               );
     clear_requester();
     print_and_wait_continue
               (
-              "You have passed my tests, and can now continue on to your true quest, the source of evil in Skara Brae -- Mangar the Dark, my nemesis.\key"
+              "You have passed my tests, and can now continue on to your true quest, the source of evil in Skara Brae -- Mangar the Dark, my nemesis.\n"
               );
     clear_requester();
     print_and_wait_continue
               (
-              "Mangar\'s tower, at the opposite corner of Skara Brae, is a five level deathtrap, which can only be entered by use of an onyx key.\key"
+              "Mangar\'s tower, at the opposite corner of Skara Brae, is a five level deathtrap, which can only be entered by use of an onyx key.\n"
               );
     clear_requester();
-    print_line_delay("Good luck, and remember, seeing is not always believing.\key\key");
+    print_line_delay("Good luck, and remember, seeing is not always believing.\n\n");
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       slot = find_item_slot(g_current_actor,ITEMID_ONYX_KEY);
       if ((short)slot != 0) {
         clear_requester();
         pick_party_member(g_current_actor);
-        print_string(" got a key.\key\key");
+        print_string(" got a key.\n\n");
         scroll_delay(6);
         break;
       }
@@ -2325,7 +2351,7 @@ LAB_000289ac:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the row speaks to you, saying this:\key\"");
+    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_and_wait_continue("Perseverence in all things.\"");
     clear_requester();
     g_dungeon_number++;
@@ -2340,8 +2366,8 @@ LAB_000289ac:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the row speaks to you, saying this:\key\"");
-    print_string("Two shapes yours,\key  one\'s around;\key Speak the shape\key  and final found\"\key\key");
+    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string("Two shapes yours,\n  one\'s around;\n Speak the shape\n  and final found\"\n\n");
     len = prompt_name_input();
     if (len == 0) {
       return 6;
@@ -2363,7 +2389,7 @@ LAB_000289ac:
     }
     break;
   case 0x2d:
-                    /* code 45 -- the Keymaster, row sells an item or fights */
+                    /* code 45 -- the Keymaster, who sells an item or fights */
     clear_requester();
     ok = party_has_item(ITEMID_MASTER_KEY);
     if (ok != FALSE) {
@@ -2373,15 +2399,15 @@ LAB_000289ac:
     draw_picture_by_name("Keymaster");
     print_and_wait_continue
               (
-              "An old man is here, and says to you:\key\"I am the Keymaster. I have something to sell you for the low price of 50000 gold pieces."
+              "An old man is here, and says to you:\n\"I am the Keymaster. I have something to sell you for the low price of 50000 gold pieces."
               );
     do {
       do {
         clear_requester();
-        print_string("Will you:\key\nBuy item\nFight him");
+        print_string("Will you:\n\nBuy item\nFight him");
         row = g_text_row;
         g_text_row = 10;
-        print_string("~\key     (EXIT)   ");
+        print_string("~\n     (EXIT)   ");
         while( true ) {
           set_valid_choices(0xb,0xb);
           set_valid_choices(row - 1,row);
@@ -2446,7 +2472,7 @@ LAB_000289ac:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the row speaks to you, saying this:\key\"");
+    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Speak the seven of the One God, in Sequence, and seek the lost stairs:\"");
     clear_current_cell_bits(0xfb);
     key = 0;
@@ -2457,7 +2483,7 @@ LAB_000289ac:
         store_maze_content(2,9,3);
         return 1;
       }
-      print_string("\key");
+      print_string("\n");
       scroll_delay(1);
       prompt_name_input();
       cmp = strcmp(g_pInput_text,g_apszSpidergod_words[key]);
@@ -2468,10 +2494,10 @@ LAB_000289ac:
   case 0x2f:
                     /* code 47 -- a large black coffin; open it and a Vampire Lord rises */
     clear_requester();
-    print_string("There is a large black coffin in this tomb. Do you wish to:\key\nOpen it");
+    print_string("There is a large black coffin in this tomb. Do you wish to:\n\nOpen it");
     row = g_text_row;
     g_text_row = 10;
-    print_string("~\key     (EXIT)   ");
+    print_string("~\n     (EXIT)   ");
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
@@ -2482,20 +2508,7 @@ LAB_000289ac:
     clear_requester();
     print_and_wait_continue("A Vampire Lord rises from the coffin. He seems rather disturbed.");
     g_monster_group_type[0] = 0x6e;
-LAB_000285d4:
-    g_group_count = 0;
-LAB_000285da:
-    g_monster_group_count[0] = 1;
-    g_fixed_encounter = 1;
-    key = combat_round();
-    if (key == 0xff) {
-      return 0xff;
-    }
-LAB_000285e8:
-    if (g_combat_over != 0) {
-      return 6;
-    }
-    break;
+    goto LAB_000285d4;
   case 0x30:
                     /* code 48 -- two sleeping dragons.  A bard's song keeps them asleep --
                        otherwise they wake and talk before they fight */
@@ -2517,7 +2530,7 @@ LAB_000285e8:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the row speaks to you, saying this:\key\"");
+    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
     print_string("Name the greatest son of Odin and win his aid.\"");
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"THOR");
@@ -2543,7 +2556,7 @@ LAB_000285e8:
                        circle, items 0x7A, 0x7B and 0x7C */
     clear_requester();
     print_line_delay(
-                    "On the row to the north are etched 3 geometric shapes: a square, a circle, and a triangle."
+                    "On the wall to the north are etched 3 geometric shapes: a square, a circle, and a triangle."
                     );
     clear_current_cell_bits(0xfb);
     ok = party_has_item(ITEMID_SILVR_SQUARE);
@@ -2578,8 +2591,8 @@ LAB_000285e8:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the row speaks to you, saying this:\key\"");
-    print_string("What can bind the mightiest foes?\"\key\key");
+    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string("What can bind the mightiest foes?\"\n\n");
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"SPECTRE SNARE");
     if ((short)cmp != 0) {
@@ -2597,16 +2610,14 @@ LAB_000285e8:
     clear_requester();
     pick_party_member(g_current_actor);
     pcMsg = " found something.";
-LAB_00028af6:
-    print_line_delay(pcMsg);
-    return 1;
+    goto LAB_00028af6;
   case 0x36:
                     /* code 54 -- a pool of boiling liquid: dive in, or not */
     clear_requester();
-    print_string("There is a pool of boiling liquid here. Will you:\key\nDive in");
+    print_string("There is a pool of boiling liquid here. Will you:\n\nDive in");
     row = g_text_row;
     g_text_row = 10;
-    print_string("~\key     (EXIT)   ");
+    print_string("~\n     (EXIT)   ");
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
@@ -2630,9 +2641,7 @@ LAB_00028af6:
     redraw_status_area();
     g_party_row = 6;
     g_party_col = 10;
-LAB_00028ff2:
-    clear_requester();
-    return 1;
+    goto LAB_00028ff2;
   case 0x37:
                     /* code 55 -- Mangar's treasure trove and its two very hungry dragons */
     clear_requester();
@@ -2646,13 +2655,13 @@ LAB_00028ff2:
     g_monster_group_count[1] = 1;
     goto LAB_000285da;
   case 0x38:
-                    /* code 56 -- magic mouth -- "Death to those row would attack the mighty one!"
+                    /* code 56 -- magic mouth -- "Death to those who would attack the mighty one!"
                         */
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the row speaks to you, saying this:\key\"");
-    print_line_delay("Death to those row would attack the mighty one!\"");
+    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_line_delay("Death to those who would attack the mighty one!\"");
     g_monster_special = MATK_NONE;
     row = 0;
     while( true ) {
