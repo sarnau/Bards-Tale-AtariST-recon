@@ -2052,6 +2052,99 @@ announce_group:
 }"""
 
 
+# The three wall drawers, as the program has them.  Four things the decompiler
+# could not say, all readable off 00027BA8, 00027D10 and 00027A18:
+#
+#   * two cursors.  Each frame holds a pair of longs that it walks with movea.l
+#     and addq.l #2 -- one through pxy, one through a rectangle -- where the
+#     decompiler wrote eight subscripts.  Those are the eight bytes the audit
+#     said these functions were short of.
+#   * the arms the other way round.  cmpi.w #3 / ble is `if (3 < col)` with the
+#     56 in the first arm, not `if (col < 4)` with the 0 there.
+#   * an early return.  blt.w straight to the unlk is `if (sprite < 0) return;`,
+#     not a body wrapped in `if (-1 < sprite)`.
+#   * the declarations in frame order: pxy at -0x10 first, then sprite, then
+#     dst_dx, then src_dx, and the cursors last.
+#
+# The last pair of each half is copied without stepping the source, which is
+# why the fourth and eighth lines differ from the ones above them.
+#
+# What is left is the subscript.  The program reads col * 10 + depth * 2, a row
+# of five shorts, so g_side_wall_sprite is [4][5] and the decompiler flattened
+# it to [20].  Saying so means nesting the initialiser in globals.c, so it is
+# written flat and stays one difference in each of the three.
+
+WALL_DRAWERS = {
+    "draw_wall_side": ("g_side_wall_sprite", "g_side_wall_src_dx", "g_side_wall_src",
+                       "g_side_wall_dst", "g_pic_mfdb", None),
+    "draw_wall_ahead": ("g_ahead_wall_sprite", "g_ahead_wall_src_dx", "g_ahead_wall_src",
+                        "g_ahead_wall_dst", "g_pic_mfdb3", None),
+    "draw_wall_feature": ("g_feature_sprite", "g_feature_src_dx", "g_feature_src",
+                          "g_feature_dst", "g_pic_mfdb2", "dst_dy"),
+}
+
+
+def wall_drawer(name, sig, tables):
+    sprite_tab, dx_tab, src, dst, mfdb, dy = tables
+    decls = ["  short pxy [8];", "  short sprite;", "  short dst_dx;", "  short src_dx;"]
+    if dy:
+        decls.append("  short %s;" % dy)
+    decls += ["  short *pDst;", "  short *pSrc;"]
+    if dy:
+        pick = ("  if ((cell & 0x40) == 0) {\n    %s = 0;\n    src_dx = 0;\n  }\n"
+                "  else {\n    src_dx = %s[sprite];\n    %s = g_feature_dst_dy[sprite];\n  }"
+                % (dy, dx_tab, dy))
+        ydn, ydx = " - %s" % dy, " - %s" % dy
+    else:
+        pick = ("  if (is_door) {\n    src_dx = 0;\n  }\n"
+                "  else {\n    src_dx = %s[sprite];\n  }" % dx_tab)
+        ydn = ydx = ""
+    return """%s
+
+{
+%s
+  
+  if (3 < col) {
+    dst_dx = 56;
+    col = 6 - col;
+  }
+  else {
+    dst_dx = 0;
+  }
+  sprite = %s[col * 5 + depth];
+  if (sprite < 0) {
+    return;
+  }
+%s
+  pDst = pxy;
+  pSrc = &%s[sprite].nX1;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc;
+  pSrc = &%s[sprite].nX1;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++%s;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst = *pSrc%s;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,%s + sprite,&g_view_mfdb);
+}""" % (sig, "\n".join(decls), sprite_tab, pick, src, dst, ydn, ydx, mfdb)
+
+
+def clean_wall_drawers(text):
+    """Put the cursors back, and the branches the way round the program has them."""
+    for name, tables in WALL_DRAWERS.items():
+        m = re.search(r"^void %s\(([^)]*)\)\n\n\{" % name, text, re.M)
+        if not m:
+            continue
+        sig = "void %s(%s)" % (name, m.group(1))
+        out = re.sub(r"void %s\([^)]*\)\n\n\{.*?\n\}" % name,
+                     lambda x: wall_drawer(name, sig, tables), text, flags=re.S)
+        assert out != text, "%s: the anchor no longer matches" % name
+        text = out
+    return text
+
+
 def clean_monsters_attack_party(text):
     """Rewrite the shared-call loop the decompiler turned into stack pointers."""
     if "short monsters_attack_party(void)" not in text:
@@ -3742,9 +3835,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return clean_monsters_attack_party(
+    return clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))
 
 
 

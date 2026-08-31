@@ -1435,39 +1435,45 @@ void disarm_traps_ahead(void)
 void draw_wall_feature(short depth,short col,ushort cell)
 
 {
-  short dst_dy;
-  short src_dx;
-  short dst_dx;
   short pxy [8];
   short sprite;
+  short dst_dx;
+  short src_dx;
+  short dst_dy;
+  short *pDst;
+  short *pSrc;
   
-  if (col < 4) {
-    dst_dx = 0;
-  }
-  else {
+  if (3 < col) {
     dst_dx = 56;
     col = 6 - col;
   }
-  sprite = g_feature_sprite[col * 5 + (long)depth];
-  if (-1 < sprite) {
-    if ((cell & 0x40) == 0) {
-      dst_dy = 0;
-      src_dx = 0;
-    }
-    else {
-      src_dx = g_feature_src_dx[sprite];
-      dst_dy = g_feature_dst_dy[sprite];
-    }
-    pxy[0] = g_feature_src[sprite].nX1 + src_dx;
-    pxy[1] = g_feature_src[sprite].nY1;
-    pxy[2] = g_feature_src[sprite].nX2 + src_dx;
-    pxy[3] = g_feature_src[sprite].nY2;
-    pxy[4] = g_feature_dst[sprite].nX1 + dst_dx;
-    pxy[5] = g_feature_dst[sprite].nY1 - dst_dy;
-    pxy[6] = g_feature_dst[sprite].nX2 + dst_dx;
-    pxy[7] = g_feature_dst[sprite].nY2 - dst_dy;
-    vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb2 + sprite,&g_view_mfdb);
+  else {
+    dst_dx = 0;
   }
+  sprite = g_feature_sprite[col * 5 + depth];
+  if (sprite < 0) {
+    return;
+  }
+  if ((cell & 0x40) == 0) {
+    dst_dy = 0;
+    src_dx = 0;
+  }
+  else {
+    src_dx = g_feature_src_dx[sprite];
+    dst_dy = g_feature_dst_dy[sprite];
+  }
+  pDst = pxy;
+  pSrc = &g_feature_src[sprite].nX1;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc;
+  pSrc = &g_feature_dst[sprite].nX1;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++ - dst_dy;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst = *pSrc - dst_dy;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb2 + sprite,&g_view_mfdb);
 }
 
 
@@ -1496,36 +1502,42 @@ void draw_wall_feature(short depth,short col,ushort cell)
 void draw_wall_side(short depth,short col,BOOL16 is_door)
 
 {
-  short src_dx;
-  short dst_dx;
   short pxy [8];
   short sprite;
+  short dst_dx;
+  short src_dx;
+  short *pDst;
+  short *pSrc;
   
-  if (col < 4) {
-    dst_dx = 0;
-  }
-  else {
+  if (3 < col) {
     dst_dx = 56;
     col = 6 - col;
   }
-  sprite = g_side_wall_sprite[col * 5 + (long)depth];
-  if (-1 < sprite) {
-    if (is_door == FALSE) {
-      src_dx = g_side_wall_src_dx[sprite];
-    }
-    else {
-      src_dx = 0;
-    }
-    pxy[0] = g_side_wall_src[sprite].nX1 + src_dx;
-    pxy[1] = g_side_wall_src[sprite].nY1;
-    pxy[2] = g_side_wall_src[sprite].nX2 + src_dx;
-    pxy[3] = g_side_wall_src[sprite].nY2;
-    pxy[4] = g_side_wall_dst[sprite].nX1 + dst_dx;
-    pxy[5] = g_side_wall_dst[sprite].nY1;
-    pxy[6] = g_side_wall_dst[sprite].nX2 + dst_dx;
-    pxy[7] = g_side_wall_dst[sprite].nY2;
-    vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb + sprite,&g_view_mfdb);
+  else {
+    dst_dx = 0;
   }
+  sprite = g_side_wall_sprite[col * 5 + depth];
+  if (sprite < 0) {
+    return;
+  }
+  if (is_door) {
+    src_dx = 0;
+  }
+  else {
+    src_dx = g_side_wall_src_dx[sprite];
+  }
+  pDst = pxy;
+  pSrc = &g_side_wall_src[sprite].nX1;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc;
+  pSrc = &g_side_wall_dst[sprite].nX1;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst = *pSrc;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb + sprite,&g_view_mfdb);
 }
 
 
@@ -1552,36 +1564,42 @@ void draw_wall_side(short depth,short col,BOOL16 is_door)
 void draw_wall_ahead(short depth,short col,BOOL16 is_door)
 
 {
-  short src_dx;
-  short dst_dx;
   short pxy [8];
   short sprite;
+  short dst_dx;
+  short src_dx;
+  short *pDst;
+  short *pSrc;
   
-  if (col < 4) {
-    dst_dx = 0;
-  }
-  else {
-    dst_dx = 0x38;
+  if (3 < col) {
+    dst_dx = 56;
     col = 6 - col;
   }
-  sprite = g_ahead_wall_sprite[col * 5 + (long)depth];
-  if (-1 < sprite) {
-    if (is_door == FALSE) {
-      src_dx = g_ahead_wall_src_dx[sprite];
-    }
-    else {
-      src_dx = 0;
-    }
-    pxy[0] = g_ahead_wall_src[sprite].nX1 + src_dx;
-    pxy[1] = g_ahead_wall_src[sprite].nY1;
-    pxy[2] = g_ahead_wall_src[sprite].nX2 + src_dx;
-    pxy[3] = g_ahead_wall_src[sprite].nY2;
-    pxy[4] = g_ahead_wall_dst[sprite].nX1 + dst_dx;
-    pxy[5] = g_ahead_wall_dst[sprite].nY1;
-    pxy[6] = g_ahead_wall_dst[sprite].nX2 + dst_dx;
-    pxy[7] = g_ahead_wall_dst[sprite].nY2;
-    vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb3 + sprite,&g_view_mfdb);
+  else {
+    dst_dx = 0;
   }
+  sprite = g_ahead_wall_sprite[col * 5 + depth];
+  if (sprite < 0) {
+    return;
+  }
+  if (is_door) {
+    src_dx = 0;
+  }
+  else {
+    src_dx = g_ahead_wall_src_dx[sprite];
+  }
+  pDst = pxy;
+  pSrc = &g_ahead_wall_src[sprite].nX1;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc;
+  pSrc = &g_ahead_wall_dst[sprite].nX1;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst = *pSrc;
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb3 + sprite,&g_view_mfdb);
 }
 
 
