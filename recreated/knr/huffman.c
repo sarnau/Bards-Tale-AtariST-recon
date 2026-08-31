@@ -60,14 +60,14 @@ short a1;
 
 short huffman_decompress(dest, count)
 char *dest;
-long count;
+register long count;
 {
   register byte *pEnd;
   register long res;
   register BOOL16 retry;
   register byte bits;
   byte mask;
-  register long done;
+  long done;
   register byte *pAt;
   register HUFF_NODE *pNode;
   

@@ -446,27 +446,35 @@ void nop_func3(void)
 void update_mouse_shape(short x,short y,short exploring)
 
 {
-  short tick;
-  BT_INPUT hot;
   BT_CURSOR shape;
-  BOOL8 fPlain;
+  BT_INPUT hot;
   
   shape = CURSOR_ARROW;
   hot = find_menu_hotspot(g_hotspots,x,y);
-  if ((hot < INPUT_PARTY_1) || (INPUT_PARTY_6 < hot)) {
+  if ((INPUT_PARTY_1 <= hot) && (hot <= INPUT_PARTY_6)) {
+    if (g_fModal_dialog != FALSE) {
+      shape = CURSOR_HAND;
+    }
+    if ((g_characters[g_party_slot_to_char[(ushort)(hot - 0x30)]].status & ST_EMPTY
+        ) != 0) goto LAB_0001efe0;
+    if (exploring != 0) goto LAB_0001ef4c;
+LAB_0001ef42:
+    if (g_fMember_prompt == 0) goto LAB_0001efe0;
+  }
+  else {
     if (hot == INPUT_S) {
       if (g_fModal_dialog != FALSE) {
         shape = CURSOR_HAND;
       }
-      if ((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) != 0)
-      goto LAB_0001efe0;
+      if ((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0)
       goto LAB_0001ef42;
+      goto LAB_0001efe0;
     }
-    if ((INPUT_ENCOUNTER_ALT < hot) && (hot < INPUT_WIND_MSG)) {
-      if ((g_valid_choice_mask & 1 << (hot - INPUT_MENU_1 & 0x3f)) != 0) goto LAB_0001ef4c;
+    if ((INPUT_MENU_1 <= hot) && (hot <= INPUT_MENU_12)) {
+      if ((1 << (hot - INPUT_MENU_1) & g_valid_choice_mask) != 0) goto LAB_0001ef4c;
       if ((ushort)x < 0x123) goto LAB_0001efe0;
-      fPlain = (g_valid_choice_mask & 0x8000) == 0;
-      goto LAB_0001ef48;
+      if ((g_valid_choice_mask & 0x8000) == 0) goto LAB_0001efe0;
+      goto LAB_0001ef4c;
     }
     if (hot != INPUT_WIND_MSG) {
       if (exploring != 0) {
@@ -486,26 +494,13 @@ void update_mouse_shape(short x,short y,short exploring)
       goto LAB_0001efe0;
     }
   }
-  else {
-    if (g_fModal_dialog != FALSE) {
-      shape = CURSOR_HAND;
-    }
-    if ((g_characters[g_party_slot_to_char[(ushort)(hot - 0x30)]].status & ST_EMPTY
-        ) != 0) goto LAB_0001efe0;
-    if (exploring != 0) goto LAB_0001ef4c;
-LAB_0001ef42:
-    fPlain = g_fMember_prompt == 0;
-LAB_0001ef48:
-    if (fPlain) goto LAB_0001efe0;
-  }
 LAB_0001ef4c:
   shape = CURSOR_HAND;
 LAB_0001efe0:
   if (shape != g_cursor) {
-    do {
-      tick = g_frame_tick;
-    } while (tick == 5);
     g_cursor = shape;
+    while (g_frame_tick == 5) {
+    }
     graf_mouse(g_mouse_shapes[g_cursor].nMode,g_mouse_shapes[g_cursor].pForm);
   }
 }

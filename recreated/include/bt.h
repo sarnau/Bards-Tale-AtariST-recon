@@ -48,7 +48,7 @@ typedef byte BT_DAMAGE_MSG;
 typedef byte BT_DIRENT_TYPE;
 typedef short BT_FACING;
 typedef byte BT_FLOOR_TRAP;
-typedef short BT_INPUT;
+typedef unsigned short BT_INPUT;
 typedef short BT_ITEM;
 typedef byte BT_ITEM_TYPE;
 typedef short BT_MAGIC_CLASS;

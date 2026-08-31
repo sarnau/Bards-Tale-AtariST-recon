@@ -2230,14 +2230,12 @@ BT_PANEL panel;
 /* ---- add_experience  00012FF8 ---- */
 
 void add_experience(party_slot, amount)
-short party_slot;
-long amount;
+register short party_slot;
+register long amount;
 {
   register uint *pField;
-  register uint slot;
   
-  slot = (uint)party_slot;
-  pField = &g_characters[g_party_slot_to_char[slot]].dwExperience;
+  pField = &g_characters[g_party_slot_to_char[((uint)party_slot)]].dwExperience;
   if (*pField + amount < *pField) {
     *pField = 0xffffffff;
   }
@@ -2250,14 +2248,12 @@ long amount;
 /* ---- add_gold  00013040 ---- */
 
 void add_gold(party_slot, amount)
-short party_slot;
-long amount;
+register short party_slot;
+register long amount;
 {
   register uint *pField;
-  register uint slot;
   
-  slot = (uint)party_slot;
-  pField = &g_characters[g_party_slot_to_char[slot]].dwGold;
+  pField = &g_characters[g_party_slot_to_char[((uint)party_slot)]].dwGold;
   if (*pField + amount < *pField) {
     *pField = 0xffffffff;
   }

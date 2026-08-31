@@ -365,7 +365,7 @@ ENUM_SIZE = {1: "byte", 2: "short", 4: "long"}
 # lookup comes out as swap / clr / swap where a signed one is ext.l.
 # get_race_name and print_class_name are one instruction each from the program
 # and this is the instruction.
-UNSIGNED_ENUM = {"BT_RACE", "BT_CLASS"}
+UNSIGNED_ENUM = {"BT_RACE", "BT_CLASS", "BT_INPUT"}
 # And the other way for the byte-wide ones: BT_CURSOR is read move.b / ext.w
 # everywhere it is touched -- the local in d4, the g_cursor store, and the two
 # g_mouse_shapes subscripts -- so it is a signed char, not a byte.  Declaring it
@@ -2229,6 +2229,98 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # Five registers, and only two of them are locals: d7, d6 and d5 are the
+    # three parameters, copied in before anything else, which is what a
+    # register parameter looks like.  So tick and fPlain are not locals that
+    # went into registers -- the frame is 20 bytes, five saved registers and
+    # nothing else, and neither of them exists.
+    #
+    # tick is a do/while around a local the program never writes: cmpi.w #5 on
+    # g_frame_tick and beq to itself is a while with an empty body.  And the
+    # store to g_cursor comes before that wait, not after it.
+    #
+    # fPlain is the compiler's doing rather than the decompiler's.  Two arms
+    # end in a test and a branch to the same place -- tst.b g_fMember_prompt
+    # and andi.w #0x8000 on the mask -- and both set Z, so 1.0.4 kept one beq
+    # and jumped the second arm at it.  Ghidra could only write that down as a
+    # variable holding the condition.
+    #
+    # hot is compared bcs and bhi, twice, so BT_INPUT is unsigned; and the
+    # constants the program tests are 0x10e and 0x119, which is INPUT_MENU_1
+    # and INPUT_MENU_12 rather than the two either side of them.
+    #
+    # g_cursor is read back for both subscripts after being written, and the
+    # mask is built 1 << n first and anded second.
+    #
+    # The party rows are the arm that falls through, so the test is written the
+    # way round that lets it: 0x31 <= hot && hot <= 0x36, whose two failures
+    # branch away, rather than the negation Ghidra prints -- which comes out
+    # bcs / bls with the arms the other way about.
+    #
+    # The same reading fixes the sense of the INPUT_S arm.  1.0.4 turns
+    # `if (c) goto A; goto B;` into b!c B / bra A, so the program's bne efe0 /
+    # bra ef42 is a source that tested for zero and jumped to ef42.
+    "void update_mouse_shape(short x,short y,short exploring)": """void update_mouse_shape(short x,short y,short exploring)
+
+{
+  BT_CURSOR shape;
+  BT_INPUT hot;
+  
+  shape = CURSOR_ARROW;
+  hot = find_menu_hotspot(g_hotspots,x,y);
+  if ((INPUT_PARTY_1 <= hot) && (hot <= INPUT_PARTY_6)) {
+    if (g_fModal_dialog != FALSE) {
+      shape = CURSOR_HAND;
+    }
+    if ((g_characters[g_party_slot_to_char[(ushort)(hot - 0x30)]].status & ST_EMPTY
+        ) != 0) goto LAB_0001efe0;
+    if (exploring != 0) goto LAB_0001ef4c;
+LAB_0001ef42:
+    if (g_fMember_prompt == 0) goto LAB_0001efe0;
+  }
+  else {
+    if (hot == INPUT_S) {
+      if (g_fModal_dialog != FALSE) {
+        shape = CURSOR_HAND;
+      }
+      if ((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0)
+      goto LAB_0001ef42;
+      goto LAB_0001efe0;
+    }
+    if ((INPUT_MENU_1 <= hot) && (hot <= INPUT_MENU_12)) {
+      if ((1 << (hot - INPUT_MENU_1) & g_valid_choice_mask) != 0) goto LAB_0001ef4c;
+      if ((ushort)x < 0x123) goto LAB_0001efe0;
+      if ((g_valid_choice_mask & 0x8000) == 0) goto LAB_0001efe0;
+      goto LAB_0001ef4c;
+    }
+    if (hot != INPUT_WIND_MSG) {
+      if (exploring != 0) {
+        if (hot == INPUT_KEY_UP) {
+          shape = CURSOR_FORWARD;
+        }
+        else if (hot == INPUT_KEY_DOWN) {
+          shape = CURSOR_TURN_BACK;
+        }
+        else if (hot == INPUT_KEY_LEFT) {
+          shape = CURSOR_TURN_LEFT;
+        }
+        else if (hot == INPUT_KEY_RIGHT) {
+          shape = CURSOR_TURN_RIGHT;
+        }
+      }
+      goto LAB_0001efe0;
+    }
+  }
+LAB_0001ef4c:
+  shape = CURSOR_HAND;
+LAB_0001efe0:
+  if (shape != g_cursor) {
+    g_cursor = shape;
+    while (g_frame_tick == 5) {
+    }
+    graf_mouse(g_mouse_shapes[g_cursor].nMode,g_mouse_shapes[g_cursor].pForm);
+  }
+}""",
     # The frame is 48 bytes and every one is spoken for: pAttr at -0x28,
     # attribs at -0x2e, nCandidates at -0x30.  The compiler puts the first
     # declaration nearest a6, so that is the order they have to be written in,
@@ -2573,13 +2665,6 @@ LATE = [
                                         + 0xc) + 10],"""),
     ("""    g_number_acc = ((ulong)((uint)(byte)(bVar2 - 0xb))) * ((ulong)(g_number_acc));""",
      """    g_number_acc = ((ulong)bVar2) * ((ulong)(g_number_acc));"""),
-    # update_mouse_shape: the shape lives in d4 and is stored to g_cursor, and
-    # the program then reads g_cursor back for both subscripts rather than
-    # using the register it just wrote.  Every read of either is move.b / ext.w,
-    # so BT_CURSOR is signed and (short)(char) was Ghidra restoring the sign
-    # that the byte typedef had thrown away.
-    ("""    graf_mouse(g_mouse_shapes[(short)(char)shape].nMode,g_mouse_shapes[(short)(char)shape].pForm);""",
-     """    graf_mouse(g_mouse_shapes[g_cursor].nMode,g_mouse_shapes[g_cursor].pForm);"""),
 ]
 
 
@@ -5508,6 +5593,62 @@ def program_registers(addr):
     return ndata, naddr, int(link.group(1), 0) - 4 * len(regs)
 
 
+# A register parameter is still passed on the stack -- the compiler copies it
+# into its register on entry, before anything else -- so the run of moves out
+# of 8(a6) and up, straight after the movem, is the list of them.
+PARAM_LOAD = re.compile(r"^[0-9a-f]+: move\.[bwl] \(0x[0-9a-f]+,A6\),(D[3-7]|A[3-5])[bwl]?\s*$")
+
+
+def program_register_params(addr):
+    """(value parameters, pointer parameters) the original declared register.
+
+    The registers have to come out in allocation order, d7 then d6 and a5 then
+    a4, because that is the order the compiler hands them to declarations and
+    parameters are declared first.  A function that opens by loading d3 alone
+    is doing something else -- delay_ticks keeps n * 7 there across its calls,
+    and print_spell_name_padded the subscript -- and d3 is the compiler's own
+    call-preserved scratch, not a variable the source named."""
+    f = ACACHE / ("%08x.s" % addr)
+    if not f.exists():
+        return 0, 0
+    lines = [l for l in f.read_text().splitlines() if l.strip()]
+    if len(lines) < 3 or not MOVEM_ENTRY.search(lines[1]):
+        return 0, 0
+    want = ["D7", "D6", "D5", "D4", "D3", "A5", "A4", "A3"]
+    ndata = naddr = 0
+    for line in lines[2:]:
+        m = PARAM_LOAD.match(line)
+        if not m:
+            break
+        r = m.group(1)
+        if r[0] == "D":
+            if r != want[ndata]:
+                break
+            ndata += 1
+        else:
+            if r != want[5 + naddr]:
+                break
+            naddr += 1
+    return ndata, naddr
+
+
+def mark_params(line, ndata, naddr):
+    """Put register on the first ndata value parameters and naddr pointer ones."""
+    o = line.index("(")
+    head, inside = line[:o], line[o + 1:-1]
+    params = [p.strip() for p in inside.split(",") if p.strip()]
+    if params == ["void"]:
+        return line
+    out = []
+    for p in params:
+        if "*" in p and naddr:
+            p, naddr = "register " + p, naddr - 1
+        elif "*" not in p and ndata:
+            p, ndata = "register " + p, ndata - 1
+        out.append(p)
+    return "%s(%s)" % (head, ",".join(out))
+
+
 def mark_registers(lines, at, ndata, naddr):
     """Put register on the first ndata value locals and naddr pointer ones.
 
@@ -5547,12 +5688,19 @@ def knr_register_vars(text):
         m = FUNC_MARK.match(line)
         if not m:
             continue
-        got = program_registers(int(m.group(2), 16))
+        addr = int(m.group(2), 16)
+        got = program_registers(addr)
         if not got or not (got[0] or got[1]):
             continue
+        pd, pa = program_register_params(addr)
         for j in range(i, min(i + 60, len(lines))):
             if lines[j] == "{":
-                left = mark_registers(lines, j + 1, got[0], got[1])
+                sig = j - 2                  # the blank line the parameters go in
+                if (pd or pa) and lines[sig].endswith(")") and lines[sig].count("(") == 1:
+                    lines[sig] = mark_params(lines[sig], pd, pa)
+                else:
+                    pd = pa = 0              # a wrapped signature; leave it alone
+                left = mark_registers(lines, j + 1, got[0] - pd, got[1] - pa)
                 if any(left):
                     SHORT_OF_LOCALS.append((m.group(1), got[0], got[1], left))
                 break

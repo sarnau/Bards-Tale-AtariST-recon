@@ -94,14 +94,14 @@ void load_font()
    difference is the width. draw_element_list is the only caller. */
 
 void blit_glyph(x, y, text, spacing)
-short x;
+register short x;
 short y;
 char *text;
 long spacing;
 {
   register ushort *pOff;
   register ushort srcx;
-  register ushort glyph;
+  ushort glyph;
   register FONT_HDR *font;
   register LINEA *lineav;
   

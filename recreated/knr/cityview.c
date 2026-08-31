@@ -22,12 +22,12 @@
    the 112-pixel window exactly as the dungeon drawers do. */
 
 void draw_view_quad2(shape, slot, x_off)
-short shape;
-short slot;
-short x_off;
+register short shape;
+register short slot;
+register short x_off;
 {
-  register long sl;
-  register long shp;
+  long sl;
+  long shp;
   short pxy [8];
   
   shp = (long)(short)(shape + -1);
@@ -63,12 +63,12 @@ short x_off;
    the 112-pixel window exactly as the dungeon drawers do. */
 
 void draw_view_quad(shape, slot, x_off)
-short shape;
-short slot;
-short x_off;
+register short shape;
+register short slot;
+register short x_off;
 {
-  register long sl;
-  register long shp;
+  long sl;
+  long shp;
   short pxy [8];
   
   shp = (long)(short)(shape + -1);
@@ -103,11 +103,11 @@ short x_off;
    off-screen buffer, not the screen. */
 
 void draw_view_edge(shape, slot)
-short shape;
-short slot;
+register short shape;
+register short slot;
 {
-  register long sl;
-  register long shp;
+  long sl;
+  long shp;
   short pxy [8];
   
   shp = (long)(short)(shape + -1);
