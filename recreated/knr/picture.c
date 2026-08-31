@@ -668,7 +668,6 @@ void draw_status_strip()
 short adjust_scroll_speed(ticks)
 short ticks;
 {
-  char *pcMsg;
   short c;
   uint i;
   

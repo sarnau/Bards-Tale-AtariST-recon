@@ -53,7 +53,6 @@ BOOL16 adventurers_guild_menu()
      room either side, because the code writes around it. */
   BOOL16 retry;
   long err;
-  byte unused [8];
   BT_INPUT key;
   BT_DIRENT *pFound;
   BT_DIRENT *pEntry;

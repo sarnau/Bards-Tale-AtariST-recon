@@ -301,21 +301,17 @@ void gem_selftest(void)
 short mouse_in_area(void)
 
 {
-  short result;
   short buttons;
   short my;
   short mx;
   
   vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
   if ((mx == g_nMouse_x) && (my == g_nMouse_y)) {
-    result = 0;
+    return 0;
   }
-  else {
-    g_nMouse_x = mx;
-    g_nMouse_y = my;
-    result = -1;
-  }
-  return result;
+  g_nMouse_x = mx;
+  g_nMouse_y = my;
+  return -1;
 }
 
 

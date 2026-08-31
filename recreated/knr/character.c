@@ -1127,7 +1127,6 @@ short do_class_action(party_slot)
 byte party_slot;
 {
   char kind;
-  short unused;
   
   g_spell_caster_slot = party_slot;
   kind = (char)g_characters[g_party_slot_to_char[(short)party_slot]].cls;

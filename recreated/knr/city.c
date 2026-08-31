@@ -743,7 +743,6 @@ short tavern_index;
 long get_item_price(item_id)
 BT_ITEM item_id;
 {
-  long price;
   
   return unpack_number((short)(char)g_item_price_packed[(short)(item_id & 0xff)]);
 }

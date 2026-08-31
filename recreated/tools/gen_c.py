@@ -2188,6 +2188,60 @@ def wall_drawer(name, sig, tables):
 }""" % (sig, "\n".join(decls), sprite_tab, pick, src, dst, ydn, ydx, mfdb)
 
 
+# Whole functions, where the shape rather than a line of it is what differs.
+# Anchored on the signature and replaced to the closing brace, because by the
+# time this runs the body has been rewrapped and a fixup cannot find its text.
+WHOLE = {
+    # The spell parameter is read once into a byte local before the test, and
+    # both arms index g_partydef_amount with it.  move.b (A0),(-0x2,A6) ahead
+    # of the cmpi is the whole of the two bytes this frame was short.
+    "void spell_party_defence(void)": """void spell_party_defence(void)
+
+{
+  byte param;
+  
+  param = g_spell_param[(short)g_spell_index];
+  if (g_caster_slot < 0x80) {
+    g_eff_party_ac = g_partydef_amount[param] + g_eff_party_ac;
+    refresh_all_cast_rows();
+  }
+  else {
+    g_actor_effect[g_caster_slot & 0x7f] =
+         g_actor_effect[g_caster_slot & 0x7f] - g_partydef_amount[param];
+  }
+  redraw_status_area2();
+}""",
+    # Each arm returns.  The program has moveq -1 / bra and clr.w D0 at the
+    # exit with no slot between them, so there is no result to hold.
+    "short mouse_in_area(void)": """short mouse_in_area(void)
+
+{
+  short buttons;
+  short my;
+  short mx;
+  
+  vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
+  if ((mx == g_nMouse_x) && (my == g_nMouse_y)) {
+    return 0;
+  }
+  g_nMouse_x = mx;
+  g_nMouse_y = my;
+  return -1;
+}""",
+}
+
+
+def whole_functions(text):
+    """Replace a function outright where its shape is what differs."""
+    for sig, body in WHOLE.items():
+        if sig not in text:
+            continue
+        out = re.sub(r"%s\n\n\{.*?\n\}" % re.escape(sig), lambda m: body, text, flags=re.S)
+        assert out != text, "%s: the anchor no longer matches" % sig
+        text = out
+    return text
+
+
 def clean_wall_drawers(text):
     """Put the cursors back, and the branches the way round the program has them."""
     for name, tables in WALL_DRAWERS.items():
@@ -3892,9 +3946,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return clean_wall_drawers(clean_monsters_attack_party(
+    return whole_functions(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))
 
 
 
@@ -5180,6 +5234,22 @@ def next_statement(lines, i, end):
     return j if j < end else None
 
 
+def drop_unused(lines, code, start, end, decls):
+    """Delete a local nothing reads.  True if one went.
+
+    The decompiler leaves these behind where it could not work out what a slot
+    was for -- check_xp_threshold and adventurers_guild_menu each declare an
+    `unused` that is exactly that.  A compiler still gives them frame space, so
+    they are two bytes of difference each and nothing else."""
+    for at, (name, _) in list(decls.items()):
+        word = re.compile(r"\b%s\b" % re.escape(name))
+        if any(word.search(code[i]) for i in range(start, end) if i != at):
+            continue
+        del lines[at]
+        return True
+    return False
+
+
 def inline_one(lines, code, start, end, decls):
     """Fold away one single-use temporary.  True if one went."""
     for at, (name, _) in list(decls.items()):
@@ -5239,7 +5309,10 @@ def knr_inline_temps(text):
             sizes = [declared_size(d) for _, d in decls.values()]
             if None in sizes:        # something here cannot be sized; do not guess
                 break
-            if frame_bytes(sizes) <= target or not inline_one(lines, code, brace + 1, end, decls):
+            if frame_bytes(sizes) <= target:
+                break
+            if not (drop_unused(lines, code, brace + 1, end, decls)
+                    or inline_one(lines, code, brace + 1, end, decls)):
                 break
             end = body_range(lines, brace)
         i = end

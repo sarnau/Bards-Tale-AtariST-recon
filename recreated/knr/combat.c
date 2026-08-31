@@ -3148,16 +3148,16 @@ void spell_self_protection()
 
 void spell_party_defence()
 {
+  byte param;
+  
+  param = g_spell_param[(short)g_spell_index];
   if (g_caster_slot < 0x80) {
-    g_eff_party_ac =
-         g_partydef_amount[g_spell_param[(short)g_spell_index]] +
-         g_eff_party_ac;
+    g_eff_party_ac = g_partydef_amount[param] + g_eff_party_ac;
     refresh_all_cast_rows();
   }
   else {
     g_actor_effect[g_caster_slot & 0x7f] =
-         g_actor_effect[g_caster_slot & 0x7f] -
-         g_partydef_amount[g_spell_param[(short)g_spell_index]];
+         g_actor_effect[g_caster_slot & 0x7f] - g_partydef_amount[param];
   }
   redraw_status_area2();
 }
@@ -3807,7 +3807,6 @@ BOOL16 check_xp_threshold(packed, exp)
 ushort packed;
 uint *exp;
 {
-  BOOL16 unused;
   
   g_number_acc = unpack_number(packed);
   return has_enough_xp(exp);
