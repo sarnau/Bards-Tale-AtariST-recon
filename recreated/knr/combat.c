@@ -1300,20 +1300,20 @@ register short n;
 
 void combat_choose_actions()
 {
+  BT_INPUT key;
+  short slot;
+  ushort mask;
+  ushort power;
+  short action;
+  ushort item;
+  char keys [8];
+  short nOptions;
   char *pcMsg;
   short next;
   ushort scope;
   uint roll;
   BT_COMBAT_ACTION value;
   BT_COMBAT_ACTION *pField;
-  short nOptions;
-  char keys [8];
-  ushort item;
-  short action;
-  ushort power;
-  ushort mask;
-  short slot;
-  BT_INPUT key;
   
   g_combat_over = 0;
   if ((g_scripted_fight == 0) && ((party_can_act()) == 0)) {

@@ -6631,6 +6631,18 @@ LOCAL_ORDER = {
     # is the frame less the one register in the movem.
     "review_board": ("key", "slot", "classMask", "cost", "menu_row",
                      "nClasses", "conBonus", "xp", "classKeys"),
+    # Twenty-two bytes again, six words then the array then one more:
+    #   -0x2   what wait_for_input hands back          key      29 uses, exact
+    #   -0x4   the slot the loop is standing on        slot
+    #   -0x6   cleared with clr.w                      mask
+    #   -0x8   a byte masked andi.w #0x7f              power
+    #   -0xa   cleared, then addq.w #1 round a loop    action
+    #   -0xc   read from +0x24 of the character,
+    #          which is pItems                         item
+    #   -0x14  eight bytes reached through A6          keys
+    #   -0x16  cleared after the prompt is printed     nOptions
+    "combat_choose_actions": ("key", "slot", "mask", "power", "action",
+                              "item", "keys", "nOptions"),
 }
 
 
