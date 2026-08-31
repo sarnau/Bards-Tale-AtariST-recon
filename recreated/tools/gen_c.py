@@ -3459,6 +3459,25 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # choose_spell_class opens clr.w on both counters and then treats class 0
+    # exactly like the other three -- read the level, test, set the bit, count.
+    # The decompilation had specialised the first class into the counters'
+    # initialisers through a bool the program has no slot for.
+    ("""  fSorcerer = nSorcerer != '\\0';
+  if (fSorcerer) {
+    g_magic_class = 0;
+    nLevel = nSorcerer;
+  }
+  nCount = fSorcerer;
+  nMask = fSorcerer;""",
+     """  nCount = 0;
+  nMask = 0;
+  if (nSorcerer != '\\0') {
+    nMask = nMask | 1;
+    g_magic_class = 0;
+    nCount = nCount + 1;
+    nLevel = nSorcerer;
+  }"""),
     # speed_slider_dialog: the program's constants are 0x31 and 0x36, 0 and 5 --
     # the ranges the source tested with >= and <=, not the pair either side of
     # them that Ghidra prints.  And the arrow step divides a word by a word,
@@ -7716,6 +7735,28 @@ LOCAL_ORDER = {
     # 2+4+4+2+2 is 14 exactly.  ch, hp and hpRoll have no slot and are what
     # the four saved registers hold.
     "spell_summon_special": ("which", "pNpc", "pRow", "monster_id", "at"),
+    # choose_spell_class frames 22 bytes: the two counters the menu builds at
+    # -0x2/-0x4, the first row at -0x6, the key at -0x8, then the four class
+    # letters and the four spell-level counts -- each char padded to a word --
+    # with the odd byte at the bottom.
+    "choose_spell_class": ("nMask", "nCount", "nFirstRow", "key", "keys",
+                           "nSorcerer", "nConjurer", "nMagician", "nWizard",
+                           "nLevel"),
+    # tavern: key at -0x2 off wait_for_input, the slot at -0x4 off
+    # prompt_cancel, the six drinks at -0x6, first_row at -0x8 computed
+    # sub.w from last_row at -0xa, and the gold amount long at -0xe.
+    "tavern": ("key", "slot", "nDrinks", "first_row", "last_row", "amount"),
+    # award_treasure_and_xp under D3/D4: the two totals as the longs at
+    # -0x4/-0x8, the item count, the xp word D4 accumulates into, the kill
+    # scan counter at -0xe, the retry flag at -0x10.
+    "award_treasure_and_xp": ("xp_total", "gold_total", "nItems", "xp", "at",
+                              "tries", "n", "target", "nAlive", "pName"),
+    # dungeon_move keeps three words: every call's answer at -0x2, the
+    # level byte at -0x4, the action at -0x6.
+    "dungeon_move": ("res", "a1", "action"),
+    # load_dungeon_pics under D5/D6/D7: the handle at -0x2 and the filename
+    # digit at -0x4; the offset long below is reserved and read back.
+    "load_dungeon_pics": ("fh", "fname_char", "offset"),
 }
 
 

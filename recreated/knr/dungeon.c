@@ -1081,11 +1081,11 @@ short row;
 short col;
 BT_MAZE_CELL cell;
 {
-  char *pcMsg;
   short res;
   ushort a1;
-  BT_INPUT key;
   short action;
+  char *pcMsg;
+  BT_INPUT key;
   
   action = 0;
   if ((cell & MC_ENCOUNTER) != 0) {
@@ -1586,12 +1586,12 @@ BOOL16 is_door;
 
 void load_dungeon_pics()
 {
+  short fh;
+  char fname_char;
+  long offset;
   register short wall_words;
   register short feature_words;
-  long offset;
   register short i;
-  char fname_char;
-  short fh;
   
   g_pDpics_base = g_pDpics_data;
   g_dungeon_palette_ptr = g_anDpics_header;

@@ -1341,18 +1341,17 @@ BOOL16 lookup_spell_by_code()
 
 short choose_spell_class()
 {
+  ushort nMask;
+  ushort nCount;
+  short nFirstRow;
+  BT_INPUT key;
+  char keys [4];
   char nSorcerer;
   char nConjurer;
   char nMagician;
   char nWizard;
-  ushort nSpell;
-  BOOL8 fSorcerer;
   char nLevel;
-  char keys [4];
-  BT_INPUT key;
-  short nFirstRow;
-  ushort nCount;
-  ushort nMask;
+  ushort nSpell;
   
   if (!g_bInput_was_mouse) {
     return prompt_spell_code();
@@ -1361,13 +1360,14 @@ short choose_spell_class()
   nSorcerer = g_characters
                 [g_party_slot_to_char[g_spell_caster_slot]].
                 pSpell_level[0];
-  fSorcerer = nSorcerer != '\0';
-  if (fSorcerer) {
+  nCount = 0;
+  nMask = 0;
+  if (nSorcerer != '\0') {
+    nMask = nMask | 1;
     g_magic_class = 0;
+    nCount++;
     nLevel = nSorcerer;
   }
-  nCount = fSorcerer;
-  nMask = fSorcerer;
   nConjurer = g_characters
                 [g_party_slot_to_char[g_spell_caster_slot]].
                 pSpell_level[1];

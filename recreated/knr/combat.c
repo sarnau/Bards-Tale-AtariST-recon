@@ -1058,22 +1058,22 @@ short check_special_slot()
 
 void award_treasure_and_xp()
 {
+  long xp_total;
+  long gold_total;
+  ushort nItems;
+  ushort xp;
+  short at;
+  short tries;
+  ushort n;
+  short target;
+  short nAlive;
+  char **pName;
   byte from_level;
   long roll;
   long xp_each;
-  ushort n;
-  short tries;
-  short nAlive;
   long gold_each;
-  char **pName;
-  short target;
-  ushort xp;
   ushort slot;
-  short at;
   BT_ITEM item;
-  ushort nItems;
-  long xp_total;
-  long gold_total;
   
   restore_scroll_speed();
   g_trap_type = CHEST_TRAP_NONE;

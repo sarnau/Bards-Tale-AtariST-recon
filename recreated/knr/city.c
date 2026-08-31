@@ -448,17 +448,17 @@ BT_CITY_ACTION tavern(row, col)
 short row;
 short col;
 {
-  char *pcMsg;
-  ushort first_row;
   BT_INPUT key;
+  short slot;
+  short nDrinks;
   /* menu_row is the original's scratch slot: the menu's text row while
      the drink is chosen, and then the party member who is buying. */
-  ushort menu_row;
+  ushort first_row;
   ushort last_row;
-  short slot;
-  short drink;
-  short nDrinks;
   uint amount;
+  char *pcMsg;
+  ushort menu_row;
+  short drink;
   
 LAB_00021ee6:
   load_bpics(BPIC_TAVERN);

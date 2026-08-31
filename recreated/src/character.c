@@ -1376,13 +1376,14 @@ short choose_spell_class(void)
   nSorcerer = g_characters
                 [g_party_slot_to_char[g_spell_caster_slot]].
                 pSpell_level[0];
-  fSorcerer = nSorcerer != '\0';
-  if (fSorcerer) {
+  nCount = 0;
+  nMask = 0;
+  if (nSorcerer != '\0') {
+    nMask = nMask | 1;
     g_magic_class = 0;
+    nCount++;
     nLevel = nSorcerer;
   }
-  nCount = fSorcerer;
-  nMask = fSorcerer;
   nConjurer = g_characters
                 [g_party_slot_to_char[g_spell_caster_slot]].
                 pSpell_level[1];
