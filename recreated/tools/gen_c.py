@@ -2211,6 +2211,32 @@ WHOLE = {
   }
   redraw_status_area2();
 }""",
+    # Declaration order is allocation order, and the program's is the other way
+    # round in both pairs: D7 counts the rows and D6 the longs, A5 walks the
+    # screen and A4 the data.  Then move.l (A4)+,(A5)+ is one instruction for
+    # *pDst++ = *pSrc++, addq.w #1,D6 is n++ rather than n = n + 1, and
+    # adda.w #0x20,A5 is pDst += 8.  The frame is 18 for 16 bytes of saved
+    # register, so there is a spare local as well.
+    "void draw_status_strip(void)": """void draw_status_strip(void)
+
+{
+  short row;
+  short n;
+  uint *pDst;
+  uint *pSrc;
+  short unused;
+  
+  pDst = (uint *)((long)g_screen_base + 0x5330);
+  pSrc = g_pControlp_data;
+  mouse_visibility(FALSE);
+  for (row = 0; row < 58; row++) {
+    for (n = 0; n < 0x20; n++) {
+      *pDst++ = *pSrc++;
+    }
+    pDst += 8;
+  }
+  mouse_visibility(TRUE);
+}""",
     # Four bytes of frame and one short used, so another local was declared
     # and never read.  The rest of this one is 2.1.7 inlining the Fclose trap
     # where the program calls its library, which is not ours to close.

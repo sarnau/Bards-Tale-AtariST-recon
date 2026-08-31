@@ -652,21 +652,20 @@ short speed_slider_dialog(void)
 void draw_status_strip(void)
 
 {
-  short n;
   short row;
-  uint *pSrc;
+  short n;
   uint *pDst;
+  uint *pSrc;
+  short unused;
   
-  pSrc = g_pControlp_data;
   pDst = (uint *)((long)g_screen_base + 0x5330);
+  pSrc = g_pControlp_data;
   mouse_visibility(FALSE);
-  for (row = 0; row < 58; row = row + 1) {
-    for (n = 0; n < 0x20; n = n + 1) {
-      *pDst = *pSrc;
-      pSrc = pSrc + 1;
-      pDst = pDst + 1;
+  for (row = 0; row < 58; row++) {
+    for (n = 0; n < 0x20; n++) {
+      *pDst++ = *pSrc++;
     }
-    pDst = pDst + 8;
+    pDst += 8;
   }
   mouse_visibility(TRUE);
 }

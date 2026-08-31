@@ -84,7 +84,7 @@ def regs(text):
 def norm_program(line):
     """Ghidra's spelling: move.w D0w,(-0x2,A6) and jsr 0x0002b26a.l"""
     op, rest = split_op(line)
-    if op == "movem":
+    if op.startswith("movem"):
         m = re.search(r"\{([^}]*)\}", rest)
         return "movem " + "/".join(sorted(x.lower() for x in m.group(1).split())) if m else "movem ?"
     rest = re.sub(r"\((-?0x[0-9a-f]+),(a[0-7]|sp)\)",
@@ -106,8 +106,8 @@ def norm_program(line):
 def norm_mwc(line):
     """Mark Williams' spelling: move d0, -2(a6) and jsr gemdos_"""
     op, rest = split_op(line)
-    if op == "movem":
-        m = re.search(r"\$(\d+)", rest)
+    if op.startswith("movem"):
+        m = re.search(r"[$#](\d+)", rest)
         return "movem " + "/".join(sorted(mask_regs(int(m.group(1))).split("/"))) if m else "movem ?"
     rest = regs(rest)
     rest = re.sub(r"\$(-?\d+)", r"#\1", rest)
