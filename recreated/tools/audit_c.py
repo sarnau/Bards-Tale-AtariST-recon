@@ -48,8 +48,8 @@ def locals_of(lines, code, brace, end):
         if d:
             if "register" not in lines[j]:
                 out.append((d.group(2), d))
-        elif lines[j].strip() and not lines[j].startswith("   "):
-            break
+        elif code[j].strip():          # comments are blank here, and a
+            break                      # declaration block is full of them
         j += 1
     return out
 

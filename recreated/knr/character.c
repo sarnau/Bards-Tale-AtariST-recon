@@ -846,9 +846,6 @@ short bonus;
 {
   /* asStackY_10194: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
-  long divisor;
-  uint rand;
-  long roll;
   short value;
   short lowest;
   short j;
@@ -861,11 +858,8 @@ short bonus;
     sides = 199;
   }
   for (i = 0; i < sides; i = i + 1) {
-    divisor = (long)count;
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    roll = (rand & 0x7fff) % divisor;
-    value = (short)roll + 1;
+    value = (short)(((Random()) & 0x7fff) % ((long)count)) + 1;
     rolls[i] = value;
     diceValue = value + diceValue;
   }

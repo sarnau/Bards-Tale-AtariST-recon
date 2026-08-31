@@ -4852,7 +4852,8 @@ WIDE_ARGS = {}            # functions with a long parameter, by argument index
 SHORT_OF_LOCALS = []      # the program has more register variables than we have locals
 MOVEM_ENTRY = re.compile(r"movem\.l \{([^}]*)\},\(SP\)")
 LINK_ENTRY = re.compile(r"link\.w A6,-(0x[0-9a-fA-F]+|\d+)")
-LOCAL_DECL = re.compile(r"^  ((?:[A-Za-z_]\w*\s+)+\**\s*)(\w+)\s*((?:\[\d+\])+)?;$")
+# a declaration can carry a comment: "short gate;   /* pairs, then gates */"
+LOCAL_DECL = re.compile(r"^  ((?:[A-Za-z_]\w*\s+)+\**\s*)(\w+)\s*((?:\[\d+\])+)?;\s*(?:/\*.*)?$")
 DIMENSION = re.compile(r"\[(\d+)\]")
 FUNC_MARK = re.compile(r"^/\* ---- (\w+)\s+([0-9A-F]{8}) ---- \*/$")
 
@@ -5075,19 +5076,19 @@ def knr_inline_temps(text):
             continue
         end = body_range(lines, brace)
         while True:
+            code = blank_comments("\n".join(lines)).split("\n")
             decls, j = {}, brace + 1
             while j < end:
                 d = declaration(lines[j].replace("register ", ""))
                 if d:
                     if "register" not in lines[j]:
                         decls[j] = (d.group(2), d)
-                elif lines[j].strip() and not lines[j].startswith("   "):
-                    break
+                elif code[j].strip():   # a comment between declarations is
+                    break               # not the end of them
                 j += 1
             sizes = [declared_size(d) for _, d in decls.values()]
             if None in sizes:        # something here cannot be sized; do not guess
                 break
-            code = blank_comments("\n".join(lines)).split("\n")
             if frame_bytes(sizes) <= target or not inline_one(lines, code, brace + 1, end, decls):
                 break
             end = body_range(lines, brace)

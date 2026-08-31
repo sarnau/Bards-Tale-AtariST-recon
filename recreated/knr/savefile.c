@@ -338,7 +338,6 @@ BT_DIRENT *entry;
      could not place.  See gen_c.py. */
   short handle;
   long res;
-  uint found;
   short handle_00;
   short mode;
   short slot;
@@ -362,8 +361,7 @@ BT_DIRENT *entry;
     res = Fread(handle, 0x10, names + (long)slot * 0x11);
     if ((res != 0x10) || (names[(long)slot * 0x11] == '\0')) break;
     types[slot * 0x11] = 1;
-    found = find_party_member_by_name(names + slot * 0x11);
-    if ((short)found == 0) {
+    if ((short)(find_party_member_by_name(names + slot * 0x11)) == 0) {
       load_member_from_disk(names + slot * 0x11,6);
     }
     slot = slot + 1;

@@ -517,7 +517,6 @@ void calc_initiative(party_slot)
 short party_slot;
 {
   ushort item;
-  uint kind;
   long i;
   /* signed: the clamp is `cmpi.l #10` / ble and `cmpi.l #-10` / bge. */
   long init;
@@ -531,8 +530,7 @@ short party_slot;
       init = (long)g_characters[g_party_slot_to_char[0]].nAc;
     }
     else {
-      kind = (uint)g_characters[g_party_slot_to_char[0]].race;
-      init = init - (uint)(g_monster_stats[kind] & 0x1f);
+      init = init - (uint)(g_monster_stats[((uint)g_characters[g_party_slot_to_char[0]].race)] & 0x1f);
     }
   }
   else {

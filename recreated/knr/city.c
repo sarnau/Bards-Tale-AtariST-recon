@@ -287,20 +287,16 @@ short col;
 {
   char *pcMsg;
   byte cell;                      /* BT_BUILDING << 3 | wall bits */
-  uint roll;
-  BT_CITY_ACTION action;
   BOOL16 entered;
   BT_PANEL panel;
   
   cell = g_city_map[row][col];
   if (((short)(char)cell & 0xf8U) == 0) {
                     /* long Random(void)   [XBIOS $11] */
-    roll = Random();
-    if ((roll & 3) == 0) {
+    if (((Random()) & 3) == 0) {
       g_scripted_fight = 0;
       g_fixed_encounter = 0;
-      action = combat_round();
-      if (action == CITY_PARTY_LOST) {
+      if ((combat_round()) == CITY_PARTY_LOST) {
         return CITY_PARTY_LOST;
       }
     }
@@ -1128,7 +1124,6 @@ short party_slot;
      could not place.  See gen_c.py. */
   short chosen;
   uint price;
-  BOOL16 added;
   long i;
   short nItems;
   char items [128];
@@ -1165,8 +1160,7 @@ short party_slot;
           pcMsg = "\nYou don't have enough gold.";
           goto LAB_00022d26;
         }
-        added = add_item_to_inventory(party_slot,(short)items[chosen]);
-      } while (added == FALSE);
+      } while ((add_item_to_inventory(party_slot,(short)items[chosen])) == FALSE);
                     /* Take one off the shelf, unless the count is 0xFF.  That value is the shop's
                        infinity: sell_item saturates there and this refuses to go below it, so an
                        item stocked to 255 can be bought for ever. */
@@ -1727,7 +1721,6 @@ short review_board()
   byte ch;
   ushort at;
   long roll;
-  short spellcaster;
   ushort *pLevel;
   byte classKeys [4];
   uint xp;
@@ -1877,8 +1870,7 @@ review_cmd_exit:
            nClasses + g_characters[g_party_slot_to_char[slot]].nHp_max;
       g_characters[g_party_slot_to_char[slot]].nHp =
            nClasses + g_characters[g_party_slot_to_char[slot]].nHp;
-      spellcaster = msg_not_a_spellcaster(slot,0);
-      if (spellcaster == -1) {
+      if ((msg_not_a_spellcaster(slot,0)) == -1) {
         if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_ROGUE) {
                     /* long Random(void)   [XBIOS $11] */
           roll = Random();
