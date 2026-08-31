@@ -1593,9 +1593,9 @@ short bard_choose_tune()
 
 char * input_string()
 {
+  short at;
   BT_INPUT key;
   char *pText;
-  short at;
   
   print_string("\n");
   clear_to_end_of_line(g_input_buffer.pName,-1);

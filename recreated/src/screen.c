@@ -1147,10 +1147,10 @@ void reorder_party_by_status(void)
 void move_status_to_back(BT_STATUS mask)
 
 {
-  byte who;
-  uint prev;
-  uint next;
   uint slot;
+  uint next;
+  uint prev;
+  byte who;
   
   slot = 1;
   do {

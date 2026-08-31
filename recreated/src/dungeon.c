@@ -997,13 +997,13 @@ void reset_dungeon_view(void)
   byte last;
   ushort j;
   ushort i;
-  byte *pEven;
-  byte *pTmp;
-  byte *pRow;
-  byte *pSrc7;
   byte *pSrc;
-  byte *pClip;
+  byte *pRow;
+  byte *pEven;
   byte *pOdd;
+  byte *pTmp;
+  byte *pSrc7;
+  byte *pClip;
   
   pSrc = g_pDpics_base;
   for (i = 0; i < 90; i++) {

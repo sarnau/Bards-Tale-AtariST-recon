@@ -630,8 +630,8 @@ short slot1;
 void set_cast_row_color(slot1)
 short slot1;
 {
-  short ch;
   TEXT_ELEMENT *row;
+  short ch;
   
   ch = g_party_slot_to_char[(short)(slot1 + -1)];
   if ((g_characters[ch].status & ST_EMPTY) == 0) {
@@ -1118,10 +1118,10 @@ void reorder_party_by_status()
 void move_status_to_back(mask)
 BT_STATUS mask;
 {
-  register byte who;
-  register uint prev;
+  register uint slot;
   register uint next;
-  uint slot;
+  register uint prev;
+  byte who;
   
   slot = 1;
   do {

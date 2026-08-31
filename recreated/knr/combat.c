@@ -2155,11 +2155,11 @@ short party_disbelieves()
 
 short spell_spellbind()
 {
+  ushort group;
+  short at;
   char *pcMsg;
   byte hp;
-  ushort group;
   ushort who;
-  short at;
   
   if ((short)(resolve_hit_check()) == 0) {
     group = g_current_actor & 0x7f;

@@ -3459,6 +3459,34 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # reset_dungeon_view: seven registers and one slot.  The three address
+    # registers hold the three busiest pointers -- the source, the row and
+    # the even-line cursor -- and the decompiler's declaration order gave
+    # them to pEven, pTmp and pRow instead.
+    ("""  byte *pEven;
+  byte *pTmp;
+  byte *pRow;
+  byte *pSrc7;
+  byte *pSrc;
+  byte *pClip;
+  byte *pOdd;""",
+     """  byte *pSrc;
+  byte *pRow;
+  byte *pEven;
+  byte *pOdd;
+  byte *pTmp;
+  byte *pSrc7;
+  byte *pClip;"""),
+    # move_status_to_back: three registers carry the slot walk; who is the
+    # swap temp and takes the frame's only word.
+    ("""  byte who;
+  uint prev;
+  uint next;
+  uint slot;""",
+     """  uint slot;
+  uint next;
+  uint prev;
+  byte who;"""),
     # choose_spell_class opens clr.w on both counters and then treats class 0
     # exactly like the other three -- read the level, test, set the bit, count.
     # The decompilation had specialised the first class into the counters'
@@ -3600,6 +3628,10 @@ LOCAL_MERGE = {
     # and conBonus in the same expression, so those two are live together and
     # the program keeps ch somewhere else.
     "short review_board(void)": (("at", "conBonus"),),
+    # One byte temp reads the four checksum bytes in turn; the decompiler
+    # named each read.
+    "void read_char_record(ushort handle,short index,byte *buf)":
+        (("b1", "b0"), ("b2", "b0"), ("b3", "b0")),
 }
 
 
@@ -7773,6 +7805,13 @@ LOCAL_ORDER = {
     # spell_apport_arcane: the three position words first -- the program
     # stores them slot by slot -- then the loop counter and the key.
     "spell_apport_arcane": ("pos", "at", "key"),
+    "input_string": ("at", "key"),
+    "set_cast_row_color": ("row", "ch"),
+    "spell_spellbind": ("group", "at"),
+    # read_char_record: the counter, the two walking pointers, one checksum
+    # byte -- the four b's are a single slot, see LOCAL_MERGE -- the wanted
+    # sum and the running sum.
+    "read_char_record": ("at", "pSrc", "pDst", "b0", "want", "sum"),
 }
 
 

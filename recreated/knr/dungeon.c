@@ -974,13 +974,13 @@ void reset_dungeon_view()
   register byte last;
   register ushort j;
   register ushort i;
-  register byte *pEven;
-  register byte *pTmp;
+  register byte *pSrc;
   register byte *pRow;
-  byte *pSrc7;
-  byte *pSrc;
-  byte *pClip;
+  register byte *pEven;
   byte *pOdd;
+  byte *pTmp;
+  byte *pSrc7;
+  byte *pClip;
   
   pSrc = g_pDpics_base;
   for (i = 0; i < 90; i++) {

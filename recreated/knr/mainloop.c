@@ -59,15 +59,15 @@ short handle;
 short idx;
 byte *buf;
 {
+  short at;
+  byte *pSrc;
+  byte *pDst;
   byte b0;
+  uint want;
+  long sum;
   byte b1;
   byte b2;
   byte b3;
-  long sum;
-  uint want;
-  byte *pSrc;
-  byte *pDst;
-  short at;
   
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(((long)idx * 100), handle, 0);
