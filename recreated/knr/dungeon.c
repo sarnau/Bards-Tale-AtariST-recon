@@ -1343,19 +1343,15 @@ short count;
 
 short damage_party_by_level()
 {
-  ushort target;
-  
   g_monster_special = MATK_NONE;
   g_current_actor = 0;
   g_damage_total = (uint)(ushort)(g_dungeon_level + 1);
   do {
-    if (6 < g_current_actor) {
+    if (7 <= g_current_actor) {
       redraw_status_area();
       return 0;
     }
-    target = g_current_actor;
-    g_current_actor++;
-  } while ((apply_status_effect(target)) != 0xff);
+  } while (apply_status_effect(g_current_actor++) != 0xff);
   return 0xff;
 }
 

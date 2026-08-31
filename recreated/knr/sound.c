@@ -41,7 +41,7 @@ void sound_driver_tick()
       }
     }
     if (0 < g_snd_channels[ch].nNote_timer) {
-      g_snd_channels[ch].nNote_timer = g_snd_channels[ch].nNote_timer + -1;
+      g_snd_channels[ch].nNote_timer--;
     }
     if (g_snd_channels[ch].nNote_timer == (g_snd_channels[ch].pInstrument)->nRelease_at) {
       g_snd_channels[ch].nPhase = 3;
@@ -51,7 +51,7 @@ void sound_driver_tick()
         done = false;
         while (!done) {
           pNote = g_snd_channels[ch].pScore;
-          g_snd_channels[ch].pScore = g_snd_channels[ch].pScore + 1;
+          g_snd_channels[ch].pScore++;
           cmd = *pNote;
           op = (ushort)cmd;
           if ((cmd & 0x80) == 0) {
@@ -91,14 +91,14 @@ void sound_driver_tick()
       }
     }
     else if (g_snd_channels[ch].nPhase == 1) {
-      pCh->nVolume = (g_snd_channels[ch].pInstrument)->nAttack_rate + pCh->nVolume;
+      pCh->nVolume += (g_snd_channels[ch].pInstrument)->nAttack_rate;
       if ((g_snd_channels[ch].pInstrument)->nPeak_volume < pCh->nVolume) {
         pCh->nVolume = (g_snd_channels[ch].pInstrument)->nPeak_volume;
-        g_snd_channels[ch].nPhase = g_snd_channels[ch].nPhase + 1;
+        g_snd_channels[ch].nPhase++;
       }
     }
     else if (g_snd_channels[ch].nPhase == 2) {
-      pCh->nVolume = pCh->nVolume - (g_snd_channels[ch].pInstrument)->nDecay_rate;
+      pCh->nVolume -= (g_snd_channels[ch].pInstrument)->nDecay_rate;
       if (pCh->nVolume < (g_snd_channels[ch].pInstrument)->nSustain_level) {
         pCh->nVolume = (g_snd_channels[ch].pInstrument)->nSustain_level;
       }

@@ -1002,15 +1002,13 @@ void give_item_to(short item_index,ushort from_slot)
 BOOL16 add_item_to_inventory(short party_slot,BT_ITEM item)
 
 {
-  BOOL8 full;
-  
-  full = g_characters[g_party_slot_to_char[party_slot]].pItems[7] == 0;
-  if (full) {
-    g_characters[g_party_slot_to_char[party_slot]].pItems[7] = item;
-    unequip_item(7,party_slot);
-    compact_inventory(party_slot);
+  if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] != 0) {
+    return 0;
   }
-  return (ushort)full;
+  g_characters[g_party_slot_to_char[party_slot]].pItems[7] = item;
+  unequip_item(7,party_slot);
+  compact_inventory(party_slot);
+  return 1;
 }
 
 

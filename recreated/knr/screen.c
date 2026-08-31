@@ -635,18 +635,14 @@ char *src;
 void get_cast_row_elements(slot1)
 short slot1;
 {
-  short ch;
-  TEXT_ELEMENT *row;
-  
   if (slot1 != 0) {
-    ch = g_party_slot_to_char[(short)(slot1 + -1)];
-    if ((g_characters[ch].status & ST_EMPTY) == 0) {
-      row = &g_cast_rows[ch];
+    if ((g_characters[g_party_slot_to_char[(short)(slot1 + -1)]].status & ST_EMPTY) != 0) {
+      draw_element_list(g_text_elements,0,(slot1 + -1) * 8);
     }
     else {
-      row = g_text_elements;
+      draw_element_list(&g_cast_rows[g_party_slot_to_char[(short)(slot1 + -1)]],0,
+                        (slot1 + -1) * 8);
     }
-    draw_element_list(row,0,(slot1 + -1) * 8);
   }
 }
 

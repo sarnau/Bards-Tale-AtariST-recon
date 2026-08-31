@@ -2341,28 +2341,19 @@ void spell_phase_door(void)
 short spell_fear_curse(void)
 
 {
-  uint hit;
-  short res;
-  
-  hit = check_hit_with_retry();
-  if ((short)hit == 0) {
-    if (g_caster_slot < 0x80) {
-      g_monster_ac_mod[g_current_actor & 0x7f] =
-           g_fear_amount[g_spell_param[(short)g_spell_index]] +
-           g_monster_ac_mod[g_current_actor & 0x7f];
-    }
-    else {
-      g_eff_fear = g_fear_amount[g_spell_param[(short)g_spell_index]] +
-                   g_eff_fear;
-    }
-    res = redraw_status_area2();
-  }
-  else {
+  if (check_hit_with_retry() != 0) {
     print_string(" but it had no effect!\n\n");
     restore_scroll_speed();
-    res = 0;
+    return 0;
   }
-  return res;
+  if (0x7f < g_caster_slot) {
+    g_eff_fear += g_fear_amount[g_spell_param[(short)g_spell_index]];
+  }
+  else {
+    g_monster_ac_mod[g_current_actor & 0x7f] +=
+         g_fear_amount[g_spell_param[(short)g_spell_index]];
+  }
+  redraw_status_area2();
 }
 
 
@@ -3144,26 +3135,19 @@ void start_antimagic(void)
 short spell_blind_group(void)
 
 {
-  uint hit;
-  short res;
-  
-  hit = check_hit_with_retry();
-  if ((short)hit == 0) {
-    if (g_caster_slot < 0x80) {
-      g_group_blind[g_current_actor & 0x7f] = g_group_blind[g_current_actor & 0x7f] + 1;
-    }
-    else {
-      g_eff_blind += '\x01';
-      print_string(" and the party misses an attack");
-    }
-    res = redraw_status_area2();
-  }
-  else {
+  if (check_hit_with_retry() != 0) {
     print_string(" but it had no effect!\n\n");
     refresh_after_message();
-    res = 0;
+    return 0;
   }
-  return res;
+  if (g_caster_slot < 0x80) {
+    g_group_blind[g_current_actor & 0x7f]++;
+  }
+  else {
+    g_eff_blind += '\x01';
+    print_string(" and the party misses an attack");
+  }
+  redraw_status_area2();
 }
 
 
@@ -3536,7 +3520,7 @@ LAB_00018e3a:
           return 0;
         }
         if (((key != INPUT_MENU_3) || (g_click_x < 0x118)) && (key != INPUT_KEY_RIGHT)) break;
-        pos[at] = pos[at] + 1;
+        pos[at]++;
         if (0x15 < pos[at]) {
           step = 0x15;
 LAB_0001901a:
@@ -3544,7 +3528,7 @@ LAB_0001901a:
         }
       }
       if (((key == INPUT_MENU_5) && (0x117 < g_click_x)) || (key == INPUT_KEY_LEFT)) {
-        pos[at] = pos[at] + -1;
+        pos[at]--;
         if (pos[at] < -0x15) {
           step = -0x15;
           goto LAB_0001901a;
@@ -4227,7 +4211,7 @@ void add_monster_to_group(byte type,short group)
   ushort hp;
   
   g_monster_group_type[group] = type;
-  g_monster_group_count[group] = g_monster_group_count[group] + 1;
+  g_monster_group_count[group]++;
   hp = roll_monster_hp(g_monster_group_type[group]);
   g_monster_hp[(long)group * 100] = (byte)hp;
   g_monster_init[(long)group * 100] = 0;

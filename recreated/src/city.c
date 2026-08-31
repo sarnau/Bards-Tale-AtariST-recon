@@ -862,7 +862,7 @@ void garths_shoppe(void)
   case INPUT_MENU_6:
         width = sell_item(party_slot);
         if (((width != 0) && (width != -1)) && (g_saved_items[width] != 0xff)) {
-          g_saved_items[width] = g_saved_items[width] + 1;
+          g_saved_items[width]++;
         }
         break;
   case 'I':

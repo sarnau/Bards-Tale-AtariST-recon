@@ -2239,6 +2239,92 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # check_hit_with_retry leaves its answer in D0 and the tst reads it there;
+    # both of these named it, and named the value coming back as well, and the
+    # program has a frame for neither.  The two test the caster slot with
+    # different constants -- 0x7f and bls here, 0x80 and bcc in the other --
+    # so the arms are the way round each program has them, not one shape twice.
+    "short spell_fear_curse(void)": """short spell_fear_curse(void)
+
+{
+  if (check_hit_with_retry() != 0) {
+    print_string(" but it had no effect!\\n\\n");
+    restore_scroll_speed();
+    return 0;
+  }
+  if (0x7f < g_caster_slot) {
+    g_eff_fear += g_fear_amount[g_spell_param[(short)g_spell_index]];
+  }
+  else {
+    g_monster_ac_mod[g_current_actor & 0x7f] +=
+         g_fear_amount[g_spell_param[(short)g_spell_index]];
+  }
+  redraw_status_area2();
+}""",
+    "short spell_blind_group(void)": """short spell_blind_group(void)
+
+{
+  if (check_hit_with_retry() != 0) {
+    print_string(" but it had no effect!\\n\\n");
+    refresh_after_message();
+    return 0;
+  }
+  if (g_caster_slot < 0x80) {
+    g_group_blind[g_current_actor & 0x7f]++;
+  }
+  else {
+    g_eff_blind += '\\x01';
+    print_string(" and the party misses an attack");
+  }
+  redraw_status_area2();
+}""",
+    # The slot is read, bumped and passed in one breath -- move.b, addq.b #1 to
+    # the global, then the push -- so neither the copy nor the answer is a local.
+    "short damage_party_by_level(void)": """short damage_party_by_level(void)
+
+{
+  g_monster_special = MATK_NONE;
+  g_current_actor = 0;
+  g_damage_total = (uint)(ushort)(g_dungeon_level + 1);
+  do {
+    if (7 <= g_current_actor) {
+      redraw_status_area();
+      return 0;
+    }
+  } while (apply_status_effect(g_current_actor++) != 0xff);
+  return 0xff;
+}""",
+    # tst.w on the slot and bne straight out: the flag was never a variable,
+    # and each arm moves its own answer into D0.
+    "BOOL16 add_item_to_inventory(short party_slot,BT_ITEM item)":
+        """BOOL16 add_item_to_inventory(short party_slot,BT_ITEM item)
+
+{
+  if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] != 0) {
+    return 0;
+  }
+  g_characters[g_party_slot_to_char[party_slot]].pItems[7] = item;
+  unequip_item(7,party_slot);
+  compact_inventory(party_slot);
+  return 1;
+}""",
+    # Both arms push all three arguments and only the call is shared, which is
+    # two calls with a common tail rather than one call and a pointer held
+    # somewhere.  The character index is worked out again in the arm that wants
+    # it, so that is not a local either.
+    "void get_cast_row_elements(short slot1)": """void get_cast_row_elements(short slot1)
+
+{
+  if (slot1 != 0) {
+    if ((g_characters[g_party_slot_to_char[(short)(slot1 + -1)]].status & ST_EMPTY) != 0) {
+      draw_element_list(g_text_elements,0,(slot1 + -1) * 8);
+    }
+    else {
+      draw_element_list(&g_cast_rows[g_party_slot_to_char[(short)(slot1 + -1)]],0,
+                        (slot1 + -1) * 8);
+    }
+  }
+}""",
     # No frame: the call leaves its answer in D0, the store to the global is a
     # byte out of the same register, and the rts hands D0 straight back.  Both
     # of these had a local for a value that never needed one, and neither
@@ -3148,14 +3234,18 @@ def check_late_used():
         len(dead), "\n".join("  " + repr(d[:90]) for d in dead))
 
 
+# a subscript or a member is an lvalue too, and the program reaches it the same
+# way: addq.b #1,(A0) with the address worked out once.  Parentheses are kept
+# out of the subscript so a call inside one is never folded across.
+LVALUE = r"[A-Za-z_]\w*(?:\[[^\[\]()]*\]|\.\w+|->\w+)*"
 # x = x + 1 as a statement is three instructions -- load, addq, store -- and
 # the program has one, addq.w #1 straight to the slot.  advance_level settles
 # which spelling produces which: attribs[nCandidates++] compiles to
 # move -48(a6),d0 / addq $1,-48(a6), the memory form, in the same module.
 # So the original wrote ++ and -- where the decompiler writes the long way
 # round.  321 places, two instructions each.
-STEP_STMT = re.compile(r"(?m)^(\s*)([A-Za-z_]\w*) = \2 ([-+]) (-?(?:0x[0-9a-f]+|\d+));\s*$")
-STEP_FOR = re.compile(r"([;(] ?)([A-Za-z_]\w*) = \2 ([-+]) (-?(?:0x[0-9a-f]+|\d+))\)")
+STEP_STMT = re.compile(r"(?m)^(\s*)(%s) = \2 ([-+]) (-?(?:0x[0-9a-f]+|\d+));\s*$" % LVALUE)
+STEP_FOR = re.compile(r"([;(] ?)(%s) = \2 ([-+]) (-?(?:0x[0-9a-f]+|\d+))\)" % LVALUE)
 STEP_SEEN = []
 
 
@@ -3225,8 +3315,8 @@ def drop_dead_locals(text, names):
 # store here -- the same three-against-one as ++ and +=, one step further out.
 # The read-modify-write happens after the expression is evaluated, which is what
 # += means and what the program does.
-ACC_L = re.compile(r"(?m)^(\s*)([A-Za-z_]\w*) = (.+?) \+ \2;$")
-ACC_R = re.compile(r"(?m)^(\s*)([A-Za-z_]\w*) = \2 ([-+]) (.+?);$")
+ACC_L = re.compile(r"(?m)^(\s*)(%s) = (.+?) \+ \2;$" % LVALUE)
+ACC_R = re.compile(r"(?m)^(\s*)(%s) = \2 ([-+]) (.+?);$" % LVALUE)
 ACC_SEEN = []
 
 

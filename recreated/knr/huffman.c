@@ -166,7 +166,7 @@ BOOL16 huffman_read_bit()
   g_res.bBit_mask = g_res.bBit_mask >> 1;
   if (g_res.bBit_mask == 0) {
     g_res.bBit_mask = 0x80;
-    g_res.pBit_pos = g_res.pBit_pos + 1;
+    g_res.pBit_pos++;
   }
   return (ushort)(bit != 0);
 }

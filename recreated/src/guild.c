@@ -488,7 +488,7 @@ LAB_0001ae36:
   ch.wLk = roll_attribute(key,4);
   ch.wLk_base = ch.wLk;
   ch.nHp_max = roll_dice(0xf,2,1);
-  ch.nHp_max = ch.nHp_max + 0xe;
+  ch.nHp_max += 0xe;
   clear_requester();
   print_char_attributes(&ch);
   nPicked = 0;
