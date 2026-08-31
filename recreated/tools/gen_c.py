@@ -2239,6 +2239,179 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # The whole of it flat, each arm at its dispatch target's address:
+    # examine at 0x1f994, disarm at 0x1fa92, open at 0x1fbc6 falling into the
+    # trap-fire at 0x1fc26, trap-zap inline at 0x1f8ee, leave a stub at
+    # 0x1f8e4; the shared prints at 0x1fa7a/0x1fa86 between examine and
+    # disarm, and the common exit -- clear the trap, return 0 -- at
+    # 0x1fd68/0x1fd6e past everything.  The decompilation had every arm
+    # inline in the key loop with the trap-fire inside open's guard.
+    "short chest_encounter(void)": """short chest_encounter(void)
+
+{
+  char *pcMsg2;
+  char *pcMsg;
+  long rand;
+  BT_INPUT key;
+  ushort slot;
+  BOOL16 paid;
+  short len;
+  uint roll;
+  long hit;
+  short n;
+  short damage;
+  
+  load_bpics(BPIC_CHEST);
+  draw_picture_by_name("Chest");
+                    /* long Random(void)   [XBIOS $11] */
+  damage = (ushort)g_dungeon_level * 4 + (Random() & 3);
+  g_trap_type = g_level_trap[damage];
+  g_party_spell[0] = 0;
+LAB_0001f854:
+  clear_requester();
+  print_string("There is a chest here. Will you:\\n\\nExamine it\\nOpen chest\\nDisarm it\\nTrap Zap\\nLeave it");
+LAB_0001f868:
+  set_valid_choices(3,7);
+  key = wait_for_input();
+  clear_valid_choices();
+  if ((key == 0x45) || (key == INPUT_MENU_4)) goto LAB_0001f994;
+  if ((key == 0x4f) || (key == INPUT_MENU_5)) goto LAB_0001fbc6;
+  if ((key == 0x44) || (key == INPUT_MENU_6)) goto LAB_0001fa92;
+  if ((key == INPUT_T) || (key == INPUT_MENU_7)) goto LAB_0001f8ee;
+  if ((key != 0x4c) && (key != INPUT_MENU_8)) goto LAB_0001f868;
+  g_trap_type += CHEST_POISON_NEEDLE;
+  goto LAB_0001fd6e;
+LAB_0001f8ee:
+  clear_requester();
+  print_string("\\n\\nWho will cast it?");
+  slot = prompt_cancel();
+  g_spell_caster_slot = (byte)slot;
+  if ((g_spell_caster_slot == 0) ||
+     (((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
+       (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
+      (g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].pSpell_level
+       [1] == 0)))) goto LAB_0001f854;
+  g_spell_index = SPELL_C_TRZP;
+  g_caster_slot = g_spell_caster_slot;
+  paid = deduct_spell_points();
+  if (paid != FALSE) goto LAB_0001fbae;
+  clear_requester();
+  pcMsg2 = "\\n\\nNot enough spell points.";
+  goto LAB_0001fa86;
+LAB_0001f994:
+  clear_requester();
+  print_string("\\n\\nWho will examine it?");
+  slot = prompt_cancel();
+  g_spell_caster_slot = (byte)slot;
+  if (g_spell_caster_slot == 0) goto LAB_0001f854;
+  if ((ushort)(g_party_spell[0] & 1 << (g_spell_caster_slot & 0x3f)) != 0)
+  goto LAB_0001fa7a;
+  g_party_spell[0] = (byte)(1 << (g_spell_caster_slot & 0x3f)) | g_party_spell[0];
+  if ((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
+      (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto LAB_0001f854;
+                    /* long Random(void)   [XBIOS $11] */
+  roll = Random();
+  if (((roll & 3) == 0) && (g_trap_type != CHEST_TRAP_NONE)) {
+    clear_requester();
+    print_string("\\n\\nIt looks like a ");
+    pcMsg = g_apszTrap_names[(short)g_trap_type];
+  }
+  else {
+    clear_requester();
+    pcMsg = "\\n\\nYou found nothing.";
+  }
+  print_string(pcMsg);
+  scroll_delay(6);
+  goto LAB_0001f854;
+LAB_0001fa7a:
+  clear_requester();
+  pcMsg2 = "\\n\\nHe already checked.";
+LAB_0001fa86:
+  print_line_delay(pcMsg2);
+  goto LAB_0001f854;
+LAB_0001fa92:
+  clear_requester();
+  print_string("\\n\\nWho will disarm it?");
+  slot = prompt_cancel();
+  g_spell_caster_slot = (byte)slot;
+  if ((g_spell_caster_slot == 0) ||
+     ((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
+      (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) goto LAB_0001f854;
+  clear_requester();
+  print_string("\\n\\nEnter trap name:\\n\\n");
+  len = prompt_name_input();
+  if (len == 0) goto LAB_0001f854;
+  print_string("\\n\\n");
+  if ((g_trap_type != CHEST_TRAP_NONE) &&
+     (rand = strcmp(g_pInput_text,g_apszTrap_names[(short)g_trap_type]),
+     (short)rand != 0)) {
+    g_current_actor = g_spell_caster_slot;
+    slot = g_characters
+            [g_party_slot_to_char[g_spell_caster_slot]].wLk;
+                    /* long Random(void)   [XBIOS $11] */
+    roll = Random();
+    if ((uint)slot < (roll & 0xff)) {
+                    /* long Random(void)   [XBIOS $11] */
+      roll = Random();
+      if ((roll & 3) == 0) goto LAB_0001fc26;
+      clear_requester();
+      pcMsg2 = "Disarm failed!";
+      goto LAB_0001fa86;
+    }
+  }
+LAB_0001fbae:
+  clear_requester();
+  print_line_delay("\\n\\nYou disarmed it!");
+  goto LAB_0001fd68;
+LAB_0001fbc6:
+  print_string("\\n\\nWho will open it?");
+  slot = prompt_cancel();
+  g_spell_caster_slot = (byte)slot;
+  if ((g_spell_caster_slot == 0) ||
+     ((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
+      (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) goto LAB_0001f854;
+  g_current_actor = g_spell_caster_slot;
+  if (g_trap_type == CHEST_TRAP_NONE) goto LAB_0001fd6e;
+LAB_0001fc26:
+  clear_requester();
+  print_string("\\n\\nYou set off a ");
+  print_line_delay(g_apszTrap_names[(short)g_trap_type]);
+  damage = 0;
+  for (n = g_dungeon_level + 1; n != 0; n--) {
+    damage += g_trap_damage[(short)g_trap_type];
+  }
+  g_damage_total = 0;
+  for (; damage != 0; damage--) {
+                    /* long Random(void)   [XBIOS $11] */
+    roll = Random();
+    g_damage_total += (roll & 3) + 1;
+  }
+  if (CHEST_BLADES < g_trap_type) {
+    g_current_actor = 0;
+  }
+  do {
+    g_monster_special = g_trap_effect[(short)g_trap_type];
+    g_caster_slot = 0x80;
+    g_monster_group_type[0] = g_dungeon_level * '\\x10' + 0x10;
+    hit = resolve_hit_check();
+    if ((short)hit == 0) {
+      if (g_close_call == 0) {
+        g_monster_special = MATK_NONE;
+        g_damage_total = 0;
+      }
+      else {
+        g_damage_total = (long)g_damage_total >> 1;
+      }
+    }
+    apply_status_effect(g_current_actor);
+  } while ((CHEST_BLADES < g_trap_type) &&
+          (g_current_actor = g_current_actor + 1, g_current_actor < 7));
+  redraw_status_area();
+LAB_0001fd68:
+  g_trap_type = CHEST_TRAP_NONE;
+LAB_0001fd6e:
+  return 0;
+}""",
     # One word of frame, and it is the masked power: andi.w #0x7f / move.w
     # D0w,(-0x2,A6) / cmpi.w #0x30 -- the test reads the slot, not the
     # register.  The roll has no slot; Random's answer is tested where it
@@ -3286,18 +3459,6 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
-    # chest_encounter works the trap index out into the slot that later holds
-    # damage: lsl.w #2 on the level is kept in d3 across the Random call, the
-    # and is a long one (andi.l #3), and the sum is stored to -0x2 and read
-    # straight back as the subscript.  So neither level nor rand is a local
-    # here -- the one register the routine saves is what carries the multiply.
-    ("""  level = g_dungeon_level;
-                    /* long Random(void)   [XBIOS $11] */
-  rand = Random();
-  g_trap_type = g_level_trap[(short)((ushort)level * 4 + ((ushort)rand & 3))];""",
-     """                    /* long Random(void)   [XBIOS $11] */
-  damage = (ushort)g_dungeon_level * 4 + (Random() & 3);
-  g_trap_type = g_level_trap[damage];"""),
     # speed_slider_dialog: the program's constants are 0x31 and 0x36, 0 and 5 --
     # the ranges the source tested with >= and <=, not the pair either side of
     # them that Ghidra prints.  And the arrow step divides a word by a word,
