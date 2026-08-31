@@ -100,16 +100,13 @@ BT_INPUT wait_for_input()
 {
   char left;
   long mark;
-  short res;
   uint secs;
   BT_INPUT hot;
   long keyCode;
   ushort events;
   BT_MOUSE_EVENT event;
   BOOL8 expired;
-  ushort divisor;
   short dragged;
-  short row;
   short over;
   BT_INPUT asciiKey;
   
@@ -119,20 +116,16 @@ BT_INPUT wait_for_input()
 LAB_0001ca5c:
   do {
     do {
-      res = timer_expired();
-      if (res != 0) {
+      if ((timer_expired()) != 0) {
         update_mouse_shape(g_nMouse_x,g_nMouse_y,(short)(char)g_fExploring);
-        divisor = 200;
-        keyCode = read_system_timer();
-        secs = keyCode / divisor;
+        secs = (read_system_timer()) / (200);
         if (g_tick != (secs & 0xffff)) {
           g_tick = secs & 0xffff;
           mark = g_tick >> 4;
           if (((mark != g_last_poison_tick) && (g_last_poison_tick = mark, g_fPause_upkeep == 0))
              && (g_fExploring != 0)) {
             apply_poison_damage();
-            res = find_last_active_member();
-            if (res == 0) {
+            if ((find_last_active_member()) == 0) {
               g_fExploring = 0;
               party_wiped_out();
               return INPUT_PARTY_WIPED;
@@ -177,7 +170,7 @@ LAB_0001ca5c:
                 party_needs_sp_restore();
               }
               regen_spell_points_tick();
-              if ((g_fDamage_square != false) && (res = damage_party_by_level(), res == 0xff)) {
+              if ((g_fDamage_square != false) && ((damage_party_by_level()) == 0xff)) {
                 return INPUT_PARTY_WIPED;
               }
             }
@@ -202,19 +195,18 @@ LAB_0001ca5c:
           }
                     /* long Random(void)   [XBIOS $11] */
           if ((g_fExploring != 0) &&
-             (((secs = Random(), (secs & 0x7f >> g_fNight) == 2 ||
+             (((((Random()) & 0x7f >> g_fNight) == 2 ||
                (g_fTamper_detected != FALSE)) && (over == 0)))) {
             return INPUT_ENCOUNTER;
           }
                     /* long Random(void)   [XBIOS $11] */
-          if (((g_fExploring != 0) && (secs = Random(), (secs & 0xff) == 2)) &&
+          if (((g_fExploring != 0) && (((Random()) & 0xff) == 2)) &&
              (over == 0)) {
             return INPUT_ENCOUNTER_ALT;
           }
         }
       }
-      res = mouse_in_area();
-      if ((res != 0) && (dragged != 0)) {
+      if (((mouse_in_area()) != 0) && (dragged != 0)) {
         hot = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
         if ((hot < INPUT_PARTY_1) || (INPUT_PARTY_6 < hot)) {
           if (over != 0) {
@@ -228,8 +220,7 @@ LAB_0001ca5c:
           if ((g_fExploring == 0) && (g_fGuild_menu == 0)) {
             if ((BT_INPUT)(hot - 0x2f) == dragged) {
 LAB_0001ce7a:
-              row = hot - 0x2f;
-              set_cast_row_color(row);
+              set_cast_row_color((hot - 0x2f));
             }
             else {
               get_cast_row_elements(dragged);
@@ -243,18 +234,15 @@ LAB_0001ce7a:
             if ((g_characters[g_party_slot_to_char[(ushort)(hot - 0x30)]].status &
                 ST_EMPTY) == 0) goto LAB_0001ce7a;
           }
-          row = hot - 0x2f;
-          over = row;
+          over = (hot - 0x2f);
         }
       }
 LAB_0001cecc:
                     /* long Bconstat(short dev)   [BIOS $01] */
-      keyCode = Bconstat(2);
-      if (keyCode != 0) {
+      if ((Bconstat(2)) != 0) {
                     /* long Bconin(short dev)   [BIOS $02] */
         keyCode = Bconin(2);
-        asciiKey = (BT_INPUT)keyCode;
-        if (asciiKey == INPUT_NONE) {
+        if (((BT_INPUT)keyCode) == INPUT_NONE) {
           asciiKey = (BT_INPUT)((uint)keyCode >> 0x10) | 0x1000;
         }
         else if ((0x60 < asciiKey) && (asciiKey < 0x7b)) {
@@ -679,11 +667,9 @@ ushort from;
 ushort to;
 {
   byte who;
-  uint at;
   ushort i;
   
-  at = (uint)from;
-  who = g_party_slot_to_char[at];
+  who = g_party_slot_to_char[((uint)from)];
   if (from < to) {
     for (i = from; i != to; i++) {
       g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i + 1)];
@@ -694,8 +680,7 @@ ushort to;
       g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i - 1)];
     }
   }
-  at = (uint)to;
-  g_party_slot_to_char[at] = who;
+  g_party_slot_to_char[((uint)to)] = who;
   redraw_screen();
 }
 

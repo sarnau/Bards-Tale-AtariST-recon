@@ -401,8 +401,7 @@ BT_WALK_STEP step;
   }
   tile = g_city_view[1].bCentre & 7;
   if ((g_city_view[1].bCentre & 7) == 0) {
-    tile = (ushort)g_city_view[2].bCentre;
-    if (tile == 0) {
+    if (((ushort)g_city_view[2].bCentre) == 0) {
       tile = (ushort)g_city_view[3].bCentre;
       slot = step;
       if (tile == 0) goto LAB_000259a0;

@@ -6660,7 +6660,7 @@ def inline_one(lines, code, start, end, decls):
         if len(hits) != 2 or sum(n for _, n in hits) != 2:
             continue
         a, b = hits[0][0], hits[1][0]
-        if re.search(r"\b%s\b\s*=[^=]" % re.escape(name), code[b]):
+        if written_to(name).search(code[b]):
             continue                      # the second one is written, not read
         m = ASSIGN.match(code[a]) and ASSIGN.match(lines[a])
         if not m or m.group(2) != name or re.search(r"\b%s\b" % re.escape(name), m.group(3)):
@@ -6671,6 +6671,85 @@ def inline_one(lines, code, start, end, decls):
         del lines[a]
         del lines[at]
         return True
+    return False
+
+
+def inline_comma(lines, code, start, end, decls):
+    """Fold (x = f(), x == 0) back to (f() == 0).
+
+    The decompiler writes a call inside a condition as an assignment and a
+    comma, because it has given the answer a name.  Only where the expression
+    does not mention the name itself -- (at = at + -1, out[at]) is a
+    pre-decrement and means something else."""
+    for at, (name, _) in list(decls.items()):
+        word = re.compile(r"\b%s\b" % re.escape(name))
+        hits = [i for i in range(start, end) if i != at and word.search(code[i])]
+        for a in hits:
+            m = re.search(r"\(%s = ((?:[^,;()]|\([^()]*\))+?), " % re.escape(name),
+                          lines[a])
+            if not m or word.search(m.group(1)):
+                continue
+            rest = lines[a][m.end():]
+            if len(word.findall(rest)) != 1 or written_to(name).search(rest):
+                continue
+            later = [i for i in hits if i > a]
+            if later:
+                nm = ASSIGN.match(lines[later[0]])
+                if not nm or nm.group(2) != name:
+                    continue
+            lines[a] = (lines[a][:m.start()] + "("
+                        + word.sub("(%s)" % m.group(1), rest))
+            return True
+    return False
+
+
+def written_to(name):
+    """A pattern for the name being assigned, compound-assigned or stepped.
+
+    Plain = is not enough: rating += 2 both reads and writes, and folding the
+    call into it gives (calc_hit_rating(...)) += 2, which is not an lvalue."""
+    n = re.escape(name)
+    return re.compile(r"\b%s\b\s*(?:[-+*/|&^%%<>]*=[^=]|\+\+|--)|(?:\+\+|--)\s*\b%s\b" % (n, n))
+
+
+def inline_pair(lines, code, start, end, decls):
+    """Fold one assignment and the read that follows it, even where the name is
+    used again later.
+
+    inline_one wants the whole variable to have two occurrences, which is the
+    safe case and also the rare one: spidergod_statue_special reuses `result`
+    for forty-two of them, every one an independent call-then-test.  Each pair
+    can go on its own terms, and the declaration follows once they all have.
+
+    The read has to be the very next statement and at the same indentation, so
+    an assignment at the end of a branch is never folded into the statement
+    after the brace; and the next mention after it has to be another
+    assignment, or the value would still be wanted."""
+    for at, (name, _) in list(decls.items()):
+        word = re.compile(r"\b%s\b" % re.escape(name))
+        written = written_to(name)
+        hits = [i for i in range(start, end) if i != at and word.search(code[i])]
+        for a in hits:
+            m = ASSIGN.match(lines[a])
+            if not m or m.group(2) != name or word.search(m.group(3)):
+                continue
+            if len(word.findall(code[a])) != 1:
+                continue
+            b = next_statement(lines, a, end)
+            if b is None or b not in hits or len(word.findall(code[b])) != 1:
+                continue
+            if written.search(code[b]):
+                continue
+            if len(lines[a]) - len(lines[a].lstrip()) != len(lines[b]) - len(lines[b].lstrip()):
+                continue
+            later = [i for i in hits if i > b]
+            if later:
+                nm = ASSIGN.match(lines[later[0]])
+                if not nm or nm.group(2) != name:
+                    continue
+            lines[b] = word.sub("(%s)" % m.group(3), lines[b])
+            del lines[a]
+            return True
     return False
 
 
@@ -6711,7 +6790,9 @@ def knr_inline_temps(text):
             if frame_bytes(sizes) <= target:
                 break
             if not (drop_unused(lines, code, brace + 1, end, decls)
-                    or inline_one(lines, code, brace + 1, end, decls)):
+                    or inline_one(lines, code, brace + 1, end, decls)
+                    or inline_pair(lines, code, brace + 1, end, decls)
+                    or inline_comma(lines, code, brace + 1, end, decls)):
                 break
             end = body_range(lines, brace)
         i = end

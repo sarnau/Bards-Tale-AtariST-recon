@@ -656,8 +656,7 @@ char *name;
       return cmp & 0xffff0000;
     }
     format_char_name(slot,name_buf);
-    cmp = strcmp(name,name_buf);
-    if ((short)cmp == 0) break;
+    if ((short)(strcmp(name,name_buf)) == 0) break;
     slot++;
   }
   return 1;

@@ -28,8 +28,7 @@ BT_DISK flags;
                        [BIOS $04] */
     Rwabs(0, (char *)0x0, 2, 0, 0);
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-    fhandle = (short)Fopen(filename, 2);
-    if (fhandle < 0) {
+    if (((short)Fopen(filename, 2)) < 0) {
       path[0] = 'A';
       at = 2;
       path[1] = ':';
@@ -44,15 +43,13 @@ BT_DISK flags;
                        [BIOS $04] */
       Rwabs(0, (char *)0x0, 2, 0, 0);
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-      fhandle = (short)Fopen(path, 2);
-      if (fhandle < 0) {
+      if (((short)Fopen(path, 2)) < 0) {
                     /* long Rwabs(short rwflag, char *buf, short count, short recno, short dev)
                        [BIOS $04] */
         Rwabs(0, (char *)0x0, 2, 0, 0);
         while( true ) {
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-          fhandle = (short)Fopen(path, 2);
-          if (-1 < fhandle) break;
+          if (-1 < ((short)Fopen(path, 2))) break;
           clear_requester();
           print_and_wait_continue("\nPlease put Character Disk in drive \'A\'.");
           fPrompted = TRUE;
@@ -83,8 +80,7 @@ BT_DISK flags;
                        [BIOS $04] */
     Rwabs(0, (char *)0x0, 2, 0, drive2 / 2);
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-    fhandle = (short)Fopen(path, 2);
-    if (fhandle < 0) {
+    if (((short)Fopen(path, 2)) < 0) {
                     /* long Rwabs(short rwflag, char *buf, short count, short recno, short dev)
                        [BIOS $04] */
       Rwabs(0, (char *)0x0, 2, 0, drive2 / 2);
@@ -137,7 +133,6 @@ short a1;
 short read_name_list(ent)
 BT_DIRENT *ent;
 {
-  long res;
   BOOL16 retry;
   char rec [18];
   short n;
@@ -149,8 +144,7 @@ BT_DIRENT *ent;
     n++;
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-      res = Fread(handle, 0x11, rec);
-      if (-1 < res) break;
+      if (-1 < (Fread(handle, 0x11, rec))) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
   } while ((n < 100) && (rec[0] != '\0'));
@@ -161,8 +155,7 @@ BT_DIRENT *ent;
     ent->bSlot = (byte)n;
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      res = Fwrite(handle, 0x11, ent);
-      if (-1 < res) break;
+      if (-1 < (Fwrite(handle, 0x11, ent))) break;
       retry = disk_error_retry();
     } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
@@ -195,8 +188,7 @@ BT_CHARACTER *ch;
   pFound = find_dir_entry_by_name(name);
   if (pFound == (BT_DIRENT *)0x0) {
     ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;
-    slot = read_name_list((BT_DIRENT *)name);
-    if (-1 < slot) {
+    if (-1 < (read_name_list((BT_DIRENT *)name))) {
       handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
       goto LAB_0001c1fa;
     }
@@ -256,7 +248,6 @@ void save_party_roster(ent)
 BT_DIRENT *ent;
 {
   short handle;
-  long res;
   BT_DIRENT *buf;
   short mode;
   char name [18];
@@ -266,9 +257,8 @@ BT_DIRENT *ent;
   handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
   mode = 0;
   fhandle = handle;
-  res = ((long)(short)(char)ent->bSlot) * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(res, handle, mode);
+  Fseek((((long)(short)(char)ent->bSlot) * 100), handle, mode);
   slot = 1;
   do {
     if (6 < slot) {
@@ -280,8 +270,7 @@ BT_DIRENT *ent;
     buf = find_dir_entry_by_name(name);
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      res = Fwrite(fhandle, 0x10, buf);
-      if (-1 < res) break;
+      if (-1 < (Fwrite(fhandle, 0x10, buf))) break;
     } while ((disk_error_retry()) == FALSE);
     slot++;
   } while( true );
@@ -337,9 +326,6 @@ BT_DIRENT *ent;
   /* acStackY_8807c, auStackY_8806c: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
   short handle;
-  long res;
-  short handle_00;
-  short mode;
   short slot;
   /* One 120-byte buffer the decompiler split in two.  The reads below index
      names past its own end and on into types, so they have to stay
@@ -349,17 +335,13 @@ BT_DIRENT *ent;
   
   redraw_screen();
   handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-  mode = 0;
-  handle_00 = handle;
-  res = ((long)(short)(char)ent->bSlot) * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(res, handle_00, mode);
+  Fseek((((long)(short)(char)ent->bSlot) * 100), (handle), (0));
   slot = 1;
   while ((slot < 7 &&
          ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0))) {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(handle, 0x10, names + (long)slot * 0x11);
-    if ((res != 0x10) || (names[(long)slot * 0x11] == '\0')) break;
+    if (((Fread(handle, 0x10, names + (long)slot * 0x11)) != 0x10) || (names[(long)slot * 0x11] == '\0')) break;
     types[slot * 0x11] = 1;
     if ((short)(find_party_member_by_name(names + slot * 0x11)) == 0) {
       load_member_from_disk(names + slot * 0x11,6);
@@ -377,10 +359,7 @@ void load_member_from_disk(name, party_slot)
 char *name;
 ushort party_slot;
 {
-  BOOL8 bVar1;
-  long iVar2;
   short sVar4;
-  long lVar3;
   long local_22;
   char acStack_1e [18];
   char *local_c;
@@ -391,13 +370,11 @@ ushort party_slot;
 LAB_0001c570:
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    lVar3 = Fread(sVar4, 0x11, acStack_1e);
-    if (lVar3 < 0) {
+    if ((Fread(sVar4, 0x11, acStack_1e)) < 0) {
       if ((disk_error_retry()) == FALSE) goto LAB_0001c570;
     }
-    lVar3 = strcmp(acStack_1e,name);
-    if (((short)lVar3 == 0) ||
-       (iVar2 = local_22 + 1, bVar1 = 99 < local_22, local_22 = iVar2, bVar1)) {
+    if (((short)(strcmp(acStack_1e,name)) == 0) ||
+       (local_22 = (local_22 + 1), (99 < local_22))) {
                     /* long Fclose(short handle)   [GEMDOS $3E] */
       Fclose(sVar4);
       if (local_22 < 100) {

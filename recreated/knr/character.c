@@ -316,8 +316,7 @@ LAB_00010748:
                        view_item_menu_top
                        The top of the item menu's input loop, and the table's default: every command
                        returns here, and so does any key not in the table. */
-    BVar2 = wait_for_input();
-    switch (BVar2) {
+    switch ((wait_for_input())) {
   case INPUT_T:
   case INPUT_MENU_5:
       give_item_to(local_a,party_slot);
@@ -732,7 +731,6 @@ char *buf;
 short width;
 short terminate;
 {
-  long digit;
   BOOL16 ok;
   char pad;
   long at;
@@ -748,8 +746,7 @@ short terminate;
   if (terminate != 0) {
     buf[width] = '\0';
   }
-  digit = value % 10;
-  buf[(short)(width + -1)] = (char)digit + '0';
+  buf[(short)(width + -1)] = (char)(value % 10) + '0';
   for (at = (long)(short)(width + -1); 0 < at; at--) {
     value = value / 10;
     if (value == 0) {
@@ -757,8 +754,7 @@ short terminate;
       pad = ' ';
     }
     else {
-      digit = value % 10;
-      buf[at + -1] = (char)digit + '0';
+      buf[at + -1] = (char)(value % 10) + '0';
     }
   }
   if ((value < 10) && (pad != '-')) {
@@ -1157,13 +1153,11 @@ short prompt_spell_target()
 short check_can_cast_spell()
 {
   char *pcMsg;
-  short res;
   
   clear_requester();
   if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].status
       & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
-    res = msg_not_a_spellcaster(g_spell_caster_slot,1);
-    if ((res == -1) || (res = choose_spell_class(), res == 0)) goto LAB_0001182e;
+    if (((msg_not_a_spellcaster(g_spell_caster_slot,1)) == -1) || ((choose_spell_class()) == 0)) goto LAB_0001182e;
     if ((g_spell_flags[(short)g_spell_index] & 0x10) == 0) {
       print_line_delay("\nYou can only cast that in combat.");
       return 0;
@@ -1459,8 +1453,7 @@ short choose_spell_class()
       }
     }
     clear_input_flag();
-    nMask = g_abSpells_thru_level[(long)(short)(nLevel + -1) + (g_magic_class / 3) * 7];
-    g_spell_index = prompt_cancel_only(nMask,print_spell_name_padded,(long)g_magic_class,0L);
+    g_spell_index = prompt_cancel_only((g_abSpells_thru_level[(long)(short)(nLevel + -1) + (g_magic_class / 3) * 7]),print_spell_name_padded,(long)g_magic_class,0L);
     clear_requester();
     if (g_spell_index != ~SPELL_C_MAFL) {
       nSpell = g_spell_index;

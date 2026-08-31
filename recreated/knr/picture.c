@@ -194,9 +194,8 @@ void step_icon_anim()
       due = *pFrame;
       *pFrame = *pFrame + 1;
       if (due == *pStep) {
-        pSlot = g_anim_pos + i;
         *pSlot = (char *)((long)*pSlot + 2);
-        for (pStep = *pSlot; 0 < *pStep; pStep += 3) {
+        for (pStep = *(g_anim_pos + i); 0 < *pStep; pStep += 3) {
           pDst = (byte *)((long)*pStep + (long)pScreen);
           *pDst = *(byte *)(pStep + 1) ^ *pDst;
           pDst[2] = *(byte *)((long)pStep + 3) ^ pDst[2];
@@ -205,9 +204,8 @@ void step_icon_anim()
         }
         g_anim_pos[i] = pStep;
         g_anim_frames[i] = 0;
-        pSlot = g_anim_pos + i;
         *pSlot = (char *)((long)*pSlot + 2);
-        if (*(short *)*pSlot < 0) {
+        if (*(short *)*(g_anim_pos + i) < 0) {
           g_anim_pos[i] = g_anim_base[i];
         }
       }

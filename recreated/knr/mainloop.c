@@ -13,7 +13,6 @@ ushort handle;
 short idx;
 byte *buf;
 {
-  long res;
   uint sum;
   byte *pDst;
   byte *pSrc;
@@ -40,13 +39,11 @@ byte *buf;
     pSrc++;
   }
   if (g_fTamper_detected == FALSE) {
-    res = (long)idx * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-    Fseek(res, handle, 0);
+    Fseek(((long)idx * 100), handle, 0);
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      res = Fwrite(handle, 100, g_record_buf);
-      if (-1 < res) {
+      if (-1 < (Fwrite(handle, 100, g_record_buf))) {
         return;
       }
     } while ((disk_error_retry()) == FALSE);
@@ -65,20 +62,17 @@ byte *buf;
   byte b1;
   byte b2;
   byte b3;
-  long res;
   long sum;
   uint want;
   byte *pSrc;
   byte *pDst;
   short at;
   
-  res = (long)idx * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(res, handle, 0);
+  Fseek(((long)idx * 100), handle, 0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(handle, 100, g_record_buf);
-    if (-1 < res) break;
+    if (-1 < (Fread(handle, 100, g_record_buf))) break;
   } while ((disk_error_retry()) == FALSE);
   pDst = buf;
   pSrc = g_record_buf;
@@ -176,7 +170,6 @@ short chest_encounter()
   long rand;
   BT_INPUT key;
   ushort slot;
-  uint roll;
   short n;
   short damage;
   
@@ -218,8 +211,7 @@ LAB_0001fc26:
           g_damage_total = 0;
           for (; damage != 0; damage--) {
                     /* long Random(void)   [XBIOS $11] */
-            roll = Random();
-            g_damage_total += (roll & 3) + 1;
+            g_damage_total += ((Random()) & 3) + 1;
           }
           if (CHEST_BLADES < g_trap_type) {
             g_current_actor = 0;
@@ -265,11 +257,9 @@ LAB_0001fc26:
           slot = g_characters
                   [g_party_slot_to_char[g_spell_caster_slot]].wLk;
                     /* long Random(void)   [XBIOS $11] */
-          roll = Random();
-          if ((uint)slot < (roll & 0xff)) {
+          if ((uint)slot < ((Random()) & 0xff)) {
                     /* long Random(void)   [XBIOS $11] */
-            roll = Random();
-            if ((roll & 3) == 0) goto LAB_0001fc26;
+            if (((Random()) & 3) == 0) goto LAB_0001fc26;
             clear_requester();
             pcMsg2 = "Disarm failed!";
             goto LAB_0001fa86;
@@ -313,8 +303,7 @@ LAB_0001fbae:
         if ((g_characters[g_party_slot_to_char[(short)(slot & 0xff)]].status &
             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
                     /* long Random(void)   [XBIOS $11] */
-          roll = Random();
-          if (((roll & 3) == 0) && (g_trap_type != CHEST_TRAP_NONE)) {
+          if ((((Random()) & 3) == 0) && (g_trap_type != CHEST_TRAP_NONE)) {
             clear_requester();
             print_string("\n\nIt looks like a ");
             pcMsg = g_apszTrap_names[(short)g_trap_type];

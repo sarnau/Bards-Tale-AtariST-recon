@@ -178,8 +178,7 @@ LAB_00021a24:
     goto city_loop_top;
   case INPUT_P:
     g_scripted_fight = 1;
-    scratch = combat_round();
-    if (scratch == 0xff) {
+    if ((combat_round()) == 0xff) {
       return 0;
     }
     clear_requester();
@@ -220,8 +219,7 @@ LAB_00021a24:
   case INPUT_ENCOUNTER:
     g_scripted_fight = 0;
     g_fixed_encounter = 0;
-    scratch = combat_round();
-    if (scratch == 0xff) {
+    if ((combat_round()) == 0xff) {
       return 0;
     }
     clear_requester();
@@ -837,8 +835,7 @@ void garths_shoppe()
       print_string("\nDone.");
       print_string("\n\nYou have: ");
       value = g_characters[g_party_slot_to_char[party_slot]].dwGold;
-      width = number_width((long)value);
-      print_number((long)value,width);
+      print_number((long)value,(number_width((long)value)));
       print_string(" gold.");
       set_valid_choices(4,8);
       g_fMember_prompt = TRUE;
@@ -1853,15 +1850,12 @@ review_cmd_exit:
         goto LAB_00023c0e;
       }
       print_string(" hath earned a level of advancement...");
-      ch = g_party_slot_to_char[slot];
-      pLevel = &g_characters[g_party_slot_to_char[slot]].wLevel;
       *pLevel = *pLevel + 1;
-      g_characters[(short)ch].wLevel_base = *pLevel;
+      g_characters[(short)(g_party_slot_to_char[slot])].wLevel_base = *(&g_characters[g_party_slot_to_char[slot]].wLevel);
       ch = g_class_hp_die[g_class_row[0]];
                     /* long Random(void)   [XBIOS $11] */
       roll = Random();
-      conBonus = g_characters[g_party_slot_to_char[slot]].wCn - 0xe;
-      if (conBonus < 0) {
+      if ((g_characters[g_party_slot_to_char[slot]].wCn - 0xe) < 0) {
         conBonus = 0;
       }
       nClasses = conBonus + 1 + ((short)(char)ch & (ushort)roll);
@@ -1873,8 +1867,7 @@ review_cmd_exit:
         if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_ROGUE) {
                     /* long Random(void)   [XBIOS $11] */
           roll = Random();
-          conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
-          if (conBonus < 0) {
+          if ((g_characters[g_party_slot_to_char[slot]].wDx - 0xe) < 0) {
             conBonus = 0;
           }
           nClasses = conBonus + 1 + ((ushort)roll & 7);
@@ -1889,8 +1882,7 @@ LAB_000244ee:
         else if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_HUNTER) {
                     /* long Random(void)   [XBIOS $11] */
           roll = Random();
-          conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
-          if (conBonus < 0) {
+          if ((g_characters[g_party_slot_to_char[slot]].wDx - 0xe) < 0) {
             conBonus = 0;
           }
           nClasses = conBonus + 1 + ((ushort)roll & 0x1f);
@@ -1915,8 +1907,7 @@ LAB_000244ee:
       else {
                     /* long Random(void)   [XBIOS $11] */
         roll = Random();
-        conBonus = g_characters[g_party_slot_to_char[slot]].wIq - 0xe;
-        if (conBonus < 0) {
+        if ((g_characters[g_party_slot_to_char[slot]].wIq - 0xe) < 0) {
           conBonus = 0;
         }
         nClasses = conBonus + 1 + ((ushort)roll & 3);
@@ -2331,8 +2322,7 @@ BOOL16 mangars_tower_entry()
                        the only item in g_item_power_by_id with that power.  It has to be equipped,
                        not just carried. */
   for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
-    entered = find_equipped_item_of_power(g_current_actor,0xe);
-    if (entered != 0) break;
+    if ((find_equipped_item_of_power(g_current_actor,0xe)) != 0) break;
   }
   if (g_current_actor < 7) {
                     /* With the key: the tower picture, the entry text and the one-line menu. */
