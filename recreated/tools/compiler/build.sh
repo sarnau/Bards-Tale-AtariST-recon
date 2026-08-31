@@ -157,6 +157,15 @@ find "$SRC" -maxdepth 2 -type f -perm -u+x \
 #	cp "$MW"/bin/cc.ttp work/CC.TTP
 #	echo 'C:\CC.TTP| -S u.c' > work/CMD.TXT
 #
+# A run needs a keypress per file, and there is no way round it.  Redirecting
+# the compiler's stdout is the only way to keep its diagnostics, and cc answers
+# that by stopping at "type return to continue" after every one -- fifteen of
+# them in a build, minutes apart.
+#
+# -Q, the quiet option, is worse rather than better: it suppresses the message
+# and not the read, so the compiler waits in silence and the run looks hung.
+# Tried, measured, and not recommended.  Send a return between files.
+#
 # Which version: 2.1.7, the 1987 release, and it is the oldest to be had here.
 # The four 1987 disks are that same CPS68217; the v3.0 update is 3.0.6 and the
 # MWC tree is 3.0.9, both later.  Every difference found so far has the program

@@ -2141,7 +2141,7 @@ short iabs(short v)
 
 {
   if (v < 0) {
-    v = -v;
+    return -v;
   }
   return v;
 }
@@ -2193,10 +2193,10 @@ short wrap_maze_coord(short coord)
 
 {
   if (coord < 0) {
-    coord = coord + 0x16;
+    return coord + 0x16;
   }
-  else if (0x15 < coord) {
-    coord = coord + -0x16;
+  if (0x15 < coord) {
+    return coord + -0x16;
   }
   return coord;
 }

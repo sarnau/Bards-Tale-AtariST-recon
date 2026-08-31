@@ -3605,7 +3605,7 @@ void print_padded_number(short a1,byte a2)
   g_text_col = 9;
   g_text_row = a2;
   clear_text_run(5);
-  if (-1 < a1) {
+  if (0 <= a1) {
     print_char(0x2b);
   }
   print_number((long)a1,0);
@@ -3940,7 +3940,7 @@ BOOL16 check_xp_threshold(ushort packed,uint *exp)
 BOOL16 has_enough_xp(uint *exp)
 
 {
-  return (ushort)(*exp <= g_number_acc);
+  return (ushort)(g_number_acc >= *exp);
 }
 
 

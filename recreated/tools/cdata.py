@@ -17,8 +17,9 @@ import re, struct
 
 # what a scalar or an element of an array is worth, in bytes
 SCALAR = {"char": 1, "signed char": 1, "byte": 1, "undefined": 1, "BOOL8": 1,
-          "short": 2, "ushort": 2, "BOOL16": 2, "bool": 2,
-          "long": 4, "uint": 4, "ulong": 4}
+          "unsigned char": 1,
+          "short": 2, "ushort": 2, "BOOL16": 2, "bool": 2, "unsigned short": 2,
+          "long": 4, "uint": 4, "ulong": 4, "unsigned long": 4}
 SIGNED = {"char", "signed char", "short", "long"}
 
 # Structs whose fields are positions and sizes on the screen.  0x19 is a poor

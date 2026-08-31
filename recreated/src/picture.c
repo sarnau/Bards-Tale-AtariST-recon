@@ -536,7 +536,7 @@ void clear_valid_choices(void)
 void clear_choice_bit(short bit)
 
 {
-  g_valid_choice_mask = ~(1 << (bit & 0x3f)) & g_valid_choice_mask;
+  g_valid_choice_mask &= ~(1 << bit);
 }
 
 

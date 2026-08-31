@@ -361,6 +361,11 @@ struct BT_MAZE {
 
 
 ENUM_SIZE = {1: "byte", 2: "short", 4: "long"}
+# Enums the program indexes an array with, and widens without a sign: the
+# lookup comes out as swap / clr / swap where a signed one is ext.l.
+# get_race_name and print_class_name are one instruction each from the program
+# and this is the instruction.
+UNSIGNED_ENUM = {"BT_RACE", "BT_CLASS"}
 
 
 def recovered_types():
@@ -384,7 +389,10 @@ def recovered_types():
             r"/\* (\d+) bytes \*/\nenum (\w+) \{(.*?)\n\};", text, re.S):
         if name in ("BOOL16", "bool"):
             continue
-        enums.append("typedef %s %s;" % (ENUM_SIZE.get(int(size), "int"), name))
+        base = ENUM_SIZE.get(int(size), "int")
+        if name in UNSIGNED_ENUM and base == "short":
+            base = "unsigned short"
+        enums.append("typedef %s %s;" % (base, name))
         body = []
         for cname, val in re.findall(r"(\w+)\s*=\s*(-?\d+)", block):
             if cname in seen:
@@ -1191,6 +1199,46 @@ def check_fixups_used():
 
 
 FIXUPS = [
+    # iabs and wrap_maze_coord return the value rather than writing it back
+    # over the parameter: the program branches to the exit where we store to
+    # 8(a6) and load it again.
+    ("""short iabs(short v)
+
+{
+  if (v < 0) {
+    v = -v;
+  }
+  return v;
+}""", """short iabs(short v)
+
+{
+  if (v < 0) {
+    return -v;
+  }
+  return v;
+}"""),
+    ("""  if (coord < 0) {
+    coord = coord + 0x16;
+  }
+  else if (0x15 < coord) {
+    coord = coord + -0x16;
+  }
+  return coord;""", """  if (coord < 0) {
+    return coord + 0x16;
+  }
+  if (0x15 < coord) {
+    return coord + -0x16;
+  }
+  return coord;"""),
+    # tst.w / blt is `0 <= a1`, not `-1 < a1` -- which is cmpi.w #-1 / ble
+    ("  if (-1 < a1) {\n    print_char(0x2b);", "  if (0 <= a1) {\n    print_char(0x2b);"),
+    # the program loads g_number_acc first and compares the pointer against it
+    ("return (ushort)(*exp <= g_number_acc);", "return (ushort)(g_number_acc >= *exp);"),
+    # No mask -- the program shifts by the argument as it stands -- and the
+    # and goes straight into the global: and.w d1,G is a compound assignment,
+    # where reading it out and writing it back is load, and, store.
+    ("g_valid_choice_mask = ~(1 << (bit & 0x3f)) & g_valid_choice_mask;",
+     "g_valid_choice_mask &= ~(1 << bit);"),
     ("long find_item_slot(short party_slot,BT_ITEM item)",
      "short find_item_slot(short party_slot,BT_ITEM item)"),
     # An index the program computes in 32 bits and we in 16.  muls.w leaves a
