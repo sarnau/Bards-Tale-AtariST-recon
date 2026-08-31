@@ -412,21 +412,18 @@ void refresh_dungeon_view()
   
   if (!g_fSpinner) {
     if (g_facing == FACE_NORTH) {
-      facing = FACE_NORTH;
+      update_compass_panel(FACE_NORTH);
     }
     else if (g_facing == FACE_SOUTH) {
-      facing = FACE_SOUTH;
+      update_compass_panel(FACE_SOUTH);
     }
     else if (g_facing == FACE_EAST) {
-      facing = FACE_EAST;
+      update_compass_panel(FACE_EAST);
     }
-    else {
-      if (g_facing != FACE_WEST) goto LAB_00026626;
-      facing = FACE_WEST;
+    else if (g_facing == FACE_WEST) {
+      update_compass_panel(FACE_WEST);
     }
-    update_compass_panel(facing);
   }
-LAB_00026626:
   build_view_cells();
   prepare_dungeon_view();
   if (g_cDetect_turns != '\0') {

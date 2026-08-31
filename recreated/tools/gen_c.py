@@ -3332,8 +3332,7 @@ LAB_0001efe0:
   long item;
   
   init = 10;
-  n = g_characters[g_party_slot_to_char[party_slot]].wDx;
-  if (0xf < n) {
+  if (0xf < (n = g_characters[g_party_slot_to_char[party_slot]].wDx)) {
     init -= n - 0xf;
   }
   if (party_slot == 0) {
@@ -3558,6 +3557,122 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # gem_init walks work_in with a post-increment in the subscript: the old
+    # value indexes, the addq lands before the store's address is formed.
+    ("""  while (i < 10) {
+    g_anVdi_work_in[i] = 1;
+    i = i + 1;
+  }""",
+     """  while (i < 10) {
+    g_anVdi_work_in[i++] = 1;
+  }"""),
+    # The buffer end is start plus read size -- load, add, store.  The
+    # decompiler folded the sum into the member that happens to sit there.
+    ("""  g_res.pBuf_end = &g_res.bBit_mask;
+  g_res.nFhandle = fhandle;""",
+     """  g_res.pBuf_end = g_res.pBuf_start + g_res.nRead_size;
+  g_res.nFhandle = fhandle;"""),
+    ("""    g_res.pBuf_end = &g_res.bBit_mask;
+    g_res.nFhandle = open_file_with_disk_prompt""",
+     """    g_res.pBuf_end = g_res.pBuf_start + g_res.nRead_size;
+    g_res.nFhandle = open_file_with_disk_prompt"""),
+    # refresh_dungeon_view calls the compass once per arm; the compiler
+    # cross-jumps the identical push-and-call tails back together.  The
+    # decompiler had hoisted the argument into a local the frame has room
+    # for but the code never uses.
+    ("""    if (g_facing == FACE_NORTH) {
+      facing = FACE_NORTH;
+    }
+    else if (g_facing == FACE_SOUTH) {
+      facing = FACE_SOUTH;
+    }
+    else if (g_facing == FACE_EAST) {
+      facing = FACE_EAST;
+    }
+    else {
+      if (g_facing != FACE_WEST) goto LAB_00026626;
+      facing = FACE_WEST;
+    }
+    update_compass_panel(facing);
+  }
+LAB_00026626:""",
+     """    if (g_facing == FACE_NORTH) {
+      update_compass_panel(FACE_NORTH);
+    }
+    else if (g_facing == FACE_SOUTH) {
+      update_compass_panel(FACE_SOUTH);
+    }
+    else if (g_facing == FACE_EAST) {
+      update_compass_panel(FACE_EAST);
+    }
+    else if (g_facing == FACE_WEST) {
+      update_compass_panel(FACE_WEST);
+    }
+  }"""),
+    # The 2-3-missing band: each entry is one or two instructions from the
+    # program, and each names its own spelling.
+    #
+    # The program adds the parameter into the member, not the member into the
+    # parameter -- the left operand is loaded first.
+    ("    blit_glyph(list->nX + dx,list->nY + dy + -1,list->pText,list->nSpacing);",
+     "    blit_glyph(list->nX + dx,dy + list->nY + -1,list->pText,list->nSpacing);"),
+    # The loop guard compares against 1 with blt, not against 0 with ble:
+    # the source said 1 <= slot.
+    ("""  while ((0 < i && ((g_characters[g_party_slot_to_char[i]].status &""",
+     """  while ((1 <= i && ((g_characters[g_party_slot_to_char[i]].status &"""),
+    ("""  while ((0 < member &&""",
+     """  while ((1 <= member &&"""),
+    # The local is loaded first, the global compared against it.
+    ("""  if (g_mouse_buttons == buttons) {
+    return MOUSE_NONE;""",
+     """  if (buttons == g_mouse_buttons) {
+    return MOUSE_NONE;"""),
+    # The copy lives in the loop condition; the decompiler lost the store.
+    ("""  while (*src != '\\0') {
+    *dst = *src;
+    dst = dst + 1;
+    src = src + 1;
+  }""",
+     """  while ((*dst++ = *src++) != '\\0') {
+  }"""),
+    # The test post-increments the pointer itself: tst.b (a5)+.
+    ("""  n = 0;
+  while (*s != '\\0') {
+    n = n + 1;
+    s = s + 1;
+  }
+  return n;""",
+     """  n = 0;
+  while (*s++ != '\\0') {
+    n++;
+  }
+  return n;"""),
+    # The pointer steps between the two stores: addq.l on the slot, then (a1).
+    ("""  pRow[0x22] = *pName;
+  pRow[0x23] = pName[1];""",
+     """  pRow[0x22] = *pName++;
+  pRow[0x23] = *pName;"""),
+    # The panel index widens unsigned: swap/clr/swap, not ext.l.
+    ("  *g_apPanel_turns[panel] = '\\0';",
+     "  *g_apPanel_turns[(ushort)panel] = '\\0';"),
+    # Both bit twiddles are read-modify-writes on the one lvalue:
+    # andi.w/ori.w straight into memory.
+    ("""  g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] =
+       g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] &
+       0x7fff;""",
+     """  g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] &= 0x7fff;"""),
+    ("""    g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] =
+         g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] |
+         0x8000;""",
+     """    g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] |= 0x8000;"""),
+    # The slot number widens before the add, so the increment is addq.l.
+    ("  print_number(item_index + 1,1);",
+     "  print_number((long)item_index + 1,1);"),
+    # group * 100 is a word multiply -- muls.w #100 -- not a library lmul.
+    ("""  g_monster_hp[(long)group * 100] = (byte)hp;
+  g_monster_init[(long)group * 100] = 0;""",
+     """  ((byte (*)[100])g_monster_hp)[group][0] = hp;
+  ((byte (*)[100])g_monster_init)[group][0] = 0;"""),
     # spell_heal_restore's actor store, same cast.
     ("""      g_current_actor = (byte)slot;""",
      """      g_current_actor = slot;"""),
@@ -6504,11 +6619,10 @@ def fixups(text):
             "   The original reads the row, increments it, and then writes 11 back if it\n"
             "   had already reached 11.  Nothing can see the value in between -- neither\n"
             "   set_scroll_delay nor smooth_scroll_text reads the row -- so it is written\n"
-            "   here as the choice it actually is. */\n\n"
+            "   here as the post-increment it is. */\n\n"
             "void newline(void)\n\n{\n"
             "  g_text_col = 0;\n"
-            "  if (g_text_row < 11) {\n    g_text_row = g_text_row + 1;\n  }\n"
-            "  else {\n    set_scroll_delay();\n    g_text_row = 11;\n  }\n"
+            "  if (10 < g_text_row++) {\n    set_scroll_delay();\n    g_text_row = 11;\n  }\n"
             "  g_text_x = 0;")
 
     if "void advance_text_x(short ch)" in text:

@@ -28,8 +28,7 @@ void gem_init(void)
   g_nGem_handle = graf_handle(vdi_ptsout + 0x80,&g_nGem_hchar,&g_nGem_wbox,&g_nGem_hbox);
   i = 0;
   while (i < 10) {
-    g_anVdi_work_in[i] = 1;
-    i++;
+    g_anVdi_work_in[i++] = 1;
   }
   g_anVdi_work_in[10] = 2;
   g_nVdi_handle = g_nGem_handle;
@@ -219,7 +218,7 @@ BT_MOUSE_EVENT poll_mouse_buttons(void)
   ushort pressed;
   
   vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
-  if (g_mouse_buttons == buttons) {
+  if (buttons == g_mouse_buttons) {
     return MOUSE_NONE;
   }
   if (((buttons ^ g_mouse_buttons) & 1U) != 0) {

@@ -16,8 +16,8 @@ short party_slot;
   
   pRow = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
   pName = g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];
-  pRow[0x22] = *pName;
-  pRow[0x23] = pName[1];
+  pRow[0x22] = *pName++;
+  pRow[0x23] = *pName;
 }
 
 
@@ -491,8 +491,7 @@ short party_slot;
   long item;
   
   init = 10;
-  n = g_characters[g_party_slot_to_char[party_slot]].wDx;
-  if (0xf < n) {
+  if (0xf < (n = g_characters[g_party_slot_to_char[party_slot]].wDx)) {
     init -= n - 0xf;
   }
   if (party_slot == 0) {
@@ -600,10 +599,7 @@ void strcpy(dst, src)
 char *dst;
 char *src;
 {
-  while (*src != '\0') {
-    *dst = *src;
-    dst++;
-    src++;
+  while ((*dst++ = *src++) != '\0') {
   }
 }
 
@@ -1002,15 +998,12 @@ char *str;
    The original reads the row, increments it, and then writes 11 back if it
    had already reached 11.  Nothing can see the value in between -- neither
    set_scroll_delay nor smooth_scroll_text reads the row -- so it is written
-   here as the choice it actually is. */
+   here as the post-increment it is. */
 
 void newline()
 {
   g_text_col = 0;
-  if (g_text_row < 11) {
-    g_text_row++;
-  }
-  else {
+  if (10 < g_text_row++) {
     set_scroll_delay();
     g_text_row = 11;
   }

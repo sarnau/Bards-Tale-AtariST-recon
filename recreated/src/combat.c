@@ -3751,9 +3751,8 @@ short strlen(char *s)
   short n;
   
   n = 0;
-  while (*s != '\0') {
+  while (*s++ != '\0') {
     n++;
-    s++;
   }
   return n;
 }
@@ -4077,7 +4076,7 @@ short find_last_able_member(void)
   short i;
   
   i = 6;
-  while ((0 < i && ((g_characters[g_party_slot_to_char[i]].status &
+  while ((1 <= i && ((g_characters[g_party_slot_to_char[i]].status &
                     (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0))) {
     i--;
   }
@@ -4194,8 +4193,8 @@ void add_monster_to_group(byte type,short group)
   g_monster_group_type[group] = type;
   g_monster_group_count[group]++;
   hp = roll_monster_hp(g_monster_group_type[group]);
-  g_monster_hp[(long)group * 100] = (byte)hp;
-  g_monster_init[(long)group * 100] = 0;
+  ((byte (*)[100])g_monster_hp)[group][0] = hp;
+  ((byte (*)[100])g_monster_init)[group][0] = 0;
 }
 
 
@@ -4269,7 +4268,7 @@ short find_last_member(void)
   short member;
   
   member = 6;
-  while ((0 < member &&
+  while ((1 <= member &&
          ((g_characters[g_party_slot_to_char[member]].status & ST_EMPTY) != 0))) {
     member--;
   }

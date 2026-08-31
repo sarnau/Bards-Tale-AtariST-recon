@@ -148,7 +148,7 @@ void draw_element_list(TEXT_ELEMENT *list,short dx,short dy)
   for (; list != (TEXT_ELEMENT *)0x0; list = list->pNext) {
     (linea_regs.pLa_vars)->nText_fg = (ushort)list->bFg;
     (linea_regs.pLa_vars)->nText_bg = (ushort)list->bBg;
-    blit_glyph(list->nX + dx,list->nY + dy + -1,list->pText,list->nSpacing);
+    blit_glyph(list->nX + dx,dy + list->nY + -1,list->pText,list->nSpacing);
   }
   mouse_visibility(TRUE);
 }

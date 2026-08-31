@@ -15,7 +15,7 @@ short fhandle;
   g_fHuff_active = false;
   g_res.pBuf_start = g_res.pBuf;
   g_res.nRead_size = 0x200;
-  g_res.pBuf_end = &g_res.bBit_mask;
+  g_res.pBuf_end = g_res.pBuf_start + g_res.nRead_size;
   g_res.nFhandle = fhandle;
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
@@ -37,7 +37,7 @@ short a1;
   if (!g_fHuff_active) {
     g_res.pBuf_start = g_res.pBuf;
     g_res.nRead_size = 0x200;
-    g_res.pBuf_end = &g_res.bBit_mask;
+    g_res.pBuf_end = g_res.pBuf_start + g_res.nRead_size;
     g_res.nFhandle = open_file_with_disk_prompt("citytree",DISK_PICTURE);
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */

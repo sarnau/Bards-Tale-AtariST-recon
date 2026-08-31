@@ -381,9 +381,7 @@ void unequip_item(short item_index,short party_slot)
 {
   short other;
   
-  g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] =
-       g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] &
-       0x7fff;
+  g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] &= 0x7fff;
   if (g_song_bard_slot == party_slot) {
                     /* Only if this character is the one currently playing -- g_song_bard_slot ==
                        party_slot.  find_instrument looks for another instrument still equipped on
@@ -459,9 +457,7 @@ void equip_item(short item_index,short party_slot)
     }
                     /* Sets bit 15 on the chosen slot.  That single bit is the entire notion of
                        being equipped. */
-    g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] =
-         g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] |
-         0x8000;
+    g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] |= 0x8000;
   }
                     /* redraw_screen, and also where the class check jumps when it fails.
                        
@@ -488,7 +484,7 @@ void print_item_slot_line(short item_index,short party_slot)
 
 {
   print_char(L'\n');
-  print_number(item_index + 1,1);
+  print_number((long)item_index + 1,1);
   print_char(L')');
   print_item_line_short
             (g_characters[g_party_slot_to_char[party_slot]].pItems[item_index],
@@ -2227,7 +2223,7 @@ void close_panel(BT_PANEL panel)
 
 {
   redraw_panel(panel);
-  *g_apPanel_turns[panel] = '\0';
+  *g_apPanel_turns[(ushort)panel] = '\0';
   if (panel == PANEL_LIGHT) {
     g_light_radius = 0;
     if ((g_song_tune == TUNE_SEEKERS_BALLAD) && (g_song_active != false)) {
