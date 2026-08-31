@@ -662,65 +662,61 @@ BT_WALL_DIR shift_right;
   short row;
   short col;
   BT_WALL_TYPE wall;
-  ushort ahead;
-  BT_MAZE_CELL cell;
   
   row = g_party_row;
   col = g_party_col;
   for (depth = 0; depth < 5; depth++) {
     row = wrap_maze_coord(row + dy * 3);
-    col = wrap_maze_coord(col + dx * -3);
-    ahead = get_wall_type_flagged(row,col,shift_ahead);
-    cell = get_maze_cell(row,col);
+    col = wrap_maze_coord(col - dx * 3);
+    wall = get_wall_type_flagged(row,col,shift_ahead);
+    wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    wall = get_wall_type(row,col,shift_left);
-    g_view_cells[depth * 7] = (byte)wall;
-    if ((byte)wall == 0) {
-      g_view_cells[depth * 7] = (byte)cell & 0x60 | (byte)ahead;
+    if (((&g_view_cells[0])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
+      (&g_view_cells[0])[depth * 7] = wall;
     }
-    ahead = get_wall_type_flagged(row,col,shift_ahead);
-    cell = get_maze_cell(row,col);
+    wall = get_wall_type_flagged(row,col,shift_ahead);
+    wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    wall = get_wall_type(row,col,shift_left);
-    g_view_cells[depth * 7 + 1] = (byte)wall;
-    if ((byte)wall == 0) {
-      g_view_cells[depth * 7 + 1] = (byte)cell & 0x60 | (byte)ahead;
+    if (((&g_view_cells[1])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
+      (&g_view_cells[1])[depth * 7] = wall;
     }
-    ahead = get_wall_type_flagged(row,col,shift_ahead);
-    cell = get_maze_cell(row,col);
+    wall = get_wall_type_flagged(row,col,shift_ahead);
+    wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    wall = get_wall_type(row,col,shift_left);
-    g_view_cells[depth * 7 + 2] = (byte)wall;
-    if ((byte)wall == 0) {
-      g_view_cells[depth * 7 + 2] = (byte)cell & 0x60 | (byte)ahead;
+    if (((&g_view_cells[2])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
+      (&g_view_cells[2])[depth * 7] = wall;
     }
-    g_view_cells[depth * 7 + 3] = (byte)(get_maze_cell(row,col)) & 0x60 | (byte)(get_wall_type(row,col,shift_ahead));
+    (&g_view_cells[3])[depth * 7] = get_wall_type(row,col,shift_ahead) |
+         get_maze_cell(row,col) & 0x60;
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    g_view_cells[depth * 7 + 4] = (byte)(get_maze_cell(row,col)) & 0x60 | (byte)(get_wall_type_flagged(row,col,shift_ahead));
+    (&g_view_cells[4])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+         get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      g_view_cells[depth * 7 + 4] = (byte)wall;
+      (&g_view_cells[4])[depth * 7] = wall;
     }
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    g_view_cells[depth * 7 + 5] = (byte)(get_maze_cell(row,col)) & 0x60 | (byte)(get_wall_type_flagged(row,col,shift_ahead));
+    (&g_view_cells[5])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+         get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      g_view_cells[depth * 7 + 5] = (byte)wall;
+      (&g_view_cells[5])[depth * 7] = wall;
     }
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    g_view_cells[depth * 7 + 6] = (byte)(get_maze_cell(row,col)) & 0x60 | (byte)(get_wall_type_flagged(row,col,shift_ahead));
+    (&g_view_cells[6])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+         get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      g_view_cells[depth * 7 + 6] = (byte)wall;
+      (&g_view_cells[6])[depth * 7] = wall;
     }
     row = wrap_maze_coord(row + dy * 3);
-    col = wrap_maze_coord(col + dx * -3);
+    col = wrap_maze_coord(col - dx * 3);
     row = wrap_maze_coord(row + dx);
     col = wrap_maze_coord(col + dy);
   }

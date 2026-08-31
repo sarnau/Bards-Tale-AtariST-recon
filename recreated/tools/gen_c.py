@@ -2239,6 +2239,82 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # One local does the work of three.  wall at -0x8 holds the ahead-wall
+    # ORed with the cell's feature bits -- or.w D0w,(-0x8,A6) is the |= --
+    # and the left store is an assignment tested in place, move.b D0b,(A3)
+    # then bne, with the zero arm recomputing the subscript into scratch A0.
+    # The middle and right cells are one expression each: the compiler holds
+    # the subscript in A3 across both calls and the masked cell in D3 across
+    # the second, which is the whole of the movem -- neither is a register
+    # variable the source named.  ahead and cell never existed.
+    """void draw_dungeon_view(short dx,short dy,BT_WALL_DIR shift_left,BT_WALL_DIR shift_ahead,
+                      BT_WALL_DIR shift_right)""": """void draw_dungeon_view(short dx,short dy,BT_WALL_DIR shift_left,BT_WALL_DIR shift_ahead,
+                      BT_WALL_DIR shift_right)
+
+{
+  short depth;
+  short row;
+  short col;
+  BT_WALL_TYPE wall;
+  
+  row = g_party_row;
+  col = g_party_col;
+  for (depth = 0; depth < 5; depth++) {
+    row = wrap_maze_coord(row + dy * 3);
+    col = wrap_maze_coord(col - dx * 3);
+    wall = get_wall_type_flagged(row,col,shift_ahead);
+    wall |= get_maze_cell(row,col) & 0x60;
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    if (((&g_view_cells[0])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
+      (&g_view_cells[0])[depth * 7] = wall;
+    }
+    wall = get_wall_type_flagged(row,col,shift_ahead);
+    wall |= get_maze_cell(row,col) & 0x60;
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    if (((&g_view_cells[1])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
+      (&g_view_cells[1])[depth * 7] = wall;
+    }
+    wall = get_wall_type_flagged(row,col,shift_ahead);
+    wall |= get_maze_cell(row,col) & 0x60;
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    if (((&g_view_cells[2])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
+      (&g_view_cells[2])[depth * 7] = wall;
+    }
+    (&g_view_cells[3])[depth * 7] = get_wall_type(row,col,shift_ahead) |
+         get_maze_cell(row,col) & 0x60;
+    wall = get_wall_type(row,col,shift_right);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    (&g_view_cells[4])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+         get_maze_cell(row,col) & 0x60;
+    if (wall != WALL_NONE) {
+      (&g_view_cells[4])[depth * 7] = wall;
+    }
+    wall = get_wall_type(row,col,shift_right);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    (&g_view_cells[5])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+         get_maze_cell(row,col) & 0x60;
+    if (wall != WALL_NONE) {
+      (&g_view_cells[5])[depth * 7] = wall;
+    }
+    wall = get_wall_type(row,col,shift_right);
+    row = wrap_maze_coord(row - dy);
+    col = wrap_maze_coord(col + dx);
+    (&g_view_cells[6])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+         get_maze_cell(row,col) & 0x60;
+    if (wall != WALL_NONE) {
+      (&g_view_cells[6])[depth * 7] = wall;
+    }
+    row = wrap_maze_coord(row + dy * 3);
+    col = wrap_maze_coord(col - dx * 3);
+    row = wrap_maze_coord(row + dx);
+    col = wrap_maze_coord(col + dy);
+  }
+}""",
     # The whole of it flat, each arm at its dispatch target's address:
     # examine at 0x1f994, disarm at 0x1fa92, open at 0x1fbc6 falling into the
     # trap-fire at 0x1fc26, trap-zap inline at 0x1f8ee, leave a stub at
@@ -4469,6 +4545,8 @@ def dungeon_view_walk(text):
     a = text.index(sig)
     b = re.compile(r"^\}$", re.M).search(text, a).end()
     body = text[a:b]
+    if "  short row0;\n" not in body:
+        return text                  # the WHOLE replacement has superseded this
     for decl in ("  short col0;\n", "  short row0;\n"):
         assert decl in body, "draw_dungeon_view: no %r" % decl.strip()
         body = body.replace(decl, "", 1)
