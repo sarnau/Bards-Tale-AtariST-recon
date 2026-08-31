@@ -2211,6 +2211,30 @@ WHOLE = {
   }
   redraw_status_area2();
 }""",
+    # Four bytes of frame and only -0x2 ever touched: the original declared a
+    # second local and read it nowhere.  That is the same habit the decompiler
+    # preserved in check_xp_threshold and adventurers_guild_menu, where an
+    # `unused` survived because it had a slot of its own; here it dropped one.
+    # With it back this function is the program instruction for instruction.
+    "BOOL16 prompt_yes_no(void)": """BOOL16 prompt_yes_no(void)
+
+{
+  BT_INPUT key;
+  BOOL16 unused;
+  
+  print_string("\\nYes\\nNo");
+  do {
+    set_valid_choices(g_text_row - 1,g_text_row);
+    key = wait_for_input();
+    clear_valid_choices();
+    if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
+      clear_requester();
+      return TRUE;
+    }
+  } while ((key != INPUT_N) && ((BT_INPUT)(g_text_row + INPUT_MENU_1) != key));
+  clear_requester();
+  return FALSE;
+}""",
     # Each arm returns.  The program has moveq -1 / bra and clr.w D0 at the
     # exit with no slot between them, so there is no result to hold.
     "short mouse_in_area(void)": """short mouse_in_area(void)

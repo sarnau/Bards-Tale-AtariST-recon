@@ -2955,6 +2955,7 @@ BOOL16 prompt_yes_no(void)
 
 {
   BT_INPUT key;
+  BOOL16 unused;
   
   print_string("\nYes\nNo");
   do {
