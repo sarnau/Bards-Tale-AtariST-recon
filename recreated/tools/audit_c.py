@@ -92,6 +92,34 @@ def instruction_defects(where):
     return size, args
 
 
+def alignment(where):
+    """Instructions in step with the program, over all of them at once.
+
+    The exact-match count is a hard threshold: one clr.l against a moveq and a
+    function of two hundred instructions counts for nothing.  This says how
+    much of the program the sources actually reproduce, which is the number
+    that moves when a type is corrected in the middle of a long routine."""
+    import difflib
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import verify_c as v
+    addr = v.addresses()
+    prog = ours = same = 0
+    for f in sorted(pathlib.Path(where).glob("*.s")):
+        for name, body in v.mwc_functions(f).items():
+            a = addr.get(name)
+            src = v.ACACHE / ("%08x.s" % a) if a else None
+            if not src or not src.exists():
+                continue
+            P = [v.norm_program(l.split(":", 1)[1])
+                 for l in src.read_text().splitlines() if ":" in l and l.strip()]
+            M = [v.norm_mwc(l) for l in body]
+            sm = difflib.SequenceMatcher(a=P, b=M, autojunk=False)
+            prog += len(P)
+            ours += len(M)
+            same += sum(o[2] - o[1] for o in sm.get_opcodes() if o[0] == "equal")
+    return prog, ours, same
+
+
 def main():
     load_sizes()
     kinds = collections.Counter()
@@ -144,6 +172,9 @@ def main():
         if named[k]:
             print("\n%s:\n  %s" % (k, ", ".join(sorted(named[k]))))
     if len(sys.argv) > 1:
+        prog, ours, same = alignment(sys.argv[1])
+        print("\n%d of the program's %d instructions are reproduced in step (%.1f%%);"
+              "\nwe emit %d." % (same, prog, 100.0 * same / prog, ours))
         size, args = instruction_defects(sys.argv[1])
         print("\nwidths that still differ, which the frame does not show.  Both of"
           "\nthese are a register the program's compiler used and this one did"

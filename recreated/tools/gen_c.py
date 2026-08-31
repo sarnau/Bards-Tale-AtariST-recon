@@ -1104,6 +1104,18 @@ GLOBAL_TYPE = {
     # program has nothing at all.
     "g_eff_party_ac": ("signed char g_eff_party_ac", "byte g_eff_party_ac", None),
     "g_eff_freeze": ("signed char g_eff_freeze", "byte g_eff_freeze", None),
+    # The rest of them, found by sweeping every routine for the two idioms
+    # rather than one function at a time.  clr then move.b is a byte widened
+    # without a sign; move.b then ext.w is one widened with it, and the program
+    # never does both to the same global.
+    "g_eff_fear": ("signed char g_eff_fear", "byte g_eff_fear", None),
+    "g_eff_song_misc": ("signed char g_eff_song_misc", "byte g_eff_song_misc", None),
+    "g_eff_song_spell": ("signed char g_eff_song_spell", "byte g_eff_song_spell", None),
+    "g_eff_hit_bonus": ("signed char g_eff_hit_bonus", "byte g_eff_hit_bonus", None),
+    # And two the other way: declared unsigned here, sign-extended there, so
+    # the original spelled them char and MWC's plain char is signed.
+    "g_fExploring": ("byte g_fExploring", "char g_fExploring", None),
+    "g_bSquare_msg_shown": ("byte g_bSquare_msg_shown", "char g_bSquare_msg_shown", None),
     # Ghidra says byte[10] now -- ten gates -- and the export predates that.
     # Declared [128] it swallowed the four globals that follow it, and the C
     # reached the one at +10 by indexing past the end.
