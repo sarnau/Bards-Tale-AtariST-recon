@@ -75,7 +75,10 @@ def split_op(line):
 
 
 def regs(text):
-    return REGS.sub(lambda m: m.group(1).lower() + m.group(2), text).replace("a7", "sp")
+    # \b matters: 0x0002b208 contains an a7 that is not a register, and
+    # replacing it turns an address into 0x0002sp08.
+    return re.sub(r"\ba7\b", "sp",
+                  REGS.sub(lambda m: m.group(1).lower() + m.group(2), text))
 
 
 def norm_program(line):
