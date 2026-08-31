@@ -96,14 +96,14 @@ void load_font()
 void blit_glyph(x, y, text, spacing)
 register short x;
 short y;
-char *text;
+register char *text;
 long spacing;
 {
   register ushort *pOff;
   register ushort srcx;
   ushort glyph;
   register FONT_HDR *font;
-  register LINEA *lineav;
+  LINEA *lineav;
   
   lineav = linea_regs.pLa_vars;
   if (spacing == 0) {

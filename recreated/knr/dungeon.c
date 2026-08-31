@@ -1290,7 +1290,7 @@ LAB_000273fa:
    bit keeps the text out of a plain strings dump of the data files. */
 
 void print_obfuscated_message(msg)
-byte *msg;
+register byte *msg;
 {
   register byte ch;
   register byte *pDst;

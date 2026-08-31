@@ -1685,13 +1685,11 @@ LAB_000122d2:
 void clear_to_end_of_line(char *str,short len)
 
 {
-  LINEA *linea;
+  long pattern;
   ushort row;
   short i;
-  short pattern [2];
   
-  pattern[0] = -1;
-  pattern[1] = -1;
+  pattern = -1;
   g_text_col = 0;
   g_text_x = 0;
   mouse_visibility(FALSE);
@@ -1707,12 +1705,11 @@ void clear_to_end_of_line(char *str,short len)
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
   (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = pattern;
+  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
-  linea = linea_regs.pLa_vars;
   (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect(linea);
+  linea_fill_rect();
   print_char(0x5f);
   mouse_visibility(TRUE);
 }

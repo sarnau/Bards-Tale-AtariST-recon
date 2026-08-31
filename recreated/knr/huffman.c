@@ -128,7 +128,7 @@ register long count;
    Nodes come from the g_huff_nodes pool via huffman_alloc_node. */
 
 void build_huffman_tree(node)
-HUFF_NODE *node;
+register HUFF_NODE *node;
 {
   
   if ((huffman_read_bit()) == FALSE) {

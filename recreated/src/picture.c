@@ -227,14 +227,11 @@ void step_icon_anim(void)
 void draw_picture_by_name(char *name)
 
 {
-  char ch;
-  LINEA *linea;
-  short pattern [2];
-  byte unused;
   short i;
+  byte unused;
+  long pattern;
   
-  pattern[0] = -1;
-  pattern[1] = -1;
+  pattern = -1;
   unused = 0;
   mouse_visibility(FALSE);
   (linea_regs.pLa_vars)->nX1 = 0x12;
@@ -245,12 +242,11 @@ void draw_picture_by_name(char *name)
   (linea_regs.pLa_vars)->nColbit1 = 0;
   (linea_regs.pLa_vars)->nColbit2 = 0;
   (linea_regs.pLa_vars)->nColbit3 = 0;
-  (linea_regs.pLa_vars)->pPatptr = pattern;
+  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
-  linea = linea_regs.pLa_vars;
   (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect(linea);
+  linea_fill_rect();
   for (i = 0; i < 16; i = i + 1) {
     if (*name == '^') {
       if (g_fPlural == 0) {
@@ -271,14 +267,10 @@ void draw_picture_by_name(char *name)
           i = i + 1;
         }
       }
+      name = name + 1;
       i = i + -1;
     }
-    else {
-      ch = *name;
-      g_title_element.pText[i] = ch;
-      if (ch == '\0') break;
-    }
-    name = name + 1;
+    else if ((g_title_element.pText[i] = *name++) == '\0') break;
   }
   g_title_element.pText[i] = '\0';
   draw_element_list(&g_title_element,(short)(i * -6 + 0x66) >> 1,0);
@@ -558,15 +550,13 @@ void clear_choice_bit(short bit)
 short speed_slider_dialog(void)
 
 {
-  LINEA *linea;
+  long pattern;
   short handle;
   short col;
   ushort row;
   BT_INPUT key;
-  short pattern [2];
   
-  pattern[0] = -1;
-  pattern[1] = -1;
+  pattern = -1;
   g_fModal_dialog = TRUE;
   draw_status_strip();
   g_view_flag2 = TRUE;
@@ -629,12 +619,11 @@ short speed_slider_dialog(void)
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 0;
   (linea_regs.pLa_vars)->nColbit3 = 0;
-  (linea_regs.pLa_vars)->pPatptr = pattern;
+  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
-  linea = linea_regs.pLa_vars;
   (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect(linea);
+  linea_fill_rect();
   mouse_visibility(TRUE);
   g_fModal_dialog = FALSE;
   redraw_screen();

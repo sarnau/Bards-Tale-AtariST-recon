@@ -433,9 +433,9 @@ LAB_0001c570:
 /* ---- memcmp  0001C70E ---- */
 
 short memcmp(a, b, n)
-char *a;
-char *b;
-long n;
+register char *a;
+register char *b;
+register long n;
 {
   register long at;
   

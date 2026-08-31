@@ -719,14 +719,16 @@ ushort mask;
 
 void monsters_advance()
 {
+  short hd;
+  short hdPrev;
   short group;
   
   for (group = 3; 0 < group; group = group + -1) {
     if (g_monster_group_count[group] != 0) {
-      if (((g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f) <=
-           (g_monster_hd[g_monster_group_type[group]] & 0x1f)) &&
-         (((g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f) !=
-           (g_monster_hd[g_monster_group_type[group]] & 0x1f) ||
+      hd = g_monster_hd[g_monster_group_type[group]] & 0x1f;
+      hdPrev = g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f;
+      if ((hdPrev <= hd) &&
+         ((hdPrev != hd ||
           (g_monster_group_count[(short)(group + -1)] <= g_monster_group_count[group])))) {
         memswap(g_monster_hp + group * 100,g_monster_hp + (short)(group + -1) * 100,99);
         memswap(g_monster_group_count + group,g_monster_group_count + (short)(group + -1),1);
@@ -1294,9 +1296,9 @@ LAB_00015acc:
 /* ---- memswap  00015B48 ---- */
 
 void memswap(a, b, n)
-byte *a;
-byte *b;
-short n;
+register byte *a;
+register byte *b;
+register short n;
 {
   register byte t;
   register short at;
@@ -3691,7 +3693,7 @@ short prompt_name_input()
 /* ---- strlen  0001965E ---- */
 
 short strlen(s)
-char *s;
+register char *s;
 {
   register short n;
   

@@ -1078,11 +1078,9 @@ void newline(void)
 void clear_requester(void)
 
 {
-  LINEA *linea;
-  short pattern [2];
+  long pattern;
   
-  pattern[0] = -1;
-  pattern[1] = -1;
+  pattern = -1;
   mouse_visibility(FALSE);
   (linea_regs.pLa_vars)->nX1 = 0xad;
   (linea_regs.pLa_vars)->nY1 = 0xf;
@@ -1092,12 +1090,11 @@ void clear_requester(void)
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
   (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = pattern;
+  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
-  linea = linea_regs.pLa_vars;
   (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect(linea);
+  linea_fill_rect();
   mouse_visibility(TRUE);
   g_text_row = 0;
   g_text_col = 0;
@@ -1110,12 +1107,10 @@ void clear_requester(void)
 void clear_text_run(short nchars)
 
 {
+  long pattern;
   short x;
-  LINEA *linea;
-  short pattern [2];
   
-  pattern[0] = -1;
-  pattern[1] = -1;
+  pattern = -1;
   x = g_text_x + g_text_col * 6 + 0xb0;
   mouse_visibility(FALSE);
   (linea_regs.pLa_vars)->nX1 = x;
@@ -1126,12 +1121,11 @@ void clear_text_run(short nchars)
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
   (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = pattern;
+  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
-  linea = linea_regs.pLa_vars;
   (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect(linea);
+  linea_fill_rect();
   mouse_visibility(TRUE);
 }
 
@@ -1141,11 +1135,9 @@ void clear_text_run(short nchars)
 void clear_requester_body(void)
 
 {
-  LINEA *linea;
-  short pattern [2];
+  long pattern;
   
-  pattern[0] = -1;
-  pattern[1] = -1;
+  pattern = -1;
   mouse_visibility(FALSE);
   (linea_regs.pLa_vars)->nX1 = 0xad;
   (linea_regs.pLa_vars)->nY1 = 0xf;
@@ -1155,12 +1147,11 @@ void clear_requester_body(void)
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
   (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = pattern;
+  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
   (linea_regs.pLa_vars)->nPatmsk = 1;
   (linea_regs.pLa_vars)->nWmode = 0;
-  linea = linea_regs.pLa_vars;
   (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect(linea);
+  linea_fill_rect();
   mouse_visibility(TRUE);
   g_text_row = 0;
   g_text_col = 0;

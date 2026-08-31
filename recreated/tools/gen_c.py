@@ -563,6 +563,11 @@ SIG_OVERRIDE = {
     # It returns moveq #1 or clr.w D0 -- a word, not the long the decompiler
     # typed it.  Its one caller reads (short)item_slot, which agrees.
     "find_item_slot": "short find_item_slot(short party_slot, BT_ITEM item)",
+    # Seven call sites and not one of them pushes anything, nor moves the stack
+    # after: the line-A fill reads the variables it was just given and takes no
+    # argument at all.  Which makes the LINEA * local at every site Ghidra's,
+    # not the program's -- there is no store to match it.
+    "linea_fill_rect": "void linea_fill_rect(void)",
     # tst.w -0x30(A6) / bne into the body, and the fall-through is clr.w D0 /
     # bra to the unlk.  A void function has no reason to clear D0 on the way
     # out: the source returns 0 when nothing was under 18, and lets the other
@@ -2229,6 +2234,99 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # Three word locals, not one.  Both hit-dice figures are worked out once
+    # into -0x2 and -0x4 and then read twice each, which is what the two
+    # cmp.w against the same pair of slots are; the loop counter is at -0x6,
+    # last of the three and so last declared.
+    "void monsters_advance(void)": """void monsters_advance(void)
+
+{
+  short hd;
+  short hdPrev;
+  short group;
+  
+  for (group = 3; 0 < group; group = group + -1) {
+    if (g_monster_group_count[group] != 0) {
+      hd = g_monster_hd[g_monster_group_type[group]] & 0x1f;
+      hdPrev = g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f;
+      if ((hdPrev <= hd) &&
+         ((hdPrev != hd ||
+          (g_monster_group_count[(short)(group + -1)] <= g_monster_group_count[group])))) {
+        memswap(g_monster_hp + group * 100,g_monster_hp + (short)(group + -1) * 100,99);
+        memswap(g_monster_group_count + group,g_monster_group_count + (short)(group + -1),1);
+        memswap(g_monster_group_type + group,g_monster_group_type + (short)(group + -1),1);
+        memswap(g_group_summoned + group,g_group_summoned + (short)(group + -1),1);
+        print_string("The ");
+        g_fPlural = g_monster_group_count[(short)(group + -1)] - 1;
+        print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)(group + -1)] - 1)]);
+        print_string(" advance^s^^!");
+        scroll_delay(5);
+        print_string("\\n\\n");
+      }
+    }
+  }
+}""",
+    # movea.l (0x8,A6),A5 before anything else, and A5 is then the whole of how
+    # the string is walked: name is a register parameter.  The frame that is
+    # left is 8 bytes -- i at -0x2, the unused byte at -0x4, the pattern long
+    # at -0x8 -- so ch is not there either.
+    #
+    # move.b (A5)+,(A0) / bne is the store, the post-increment and the test at
+    # once, so the plain arm reads if ((pText[i] = *name++) == 0) break; and
+    # the tail name = name + 1 belongs to the other arm, ahead of its i--,
+    # which is the order the program does them in.
+    "void draw_picture_by_name(char *name)": """void draw_picture_by_name(char *name)
+
+{
+  short i;
+  byte unused;
+  long pattern;
+  
+  pattern = -1;
+  unused = 0;
+  mouse_visibility(FALSE);
+  (linea_regs.pLa_vars)->nX1 = 0x12;
+  (linea_regs.pLa_vars)->nY1 = 0x69;
+  (linea_regs.pLa_vars)->nX2 = 0x7f;
+  (linea_regs.pLa_vars)->nY2 = 0x71;
+  (linea_regs.pLa_vars)->nColbit0 = 0;
+  (linea_regs.pLa_vars)->nColbit1 = 0;
+  (linea_regs.pLa_vars)->nColbit2 = 0;
+  (linea_regs.pLa_vars)->nColbit3 = 0;
+  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
+  (linea_regs.pLa_vars)->nPatmsk = 1;
+  (linea_regs.pLa_vars)->nWmode = 0;
+  (linea_regs.pLa_vars)->nClip = 0;
+  linea_fill_rect();
+  for (i = 0; i < 16; i = i + 1) {
+    if (*name == '^') {
+      if (g_fPlural == 0) {
+        while ((name = name + 1, *name != '^' && (i < 0x10))) {
+          g_title_element.pText[i] = *name;
+          i = i + 1;
+        }
+        do {
+          name = name + 1;
+        } while (*name != '^');
+      }
+      else {
+        do {
+          name = name + 1;
+        } while (*name != '^');
+        while ((name = name + 1, *name != '^' && (i < 0x10))) {
+          g_title_element.pText[i] = *name;
+          i = i + 1;
+        }
+      }
+      name = name + 1;
+      i = i + -1;
+    }
+    else if ((g_title_element.pText[i] = *name++) == '\\0') break;
+  }
+  g_title_element.pText[i] = '\\0';
+  draw_element_list(&g_title_element,(short)(i * -6 + 0x66) >> 1,0);
+  mouse_visibility(TRUE);
+}""",
     # Five registers, and only two of them are locals: d7, d6 and d5 are the
     # three parameters, copied in before anything else, which is what a
     # register parameter looks like.  So tick and fPlain are not locals that
@@ -2683,6 +2781,47 @@ def check_late_used():
     dead = [old for old, _ in LATE if old not in LATE_SEEN]
     assert not dead, "%d late fixups never matched:\n%s" % (
         len(dead), "\n".join("  " + repr(d[:90]) for d in dead))
+
+
+LINEA_SEEN = []
+
+
+def drop_linea_local(text):
+    """The LINEA * that only ever reaches linea_fill_rect, which wants nothing."""
+    if "linea_fill_rect(linea)" not in text:
+        return text
+    n = len(re.findall(r"\blinea\b", blank_comments(text)))
+    calls = text.count("linea_fill_rect(linea)")
+    assert n == calls * 3, "linea is used for something else: %d names, %d calls" % (n, calls)
+    text = text.replace("linea_fill_rect(linea)", "linea_fill_rect()")
+    text = re.sub(r"^  LINEA \*linea;\n", "", text, flags=re.M)
+    text = re.sub(r"^ *linea = linea_regs\.pLa_vars;\n", "", text, flags=re.M)
+    LINEA_SEEN.append(calls)
+    return text
+
+
+PATTERN_SEEN = []
+
+
+def linea_pattern(text):
+    """The fill pattern is one long, not two shorts.
+
+    Every one of the seven is written moveq #-1 / move.l, a single store into a
+    single slot, where two shorts would be two moveq / move.w pairs.  Six of the
+    seven have it at -0x4, so it is the first thing declared as well."""
+    if "pattern[0] = -1;" not in text:
+        return text
+    n = text.count("pattern[0] = -1;")
+    text = text.replace("  pattern[0] = -1;\n  pattern[1] = -1;\n", "  pattern = -1;\n")
+    text = text.replace("->pPatptr = pattern;", "->pPatptr = (short *)&pattern;")
+    text = re.sub(r"^  short pattern \[2\];\n", "", text, flags=re.M)
+    # first declared, which is to say directly under the opening brace
+    text = re.sub(r"(?m)^\{\n(?=(?:  [A-Za-z_][^\n]*;\n|[ \t]*\n)*?  pattern = -1;)",
+                  "{\n  long pattern;\n", text)
+    assert text.count("long pattern;") == n, "the declaration did not land in %d of them" % (
+        n - text.count("long pattern;"))
+    PATTERN_SEEN.append(n)
+    return text
 
 
 WHOLE_SEEN = set()
@@ -4414,9 +4553,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return late_fixups(whole_functions(clean_wall_drawers(clean_monsters_attack_party(
+    return late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))
 
 
 
@@ -5596,7 +5735,9 @@ def program_registers(addr):
 # A register parameter is still passed on the stack -- the compiler copies it
 # into its register on entry, before anything else -- so the run of moves out
 # of 8(a6) and up, straight after the movem, is the list of them.
-PARAM_LOAD = re.compile(r"^[0-9a-f]+: move\.[bwl] \(0x[0-9a-f]+,A6\),(D[3-7]|A[3-5])[bwl]?\s*$")
+# movea, not move, when the parameter is a pointer: draw_picture_by_name
+# opens movea.l (0x8,A6),A5 and that is its name parameter.
+PARAM_LOAD = re.compile(r"^[0-9a-f]+: movea?\.[bwl] \(0x[0-9a-f]+,A6\),(D[3-7]|A[3-5])[bwl]?\s*$")
 
 
 def program_register_params(addr):

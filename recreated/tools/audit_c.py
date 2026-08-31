@@ -103,12 +103,13 @@ def alignment(where):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     import verify_c as v
     addr = v.addresses()
+    cut = truncated()
     prog = ours = same = 0
     for f in sorted(pathlib.Path(where).glob("*.s")):
         for name, body in v.mwc_functions(f).items():
             a = addr.get(name)
             src = v.ACACHE / ("%08x.s" % a) if a else None
-            if not src or not src.exists():
+            if not src or not src.exists() or a in cut:
                 continue
             P = [v.norm_program(l.split(":", 1)[1])
                  for l in src.read_text().splitlines() if ":" in l and l.strip()]
@@ -120,8 +121,31 @@ def alignment(where):
     return prog, ours, same
 
 
+def truncated():
+    import verify_c as v
+    """Functions whose cached disassembly stops before the next one begins.
+
+    Ghidra's disassemble_function follows the fall-through and stops at an
+    unconditional jump, so a function that ends by dispatching through a jump
+    table comes back without its case bodies.  adventurers_guild_menu loses 802
+    bytes that way -- about two hundred instructions -- and comparing what we
+    emit against what came back makes it look twice the size it is.  Counting
+    it would be measuring the oracle, not the C."""
+    files = sorted((int(f.stem, 16), f) for f in v.ACACHE.glob("*.s"))
+    starts = [a for a, _ in files]
+    out = set()
+    for i, (a, f) in enumerate(files):
+        lines = [l for l in f.read_text().splitlines() if l.strip()]
+        if not lines or i + 1 >= len(starts):
+            continue
+        if starts[i + 1] - int(lines[-1].split(":")[0], 16) > 16:
+            out.add(a)
+    return out
+
+
 def main():
     load_sizes()
+    cut = truncated()
     kinds = collections.Counter()
     named = collections.defaultdict(list)
     for f in sorted((ROOT / "knr").glob("*.c")):
@@ -132,6 +156,10 @@ def main():
             if not m:
                 continue
             at = int(m.group(2), 16)
+            if at in cut:
+                kinds["disassembly stops at a jump table; not measurable"] += 1
+                named["truncated"].append(m.group(1))
+                continue
             got = g.program_registers(at) or g.program_stack_only(at)
             if got is None:
                 continue
@@ -168,7 +196,7 @@ def main():
     src = sum(n for k, n in kinds.items() if k.startswith("SOURCE"))
     print("\n  %d are ours to fix, %d are the compiler's" %
           (src, kinds["version: 2.1.7 spilled what the original kept in a register"]))
-    for k in ("missing", "foldable", "unsized"):
+    for k in ("missing", "foldable", "unsized", "truncated"):
         if named[k]:
             print("\n%s:\n  %s" % (k, ", ".join(sorted(named[k]))))
     if len(sys.argv) > 1:

@@ -102,11 +102,9 @@ void show_panel(BT_PANEL panel)
 void redraw_panel(BT_PANEL panel)
 
 {
-  LINEA *linea;
-  short pattern [2];
+  long pattern;
   
-  pattern[0] = -1;
-  pattern[1] = -1;
+  pattern = -1;
   if (g_anPanel_active[(short)panel] != 0) {
     g_anPanel_active[(short)panel] = 0;
     mouse_visibility(FALSE);
@@ -119,12 +117,11 @@ void redraw_panel(BT_PANEL panel)
     (linea_regs.pLa_vars)->nColbit1 = 1;
     (linea_regs.pLa_vars)->nColbit2 = 0;
     (linea_regs.pLa_vars)->nColbit3 = 0;
-    (linea_regs.pLa_vars)->pPatptr = pattern;
+    (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
     (linea_regs.pLa_vars)->nPatmsk = 1;
     (linea_regs.pLa_vars)->nWmode = 0;
-    linea = linea_regs.pLa_vars;
     (linea_regs.pLa_vars)->nClip = 0;
-    linea_fill_rect(linea);
+    linea_fill_rect();
     mouse_visibility(TRUE);
   }
 }

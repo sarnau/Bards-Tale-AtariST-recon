@@ -2463,7 +2463,7 @@ long gemdos(GEMDOS_FN op, ...);          /* 0002B26A */
 long bios(BIOS_FN op, ...);              /* 0002B27A */
 long xbios(XBIOS_FN op, ...);            /* 0002B28A */
 void linea_init(void);                   /* 0002B29A */
-void linea_fill_rect(LINEA * linea);     /* 0002B2B0 */
+void linea_fill_rect(void);              /* 0002B2B0 */
 void linea_text_blt(LINEA * linea);      /* 0002B2B4 */
 void linea_show_mouse(void);             /* 0002B2B8 */
 void linea_hide_mouse(void);             /* 0002B2BC */
