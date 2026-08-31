@@ -117,7 +117,7 @@ short handle;
 /* ---- load_bpics_wrapper  0001E840 ---- */
 
 void load_bpics_wrapper(pic)
-BT_BPIC2 pic;
+short pic;
 {
   load_bpics(pic);
 }

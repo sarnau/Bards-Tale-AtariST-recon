@@ -297,9 +297,9 @@ short idx;
 {
   long at;
   
-  for (idx = idx - 1; (ushort)idx < (ushort)(g_dir_count - 1); idx++) {
+  for (idx--; (ushort)idx < (ushort)(g_dir_count - 1); idx++) {
     for (at = 0; at < 0x11; at++) {
-      g_dir_entries[idx].pName[at] = g_dir_entries[idx + 1].pName[at];
+      ((char (*)[17])g_dir_entries)[idx][at] = ((char (*)[17])g_dir_entries)[idx + 1][at];
     }
   }
   g_dir_count--;
@@ -383,8 +383,7 @@ void guild_add_members()
   }
   else {
     while ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0) {
-      ok = choose_dir_entry(&ent);
-      if (ok == 0) break;
+      if (choose_dir_entry(&ent) == 0) break;
       clear_requester();
       add_dir_entry_to_party(&ent);
     }

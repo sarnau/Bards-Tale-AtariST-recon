@@ -1535,7 +1535,7 @@ byte g_group_blind[4];
 byte g_slot_attr_bonus[7];
 byte g_view_cells[35];
 short g_nGem_hbox;
-CITY_VIEW_ROW g_city_view[5];
+byte g_city_view[5][3];
 byte g_monster_init[400];
 byte g_party_cast_spell[7];
 byte g_abBit_reverse[256];

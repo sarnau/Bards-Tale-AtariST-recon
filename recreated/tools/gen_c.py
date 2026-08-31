@@ -545,6 +545,10 @@ def globals_decls(gl, funcs):
 # wind_set's four value slots take either four shorts or one pointer split
 # across two of them, so the call sites do not all pass six arguments.
 SIG_OVERRIDE = {
+    # clr.w D0 before the rts: the song stopper answers with a zero.
+    "stop_bard_song": "short stop_bard_song(void)",
+    # move.w -2(a6),-(sp) with no mask: the picture argument is a word.
+    "load_bpics_wrapper": "void load_bpics_wrapper(short pic)",
     # Twelve bytes of arguments in four, not twelve in five.  The callee reads
     # 0x8 as a word, 0xa as a long pointer, 0xe as a long and 0x12 as a word,
     # and hands the last two straight to the printer -- which show_item_line
@@ -1109,6 +1113,9 @@ GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 # "ushort[8] pItems" where C writes "ushort pItems[8]".
 GLOBAL_TYPE = {
     # read move.b / ext.w straight into the unpack call: signed, no mask
+    # muls.w #3: the rows are three bytes apart, which no padded struct is.
+    "g_city_view": ("CITY_VIEW_ROW g_city_view[5]",
+                    "byte g_city_view[5][3]", None),
     "g_item_price_packed": ("const byte g_item_price_packed[128]",
                             "const char g_item_price_packed[128]", None),
     # addi.l #0x1d00,(0x3aa20).l -- the heap pointer is advanced in place, which
@@ -1316,6 +1323,8 @@ FIXUPS = [
     # The definitions as well: SIG_OVERRIDE reaches the prototype in bt.h, and
     # the definition comes from the decompiler's own text.
     ("void play_song_tune(BT_TUNE2 tune)", "void play_song_tune(BT_TUNE2 tune,short slot)"),
+    ("void stop_bard_song(void)", "short stop_bard_song(void)"),
+    ("void load_bpics_wrapper(BT_BPIC2 pic)", "void load_bpics_wrapper(short pic)"),
     ("void get_temple_name(short city_row)", "void get_temple_name(short city_row,short a2)"),
     ("short temple_healing(short a1)", "short temple_healing(short a1,short a2)"),
     # The call sites the signatures above belong to.  Each argument here is one
@@ -3348,8 +3357,8 @@ LAB_0001efe0:
       init -= g_characters[g_party_slot_to_char[party_slot]].wLevel;
     }
     for (n = 0; n < 8; n++) {
-      item = g_characters[g_party_slot_to_char[party_slot]].pItems[n];
-      if ((item != 0) && ((item & 0x8000) != 0)) {
+      if (((item = g_characters[g_party_slot_to_char[party_slot]].pItems[n]) != 0) &&
+         ((item & 0x8000) != 0)) {
         init -= g_level_bonus[item & 0xff] & 0xf;
       }
     }
@@ -3557,6 +3566,234 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    ("  g_nFont_height_m1 = g_pCur_font->wForm_height + -1;",
+     "  g_nFont_height_m1 = (short)g_pCur_font->wForm_height - 1;"),
+    ("""  item_index = prompt_which_item(party_slot);
+  if ((item_index == -1) ||
+     (item_id = g_characters[g_party_slot_to_char[party_slot]].pItems
+              [item_index], item_id == ITEMID_NONE)) {
+                    /* -1, for a cancelled prompt or an empty slot.  Shown as ~ITEMID_NONE in the
+                       decompiler, which is a rendering of moveq #$FF sign-extended, not a value
+                       from the enum. */
+    item_id = ~ITEMID_NONE;
+  }
+  else {
+                    /* get_item_price returns the price and the very next instruction is asr.l #1,
+                       so Garth pays exactly half, rounded down.  There is no confirmation step: the
+                       item is gone the moment it is chosen. */
+    price = get_item_price(item_id);
+    add_gold(party_slot,price >> 1);
+    unequip_item(item_index,party_slot);
+    g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
+    compact_inventory(party_slot);
+    redraw_status_area();
+                    /* Returns the id with the flags masked off.  garth_cmd_sell uses it to raise
+                       g_saved_items for that id, which is how a sold item joins the shop's stock.
+                        */
+    item_id = item_id & 0xff;
+  }
+  return item_id;
+}""",
+     """  item_index = prompt_which_item(party_slot);
+  if ((item_index == -1) ||
+     ((item_id = g_characters[g_party_slot_to_char[party_slot]].pItems
+               [item_index]) == ITEMID_NONE)) goto sell_none;                  /* get_item_price returns the price and the very next instruction is asr.l #1,
+                     so Garth pays exactly half, rounded down.  There is no confirmation step: the
+                     item is gone the moment it is chosen. */
+  price = get_item_price(item_id);
+  add_gold(party_slot,price >> 1);
+  unequip_item(item_index,party_slot);
+  g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
+  compact_inventory(party_slot);
+  redraw_status_area();
+                  /* Returns the id with the flags masked off.  garth_cmd_sell uses it to raise
+                     g_saved_items for that id, which is how a sold item joins the shop's stock.
+                      */
+  return item_id & 0xff;
+
+                  /* -1, for a cancelled prompt or an empty slot.  Shown as ~ITEMID_NONE in the
+                     decompiler, which is a rendering of moveq #$FF sign-extended, not a value
+                     from the enum. */
+sell_none:
+  return ~ITEMID_NONE;
+}"""),
+    # The second pass over the near-exact band.
+    ("""  if (10 < g_text_row++) {""",
+     """  if (11 <= g_text_row++) {"""),
+    ("""  for (i = 0; i < n; i = i + 1) {
+    *dst = *src;
+    src = src + 1;
+    dst = dst + 1;
+  }""",
+     """  for (i = 0; i < n; i = i + 1) {
+    *dst++ = *src++;
+  }"""),
+    ("""  do {
+    if (6 < g_current_actor) {
+      return FALSE;
+    }""",
+     """  do {
+    if (7 <= g_current_actor) break;"""),
+    ("""    g_current_actor = g_current_actor + 1;
+  } while( true );
+}""",
+     """    g_current_actor = g_current_actor + 1;
+  } while( true );
+  return FALSE;
+}"""),
+    ("""  if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] != 0) {
+    return 0;
+  }
+  g_characters[g_party_slot_to_char[party_slot]].pItems[7] = item;
+  unequip_item(7,party_slot);
+  compact_inventory(party_slot);
+  return 1;""",
+     """  if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] == 0) {
+    g_characters[g_party_slot_to_char[party_slot]].pItems[7] = item;
+    unequip_item(7,party_slot);
+    compact_inventory(party_slot);
+    return 1;
+  }
+  return 0;"""),
+    ("""  if (c == 10) {
+    newline();
+  }
+  else {
+    *g_cursor_element.pText = (char)c;
+    g_cursor_element.pText[1] = '\\0';""",
+     """  if (c != 10) {
+    *g_cursor_element.pText = c;
+    g_cursor_element.pText[1] = '\\0';"""),
+    ("""    advance_text_x(c);
+  }
+}""",
+     """    advance_text_x(c);
+  }
+  else {
+    newline();
+  }
+}"""),
+    ("""  BT_BPIC pic;
+  
+  pic = g_city_bg_pic[cell >> 3];
+  if (pic != BPIC_WARRIOR) {
+    load_bpics((short)(char)pic);
+    apply_time_of_day_color();
+  }
+  return (ushort)(pic != BPIC_WARRIOR);""",
+     """  char pic;
+  
+  if ((pic = g_city_bg_pic[cell >> 3]) == BPIC_WARRIOR) {
+    return FALSE;
+  }
+  load_bpics(pic);
+  apply_time_of_day_color();
+  return TRUE;"""),
+    ("""  BT_FACING facing;
+  
+  if (g_city_facing == 0) {
+    facing = FACE_NORTH;
+  }
+  else if (g_city_facing == 2) {
+    facing = FACE_SOUTH;
+  }
+  else if (g_city_facing == 1) {
+    facing = FACE_EAST;
+  }
+  else {
+    if (g_city_facing != 3) goto LAB_00025394;
+    facing = FACE_WEST;
+  }
+  update_compass_panel(facing);
+LAB_00025394:""",
+     """  if (g_city_facing == 0) {
+    update_compass_panel(FACE_NORTH);
+  }
+  else if (g_city_facing == 2) {
+    update_compass_panel(FACE_SOUTH);
+  }
+  else if (g_city_facing == 1) {
+    update_compass_panel(FACE_EAST);
+  }
+  else if (g_city_facing == 3) {
+    update_compass_panel(FACE_WEST);
+  }"""),
+    ("""  g_song_tune = (BT_TUNE)tune;
+  g_song_arg = (byte)bard_slot;
+  g_song_active = true;
+  g_fTune_oneshot = false;
+  g_song_tune_copy = g_song_tune;
+  play_song_tune(tune,bard_slot);""",
+     """  g_song_tune_copy = g_song_tune = tune;
+  g_song_arg = bard_slot;
+  g_song_active = true;
+  g_fTune_oneshot = false;
+  play_song_tune(tune,bard_slot);"""),
+    ("""    g_eff_song_ac = 0;
+    refresh_all_cast_rows();
+  }
+}""",
+     """    g_eff_song_ac = 0;
+    refresh_all_cast_rows();
+  }
+  return 0;
+}"""),
+    ("""      ok = choose_dir_entry(&entry);
+      if (ok == 0) break;""",
+     """      if (choose_dir_entry(&entry) == 0) break;"""),
+    ("""  BT_BPIC2 pic;
+  
+  if (g_monster_group_count[0] == 0) {""",
+     """  short pic;
+  
+  if (g_monster_group_count[0] == 0) {"""),
+    ("""    pic = (BT_BPIC2)g_portrait_by_type[g_monster_group_type[0]];""",
+     """    pic = g_portrait_by_type[g_monster_group_type[0]];"""),
+    ("""      load_bpics_wrapper(pic);""",
+     """      load_bpics_wrapper(pic & 0xff);"""),
+    ("""  for (index = index - 1; (ushort)index < (ushort)(g_dir_count - 1); index = index + 1) {
+    for (at = 0; at < 0x11; at = at + 1) {
+      g_dir_entries[index].pName[at] = g_dir_entries[index + 1].pName[at];
+    }
+  }""",
+     """  for (index--; (ushort)index < (ushort)(g_dir_count - 1); index = index + 1) {
+    for (at = 0; at < 0x11; at = at + 1) {
+      ((char (*)[17])g_dir_entries)[index][at] = ((char (*)[17])g_dir_entries)[index + 1][at];
+    }
+  }"""),
+    ("""  g_nMax_drive = _nflops + -1;""",
+     """  g_nMax_drive = (short)(_nflops - 1);"""),
+    ("""  for (group = 3; 0 < group; group = group + -1) {
+    if (g_monster_group_count[group] != 0) {
+      hd = g_monster_hd[g_monster_group_type[group]] & 0x1f;
+      hdPrev = g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f;
+      if ((hdPrev <= hd) &&
+         ((hdPrev != hd ||
+          (g_monster_group_count[(short)(group + -1)] <= g_monster_group_count[group])))) {
+        memswap(g_monster_hp + group * 100,g_monster_hp + (short)(group + -1) * 100,99);""",
+     """  group = 3;
+  while (0 < group) {
+    if (g_monster_group_count[group] == 0) goto next_group;
+    hd = g_monster_hd[g_monster_group_type[group]] & 0x1f;
+    hdPrev = g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f;
+    if (hdPrev <= hd) goto keep_group;
+next_group:
+    group--;
+    continue;
+keep_group:
+    if ((hdPrev != hd ||
+        (g_monster_group_count[(short)(group + -1)] <= g_monster_group_count[group]))) {
+      memswap(((byte (*)[100])g_monster_hp)[group],((byte (*)[100])g_monster_hp)[(short)(group + -1)],99);"""),
+    ("""        print_string("\\n\\n");
+      }
+    }
+  }
+}""",
+     """      print_string("\\n\\n");
+    }
+    goto next_group;
+  }
+}"""),
     # gem_init walks work_in with a post-increment in the subscript: the old
     # value indexes, the addq lands before the store's address is formed.
     ("""  while (i < 10) {
@@ -3692,7 +3929,6 @@ LAB_00026626:""",
      """  if ((chosen = choose_dir_entry(rec)) != 0) {"""),
     # A (byte) cast on a word local reads the low byte and masks; the plain
     # assignment is move.w then move.b, which is what the program has.
-    ("  g_song_tune = (BT_TUNE)tune;", "  g_song_tune = tune;"),
     ("""  g_random_target = (byte)slot;
   return slot;""",
      """  g_random_target = slot;
@@ -3863,6 +4099,16 @@ LAB_00026626:""",
     ("""    g_number_acc = ((ulong)((uint)(byte)(bVar2 - 0xb))) * ((ulong)(g_number_acc));""",
      """    g_number_acc = ((ulong)bVar2) * ((ulong)(g_number_acc));"""),
 ]
+
+
+def city_view_rows(text):
+    """g_city_view is five rows of three bytes: left, centre, right."""
+    if "g_city_view" not in text:
+        return text
+    for member, col in (("bLeft", 0), ("bCentre", 1), ("bRight", 2)):
+        text = re.sub(r"g_city_view\[((?:[^\[\]]|\[[^\]]*\])*?)\]\.%s" % member,
+                      r"g_city_view[\1][%d]" % col, text)
+    return text
 
 
 def late_fixups(text):
@@ -4968,7 +5214,7 @@ HEAP_SEEN = []
 
 def heap_bump(text):
     """The allocator's own idiom, which the void * had been hiding."""
-    text, n = HEAP_BUMP.subn(lambda m: "g_pHeap_next += %s;" % m.group(1), text)
+    text, n = HEAP_BUMP.subn(lambda m: "*(long *)&g_pHeap_next += %s;" % m.group(1), text)
     HEAP_SEEN.append(n)
     return text
 
@@ -6742,9 +6988,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(sign_tests(wait_input_timers(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(sign_tests(wait_input_timers(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(city_view_rows(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))))))))))
 
 
 

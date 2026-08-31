@@ -299,9 +299,9 @@ void delete_dir_entry(short index)
 {
   long at;
   
-  for (index = index - 1; (ushort)index < (ushort)(g_dir_count - 1); index++) {
+  for (index--; (ushort)index < (ushort)(g_dir_count - 1); index++) {
     for (at = 0; at < 0x11; at++) {
-      g_dir_entries[index].pName[at] = g_dir_entries[index + 1].pName[at];
+      ((char (*)[17])g_dir_entries)[index][at] = ((char (*)[17])g_dir_entries)[index + 1][at];
     }
   }
   g_dir_count--;
@@ -386,8 +386,7 @@ void guild_add_members(void)
   }
   else {
     while ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0) {
-      ok = choose_dir_entry(&entry);
-      if (ok == 0) break;
+      if (choose_dir_entry(&entry) == 0) break;
       clear_requester();
       add_dir_entry_to_party(&entry);
     }

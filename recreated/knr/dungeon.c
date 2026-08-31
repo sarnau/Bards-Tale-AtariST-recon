@@ -2760,9 +2760,7 @@ BT_ITEM item_id;
   
   g_current_actor = 1;
   do {
-    if (6 < g_current_actor) {
-      return FALSE;
-    }
+    if (7 <= g_current_actor) break;
     for (at = 0; at < 8; at++) {
       if ((g_characters[g_party_slot_to_char[g_current_actor]].pItems
            [at] & 0xff) == item_id) {
@@ -2771,6 +2769,7 @@ BT_ITEM item_id;
     }
     g_current_actor++;
   } while( true );
+  return FALSE;
 }
 
 

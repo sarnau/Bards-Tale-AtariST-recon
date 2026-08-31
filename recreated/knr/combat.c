@@ -699,14 +699,19 @@ void monsters_advance()
   short hdPrev;
   short group;
   
-  for (group = 3; 0 < group; group--) {
-    if (g_monster_group_count[group] != 0) {
-      hd = g_monster_hd[g_monster_group_type[group]] & 0x1f;
-      hdPrev = g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f;
-      if ((hdPrev <= hd) &&
-         ((hdPrev != hd ||
-          (g_monster_group_count[(short)(group + -1)] <= g_monster_group_count[group])))) {
-        memswap(g_monster_hp + group * 100,g_monster_hp + (short)(group + -1) * 100,99);
+  group = 3;
+  while (0 < group) {
+    if (g_monster_group_count[group] == 0) goto next_group;
+    hd = g_monster_hd[g_monster_group_type[group]] & 0x1f;
+    hdPrev = g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f;
+    if (hdPrev <= hd) goto keep_group;
+next_group:
+    group--;
+    continue;
+keep_group:
+    if ((hdPrev != hd ||
+        (g_monster_group_count[(short)(group + -1)] <= g_monster_group_count[group]))) {
+      memswap(((byte (*)[100])g_monster_hp)[group],((byte (*)[100])g_monster_hp)[(short)(group + -1)],99);
         memswap(g_monster_group_count + group,g_monster_group_count + (short)(group + -1),1);
         memswap(g_monster_group_type + group,g_monster_group_type + (short)(group + -1),1);
         memswap(g_group_summoned + group,g_group_summoned + (short)(group + -1),1);
@@ -715,9 +720,9 @@ void monsters_advance()
         print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)(group + -1)] - 1)]);
         print_string(" advance^s^^!");
         scroll_delay(5);
-        print_string("\n\n");
-      }
+      print_string("\n\n");
     }
+    goto next_group;
   }
 }
 
@@ -1840,7 +1845,7 @@ void print_actor_name()
 
 void show_party_picture()
 {
-  BT_BPIC2 pic;
+  short pic;
   
   if (g_monster_group_count[0] == 0) {
     if (g_combat_picture != 0) {
@@ -1852,9 +1857,9 @@ void show_party_picture()
   else {
     g_fPlural = g_monster_group_count[0] - 1;
     draw_picture_by_name(g_monster_name_ptrs[(ushort)(g_monster_group_type[0] - 1)]);
-    pic = (BT_BPIC2)g_portrait_by_type[g_monster_group_type[0]];
+    pic = g_portrait_by_type[g_monster_group_type[0]];
     if (g_combat_picture != (short)pic) {
-      load_bpics_wrapper(pic);
+      load_bpics_wrapper(pic & 0xff);
     }
     g_combat_picture = (long)(short)pic;
   }
@@ -3994,9 +3999,7 @@ short n;
   short i;
   
   for (i = 0; i < n; i++) {
-    *dst = *src;
-    src++;
-    dst++;
+    *dst++ = *src++;
   }
 }
 

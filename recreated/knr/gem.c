@@ -398,7 +398,7 @@ void load_icons_and_cursor()
   g_pHz200 = &_hz_200;
                     /* long Super(char *stack)   [GEMDOS $20] */
   g_pSuper_ssp = (char *)Super(0x0);
-  g_nMax_drive = _nflops + -1;
+  g_nMax_drive = (short)(_nflops - 1);
   *pConterm = 2;
                     /* long Super(char *stack)   [GEMDOS $20] */
   Super(g_pSuper_ssp);
@@ -426,7 +426,7 @@ void load_icons_and_cursor()
   (linea_regs.pLa_vars)->nSourcey = 0;
   (linea_regs.pLa_vars)->nDely = g_pCur_font->wForm_height;
   g_font_max_width = g_pCur_font->wMax_char_width;
-  g_nFont_height_m1 = g_pCur_font->wForm_height + -1;
+  g_nFont_height_m1 = (short)g_pCur_font->wForm_height - 1;
   (linea_regs.pLa_vars)->nColbit0 = 1;
   (linea_regs.pLa_vars)->nColbit1 = 0;
   (linea_regs.pLa_vars)->nColbit2 = 0;
@@ -440,9 +440,9 @@ void load_icons_and_cursor()
                     /* char * Physbase(void)   [XBIOS $02] */
   g_screen_base = Physbase();
   g_pControlp_data = g_pHeap_next;
-  g_pHeap_next += 0x1d00;
+  *(long *)&g_pHeap_next += 0x1d00;
   g_pPanel_icons = (byte *)g_pHeap_next;
-  g_pHeap_next += 0x36b0;
+  *(long *)&g_pHeap_next += 0x36b0;
   i = 0;
   do {
     bbyte = 0;

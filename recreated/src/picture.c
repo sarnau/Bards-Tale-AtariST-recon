@@ -120,7 +120,7 @@ void draw_city_scene(short handle)
 
 /* ---- load_bpics_wrapper  0001E840 ---- */
 
-void load_bpics_wrapper(BT_BPIC2 pic)
+void load_bpics_wrapper(short pic)
 
 {
   load_bpics(pic);

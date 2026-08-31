@@ -2041,7 +2041,7 @@ extern byte g_group_blind[4];
 extern byte g_slot_attr_bonus[7];
 extern byte g_view_cells[35];
 extern short g_nGem_hbox;
-extern CITY_VIEW_ROW g_city_view[5];
+extern byte g_city_view[5][3];
 extern byte g_monster_init[400];
 extern byte g_party_cast_spell[7];
 extern byte g_abBit_reverse[256];
@@ -2127,7 +2127,7 @@ void start_tune(); /* 00012D34 */
 void play_song_tune(); /* 00012D5E */
 void start_bard_song(); /* 00012D84 */
 void stop_song();                    /* 00012DD2 */
-void stop_bard_song();               /* 00012DE6 */
+short stop_bard_song();              /* 00012DE6 */
 short iabs();                     /* 00012E56 */
 short restore_scroll_speed();        /* 00012E70 */
 short scroll_delay();         /* 00012E96 */
@@ -2307,7 +2307,7 @@ void reorder_party_by_status();      /* 0001E516 */
 void move_status_to_back(); /* 0001E54E */
 void load_bpics();           /* 0001E67E */
 void draw_city_scene();      /* 0001E71C */
-void load_bpics_wrapper();   /* 0001E840 */
+void load_bpics_wrapper();      /* 0001E840 */
 void draw_icon_row();                /* 0001E854 */
 void step_icon_anim();               /* 0001E8FE */
 void draw_picture_by_name();  /* 0001EA12 */

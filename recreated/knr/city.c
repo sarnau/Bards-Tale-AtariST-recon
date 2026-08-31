@@ -982,28 +982,25 @@ short party_slot;
   
   item_index = prompt_which_item(party_slot);
   if ((item_index == -1) ||
-     (item_id = g_characters[g_party_slot_to_char[party_slot]].pItems
-              [item_index], item_id == ITEMID_NONE)) {
-                    /* -1, for a cancelled prompt or an empty slot.  Shown as ~ITEMID_NONE in the
-                       decompiler, which is a rendering of moveq #$FF sign-extended, not a value
-                       from the enum. */
-    item_id = ~ITEMID_NONE;
-  }
-  else {
-                    /* get_item_price returns the price and the very next instruction is asr.l #1,
-                       so Garth pays exactly half, rounded down.  There is no confirmation step: the
-                       item is gone the moment it is chosen. */
-    add_gold(party_slot,(long)((get_item_price(item_id)) >> 1));
-    unequip_item(item_index,party_slot);
-    g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
-    compact_inventory(party_slot);
-    redraw_status_area();
-                    /* Returns the id with the flags masked off.  garth_cmd_sell uses it to raise
-                       g_saved_items for that id, which is how a sold item joins the shop's stock.
-                        */
-    item_id = item_id & 0xff;
-  }
-  return item_id;
+     ((item_id = g_characters[g_party_slot_to_char[party_slot]].pItems
+               [item_index]) == ITEMID_NONE)) goto sell_none;                  /* get_item_price returns the price and the very next instruction is asr.l #1,
+                     so Garth pays exactly half, rounded down.  There is no confirmation step: the
+                     item is gone the moment it is chosen. */
+  add_gold(party_slot,(long)((get_item_price(item_id)) >> 1));
+  unequip_item(item_index,party_slot);
+  g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
+  compact_inventory(party_slot);
+  redraw_status_area();
+                  /* Returns the id with the flags masked off.  garth_cmd_sell uses it to raise
+                     g_saved_items for that id, which is how a sold item joins the shop's stock.
+                      */
+  return item_id & 0xff;
+
+                  /* -1, for a cancelled prompt or an empty slot.  Shown as ~ITEMID_NONE in the
+                     decompiler, which is a rendering of moveq #$FF sign-extended, not a value
+                     from the enum. */
+sell_none:
+  return ~ITEMID_NONE;
 }
 
 

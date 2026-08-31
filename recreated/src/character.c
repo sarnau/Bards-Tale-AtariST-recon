@@ -84,14 +84,14 @@ short main(short argc,char **argv,char **envp)
   g_pView_buf = (void *)((long)g_pHeap_next + 90000);
   g_maze_data = (BT_MAZE *)((long)g_pHeap_next + 95320);
   g_pChant_data = (void *)((long)g_pHeap_next + 97368);
-  g_pHeap_next += 124368;
+  *(long *)&g_pHeap_next += 124368;
   fhandle = open_file_with_disk_prompt("stchant",DISK_PROGRAM);
   open_compressed_file(fhandle);
   huffman_decompress(g_pChant_data,27000);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   g_pYou_sample = g_pHeap_next;
-  g_pHeap_next += 16384;
+  *(long *)&g_pHeap_next += 16384;
   fhandle = open_file_with_disk_prompt("you",DISK_PROGRAM);
   open_compressed_file(fhandle);
   huffman_decompress(g_pYou_sample,0x3fff);
@@ -104,7 +104,7 @@ short main(short argc,char **argv,char **envp)
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   g_pDpics_data = g_pHeap_next;
-  g_pHeap_next += 22464;
+  *(long *)&g_pHeap_next += 22464;
   fhandle = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);
   open_compressed_file(fhandle);
   huffman_decompress(g_anDpics_header,0x14);
@@ -997,13 +997,13 @@ void give_item_to(short item_index,ushort from_slot)
 BOOL16 add_item_to_inventory(short party_slot,BT_ITEM item)
 
 {
-  if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] != 0) {
-    return 0;
+  if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] == 0) {
+    g_characters[g_party_slot_to_char[party_slot]].pItems[7] = item;
+    unequip_item(7,party_slot);
+    compact_inventory(party_slot);
+    return 1;
   }
-  g_characters[g_party_slot_to_char[party_slot]].pItems[7] = item;
-  unequip_item(7,party_slot);
-  compact_inventory(party_slot);
-  return 1;
+  return 0;
 }
 
 
@@ -2052,7 +2052,7 @@ void msg_attribute_increase(BT_ATTRIB attr)
 void start_tune(BT_TUNE2 tune,short slot)
 
 {
-  g_song_tune = tune;
+  g_song_tune = (BT_TUNE)tune;
   g_fTune_oneshot = true;
   play_song_tune(tune,slot);
 }
@@ -2077,11 +2077,10 @@ void start_bard_song(BT_TUNE2 tune,ushort bard_slot)
   if (g_song_active) {
     stop_bard_song();
   }
-  g_song_tune = tune;
-  g_song_arg = (byte)bard_slot;
+  g_song_tune_copy = g_song_tune = tune;
+  g_song_arg = bard_slot;
   g_song_active = true;
   g_fTune_oneshot = false;
-  g_song_tune_copy = g_song_tune;
   play_song_tune(tune,bard_slot);
 }
 
@@ -2098,7 +2097,7 @@ void stop_song(void)
 
 /* ---- stop_bard_song  00012DE6 ---- */
 
-void stop_bard_song(void)
+short stop_bard_song(void)
 
 {
   stop_song();
@@ -2116,6 +2115,7 @@ void stop_bard_song(void)
     g_eff_song_ac = 0;
     refresh_all_cast_rows();
   }
+  return 0;
 }
 
 

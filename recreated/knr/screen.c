@@ -507,8 +507,8 @@ short party_slot;
       init -= g_characters[g_party_slot_to_char[party_slot]].wLevel;
     }
     for (n = 0; n < 8; n++) {
-      item = g_characters[g_party_slot_to_char[party_slot]].pItems[n];
-      if ((item != 0) && ((item & 0x8000) != 0)) {
+      if (((item = g_characters[g_party_slot_to_char[party_slot]].pItems[n]) != 0) &&
+         ((item & 0x8000) != 0)) {
         init -= g_level_bonus[item & 0xff] & 0xf;
       }
     }
@@ -799,14 +799,14 @@ void set_scroll_delay()
 void print_char(c)
 short c;
 {
-  if (c == 10) {
-    newline();
-  }
-  else {
-    *g_cursor_element.pText = (char)c;
+  if (c != 10) {
+    *g_cursor_element.pText = c;
     g_cursor_element.pText[1] = '\0';
     draw_element_list(&g_cursor_element,g_text_x + g_text_col++ * 6,g_text_row << 3);
     advance_text_x(c);
+  }
+  else {
+    newline();
   }
 }
 
@@ -1003,7 +1003,7 @@ char *str;
 void newline()
 {
   g_text_col = 0;
-  if (10 < g_text_row++) {
+  if (11 <= g_text_row++) {
     set_scroll_delay();
     g_text_row = 11;
   }
