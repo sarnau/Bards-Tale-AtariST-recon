@@ -2239,6 +2239,78 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # One word of frame, and it is the masked power: andi.w #0x7f / move.w
+    # D0w,(-0x2,A6) / cmpi.w #0x30 -- the test reads the slot, not the
+    # register.  The roll has no slot; Random's answer is tested where it
+    # lands.  Ghidra named the roll and folded the power, the exact opposite
+    # of what the program keeps.
+    "void maybe_break_item(ushort item_index)": """void maybe_break_item(ushort item_index)
+
+{
+  short power;
+  
+  power = g_item_power_by_id
+          [g_characters[g_party_slot_to_char[g_caster_slot]].
+           pItems[item_index] & 0xff] & 0x7f;
+                    /* The survival roll for everything else: one chance in 64, Random() & 0x3F ==
+                       1.  Note it tests for exactly 1, not for zero, which makes no difference to
+                       the odds but is the sort of thing worth reading twice. */
+                    /* long Random(void)   [XBIOS $11] */
+  if ((0x2f < power) || ((Random() & 0x3f) == 1)) {
+                    /* remove_item_at.  Reached either by the masked power being 48 or more --
+                       always -- or by losing the one-in-64 roll. */
+    remove_item_at(item_index);
+  }
+}""",
+    # Sixteen bytes: the counter at -0x2, two walking pointers at -0x6 and
+    # -0xa, the checksum byte at -0xc and the running sum long at -0x10.  The
+    # four sum bytes are not stored through pDst with subscripts: the program
+    # walks pSrc over its own sum -- lea (-0x10,A6) into the source pointer,
+    # then four copy-and-eor steps in a row, each move.b (A1),(A0) with both
+    # pointers bumped and the byte eor'd into -0xc.  So sum's address is
+    # taken, sum comes last so the four bytes sit at the frame's bottom, and
+    # the middle section is a second use of the same two pointers rather than
+    # pDst[0..3].
+    "void write_char_record(ushort handle,short index,byte *buf)": """void write_char_record(ushort handle,short index,byte *buf)
+
+{
+  short at;
+  byte *pSrc;
+  byte *pDst;
+  byte check;
+  uint sum;
+  
+  pSrc = buf;
+  pDst = g_record_buf;
+  sum = 0;
+  for (at = 0; at < 0x60; at++) {
+    sum += (uint)*pSrc;
+    *pDst++ = *pSrc++;
+  }
+  pSrc = (byte *)&sum;
+  check = *pSrc;
+  *pDst++ = *pSrc++;
+  check ^= *pSrc;
+  *pDst++ = *pSrc++;
+  check ^= *pSrc;
+  *pDst++ = *pSrc++;
+  check ^= *pSrc;
+  *pDst++ = *pSrc++;
+  pSrc = g_record_buf;
+  for (at = 0; at < 0x60; at++) {
+    *pSrc++ ^= (char)at * 3 ^ (byte)index ^ check;
+  }
+  if (g_fTamper_detected == FALSE) {
+                    /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
+    Fseek((long)index * 100, handle, 0);
+    do {
+                    /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
+      if (-1 < Fwrite(handle, 100, g_record_buf)) {
+        return;
+      }
+    } while (disk_error_retry() == FALSE);
+  }
+}""",
     # Each arm has its own jsr and its own four constants pushed straight to
     # the stack -- clr.w / moveq -1 / moveq -1 / clr.w and then the call -- so
     # the four direction shorts are not held anywhere between being chosen and

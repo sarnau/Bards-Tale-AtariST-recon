@@ -11,45 +11,41 @@
 void write_char_record(ushort handle,short index,byte *buf)
 
 {
-  long res;
-  BOOL16 retry;
-  uint sum;
-  byte *pDst;
-  byte *pSrc;
   short at;
+  byte *pSrc;
+  byte *pDst;
+  byte check;
+  uint sum;
   
   pSrc = buf;
   pDst = g_record_buf;
   sum = 0;
   for (at = 0; at < 0x60; at++) {
     sum += (uint)*pSrc;
-    *pDst = *pSrc;
-    pDst++;
-    pSrc++;
+    *pDst++ = *pSrc++;
   }
-  pDst[0] = (byte)(sum >> 24);
-  pDst[1] = (byte)(sum >> 16);
-  pDst[2] = (byte)(sum >> 8);
-  pDst[3] = (byte)sum;
+  pSrc = (byte *)&sum;
+  check = *pSrc;
+  *pDst++ = *pSrc++;
+  check ^= *pSrc;
+  *pDst++ = *pSrc++;
+  check ^= *pSrc;
+  *pDst++ = *pSrc++;
+  check ^= *pSrc;
+  *pDst++ = *pSrc++;
   pSrc = g_record_buf;
   for (at = 0; at < 0x60; at++) {
-    *pSrc = (char)at * 3 ^ (byte)index ^
-               (byte)sum ^ (byte)(sum >> 8) ^ (byte)(sum >> 16) ^
-               (byte)(sum >> 24) ^ *pSrc;
-    pSrc++;
+    *pSrc++ ^= (char)at * 3 ^ (byte)index ^ check;
   }
   if (g_fTamper_detected == FALSE) {
-    res = (long)index * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-    Fseek(res, handle, 0);
+    Fseek((long)index * 100, handle, 0);
     do {
-                    /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      res = Fwrite(handle, 100, g_record_buf);
-      if (-1 < res) {
+                    /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
+      if (-1 < Fwrite(handle, 100, g_record_buf)) {
         return;
       }
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+    } while (disk_error_retry() == FALSE);
   }
 }
 

@@ -4023,16 +4023,16 @@ short print_monster_groups(void)
 void maybe_break_item(ushort item_index)
 
 {
-  uint roll;
+  short power;
   
+  power = g_item_power_by_id
+          [g_characters[g_party_slot_to_char[g_caster_slot]].
+           pItems[item_index] & 0xff] & 0x7f;
                     /* The survival roll for everything else: one chance in 64, Random() & 0x3F ==
                        1.  Note it tests for exactly 1, not for zero, which makes no difference to
                        the odds but is the sort of thing worth reading twice. */
                     /* long Random(void)   [XBIOS $11] */
-  if ((0x2f < (g_item_power_by_id
-               [g_characters[g_party_slot_to_char[g_caster_slot]].
-                pItems[item_index] & 0xff] & 0x7f)) || (roll = Random(), (roll & 0x3f) == 1))
-  {
+  if ((0x2f < power) || ((Random() & 0x3f) == 1)) {
                     /* remove_item_at.  Reached either by the masked power being 48 or more --
                        always -- or by losing the one-in-64 roll. */
     remove_item_at(item_index);
