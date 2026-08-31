@@ -47,13 +47,13 @@
 
 short city_main_loop()
 {
+  short to_row;
+  short to_col;
+  BT_INPUT key;
+  short scratch;
   char *pcMsg;
   char *pcWhere;
-  short scratch;
-  BT_INPUT key;
   uint to_facing;
-  short to_col;
-  short to_row;
   
   restore_mouse_form();
   scratch = open_file_with_disk_prompt("city.pat",DISK_PICTURE);

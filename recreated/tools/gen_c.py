@@ -7757,6 +7757,22 @@ LOCAL_ORDER = {
     # load_dungeon_pics under D5/D6/D7: the handle at -0x2 and the filename
     # digit at -0x4; the offset long below is reserved and read back.
     "load_dungeon_pics": ("fh", "fname_char", "offset"),
+    # cast_spell under D3: the zeroed pair first, then the to-hit chain, the
+    # two armour classes, the effect word, and its two unpacked halves.
+    "cast_spell": ("bonus", "blow", "toHit", "casterAc", "targetAc", "effect"),
+    # city_main_loop: the walk target row and column off their globals, the
+    # key, and the scratch handle at the bottom.
+    "city_main_loop": ("to_row", "to_col", "key", "scratch"),
+    # roll_combat_initiative: dexterity less fourteen, the level halved, the
+    # group counter the loop leans on, the inner counter, the raw roll.
+    "roll_combat_initiative": ("dxBonus", "levelBonus", "group", "n", "raw"),
+    "load_citypics": ("fh", "i"),
+    # report_attack_damage keeps three bytes: the seen flag, the picture,
+    # and the halved race index.
+    "report_attack_damage": ("fSeen", "pic"),
+    # spell_apport_arcane: the three position words first -- the program
+    # stores them slot by slot -- then the loop counter and the key.
+    "spell_apport_arcane": ("pos", "at", "key"),
 }
 
 

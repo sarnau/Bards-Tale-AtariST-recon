@@ -800,16 +800,16 @@ LAB_00014b80:
 
 void roll_combat_initiative()
 {
-  byte hd;
   short dxBonus;
+  ushort levelBonus;
+  ushort group;
+  ushort n;
+  ushort raw;
+  byte hd;
   long roll;
   byte mInit;
-  ushort n;
   ushort slot;
-  ushort group;
-  ushort raw;
   ushort init;
-  ushort levelBonus;
   
   if (g_eff_blind == '\0') {
     slot = 1;
@@ -1665,18 +1665,18 @@ short a1;
 
 BOOL16 cast_spell()
 {
+  short bonus;
+  ushort blow;
+  short toHit;
+  short casterAc;
+  short targetAc;
+  ushort effect;
   ushort item;
   short roll;
-  short casterAc;
   ushort chance;
   uint rand;
   byte *pEffect;
-  short toHit;
-  short targetAc;
-  ushort effect;
   short stBonus;
-  short bonus;
-  ushort blow;
   
   g_monster_special = MATK_NONE;
   bonus = 0;
@@ -2631,11 +2631,11 @@ short spell_spectre_touch()
 
 short report_attack_damage()
 {
-  char *pcMsg;
   BOOL8 fSeen;
+  byte pic;
+  char *pcMsg;
   char **ppMsg;
   uint type;
-  byte pic;
   
   if ((g_current_actor == 0) && (g_caster_slot < 0x80)) {
     g_characters[g_party_slot_to_char[0]].status =
@@ -3272,13 +3272,13 @@ LAB_summon_group:
 
 short spell_apport_arcane()
 {
+  short pos [3];
+  short at;
+  BT_INPUT key;
   BOOL8 done;
   ushort a1;
-  BT_INPUT key;
   short step;
   short n;
-  short at;
-  short pos [3];
   
   if (g_picture_set == PICSET_CITY) {
     clear_requester();

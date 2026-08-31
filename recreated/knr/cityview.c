@@ -514,11 +514,11 @@ void clear_view_buffer()
 
 void load_citypics()
 {
+  short fh;
+  short i;
   register short h;
   register short words;
   register long count;
-  short i;
-  short fh;
   
   count = 0;
   g_view_mfdb.pFd_addr = g_pView_buf;
