@@ -3326,6 +3326,49 @@ def step_operators(text):
     return text
 
 
+def spidergod_slots(text):
+    """Two words, and the six names the decompiler spread across them.
+
+    The routine frames four bytes.  Reading the jump table at 0x2b7b8 gives
+    every case its own address, and counting the two slots case by case says
+    which name belongs to which:
+
+        -0x4  takes g_text_row off the global and is row; case 0x12 and case
+              0x36 use it eight times each, four for row and four for the who
+              loop that starts on the line after row's last read.  0x34 and
+              0x38 use it four times and have only who.
+        -0x2  takes what wait_for_input hands back and is key; 0x1a, 0x1f and
+              0x2e use it three, five and four times and have only n; 0x2d
+              uses it thirteen and has key and result, one after the other.
+
+    Case 0x21 is the one that settles wall: it reads g_text_row into wall and
+    into row on consecutive lines, with nothing between, and the program frames
+    -0x4 five times -- one store and four reads -- which is one variable used
+    twice on the set_valid_choices line, not two holding the same number.
+
+    Every pair below was checked for interleaving before it was merged: a run
+    of uses has to open with a write, or the value the other name is holding
+    would still be wanted."""
+    sig = "short spidergod_statue_special(short a1)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+    for old, new in (
+            ("        wall = g_text_row;\n        row = g_text_row;\n",
+             "        row = g_text_row;\n"),
+            ("set_valid_choices(row - 1,(ushort)wall);", "set_valid_choices(row - 1,row);")):
+        assert old in body, "spidergod: %r" % old[:50]
+        body = body.replace(old, new, 1)
+    for decl in ("  byte wall;\n", "  short result;\n", "  ushort who;\n", "  short n;\n"):
+        assert decl in body, "spidergod: no %r to drop" % decl.strip()
+        body = body.replace(decl, "", 1)
+    for was, now in (("who", "row"), ("wall", "row"), ("n", "key"), ("result", "key")):
+        body = re.sub(r"\b%s\b" % was, now, body)
+    return text[:a] + body + text[b:]
+
+
 def status_effect_locals(text):
     """apply_status_effect keeps one word, and it is the loop counter.
 
@@ -5240,9 +5283,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))
 
 
 
