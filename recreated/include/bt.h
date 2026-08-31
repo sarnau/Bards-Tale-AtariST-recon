@@ -2297,7 +2297,7 @@ void load_compressed_image(short fhandle); /* 0001DB56 */
 void fade_palette_to(short * pal, short delay); /* 0001DBFC */
 void set_scroll_delay(void);             /* 0001DD84 */
 void print_char(short c);                /* 0001DDEA */
-void draw_text_at_cursor(char * s);      /* 0001DE58 */
+void draw_text_at_cursor(byte *s);       /* 0001DE58 */
 void advance_text_x(short ch);           /* 0001DEE0 */
 void print_string(char * s);             /* 0001DF1C */
 void wrap_text(char * str);              /* 0001DFCA */

@@ -1403,7 +1403,7 @@ struct BT_MAZE {
 extern byte g_scroll_units_by_speed[10];   /* delay units, by g_scroll_speed */
 extern char *g_attribute_name_ptrs[5];     /* BT_ATTRIB: strength., I.Q., ... */
 extern char *g_spell_names_by_class[4][22];
-extern const byte g_light_radius_by_spell[12];  /* with g_light_turns and g_light_detect */
+extern byte g_light_radius_by_spell[12];  /* with g_light_turns and g_light_detect */
 extern TEXT_ELEMENT g_cast_rows[7];        /* one per character, drawn as a row */
 extern TEXT_ELEMENT g_cursor_element;      /* print_char's one-character run */
 
@@ -1465,125 +1465,125 @@ enum {
 /* Fixed addresses: the 68000 vector table and the ST's hardware.
    These are places, not objects, so they are macros. */
 
-#define reset_ssp                  (*(char * volatile *)0x00000000L)
-#define reset_pc                   (*(char * volatile *)0x00000004L)
-#define bus_error                  (*(char * volatile *)0x00000008L)
-#define address_error              (*(char * volatile *)0x0000000CL)
-#define illegal_instruction        (*(char * volatile *)0x00000010L)
-#define zero_divide                (*(char * volatile *)0x00000014L)
-#define chk_instruction            (*(char * volatile *)0x00000018L)
-#define trapv_instruction          (*(char * volatile *)0x0000001CL)
-#define privilege_violation        (*(char * volatile *)0x00000020L)
-#define trace                      (*(char * volatile *)0x00000024L)
-#define line_a_emulator            (*(char * volatile *)0x00000028L)
-#define line_f_emulator            (*(char * volatile *)0x0000002CL)
-#define spurious_interrupt         (*(char * volatile *)0x00000060L)
-#define autovec_level1             (*(char * volatile *)0x00000064L)
-#define autovec_hbl                (*(char * volatile *)0x00000068L)
-#define autovec_level3             (*(char * volatile *)0x0000006CL)
-#define autovec_vbl                (*(char * volatile *)0x00000070L)
-#define autovec_level5             (*(char * volatile *)0x00000074L)
-#define autovec_mfp                (*(char * volatile *)0x00000078L)
-#define autovec_level7             (*(char * volatile *)0x0000007CL)
-#define trap_0                     (*(char * volatile *)0x00000080L)
-#define trap_gemdos                (*(char * volatile *)0x00000084L)
-#define trap_gem                   (*(char * volatile *)0x00000088L)
-#define trap_bios                  (*(char * volatile *)0x000000B4L)
-#define trap_xbios                 (*(char * volatile *)0x000000B8L)
-#define mfp_parallel               (*(char * volatile *)0x00000100L)
-#define mfp_rs232_dcd              (*(char * volatile *)0x00000104L)
-#define mfp_rs232_cts              (*(char * volatile *)0x00000108L)
-#define mfp_blitter                (*(char * volatile *)0x0000010CL)
-#define mfp_timer_d                (*(char * volatile *)0x00000110L)
-#define mfp_timer_c                (*(char * volatile *)0x00000114L)
-#define mfp_acia                   (*(char * volatile *)0x00000118L)
-#define mfp_fdc                    (*(char * volatile *)0x0000011CL)
-#define mfp_timer_b                (*(char * volatile *)0x00000120L)
-#define mfp_rs232_snderr           (*(char * volatile *)0x00000124L)
-#define mfp_rs232_sndemp           (*(char * volatile *)0x00000128L)
-#define mfp_rs232_rcverr           (*(char * volatile *)0x0000012CL)
-#define mfp_rs232_rcvful           (*(char * volatile *)0x00000130L)
-#define mfp_timer_a                (*(char * volatile *)0x00000134L)
-#define mfp_rs232_ri               (*(char * volatile *)0x00000138L)
-#define mfp_mono_detect            (*(char * volatile *)0x0000013CL)
-#define etv_timer                  (*(char * volatile *)0x00000400L)
-#define etv_critic                 (*(char * volatile *)0x00000404L)
-#define etv_term                   (*(char * volatile *)0x00000408L)
-#define etv_xtra                   (*(byte* volatile *)0x0000040CL)
-#define memvalid                   (*(long volatile *)0x00000420L)
-#define memcntlr                   (*(short volatile *)0x00000424L)
-#define resvalid                   (*(long volatile *)0x00000426L)
-#define resvector                  (*(char * volatile *)0x0000042AL)
-#define phystop                    (*(char * volatile *)0x0000042EL)
-#define _membot                    (*(char * volatile *)0x00000432L)
-#define _memtop                    (*(char * volatile *)0x00000436L)
-#define memval2                    (*(long volatile *)0x0000043AL)
-#define flock                      (*(short volatile *)0x0000043EL)
-#define seekrate                   (*(short volatile *)0x00000440L)
-#define _timr_ms                   (*(short volatile *)0x00000442L)
-#define _fverify                   (*(short volatile *)0x00000444L)
-#define _bootdev                   (*(short volatile *)0x00000446L)
-#define palmode                    (*(short volatile *)0x00000448L)
-#define defshiftmd                 (*(byte volatile *)0x0000044AL)
-#define sshiftmd                   (*(short volatile *)0x0000044CL)
-#define _v_bas_ad                  (*(char * volatile *)0x0000044EL)
-#define vblsem                     (*(short volatile *)0x00000452L)
-#define nvbls                      (*(short volatile *)0x00000454L)
-#define _vblqueue                  (*(char * volatile *)0x00000456L)
-#define colorptr                   (*(char * volatile *)0x0000045AL)
-#define screenpt                   (*(char * volatile *)0x0000045EL)
-#define _vbclock                   (*(long volatile *)0x00000462L)
-#define _frclock                   (*(long volatile *)0x00000466L)
-#define hdv_init                   (*(char * volatile *)0x0000046AL)
-#define swv_vec                    (*(char * volatile *)0x0000046EL)
-#define hdv_bpb                    (*(char * volatile *)0x00000472L)
-#define hdv_rw                     (*(char * volatile *)0x00000476L)
-#define hdv_boot                   (*(char * volatile *)0x0000047AL)
-#define hdv_mediach                (*(char * volatile *)0x0000047EL)
-#define _cmdload                   (*(short volatile *)0x00000482L)
-#define conterm                    (*(byte volatile *)0x00000484L)
-#define trp14ret                   (*(char * volatile *)0x00000486L)
-#define criticret                  (*(char * volatile *)0x0000048AL)
-#define themd                      (*(byte* volatile *)0x0000048EL)
-#define _md                        (*(char * volatile *)0x0000049EL)
-#define savptr                     (*(char * volatile *)0x000004A2L)
-#define _nflops                    (*(short volatile *)0x000004A6L)
-#define con_state                  (*(char * volatile *)0x000004A8L)
-#define save_row                   (*(short volatile *)0x000004ACL)
-#define sav_context                (*(char * volatile *)0x000004AEL)
-#define _bufl                      (*(byte* volatile *)0x000004B2L)
-#define _hz_200                    (*(long volatile *)0x000004BAL)
-#define the_env                    (*(char * volatile *)0x000004BEL)
-#define _drvbits                   (*(long volatile *)0x000004C2L)
-#define _dskbufp                   (*(char * volatile *)0x000004C6L)
-#define _autopath                  (*(char * volatile *)0x000004CAL)
-#define _vbl_list                  (*(byte* volatile *)0x000004CEL)
-#define _prt_cnt                   (*(short volatile *)0x000004EEL)
-#define _prtabt                    (*(short volatile *)0x000004F0L)
-#define _sysbase                   (*(char * volatile *)0x000004F2L)
-#define _shell_p                   (*(char * volatile *)0x000004F6L)
-#define end_os                     (*(char * volatile *)0x000004FAL)
-#define exec_os                    (*(char * volatile *)0x000004FEL)
-#define scr_dump                   (*(char * volatile *)0x00000502L)
-#define prv_lsto                   (*(char * volatile *)0x00000506L)
-#define prv_lst                    (*(char * volatile *)0x0000050AL)
-#define prv_auxo                   (*(char * volatile *)0x0000050EL)
-#define prv_aux                    (*(char * volatile *)0x00000512L)
-#define pun_ptr                    (*(char * volatile *)0x00000516L)
-#define memval3                    (*(long volatile *)0x0000051AL)
-#define bconstat_vec               (*(byte* volatile *)0x0000051EL)
-#define bconin_vec                 (*(byte* volatile *)0x0000053EL)
-#define bcostat_vec                (*(byte* volatile *)0x0000055EL)
-#define bconout_vec                (*(byte* volatile *)0x0000057EL)
-#define HW_COLOR                   (*(short* volatile *)0x00FF8240L)
-#define PSG_SELECT                 (*(byte volatile *)0x00FF8800L)
-#define PSG_WRITE                  (*(byte volatile *)0x00FF8802L)
-#define MFP_IERA                   (*(byte volatile *)0x00FFFA07L)
-#define MFP_IERB                   (*(byte volatile *)0x00FFFA09L)
-#define MFP_ISRA                   (*(byte volatile *)0x00FFFA0FL)
-#define MFP_IMRA                   (*(byte volatile *)0x00FFFA13L)
-#define MFP_TBCR                   (*(byte volatile *)0x00FFFA1BL)
-#define MFP_TBDR                   (*(byte volatile *)0x00FFFA21L)
+#define reset_ssp                  (*(char * *)0x00000000L)
+#define reset_pc                   (*(char * *)0x00000004L)
+#define bus_error                  (*(char * *)0x00000008L)
+#define address_error              (*(char * *)0x0000000CL)
+#define illegal_instruction        (*(char * *)0x00000010L)
+#define zero_divide                (*(char * *)0x00000014L)
+#define chk_instruction            (*(char * *)0x00000018L)
+#define trapv_instruction          (*(char * *)0x0000001CL)
+#define privilege_violation        (*(char * *)0x00000020L)
+#define trace                      (*(char * *)0x00000024L)
+#define line_a_emulator            (*(char * *)0x00000028L)
+#define line_f_emulator            (*(char * *)0x0000002CL)
+#define spurious_interrupt         (*(char * *)0x00000060L)
+#define autovec_level1             (*(char * *)0x00000064L)
+#define autovec_hbl                (*(char * *)0x00000068L)
+#define autovec_level3             (*(char * *)0x0000006CL)
+#define autovec_vbl                (*(char * *)0x00000070L)
+#define autovec_level5             (*(char * *)0x00000074L)
+#define autovec_mfp                (*(char * *)0x00000078L)
+#define autovec_level7             (*(char * *)0x0000007CL)
+#define trap_0                     (*(char * *)0x00000080L)
+#define trap_gemdos                (*(char * *)0x00000084L)
+#define trap_gem                   (*(char * *)0x00000088L)
+#define trap_bios                  (*(char * *)0x000000B4L)
+#define trap_xbios                 (*(char * *)0x000000B8L)
+#define mfp_parallel               (*(char * *)0x00000100L)
+#define mfp_rs232_dcd              (*(char * *)0x00000104L)
+#define mfp_rs232_cts              (*(char * *)0x00000108L)
+#define mfp_blitter                (*(char * *)0x0000010CL)
+#define mfp_timer_d                (*(char * *)0x00000110L)
+#define mfp_timer_c                (*(char * *)0x00000114L)
+#define mfp_acia                   (*(char * *)0x00000118L)
+#define mfp_fdc                    (*(char * *)0x0000011CL)
+#define mfp_timer_b                (*(char * *)0x00000120L)
+#define mfp_rs232_snderr           (*(char * *)0x00000124L)
+#define mfp_rs232_sndemp           (*(char * *)0x00000128L)
+#define mfp_rs232_rcverr           (*(char * *)0x0000012CL)
+#define mfp_rs232_rcvful           (*(char * *)0x00000130L)
+#define mfp_timer_a                (*(char * *)0x00000134L)
+#define mfp_rs232_ri               (*(char * *)0x00000138L)
+#define mfp_mono_detect            (*(char * *)0x0000013CL)
+#define etv_timer                  (*(char * *)0x00000400L)
+#define etv_critic                 (*(char * *)0x00000404L)
+#define etv_term                   (*(char * *)0x00000408L)
+#define etv_xtra                   (*(byte* *)0x0000040CL)
+#define memvalid                   (*(long *)0x00000420L)
+#define memcntlr                   (*(short *)0x00000424L)
+#define resvalid                   (*(long *)0x00000426L)
+#define resvector                  (*(char * *)0x0000042AL)
+#define phystop                    (*(char * *)0x0000042EL)
+#define _membot                    (*(char * *)0x00000432L)
+#define _memtop                    (*(char * *)0x00000436L)
+#define memval2                    (*(long *)0x0000043AL)
+#define flock                      (*(short *)0x0000043EL)
+#define seekrate                   (*(short *)0x00000440L)
+#define _timr_ms                   (*(short *)0x00000442L)
+#define _fverify                   (*(short *)0x00000444L)
+#define _bootdev                   (*(short *)0x00000446L)
+#define palmode                    (*(short *)0x00000448L)
+#define defshiftmd                 (*(byte *)0x0000044AL)
+#define sshiftmd                   (*(short *)0x0000044CL)
+#define _v_bas_ad                  (*(char * *)0x0000044EL)
+#define vblsem                     (*(short *)0x00000452L)
+#define nvbls                      (*(short *)0x00000454L)
+#define _vblqueue                  (*(char * *)0x00000456L)
+#define colorptr                   (*(char * *)0x0000045AL)
+#define screenpt                   (*(char * *)0x0000045EL)
+#define _vbclock                   (*(long *)0x00000462L)
+#define _frclock                   (*(long *)0x00000466L)
+#define hdv_init                   (*(char * *)0x0000046AL)
+#define swv_vec                    (*(char * *)0x0000046EL)
+#define hdv_bpb                    (*(char * *)0x00000472L)
+#define hdv_rw                     (*(char * *)0x00000476L)
+#define hdv_boot                   (*(char * *)0x0000047AL)
+#define hdv_mediach                (*(char * *)0x0000047EL)
+#define _cmdload                   (*(short *)0x00000482L)
+#define conterm                    (*(byte *)0x00000484L)
+#define trp14ret                   (*(char * *)0x00000486L)
+#define criticret                  (*(char * *)0x0000048AL)
+#define themd                      (*(byte* *)0x0000048EL)
+#define _md                        (*(char * *)0x0000049EL)
+#define savptr                     (*(char * *)0x000004A2L)
+#define _nflops                    (*(short *)0x000004A6L)
+#define con_state                  (*(char * *)0x000004A8L)
+#define save_row                   (*(short *)0x000004ACL)
+#define sav_context                (*(char * *)0x000004AEL)
+#define _bufl                      (*(byte* *)0x000004B2L)
+#define _hz_200                    (*(long *)0x000004BAL)
+#define the_env                    (*(char * *)0x000004BEL)
+#define _drvbits                   (*(long *)0x000004C2L)
+#define _dskbufp                   (*(char * *)0x000004C6L)
+#define _autopath                  (*(char * *)0x000004CAL)
+#define _vbl_list                  (*(byte* *)0x000004CEL)
+#define _prt_cnt                   (*(short *)0x000004EEL)
+#define _prtabt                    (*(short *)0x000004F0L)
+#define _sysbase                   (*(char * *)0x000004F2L)
+#define _shell_p                   (*(char * *)0x000004F6L)
+#define end_os                     (*(char * *)0x000004FAL)
+#define exec_os                    (*(char * *)0x000004FEL)
+#define scr_dump                   (*(char * *)0x00000502L)
+#define prv_lsto                   (*(char * *)0x00000506L)
+#define prv_lst                    (*(char * *)0x0000050AL)
+#define prv_auxo                   (*(char * *)0x0000050EL)
+#define prv_aux                    (*(char * *)0x00000512L)
+#define pun_ptr                    (*(char * *)0x00000516L)
+#define memval3                    (*(long *)0x0000051AL)
+#define bconstat_vec               (*(byte* *)0x0000051EL)
+#define bconin_vec                 (*(byte* *)0x0000053EL)
+#define bcostat_vec                (*(byte* *)0x0000055EL)
+#define bconout_vec                (*(byte* *)0x0000057EL)
+#define HW_COLOR                   (*(short* *)0x00FF8240L)
+#define PSG_SELECT                 (*(byte *)0x00FF8800L)
+#define PSG_WRITE                  (*(byte *)0x00FF8802L)
+#define MFP_IERA                   (*(byte *)0x00FFFA07L)
+#define MFP_IERB                   (*(byte *)0x00FFFA09L)
+#define MFP_ISRA                   (*(byte *)0x00FFFA0FL)
+#define MFP_IMRA                   (*(byte *)0x00FFFA13L)
+#define MFP_TBCR                   (*(byte *)0x00FFFA1BL)
+#define MFP_TBDR                   (*(byte *)0x00FFFA21L)
 
 /* Words inside an instruction that the program writes into while
    it runs: the chained interrupt and critical-error vectors. */
@@ -1596,80 +1596,80 @@ extern char *p_0002060A;
 
 /* Every global the program defines. */
 
-extern const short g_scroll_step[4];
-extern volatile byte *g_pRaster_pos;
+extern short g_scroll_step[4];
+extern byte *g_pRaster_pos;
 extern short *g_pRaster_pal;
-extern volatile char *g_saved_timerb_vec;
-extern volatile byte g_saved_imra;
-extern volatile byte g_saved_iera;
-extern volatile byte g_saved_ierb;
-extern volatile short g_frame_tick;
-extern const byte g_score_t0_once_p0[41];
-extern const byte g_score_t0_loop_p0[136];
-extern const byte g_score_t0_once_p1[38];
-extern const byte g_score_t0_loop_p1[177];
-extern const byte g_score_t0_once_p2[35];
-extern const byte g_score_t0_loop_p2[147];
-extern const byte g_score_t0_once_p3[22];
-extern const byte g_score_t0_loop_p3[119];
-extern const byte g_score_t3_once_p0[33];
-extern const byte g_score_t3_loop_p0[138];
-extern const byte g_score_t3_once_p1[31];
-extern const byte g_score_t3_loop_p1[128];
-extern const byte g_score_t3_once_p2[26];
-extern const byte g_score_t3_loop_p2[120];
-extern const byte g_score_t3_once_p3[26];
-extern const byte g_score_t3_loop_p3[117];
-extern const byte g_score_t1_once_p0[23];
-extern const byte g_score_t1_loop_p0[88];
-extern const byte g_score_t1_once_p1[21];
-extern const byte g_score_t1_loop_p1[72];
-extern const byte g_score_t1_once_p2[18];
-extern const byte g_score_t1_loop_p2[68];
-extern const byte g_score_t1_once_p3[11];
-extern const byte g_score_t1_loop_p3[59];
-extern const byte g_score_t2_once_p0[24];
-extern const byte g_score_t2_loop_p0[105];
-extern const byte g_score_t2_once_p1[17];
-extern const byte g_score_t2_loop_p1[90];
-extern const byte g_score_t2_once_p2[24];
-extern const byte g_score_t2_loop_p2[94];
-extern const byte g_score_t2_once_p3[15];
-extern const byte g_score_t2_loop_p3[92];
-extern const byte g_score_t4_once_p0[13];
-extern const byte g_score_t4_loop_p0[134];
-extern const byte g_score_t4_once_p1[14];
-extern const byte g_score_t4_loop_p1[94];
-extern const byte g_score_t4_once_p2[20];
-extern const byte g_score_t4_loop_p2[79];
-extern const byte g_score_t4_once_p3[10];
-extern const byte g_score_t4_loop_p3[71];
-extern const byte g_score_t5_once_p0[29];
-extern const byte g_score_t5_loop_p0[273];
-extern const byte g_score_t5_once_p1[33];
-extern const byte g_score_t5_loop_p1[240];
-extern const byte g_score_t5_once_p2[11];
-extern const byte g_score_t5_loop_p2[113];
-extern const byte g_score_t5_once_p3[31];
-extern const byte g_score_t5_loop_p3[227];
+extern char *g_saved_timerb_vec;
+extern byte g_saved_imra;
+extern byte g_saved_iera;
+extern byte g_saved_ierb;
+extern short g_frame_tick;
+extern byte g_score_t0_once_p0[41];
+extern byte g_score_t0_loop_p0[136];
+extern byte g_score_t0_once_p1[38];
+extern byte g_score_t0_loop_p1[177];
+extern byte g_score_t0_once_p2[35];
+extern byte g_score_t0_loop_p2[147];
+extern byte g_score_t0_once_p3[22];
+extern byte g_score_t0_loop_p3[119];
+extern byte g_score_t3_once_p0[33];
+extern byte g_score_t3_loop_p0[138];
+extern byte g_score_t3_once_p1[31];
+extern byte g_score_t3_loop_p1[128];
+extern byte g_score_t3_once_p2[26];
+extern byte g_score_t3_loop_p2[120];
+extern byte g_score_t3_once_p3[26];
+extern byte g_score_t3_loop_p3[117];
+extern byte g_score_t1_once_p0[23];
+extern byte g_score_t1_loop_p0[88];
+extern byte g_score_t1_once_p1[21];
+extern byte g_score_t1_loop_p1[72];
+extern byte g_score_t1_once_p2[18];
+extern byte g_score_t1_loop_p2[68];
+extern byte g_score_t1_once_p3[11];
+extern byte g_score_t1_loop_p3[59];
+extern byte g_score_t2_once_p0[24];
+extern byte g_score_t2_loop_p0[105];
+extern byte g_score_t2_once_p1[17];
+extern byte g_score_t2_loop_p1[90];
+extern byte g_score_t2_once_p2[24];
+extern byte g_score_t2_loop_p2[94];
+extern byte g_score_t2_once_p3[15];
+extern byte g_score_t2_loop_p3[92];
+extern byte g_score_t4_once_p0[13];
+extern byte g_score_t4_loop_p0[134];
+extern byte g_score_t4_once_p1[14];
+extern byte g_score_t4_loop_p1[94];
+extern byte g_score_t4_once_p2[20];
+extern byte g_score_t4_loop_p2[79];
+extern byte g_score_t4_once_p3[10];
+extern byte g_score_t4_loop_p3[71];
+extern byte g_score_t5_once_p0[29];
+extern byte g_score_t5_loop_p0[273];
+extern byte g_score_t5_once_p1[33];
+extern byte g_score_t5_loop_p1[240];
+extern byte g_score_t5_once_p2[11];
+extern byte g_score_t5_loop_p2[113];
+extern byte g_score_t5_once_p3[31];
+extern byte g_score_t5_loop_p3[227];
 extern byte *g_score_ptrs[6][2][4];
 extern byte *g_pDigi_pos;
 extern char *g_pDigi_saved_ssp;
 extern byte g_abDigi_vol_a[256];
 extern byte g_abDigi_vol_b[256];
 extern byte g_abDigi_vol_c[256];
-extern volatile BOOL16 g_fVbl_palette_enable;
+extern BOOL16 g_fVbl_palette_enable;
 extern char *g_dpics_filename;
 extern BOOL16 g_fUi_ready;
-extern const char *g_race_name_ptrs[7];
-extern const byte g_class_spell_base[4];
+extern char *g_race_name_ptrs[7];
+extern byte g_class_spell_base[4];
 extern char *g_apPanel_turns[5];
-extern const char g_race_name_strings[47];
+extern char g_race_name_strings[47];
 extern short g_unread_word;
 extern BOOL8 g_bPhase_door;
 extern byte g_apport_offset[8];
 extern char g_empty_string[4];
-extern const char *g_spell_handlers[82];
+extern char *g_spell_handlers[82];
 extern ushort g_dir_count;
 extern byte g_race_class_mask[7];
 extern BT_RACE_ATTR g_race_attr_min[7];
@@ -1691,8 +1691,8 @@ extern byte g_eff_party_ac;
 extern byte g_eff_freeze;
 extern byte g_eff_song_misc;
 extern byte g_eff_song_spell;
-extern signed char g_eff_blind;
-extern signed char g_eff_all_foes;
+extern char g_eff_blind;
+extern char g_eff_all_foes;
 extern byte g_eff_hit_bonus;
 extern byte g_summon_expired;
 extern byte g_eff_disbelieve;
@@ -1771,72 +1771,72 @@ extern char g_cast_row_text[7][37];
 extern char g_cursor_char[2];
 extern char *g_item_name_ptrs[128];
 extern char *g_item_type_name_ptrs[11];
-extern const char *g_class_name_ptrs[10];
-extern const byte g_class_item_mask[138];
-extern const byte g_level_bonus[128];
-extern const BT_ITEM_TYPE g_item_type_by_id[128];
-extern const byte g_item_class_mask[128];
-extern const byte g_item_power_by_id[128];
-extern const byte g_power_spell_id[64];
-extern const byte g_spell_cost[80];
-extern const byte g_spell_flags[106];
-extern const byte g_monster_flags[128];
-extern const byte g_monster_stats[128];
-extern const byte g_monster_hd[128];
-extern const byte g_monster_xp[128];
+extern char *g_class_name_ptrs[10];
+extern byte g_class_item_mask[138];
+extern byte g_level_bonus[128];
+extern BT_ITEM_TYPE g_item_type_by_id[128];
+extern byte g_item_class_mask[128];
+extern byte g_item_power_by_id[128];
+extern byte g_power_spell_id[64];
+extern byte g_spell_cost[80];
+extern byte g_spell_flags[106];
+extern byte g_monster_flags[128];
+extern byte g_monster_stats[128];
+extern byte g_monster_hd[128];
+extern byte g_monster_xp[128];
 extern byte g_race_attack_spell[512];
 extern byte g_race_attack_msg[128];
-extern const byte g_spell_param[106];
-extern const byte g_level_song_spell[8];
-extern const byte g_level_type_mask[8];
-extern const byte g_group_size_mask[8];
-extern const byte g_level_type_base[8];
+extern byte g_spell_param[106];
+extern byte g_level_song_spell[8];
+extern byte g_level_type_mask[8];
+extern byte g_group_size_mask[8];
+extern byte g_level_type_base[8];
 extern byte g_class_hit_dice[26];
-extern const byte g_level_poison[8];
+extern byte g_level_poison[8];
 extern char *g_apszMelee_verbs[16];
 extern char *g_apszAttack_effects[8];
 extern char *g_apszEncounter_intros[4];
-extern const byte g_action_keys[7];
-extern const byte g_action_mask[7];
-extern const byte g_level_gold_mask[8];
-extern const byte g_light_turns[12];
-extern const byte g_light_detect[12];
+extern byte g_action_keys[7];
+extern byte g_action_mask[7];
+extern byte g_level_gold_mask[8];
+extern byte g_light_turns[12];
+extern byte g_light_detect[12];
 extern BT_BPIC g_portrait_by_type[128];
 extern byte g_pic_impersonal[52];
-extern const char *g_damage_msg_ptrs[21];
-extern const byte g_fear_amount[2];
-extern const byte g_levit_turns[2];
+extern char *g_damage_msg_ptrs[21];
+extern byte g_fear_amount[2];
+extern byte g_levit_turns[2];
 extern char *g_apszCompass_names[4];
-extern const byte g_boost_amount[3];
-extern const byte g_level_max_items[8];
-extern const byte g_undead_types[22];
-extern const byte g_freeze_amount[2];
-extern const byte g_selfprot_amount[2];
-extern const byte g_partydef_amount[2];
-extern const BT_SUMMON_NPC *g_summon_npc_ptrs[3];
-extern const byte g_summon_monster_id[64];
-extern const byte g_spell_code_table[349];
+extern byte g_boost_amount[3];
+extern byte g_level_max_items[8];
+extern byte g_undead_types[22];
+extern byte g_freeze_amount[2];
+extern byte g_selfprot_amount[2];
+extern byte g_partydef_amount[2];
+extern BT_SUMMON_NPC *g_summon_npc_ptrs[3];
+extern byte g_summon_monster_id[64];
+extern byte g_spell_code_table[349];
 extern byte g_class_row[140];
-extern const byte g_level_bonus2[128];
-extern const byte g_class_spell_cost[10];
-extern const byte g_spell_effect[128];
-extern const byte g_dice_mask[8];
+extern byte g_level_bonus2[128];
+extern byte g_class_spell_cost[10];
+extern byte g_spell_effect[128];
+extern byte g_dice_mask[8];
 extern byte g_monster_spell_effect[32];
 extern short g_spell_level_cost[8];
 extern byte g_gate_id[20];
 extern byte g_statue_monster[8];
 extern byte g_gate_facing[10];
-extern const byte g_class_hp_die[10];
+extern byte g_class_hp_die[10];
 extern byte g_spell_menu_level[44];
-extern const byte g_abSpells_thru_level[14];
+extern byte g_abSpells_thru_level[14];
 extern short g_temple_price[8];
 extern short g_temple_rate;
-extern const char g_item_name_strings;
-extern const char g_item_type_name_strings[73];
-extern const char g_class_name_strings[73];
-extern const char g_spell_name_strings;
+extern char g_item_name_strings;
+extern char g_item_type_name_strings[73];
+extern char g_class_name_strings[73];
+extern char g_spell_name_strings;
 extern BOOL16 g_view_flag;
-extern volatile BOOL16 g_view_flag2;
+extern BOOL16 g_view_flag2;
 extern char *g_light_frames[4];
 extern char *g_levitation_frames[4];
 extern char *g_detect_frames[4];
@@ -1846,14 +1846,14 @@ extern PANEL_DESC g_panel_desc[5];
 extern short g_dungeon_palette[9];
 extern short g_split_palette[9];
 extern short g_raster_palette[10];
-extern signed char g_raster_table[6];
+extern char g_raster_table[6];
 extern short g_anim_seq_light[5];
 extern short g_anim_seq_levit[5];
 extern short g_anim_seq_detect[19];
 extern short g_anim_frame;
 extern short g_mouse_buttons;
 extern long g_next_poll_tick;
-extern const byte g_abBit_mask[8];
+extern byte g_abBit_mask[8];
 extern char *g_apszDisk_names[2];
 extern BOOL16 g_fList_window;
 extern BOOL16 g_fSlider_dialog;
@@ -1875,21 +1875,21 @@ extern ushort g_valid_choice_mask;
 extern long g_last_hour_tick;
 extern long g_last_spell_tick;
 extern long g_tick;
-extern const short g_hour_colour[24];
+extern short g_hour_colour[24];
 extern short g_anim_tick;
 extern short g_list_sel;
 extern BT_MONSTER_ATTACK g_trap_effect[8];
-extern const byte g_trap_damage[8];
-extern const byte g_level_trap[32];
+extern byte g_trap_damage[8];
+extern byte g_level_trap[32];
 extern char *g_apszTrap_names[8];
 extern long g_huff_node_count;
 extern HUFF_NODE g_huff_root;
 extern BOOL8 g_fHuff_active;
-extern const char *g_monster_name_ptrs[127];
+extern char *g_monster_name_ptrs[127];
 extern long g_font_checksum;
 extern char *g_apszStreet_names[20];
 extern char *g_apszFacing_names[4];
-extern const byte g_item_price_packed[128];
+extern byte g_item_price_packed[128];
 extern byte g_gate_msg[10];
 extern char *g_gate_msg_ptrs[5];
 extern byte g_hour_phrase[24];
@@ -1916,35 +1916,35 @@ extern BOOL8 g_fDarkness;
 extern BOOL8 g_fWalls_swapped;
 extern char g_bSquare_msg_shown;
 extern byte g_picset_level_base[8];
-extern const byte g_light_clip[8];
-extern const short g_feature_sprite[4][5];
+extern byte g_light_clip[8];
+extern short g_feature_sprite[4][5];
 extern VDI_RECT g_feature_dst[6];
 extern VDI_RECT g_feature_src[6];
-extern const short g_feature_src_dx[6];
-extern const short g_feature_dst_dy[6];
-extern const short g_side_wall_sprite[4][5];
+extern short g_feature_src_dx[6];
+extern short g_feature_dst_dy[6];
+extern short g_side_wall_sprite[4][5];
 extern VDI_RECT g_side_wall_dst[11];
 extern VDI_RECT g_side_wall_src[11];
-extern const short g_side_wall_src_dx[11];
-extern const short g_ahead_wall_sprite[4][5];
+extern short g_side_wall_src_dx[11];
+extern short g_ahead_wall_sprite[4][5];
 extern VDI_RECT g_ahead_wall_dst[10];
 extern VDI_RECT g_ahead_wall_src[10];
-extern const short g_ahead_wall_src_dx[10];
+extern short g_ahead_wall_src_dx[10];
 extern BT_MONSTER_ATTACK g_floor_trap_effect[8];
-extern const byte g_trap_is_area[8];
-extern const byte g_trap_damage_dice[8];
-extern const char *g_trap_name_ptrs[8];
+extern byte g_trap_is_area[8];
+extern byte g_trap_damage_dice[8];
+extern char *g_trap_name_ptrs[8];
 extern char *g_apszSpidergod_words[7];
-extern const short g_anNote_periods[12];
+extern short g_anNote_periods[12];
 extern SND_CHANNEL g_snd_channels[3];
-extern const short g_tune_tempo[6];
-extern const short g_tune_score0[6];
-extern const short g_tune_score1[6];
-extern const short g_tune_score2[6];
-extern const short g_tune_instr0[6];
-extern const short g_tune_instr1[6];
-extern const short g_tune_instr2[6];
-extern volatile BOOL16 g_snd_driver_on;
+extern short g_tune_tempo[6];
+extern short g_tune_score0[6];
+extern short g_tune_score1[6];
+extern short g_tune_score2[6];
+extern short g_tune_instr0[6];
+extern short g_tune_instr1[6];
+extern short g_tune_instr2[6];
+extern BOOL16 g_snd_driver_on;
 extern AES_CTRL_CNT ctrl_cnts[120];
 extern long g_bss_size;
 extern BT_DIRENT g_input_buffer;
@@ -2032,7 +2032,7 @@ extern char g_print_buf[128];
 extern byte g_city_map2[30][30];
 extern byte g_party_item_slot[7];
 extern short g_aes_msgbuf[8];
-extern const short g_font_offsets[224];
+extern short g_font_offsets[224];
 extern byte g_party_init[7];
 extern byte g_saved_items[128];
 extern byte *g_pDigi_sample;
@@ -2295,7 +2295,7 @@ void load_compressed_image(); /* 0001DB56 */
 void fade_palette_to(); /* 0001DBFC */
 void set_scroll_delay();             /* 0001DD84 */
 void print_char();                /* 0001DDEA */
-void draw_text_at_cursor();      /* 0001DE58 */
+void draw_text_at_cursor();       /* 0001DE58 */
 void advance_text_x();           /* 0001DEE0 */
 void print_string();             /* 0001DF1C */
 void wrap_text();              /* 0001DFCA */
@@ -2484,24 +2484,24 @@ void vdi_set_dst_mfdb();     /* 0002B3EC */
    width shifts everything after it: these macros put the casts where
    they cannot be left out. */
 
-#define Bconin(a0) bios(Bconin, (short)(a0))
-#define Bconstat(a0) bios(Bconstat, (short)(a0))
-#define Cconin() gemdos(Cconin)
-#define Cconws(a0) gemdos(Cconws, (char *)(a0))
-#define Fclose(a0) gemdos(Fclose, (short)(a0))
-#define Fopen(a0, a1) gemdos(Fopen, (char *)(a0), (short)(a1))
-#define Fread(a0, a1, a2) gemdos(Fread, (short)(a0), (long)(a1), (char *)(a2))
-#define Fseek(a0, a1, a2) gemdos(Fseek, (long)(a0), (short)(a1), (short)(a2))
-#define Fwrite(a0, a1, a2) gemdos(Fwrite, (short)(a0), (long)(a1), (char *)(a2))
-#define Getrez() xbios(Getrez)
-#define Ikbdws(a0, a1) xbios(Ikbdws, (short)(a0), (char *)(a1))
-#define Malloc(a0) gemdos(Malloc, (long)(a0))
-#define Physbase() xbios(Physbase)
-#define Pterm(a0) gemdos(Pterm, (short)(a0))
-#define Random() xbios(Random)
-#define Rwabs(a0, a1, a2, a3, a4) bios(Rwabs, (short)(a0), (char *)(a1), (short)(a2), (short)(a3), (short)(a4))
-#define Setcolor(a0, a1) xbios(Setcolor, (short)(a0), (short)(a1))
-#define Setexc(a0, a1) bios(Setexc, (short)(a0), (char *)(a1))
-#define Super(a0) gemdos(Super, (char *)(a0))
+#define Bconin(a0) bios(2, (short)(a0))
+#define Bconstat(a0) bios(1, (short)(a0))
+#define Cconin() gemdos(1)
+#define Cconws(a0) gemdos(9, (char *)(a0))
+#define Fclose(a0) gemdos(62, (short)(a0))
+#define Fopen(a0, a1) gemdos(61, (char *)(a0), (short)(a1))
+#define Fread(a0, a1, a2) gemdos(63, (short)(a0), (long)(a1), (char *)(a2))
+#define Fseek(a0, a1, a2) gemdos(66, (long)(a0), (short)(a1), (short)(a2))
+#define Fwrite(a0, a1, a2) gemdos(64, (short)(a0), (long)(a1), (char *)(a2))
+#define Getrez() xbios(4)
+#define Ikbdws(a0, a1) xbios(25, (short)(a0), (char *)(a1))
+#define Malloc(a0) gemdos(72, (long)(a0))
+#define Physbase() xbios(2)
+#define Pterm(a0) gemdos(76, (short)(a0))
+#define Random() xbios(17)
+#define Rwabs(a0, a1, a2, a3, a4) bios(4, (short)(a0), (char *)(a1), (short)(a2), (short)(a3), (short)(a4))
+#define Setcolor(a0, a1) xbios(7, (short)(a0), (short)(a1))
+#define Setexc(a0, a1) bios(5, (short)(a0), (char *)(a1))
+#define Super(a0) gemdos(32, (char *)(a0))
 
 #endif /* BT_H */

@@ -798,7 +798,7 @@ BOOL16 bard_play_tune_travel()
       g_eff_party_ac = g_level_song_spell[g_dungeon_level] + g_eff_party_ac;
     }
     else if (tune == 5) {
-      g_eff_hit_bonus = g_eff_hit_bonus + '\x02';
+      g_eff_hit_bonus = g_eff_hit_bonus + '\002';
     }
     redraw_status_area();
     return TRUE;
@@ -886,7 +886,7 @@ LAB_00014efc:
     st = g_characters[g_party_slot_to_char[0]].wSt;
                     /* long Random(void)   [XBIOS $11] */
     roll = Random();
-    g_party_init[0] = ((byte)roll & 0x1f) + ((byte)st & 0x1f) * '\x04';
+    g_party_init[0] = ((byte)roll & 0x1f) + ((byte)st & 0x1f) * '\004';
   }
   for (group = 0; group <= g_group_count; group = group + 1) {
     if (g_monster_group_type[(short)group] != 0) {
@@ -991,7 +991,7 @@ LAB_00015292:
       *pRow = ' ';
     }
     else if (*pName == '^') {
-      next = n + '\x01';
+      next = n + '\001';
       done = n != '\0';
       n = next;
       if (done) goto LAB_00015292;
@@ -2444,7 +2444,7 @@ void start_compass()
   }
   else {
                     /* long Random(void)   [XBIOS $11] */
-    g_cCompass_turns = turns + ((byte)(Random()) & 0xf) + '\x01';
+    g_cCompass_turns = turns + ((byte)(Random()) & 0xf) + '\001';
   }
   show_panel(PANEL_COMPASS);
   facing = g_city_facing;
@@ -2830,7 +2830,7 @@ short spell_damage_all_foes()
 {
   short result;
   
-  g_eff_all_foes = '\x01';
+  g_eff_all_foes = '\001';
   g_current_actor = 0x80;
   result = monsters_attack_party();
   if (g_spell_blocked != false) {
@@ -3029,7 +3029,7 @@ void start_party_armor()
   }
   else {
                     /* long Random(void)   [XBIOS $11] */
-    g_cArmor_turns = turns + ((byte)(Random()) & 0xf) + '\x01';
+    g_cArmor_turns = turns + ((byte)(Random()) & 0xf) + '\001';
   }
   g_nArmor_bonus = 2;
   show_panel(PANEL_ARMOR);
@@ -3049,7 +3049,7 @@ void start_antimagic()
 {
   g_eff_hit_bonus = g_eff_hit_bonus + 2;
   if (6 < (byte)g_eff_hit_bonus) {
-    g_eff_hit_bonus = '\x06';
+    g_eff_hit_bonus = '\006';
   }
   redraw_status_area2();
 }
@@ -3072,7 +3072,7 @@ short spell_blind_group()
       g_group_blind[g_current_actor & 0x7f] = g_group_blind[g_current_actor & 0x7f] + 1;
     }
     else {
-      g_eff_blind = g_eff_blind + '\x01';
+      g_eff_blind = g_eff_blind + '\001';
       print_string(" and the party misses an attack");
     }
     res = redraw_status_area2();
@@ -3253,7 +3253,7 @@ short spell_disbelieve()
 
 short spell_summon_special()
 {
-  const BT_SUMMON_NPC *pNpc;
+  BT_SUMMON_NPC *pNpc;
   byte monster_id;
   byte hpRandom;
   long roll;

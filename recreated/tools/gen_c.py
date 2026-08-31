@@ -549,6 +549,10 @@ SIG_OVERRIDE = {
     # where a1 is a short, and the callee reads the high half of it.  K&R lets
     # them, so the call sites below say 0L and mean it.
     "prompt_cancel_only": "short prompt_cancel_only(short count, void *printer, long a, short a1)",
+    # clr.w D0 / move.b (A0),D0 is an unsigned char read.  Declared char *,
+    # (byte)*s costs an ext.w and two andi.w instead, because the char is
+    # widened signed before the mask can narrow it again.
+    "draw_text_at_cursor": "void draw_text_at_cursor(byte *s)",
     # It returns moveq #1 or clr.w D0 -- a word, not the long the decompiler
     # typed it.  Its one caller reads (short)item_slot, which agrees.
     "find_item_slot": "short find_item_slot(short party_slot, BT_ITEM item)",
@@ -2380,6 +2384,35 @@ LAB_00026626:
   } while ((key != INPUT_N) && ((BT_INPUT)(g_text_row + INPUT_MENU_1) != key));
   clear_requester();
   return FALSE;
+}""",
+    # addq.l #1,(0x8,A6) increments the parameter where it lies, which is s++;
+    # s = s + 1 loads, adds and stores.  Same for addq.b #1,G and g_text_col++.
+    # The loop reads through the pointer it has just stepped -- movea.l s,A0 /
+    # addq.l #1,s / move.b (A0) -- so the argument is *s++, and clr.w / move.b
+    # is one cast to byte rather than the ext.w and two andi.w that (ushort)
+    # (byte) of a signed char compiles to.
+    #
+    # Sixteen bytes of frame and four used.  Twelve are declared and never
+    # read; what shape they had cannot be recovered from a frame that never
+    # touches them, so they are one array rather than a guess at three names.
+    "void draw_text_at_cursor(char *s)": """void draw_text_at_cursor(byte *s)
+
+{
+  char *saved;
+  long unused[3];
+  
+  if (*s == '\\n') {
+    s++;
+    newline();
+  }
+  saved = g_cursor_element.pText;
+  g_cursor_element.pText = s;
+  draw_element_list(&g_cursor_element,g_text_x + g_text_col * 6,g_text_row << 3);
+  g_cursor_element.pText = saved;
+  while (*s != '\\0') {
+    advance_text_x(*s++);
+    g_text_col++;
+  }
 }""",
     # Five locals, not six, and every arm returns rather than parking an event
     # to return at the end -- clr.w D0 / bra straight to the unlk is the first
@@ -5183,6 +5216,16 @@ def check_slots_used():
 # arrangement of the C closes it.
 
 VOID_STAR = re.compile(r"\bvoid(\s*)\*")   # the spacing is a column; keep it
+# const and volatile are ANSI.  2.1.7 takes them, which is why the first probe
+# said they were safe -- but 2.1.7 is not the compiler that built this, and
+# 1.0.4 answers both with "missing semicolon".
+# signed goes with them.  \b does not match inside unsigned, whose s follows an
+# n, so only the standalone keyword is removed -- and plain char is signed here
+# anyway, which is what the sweep for sign-extended globals established.
+QUALIFIER = re.compile(r"\b(?:const|volatile|signed)\s+")
+# \x03 is an ANSI escape.  Pre-ANSI C has octal and nothing else, and 1.0.4
+# answers a hex one with "illegal character constant".
+HEX_ESCAPE = re.compile(r"\\x([0-9a-fA-F]+)")
 ENUM_BLOCK = re.compile(r"^enum(?:\s+\w+)?\s*\{\n(?:.*?\n)*?\};", re.M)
 ENUM_MEMBER = re.compile(r"^(\s*)(\w+)\s*=\s*(.+?),?(\s*/\*.*)?$")
 INT16 = (-0x8000, 0x7FFF)
@@ -5679,7 +5722,8 @@ def to_knr(text):
     A definition is a line at column zero ending in ')' with a blank line and
     an opening brace under it, which is the shape everything here is written
     in.  The blank line goes: the parameter declarations stand there instead."""
-    text = knr_enums(VOID_STAR.sub(r"char\1*", text))
+    text = QUALIFIER.sub("", knr_enums(VOID_STAR.sub(r"char\1*", text)))
+    text = HEX_ESCAPE.sub(lambda m: "\\%03o" % int(m.group(1), 16), text)
     text = TRAILING_COMMA.sub(r"\1", WIDE_LITERAL.sub("", text))
     text = FNPTR_CALL.sub(r"(*\1", knr_array_address(text))
     text = knr_inline_temps(knr_register_vars(text))
@@ -5705,6 +5749,18 @@ def to_knr(text):
 
 
 PROTOTYPE = re.compile(r"^[A-Za-z_][^;]*\([^()]*\)\s*;")
+# A trap macro names its own opcode -- #define Malloc(a) gemdos(Malloc, ...) --
+# and a 1986 preprocessor has no rule against expanding a macro inside its own
+# expansion, so it sees Malloc with no arguments and stops.  ANSI added that
+# rule; 2.1.7 follows it and 1.0.4 does not.  The opcode goes in as its number.
+TRAP_MACRO = re.compile(r"^#define (\w+)\(([^)]*)\) (gemdos|bios|xbios)\(\1(.*)$", re.M)
+
+
+def knr_trap_macros(text, codes):
+    def repl(m):
+        return "#define %s(%s) %s(%d%s" % (m.group(1), m.group(2), m.group(3),
+                                           codes[m.group(1)], m.group(4))
+    return TRAP_MACRO.sub(lambda m: repl(m) if m.group(1) in codes else m.group(0), text)
 
 
 def knr_header(text):
@@ -5713,8 +5769,12 @@ def knr_header(text):
     Macros are left alone -- the vector-table ones are (*(char * volatile *)0)
     and the trap ones put casts where they cannot be left out, and neither is a
     prototype."""
+    codes = dict((n, int(c)) for n, c in
+                 re.findall(r"^    (\w+)\s+= (\d+),?\s*$", text, re.M))
     out = []
-    for line in knr_enums(text).split("\n"):
+    head = HEX_ESCAPE.sub(lambda m: "\\%03o" % int(m.group(1), 16),
+                          QUALIFIER.sub("", knr_trap_macros(knr_enums(text), codes)))
+    for line in head.split("\n"):
         if (line[:1].strip() and not line.startswith("#") and "(*" not in line
                 and PROTOTYPE.match(line)):
             line = re.sub(r"\([^()]*\)\s*;", "();", line, count=1)

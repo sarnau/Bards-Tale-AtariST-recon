@@ -6,10 +6,10 @@
  */
 #include "bt.h"
 
-volatile BOOL16 g_fVbl_palette_enable = 0;
+BOOL16 g_fVbl_palette_enable = 0;
 char *g_dpics_filename = "dpics2";
 BOOL16 g_fUi_ready = 0;
-const char *g_race_name_ptrs[7] = {
+char *g_race_name_ptrs[7] = {
     "Human",
     "Elf",
     "Dwarf",
@@ -18,7 +18,7 @@ const char *g_race_name_ptrs[7] = {
     "Half-Orc",
     "Gnome"
 };
-const byte g_class_spell_base[4] = {
+byte g_class_spell_base[4] = {
     1, 0, 2, 3
 };
 char *g_apPanel_turns[5] = {
@@ -33,7 +33,7 @@ byte g_apport_offset[8] = {
 char g_empty_string[4] = {
     0, 0, 0x5b, 0x61
 };
-const char *g_spell_handlers[82] = {
+char *g_spell_handlers[82] = {
     start_light, spell_damage_one_foe, spell_self_protection, spell_trap_zap,
     spell_freeze_foes, start_compass, spell_boost_character, spell_heal_restore,
     spell_blind_group, start_light, start_levitation, spell_damage_group,
@@ -94,8 +94,8 @@ byte g_eff_party_ac = 0;
 byte g_eff_freeze = 0;
 byte g_eff_song_misc = 0;
 byte g_eff_song_spell = 0;
-signed char g_eff_blind = 0;
-signed char g_eff_all_foes = 0;
+char g_eff_blind = 0;
+char g_eff_all_foes = 0;
 byte g_eff_hit_bonus = 0;
 byte g_summon_expired = 0;
 byte g_eff_disbelieve = 0;
@@ -237,7 +237,7 @@ char *g_item_type_name_ptrs[11] = {
     "Wand",
     "Misc. Item"
 };
-const char *g_class_name_ptrs[10] = {
+char *g_class_name_ptrs[10] = {
     "Warrior",
     "Paladin",
     "Rogue",
@@ -249,7 +249,7 @@ const char *g_class_name_ptrs[10] = {
     "Sorcerer",
     "Wizard"
 };
-const byte g_class_item_mask[138] = {
+byte g_class_item_mask[138] = {
     0x80, 4, 0x10, 8, 2, 1, 0x40, 0x40,
     0x40, 0x20, 0, 0, 0, 1, 0x20, 0,
     1, 0x40, 0x20, 0x20, 0, 0, 0, 0,
@@ -269,7 +269,7 @@ const byte g_class_item_mask[138] = {
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0x43
 };
-const byte g_level_bonus[128] = {
+byte g_level_bonus[128] = {
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 1, 2, 2, 3, 4, 5,
     1, 1, 1, 1, 0, 0, 0, 0x10,
@@ -287,7 +287,7 @@ const byte g_level_bonus[128] = {
     0, 0x10, 0x10, 3, 0x30, 0, 0, 0,
     0, 2, 1, 1, 1, 0, 0, 0x18
 };
-const BT_ITEM_TYPE g_item_type_by_id[128] = {
+BT_ITEM_TYPE g_item_type_by_id[128] = {
     0, 0, 0, 1, 1, 1, 1, 1,
     1, 1, 2, 2, 3, 3, 3, 3,
     3, 4, 5, 5, 6, 6, 6, 1,
@@ -305,7 +305,7 @@ const BT_ITEM_TYPE g_item_type_by_id[128] = {
     0, 1, 0x61, 4, 0x71, 7, 7, 0xa,
     7, 9, 0xa, 0xa, 0xa, 7, 7, 0x71
 };
-const byte g_item_class_mask[128] = {
+byte g_item_class_mask[128] = {
     0, 0xff, 0xff, 0x8e, 0x9e, 0xff, 0x8e, 0x87,
     0x9f, 0xff, 0xbf, 0x8e, 0xbf, 0x8e, 0x8e, 0x84,
     0xff, 0x8e, 0xbf, 0x86, 8, 8, 8, 0x9e,
@@ -323,7 +323,7 @@ const byte g_item_class_mask[128] = {
     0xff, 0x8e, 0x82, 0x8c, 0xbb, 0xff, 0xff, 0xff,
     0xff, 0x20, 0xff, 0xff, 0xff, 0xff, 0xff, 0xaa
 };
-const byte g_item_power_by_id[128] = {
+byte g_item_power_by_id[128] = {
     0, 0xb0, 0xb1, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
@@ -341,7 +341,7 @@ const byte g_item_power_by_id[128] = {
     0xe, 9, 0, 0x98, 0, 0xb5, 0xbb, 0xa,
     0xf, 0xa6, 0xb, 0xc, 0xd, 0x39, 0xb7, 0x28
 };
-const byte g_power_spell_id[64] = {
+byte g_power_spell_id[64] = {
     0, 1, 2, 3, 4, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 7, 0xb, 0xc, 0xf, 0x12, 0x13, 0x14,
@@ -351,7 +351,7 @@ const byte g_power_spell_id[64] = {
     0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x61,
     0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69
 };
-const byte g_spell_cost[80] = {
+byte g_spell_cost[80] = {
     2, 3, 3, 2, 3, 3, 4, 4,
     5, 5, 4, 5, 6, 6, 6, 7,
     7, 7, 9, 8, 0xc, 0xf, 3, 2,
@@ -363,7 +363,7 @@ const byte g_spell_cost[80] = {
     0xc, 0xe, 6, 4, 8, 8, 0xa, 0xa,
     0xc, 0xb, 0xe, 0xd, 0xf, 0x12, 0x16, 0
 };
-const byte g_spell_flags[106] = {
+byte g_spell_flags[106] = {
     0x1c, 0xb, 0xc, 0x14, 0xa, 0x1c, 8, 0x19,
     0xa, 0x1c, 0x1d, 0x8a, 0x1c, 0x99, 0xb, 0x1c,
     8, 0x4a, 0x1c, 0x1d, 0x9d, 0x14, 0x8b, 0xd,
@@ -379,7 +379,7 @@ const byte g_spell_flags[106] = {
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d,
     0x1d, 0
 };
-const byte g_monster_flags[128] = {
+byte g_monster_flags[128] = {
     0, 0x12, 0x12, 0x22, 0x22, 0x21, 0x22, 0x21,
     0x21, 0x22, 0x21, 0x21, 0x21, 0x22, 0x22, 0x21,
     0x22, 0x21, 0x22, 0x21, 0x21, 0x21, 0x21, 0x21,
@@ -397,7 +397,7 @@ const byte g_monster_flags[128] = {
     0x61, 0x63, 0x64, 0x15, 0x62, 0x62, 0x70, 0x60,
     0x62, 0x62, 0x62, 0x66, 0x72, 0x72, 0x72, 0x71
 };
-const byte g_monster_stats[128] = {
+byte g_monster_stats[128] = {
     0, 0x40, 0x60, 0x21, 0x61, 0x22, 0x42, 0x21,
     0x21, 0x63, 0x84, 0x84, 0x44, 0x43, 0xa4, 0x85,
     0xa4, 0x23, 0xc5, 0xc6, 0xc5, 0x23, 0x23, 0x23,
@@ -415,7 +415,7 @@ const byte g_monster_stats[128] = {
     0x2f, 0x70, 0xb2, 0xb0, 0x91, 0xb3, 0xf4, 0xd3,
     0xb2, 0xf4, 0xf3, 0xd3, 0xf4, 0x54, 0xf4, 0x14
 };
-const byte g_monster_hd[128] = {
+byte g_monster_hd[128] = {
     0, 0, 0, 1, 1, 1, 1, 0,
     0, 2, 2, 2, 2, 1, 3, 2,
     3, 4, 3, 3, 4, 2, 2, 2,
@@ -433,7 +433,7 @@ const byte g_monster_hd[128] = {
     0x12, 0x15, 0x15, 0x15, 0x18, 0x1a, 0xf8, 0x1c,
     0x1c, 0x1e, 0x9d, 0x75, 0xb7, 0x15, 0xdf, 0xff
 };
-const byte g_monster_xp[128] = {
+byte g_monster_xp[128] = {
     0x32, 0x3c, 0x46, 0x50, 0x50, 0x5a, 0x5a, 0x64,
     0x64, 0x64, 0x6e, 0x78, 0x96, 0xb4, 0xc8, 0xdc,
     1, 1, 1, 2, 2, 2, 2, 3,
@@ -535,7 +535,7 @@ byte g_race_attack_msg[128] = {
     0, 5, 0, 3, 2, 2, 5, 5,
     7, 5, 6, 0, 6, 0, 2, 0
 };
-const byte g_spell_param[106] = {
+byte g_spell_param[106] = {
     0, 1, 0, 0, 0, 0x28, 0, 2,
     0, 1, 0, 4, 0, 6, 1, 2,
     1, 8, 1, 1, 0x86, 0, 2, 0,
@@ -551,16 +551,16 @@ const byte g_spell_param[106] = {
     0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c,
     0x1d, 0
 };
-const byte g_level_song_spell[8] = {
+byte g_level_song_spell[8] = {
     1, 1, 2, 2, 2, 3, 3, 4
 };
-const byte g_level_type_mask[8] = {
+byte g_level_type_mask[8] = {
     0xf, 0xf, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f
 };
-const byte g_group_size_mask[8] = {
+byte g_group_size_mask[8] = {
     1, 3, 7, 0xf, 0x1f, 0x3f, 0x7f, 0xff
 };
-const byte g_level_type_base[8] = {
+byte g_level_type_base[8] = {
     0, 8, 8, 0x10, 0x20, 0x30, 0x40, 0x51
 };
 byte g_class_hit_dice[26] = {
@@ -569,7 +569,7 @@ byte g_class_hit_dice[26] = {
     3, 3, 3, 4, 4, 4, 4, 5,
     5, 6
 };
-const byte g_level_poison[8] = {
+byte g_level_poison[8] = {
     1, 2, 4, 6, 8, 0xa, 0x10, 0x14
 };
 char *g_apszMelee_verbs[16] = {
@@ -606,20 +606,20 @@ char *g_apszEncounter_intros[4] = {
     "\nThe denizens of this mystic place assault you without warning. You see ",
     "\nYou face death itself in the form of "
 };
-const byte g_action_keys[7] = {
+byte g_action_keys[7] = {
     0x41, 0x44, 0x43, 0x55, 0x48, 0x42, 0x50
 };
-const byte g_action_mask[7] = {
+byte g_action_mask[7] = {
     1, 0, 2, 0, 4, 8, 0
 };
-const byte g_level_gold_mask[8] = {
+byte g_level_gold_mask[8] = {
     0x3f, 0x7f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
 };
-const byte g_light_turns[12] = {
+byte g_light_turns[12] = {
     0x28, 0x3c, 0x50, 0xff, 0x1e, 0x3c, 0x1c, 0x24,
     0x20, 0x28, 0x30, 0x38
 };
-const byte g_light_detect[12] = {
+byte g_light_detect[12] = {
     0, 0x3c, 0x50, 0, 0, 0x3c, 0, 0,
     0, 0x10, 0x18, 0x20
 };
@@ -650,7 +650,7 @@ byte g_pic_impersonal[52] = {
     0, 0, 0, 0, 1, 0, 1, 0,
     0, 1, 0, 0
 };
-const char *g_damage_msg_ptrs[21] = {
+char *g_damage_msg_ptrs[21] = {
     " and fries it for ",
     " and froze it for ",
     " and shocks it for ",
@@ -673,10 +673,10 @@ const char *g_damage_msg_ptrs[21] = {
     "is choked for ",
     "is steamed for "
 };
-const byte g_fear_amount[2] = {
+byte g_fear_amount[2] = {
     1, 3
 };
-const byte g_levit_turns[2] = {
+byte g_levit_turns[2] = {
     0x14, 0xff
 };
 char *g_apszCompass_names[4] = {
@@ -685,32 +685,32 @@ char *g_apszCompass_names[4] = {
     "south",
     "west"
 };
-const byte g_boost_amount[3] = {
+byte g_boost_amount[3] = {
     4, 0xa, 7
 };
-const byte g_level_max_items[8] = {
+byte g_level_max_items[8] = {
     1, 1, 1, 1, 2, 2, 2, 2
 };
-const byte g_undead_types[22] = {
+byte g_undead_types[22] = {
     0xa, 0x14, 0x1e, 0x33, 0x3c, 0x41, 0x58, 0x5e,
     0x6b, 0x6e, 0x7c, 0x4e, 0x5f, 0x6f, 0x7e, 0xff,
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff
 };
-const byte g_freeze_amount[2] = {
+byte g_freeze_amount[2] = {
     1, 0
 };
-const byte g_selfprot_amount[2] = {
+byte g_selfprot_amount[2] = {
     1, 5
 };
-const byte g_partydef_amount[2] = {
+byte g_partydef_amount[2] = {
     1, 4
 };
-const BT_SUMMON_NPC *g_summon_npc_ptrs[3] = {
+BT_SUMMON_NPC *g_summon_npc_ptrs[3] = {
     "Dummy           ",
     "Joe the Sword   ",
     "Thor            "
 };
-const byte g_summon_monster_id[64] = {
+byte g_summon_monster_id[64] = {
     0x10, 0x1d, 0, 0xf, 0x65, 0x79, 2, 0xa,
     0x14, 0x4e, 0x33, 0x3c, 0x5f, 0x7c, 0x6b, 0x6f,
     0x7e, 0x3b, 0x55, 0x1d, 0x62, 0x4f, 0x7f, 0x6b,
@@ -720,7 +720,7 @@ const byte g_summon_monster_id[64] = {
     0x23, 0x24, 0x25, 0x11, 0x28, 0x29, 0x2a, 0x31,
     0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3d, 0x41
 };
-const byte g_spell_code_table[349] = {
+byte g_spell_code_table[349] = {
     1, 0xf1, 0x4d, 0x41, 0x46, 0x4c, 0x41, 0x52,
     0x46, 0x49, 0x53, 0x4f, 0x53, 0x48, 0x54, 0x52,
     0x5a, 0x50, 2, 0x46, 0x52, 0x46, 0x4f, 0x4d,
@@ -786,7 +786,7 @@ byte g_class_row[140] = {
     0x14, 0x2c, 0x44, 0x64, 0x84, 0x15, 0xcc, 0x1d,
     0x25, 0x35, 0x4d, 0x6d
 };
-const byte g_level_bonus2[128] = {
+byte g_level_bonus2[128] = {
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 1, 2, 2, 3, 4, 5,
     1, 1, 1, 1, 0, 0, 0, 0x10,
@@ -804,11 +804,11 @@ const byte g_level_bonus2[128] = {
     0, 0x10, 0x10, 3, 0x30, 0, 0, 0,
     0, 2, 1, 1, 1, 0, 0, 0x18
 };
-const byte g_class_spell_cost[10] = {
+byte g_class_spell_cost[10] = {
     2, 0, 0, 0, 0, 1, 1, 2,
     2, 3
 };
-const byte g_spell_effect[128] = {
+byte g_spell_effect[128] = {
     0, 0, 0, 1, 0x20, 0, 1, 0x40,
     0x20, 0x20, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 1,
@@ -826,7 +826,7 @@ const byte g_spell_effect[128] = {
     0, 0x41, 0x22, 0, 2, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0x43
 };
-const byte g_dice_mask[8] = {
+byte g_dice_mask[8] = {
     3, 7, 0xf, 0x1f, 0x3f, 0x7f, 0xff, 1
 };
 byte g_monster_spell_effect[32] = {
@@ -850,11 +850,11 @@ byte g_gate_facing[10] = {
     3, 3, 1, 2, 0, 0, 0, 0,
     0, 3
 };
-const byte g_class_hp_die[10] = {
+byte g_class_hp_die[10] = {
     0xf, 7, 7, 3, 3, 7, 0xf, 0xf,
     0xf, 7
 };
-const byte g_light_radius_by_spell[12] = {
+byte g_light_radius_by_spell[12] = {
     3, 4, 5, 5, 3, 5, 2, 2,
     2, 3, 4, 5
 };
@@ -967,7 +967,7 @@ byte g_spell_menu_level[44] = {
     5, 5, 6, 0, 0, 0, 0, 0,
     0, 0, 0, 0
 };
-const byte g_abSpells_thru_level[14] = {
+byte g_abSpells_thru_level[14] = {
     4, 8, 0xc, 0xf, 0x12, 0x14, 0x16, 2,
     4, 6, 8, 0xa, 0xc, 0xd
 };
@@ -976,7 +976,7 @@ short g_temple_price[8] = {
 };
 short g_temple_rate = 0x384;
 BOOL16 g_view_flag = 0;
-volatile BOOL16 g_view_flag2 = 0;
+BOOL16 g_view_flag2 = 0;
 char *g_light_frames[4] = {
     g_icons_data, &g_icons_data[500], &g_icons_data[1000], &g_icons_data[1500]
 };
@@ -1005,7 +1005,7 @@ short g_raster_palette[10] = {
     0x700, 0x770, 0x31, 0x471, 0x300, 0x700, 0x740, 0x235,
     0x666, 0x333
 };
-signed char g_raster_table[6] = {
+char g_raster_table[6] = {
     0x20, 0x16, 0x1d, 0x12, 0x13, 0
 };
 short g_anim_seq_light[5] = {
@@ -1022,7 +1022,7 @@ short g_anim_seq_detect[19] = {
 short g_anim_frame = 0;
 short g_mouse_buttons = 0;
 long g_next_poll_tick = 0;
-const byte g_abBit_mask[8] = {
+byte g_abBit_mask[8] = {
     1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80
 };
 char *g_apszDisk_names[2] = {
@@ -1049,7 +1049,7 @@ ushort g_valid_choice_mask = 0;
 long g_last_hour_tick = 0;
 long g_last_spell_tick = 0;
 long g_tick = 0;
-const short g_hour_colour[24] = {
+short g_hour_colour[24] = {
     1, 1, 1, 0x102, 0x103, 0x304, 0x427, 0x357,
     0x267, 0x267, 0x67, 0x67, 0x67, 0x67, 0x267, 0x256,
     0x146, 0x347, 0x346, 0x335, 0x125, 0x113, 0x102, 1
@@ -1059,10 +1059,10 @@ short g_list_sel = 0;
 BT_MONSTER_ATTACK g_trap_effect[8] = {
     0, 1, 0, 0, 1, 0, 3, 5
 };
-const byte g_trap_damage[8] = {
+byte g_trap_damage[8] = {
     1, 1, 2, 4, 3, 7, 1, 1
 };
-const byte g_level_trap[32] = {
+byte g_level_trap[32] = {
     0, 0, 1, 1, 1, 1, 2, 3,
     3, 4, 4, 5, 3, 4, 5, 5,
     5, 6, 6, 7, 5, 6, 7, 7,
@@ -1075,7 +1075,7 @@ char *g_apszTrap_names[8] = {
 long g_huff_node_count = 0;
 HUFF_NODE g_huff_root = { NULL, NULL, 0 };
 BOOL8 g_fHuff_active = 0;
-const char *g_monster_name_ptrs[127] = {
+char *g_monster_name_ptrs[127] = {
     "Kobold^^s^",
     "Hobbit^^s^",
     "Gnome^^s^",
@@ -1233,7 +1233,7 @@ char *g_apszFacing_names[4] = {
     "south.",
     "west."
 };
-const byte g_item_price_packed[128] = {
+byte g_item_price_packed[128] = {
     0, 0x28, 0x78, 0x41, 0x19, 0x11, 0x39, 0x12,
     0x31, 0x11, 0x21, 0xa, 0x39, 0x79, 0x1a, 0x3a,
     0x21, 0x29, 0x41, 0x21, 0x69, 0x69, 0x69, 0x1a,
@@ -1340,10 +1340,10 @@ char g_bSquare_msg_shown = 0;
 byte g_picset_level_base[8] = {
     0, 0, 1, 4, 7, 0xa, 0xb, 0
 };
-const byte g_light_clip[8] = {
+byte g_light_clip[8] = {
     0xf, 0x66, 0x14, 0x61, 0x1c, 0x51, 0x27, 0x47
 };
-const short g_feature_sprite[4][5] = {
+short g_feature_sprite[4][5] = {
     { -1, -1, -1, -1, -1 },
     { -1, -1, -1, -1, -1 },
     { -1, 3, 4, 5, -1 },
@@ -1351,13 +1351,13 @@ const short g_feature_sprite[4][5] = {
 };
 VDI_RECT g_feature_dst[6] = { { 48, 72, 63, 78 }, { 48, 61, 63, 63 }, { 48, 52, 63, 53 }, { 0, 72, 7, 77 }, { 8, 60, 23, 62 }, { 24, 52, 39, 53 } };
 VDI_RECT g_feature_src[6] = { { 0, 0, 15, 6 }, { 0, 0, 15, 2 }, { 0, 0, 15, 1 }, { 0, 0, 7, 5 }, { 0, 0, 15, 2 }, { 0, 0, 15, 1 } };
-const short g_feature_src_dx[6] = {
+short g_feature_src_dx[6] = {
     0x10, 0x10, 0x10, 8, 0x10, 0x10
 };
-const short g_feature_dst_dy[6] = {
+short g_feature_dst_dy[6] = {
     0x45, 0x2b, 0x18, 0x44, 0x29, 0x18
 };
-const short g_side_wall_sprite[4][5] = {
+short g_side_wall_sprite[4][5] = {
     { -1, -1, -1, 0xa, -1 },
     { -1, -1, 8, 9, -1 },
     { 4, 5, 6, 7, -1 },
@@ -1365,11 +1365,11 @@ const short g_side_wall_sprite[4][5] = {
 };
 VDI_RECT g_side_wall_dst[11] = { { 9, 0, 103, 85 }, { 29, 13, 83, 66 }, { 40, 24, 72, 56 }, { 48, 33, 64, 49 }, { 0, 0, 8, 85 }, { 0, 13, 28, 66 }, { 7, 24, 39, 56 }, { 31, 33, 47, 49 }, { 0, 24, 6, 56 }, { 14, 33, 30, 49 }, { 0, 33, 13, 49 } };
 VDI_RECT g_side_wall_src[11] = { { 1, 0, 95, 85 }, { 5, 0, 59, 53 }, { 0, 0, 32, 32 }, { 0, 0, 16, 16 }, { 87, 0, 95, 85 }, { 31, 0, 59, 53 }, { 0, 0, 32, 32 }, { 0, 0, 16, 16 }, { 26, 0, 32, 32 }, { 0, 0, 16, 16 }, { 3, 0, 16, 16 } };
-const short g_side_wall_src_dx[11] = {
+short g_side_wall_src_dx[11] = {
     0x60, 0x38, 0x28, 0x18, 0x60, 0x38, 0x28, 0x18,
     0x28, 0x18, 0x18
 };
-const short g_ahead_wall_sprite[4][5] = {
+short g_ahead_wall_sprite[4][5] = {
     { -1, -1, -1, 8, 9 },
     { -1, -1, 7, 5, 6 },
     { 0, 1, 2, 3, 4 },
@@ -1377,20 +1377,20 @@ const short g_ahead_wall_sprite[4][5] = {
 };
 VDI_RECT g_ahead_wall_dst[10] = { { 0, 0, 8, 88 }, { 9, 0, 28, 84 }, { 29, 14, 39, 65 }, { 40, 25, 47, 55 }, { 48, 34, 51, 48 }, { 8, 24, 29, 55 }, { 30, 32, 42, 49 }, { 0, 21, 7, 60 }, { 0, 24, 13, 55 }, { 14, 32, 26, 49 } };
 VDI_RECT g_ahead_wall_src[10] = { { 0, 0, 8, 88 }, { 1, 0, 20, 84 }, { 5, 0, 15, 51 }, { 0, 0, 7, 30 }, { 0, 0, 3, 14 }, { 0, 0, 21, 31 }, { 6, 0, 18, 17 }, { 0, 0, 7, 39 }, { 8, 0, 21, 31 }, { 6, 0, 18, 17 } };
-const short g_ahead_wall_src_dx[10] = {
+short g_ahead_wall_src_dx[10] = {
     0x10, 0x18, 0x10, 8, 8, 0x18, 0x10, 8,
     0x18, 0x10
 };
 BT_MONSTER_ATTACK g_floor_trap_effect[8] = {
     0, 0, 0, 1, 1, 0, 0, 6
 };
-const byte g_trap_is_area[8] = {
+byte g_trap_is_area[8] = {
     1, 1, 1, 1, 0, 0, 1, 0
 };
-const byte g_trap_damage_dice[8] = {
+byte g_trap_damage_dice[8] = {
     1, 2, 2, 1, 2, 4, 3, 1
 };
-const char *g_trap_name_ptrs[8] = {
+char *g_trap_name_ptrs[8] = {
     "pit!",
     "spiked pit!",
     "timed Warstrike spell!",
@@ -1409,33 +1409,33 @@ char *g_apszSpidergod_words[7] = {
     "FOREVER",
     "DAMNED"
 };
-const short g_anNote_periods[12] = {
+short g_anNote_periods[12] = {
     0x8e1, 0x861, 0x7e9, 0x777, 0x70c, 0x6a7, 0x647, 0x5ed,
     0x598, 0x547, 0x4fc, 0x4b4
 };
 SND_CHANNEL g_snd_channels[3] = { { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL } };
-const short g_tune_tempo[6] = {
+short g_tune_tempo[6] = {
     6, 6, 6, 5, 7, 6
 };
-const short g_tune_score0[6] = {
+short g_tune_score0[6] = {
     0, 0, 0, 0, 0, 0
 };
-const short g_tune_score1[6] = {
+short g_tune_score1[6] = {
     1, 2, 1, 2, 1, 1
 };
-const short g_tune_score2[6] = {
+short g_tune_score2[6] = {
     2, 1, 2, 3, 3, 3
 };
-const short g_tune_instr0[6] = {
+short g_tune_instr0[6] = {
     0, 1, 0, 0, 0, 0
 };
-const short g_tune_instr1[6] = {
+short g_tune_instr1[6] = {
     0, 3, 0, 0, 0, 0
 };
-const short g_tune_instr2[6] = {
+short g_tune_instr2[6] = {
     3, 2, 3, 3, 3, 3
 };
-volatile BOOL16 g_snd_driver_on = 0;
+BOOL16 g_snd_driver_on = 0;
 AES_CTRL_CNT ctrl_cnts[120] = { { 0, 1, 0 }, { 2, 1, 1 }, { 2, 1, 1 }, { 0, 1, 1 }, { 2, 1, 1 }, { 1, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 1, 0 }, { 0, 1, 0 }, { 3, 5, 0 }, { 5, 5, 0 }, { 0, 1, 1 }, { 2, 1, 0 }, { 0x10, 7, 1 }, { 2, 1, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 1, 1, 1 }, { 2, 1, 1 }, { 2, 1, 1 }, { 2, 1, 1 }, { 1, 1, 2 }, { 1, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 2, 1, 1 }, { 1, 1, 1 }, { 6, 1, 1 }, { 4, 1, 1 }, { 1, 3, 1 }, { 2, 1, 1 }, { 4, 2, 1 }, { 8, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 1, 1, 1 }, { 9, 1, 1 }, { 1, 1, 1 }, { 1, 1, 0 }, { 0, 5, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 4, 3, 0 }, { 8, 3, 0 }, { 6, 1, 0 }, { 8, 1, 0 }, { 8, 1, 0 }, { 4, 1, 1 }, { 3, 1, 1 }, { 0, 5, 0 }, { 1, 1, 1 }, { 0, 5, 0 }, { 0, 1, 1 }, { 0, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 2, 2 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 5, 1, 0 }, { 5, 1, 0 }, { 1, 1, 0 }, { 1, 1, 0 }, { 2, 5, 0 }, { 6, 1, 0 }, { 2, 1, 0 }, { 1, 1, 0 }, { 6, 5, 0 }, { 0, 0, 0 }, { 0, 1, 1 }, { 0, 1, 0 }, { 2, 1, 0 }, { 2, 1, 1 }, { 1, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 1, 2 }, { 3, 1, 2 }, { 1, 1, 1 }, { 1, 1, 1 }, { 0, 1, 1 }, { 0, 1, 2 }, { 0, 0x40, 0x40 }, { 0x40, 0x40, 0x40 }, { 0x40, 0x40, 0x40 }, { 0x40, 0x50, 0x50 } };
 long g_bss_size = 0x800;
 
@@ -1526,7 +1526,7 @@ char g_print_buf[128];
 byte g_city_map2[30][30];
 byte g_party_item_slot[7];
 short g_aes_msgbuf[8];
-const short g_font_offsets[224];
+short g_font_offsets[224];
 byte g_party_init[7];
 byte g_saved_items[128];
 byte *g_pDigi_sample;

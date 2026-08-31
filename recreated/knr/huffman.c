@@ -189,7 +189,7 @@ byte huffman_read_byte()
                        counter. */
   byte acc;
   
-  for (n = '\0'; n != '\b'; n = n + '\x01') {
+  for (n = '\0'; n != '\b'; n = n + '\001') {
     bit = huffman_read_bit();
     acc = (byte)bit | acc << 1;
   }

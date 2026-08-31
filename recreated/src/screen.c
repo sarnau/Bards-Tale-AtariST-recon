@@ -876,13 +876,14 @@ void print_char(short c)
    there.  A leading newline is taken first, and the column and g_text_x
    are advanced afterwards, character by character. */
 
-void draw_text_at_cursor(char *s)
+void draw_text_at_cursor(byte *s)
 
 {
   char *saved;
+  long unused[3];
   
   if (*s == '\n') {
-    s = s + 1;
+    s++;
     newline();
   }
   saved = g_cursor_element.pText;
@@ -890,9 +891,8 @@ void draw_text_at_cursor(char *s)
   draw_element_list(&g_cursor_element,g_text_x + g_text_col * 6,g_text_row << 3);
   g_cursor_element.pText = saved;
   while (*s != '\0') {
-    advance_text_x((ushort)(byte)*s);
-    g_text_col = g_text_col + 1;
-    s = s + 1;
+    advance_text_x(*s++);
+    g_text_col++;
   }
 }
 

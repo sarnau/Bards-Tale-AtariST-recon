@@ -233,7 +233,7 @@ LAB_00021878:
   goto city_loop_top;
 city_cmd_where_am_i:
   if (((char)g_city_map2[g_city_row][g_city_col] < '\0') ||
-     ('\x13' < (char)g_city_map2[g_city_row][g_city_col])) {
+     ('\023' < (char)g_city_map2[g_city_row][g_city_col])) {
     pcWhere = "\n\nYou're in the Grand Plaz.";
   }
   else {

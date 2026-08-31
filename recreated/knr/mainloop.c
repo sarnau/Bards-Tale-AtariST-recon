@@ -227,7 +227,7 @@ LAB_0001fc26:
           do {
             g_monster_special = g_trap_effect[(short)g_trap_type];
             g_caster_slot = 0x80;
-            g_monster_group_type[0] = g_dungeon_level * '\x10' + 0x10;
+            g_monster_group_type[0] = g_dungeon_level * '\020' + 0x10;
             if ((short)(resolve_hit_check()) == 0) {
               if (g_close_call == 0) {
                 g_monster_special = MATK_NONE;

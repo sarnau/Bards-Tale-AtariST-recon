@@ -29,7 +29,7 @@ BOOL16 disk_error_retry()
   char cmd_pause [2];
   BT_INPUT key;
   
-  cmd_pause[0] = '\x13';
+  cmd_pause[0] = '\023';
   if (g_fUi_ready != FALSE) {
     clear_requester();
     print_string("\n\nThere was a disk error. You can \"Retry\" or \"Ignore\" this disk operation. "
@@ -142,32 +142,32 @@ LAB_0001ca5c:
           if ((mark != g_last_spell_tick) && (g_fPause_upkeep == 0)) {
             g_last_spell_tick = mark;
             if ((g_cSong_turns != 0) &&
-               (left = g_cSong_turns + -1, expired = g_cSong_turns == '\x01', g_cSong_turns = left,
+               (left = g_cSong_turns + -1, expired = g_cSong_turns == '\001', g_cSong_turns = left,
                expired)) {
               stop_bard_song();
             }
             if (((g_cLight_turns != 0) && (g_cLight_turns != -1)) &&
-               (left = g_cLight_turns + -1, expired = g_cLight_turns == '\x01',
+               (left = g_cLight_turns + -1, expired = g_cLight_turns == '\001',
                g_cLight_turns = left, expired)) {
               close_panel(PANEL_LIGHT);
             }
             if (((g_cLevitation_turns != 0) && (g_cLevitation_turns != -1)) &&
-               (left = g_cLevitation_turns + -1, expired = g_cLevitation_turns == '\x01',
+               (left = g_cLevitation_turns + -1, expired = g_cLevitation_turns == '\001',
                g_cLevitation_turns = left, expired)) {
               close_panel(PANEL_LEVITATION);
             }
             if (((g_cCompass_turns != 0) && (g_cCompass_turns != -1)) &&
-               (left = g_cCompass_turns + -1, expired = g_cCompass_turns == '\x01',
+               (left = g_cCompass_turns + -1, expired = g_cCompass_turns == '\001',
                g_cCompass_turns = left, expired)) {
               close_panel(PANEL_COMPASS);
             }
             if (((g_cDetect_turns != 0) && (g_cDetect_turns != -1)) &&
-               (left = g_cDetect_turns + -1, expired = g_cDetect_turns == '\x01',
+               (left = g_cDetect_turns + -1, expired = g_cDetect_turns == '\001',
                g_cDetect_turns = left, expired)) {
               close_panel(PANEL_DETECT);
             }
             if (((g_cArmor_turns != 0) && (g_cArmor_turns != -1)) &&
-               (left = g_cArmor_turns + -1, expired = g_cArmor_turns == '\x01',
+               (left = g_cArmor_turns + -1, expired = g_cArmor_turns == '\001',
                g_cArmor_turns = left, expired)) {
               close_panel(PANEL_ARMOR);
             }
@@ -871,12 +871,13 @@ short c;
    are advanced afterwards, character by character. */
 
 void draw_text_at_cursor(s)
-char *s;
+byte *s;
 {
   char *saved;
+  long unused[3];
   
   if (*s == '\n') {
-    s = s + 1;
+    s++;
     newline();
   }
   saved = g_cursor_element.pText;
@@ -884,9 +885,8 @@ char *s;
   draw_element_list(&g_cursor_element,g_text_x + g_text_col * 6,g_text_row << 3);
   g_cursor_element.pText = saved;
   while (*s != '\0') {
-    advance_text_x((ushort)(byte)*s);
-    g_text_col = g_text_col + 1;
-    s = s + 1;
+    advance_text_x(*s++);
+    g_text_col++;
   }
 }
 

@@ -706,7 +706,7 @@ char *filename;
 
 /* ---- format_number  00010F1C ---- */
 
-/* Render a signed number right-aligned into a fixed-width character field.
+/* Render a number right-aligned into a fixed-width character field.
    
      value      the number
      buf        destination; exactly width characters are written
@@ -1130,10 +1130,10 @@ byte party_slot;
   
   g_spell_caster_slot = party_slot;
   kind = (char)g_characters[g_party_slot_to_char[(short)party_slot]].cls;
-  if (kind == '\x03') {
+  if (kind == '\003') {
     bard_play_tune_combat();
   }
-  else if (('\x05' < kind) && (kind < '\n')) {
+  else if (('\005' < kind) && (kind < '\n')) {
     return check_can_cast_spell();
   }
   return 0;
@@ -1640,7 +1640,7 @@ LAB_00012334:
          (g_input_buffer.pName[at] != ' ')) && (g_input_buffer.pName[at] != '.')) &&
        (g_input_buffer.pName[at] != ',')) {
       if (g_input_buffer.pName[at] != '\b') {
-        if (g_input_buffer.pName[at] == '\x1b') {
+        if (g_input_buffer.pName[at] == '\033') {
           at = -1;
           goto LAB_000122d2;
         }

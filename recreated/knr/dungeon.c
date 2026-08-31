@@ -2922,7 +2922,7 @@ short trap_triggered()
   while( true ) {
     g_caster_slot = 0x80;
     g_damage_total = (uint)damage;
-    g_monster_group_type[0] = g_dungeon_level * '\x10' + 1;
+    g_monster_group_type[0] = g_dungeon_level * '\020' + 1;
     g_monster_special = MATK_NONE;
     if ((short)(resolve_hit_check()) == 0) {
       if (g_close_call != 0) {
