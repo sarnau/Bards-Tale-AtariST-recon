@@ -3551,7 +3551,7 @@ LATE = [
   }
   return wall;""",
      """  if ((wall = get_wall_type(row,col,shift)) != WALL_NONE) {
-    return wall | 0x80;
+    return wall |= 0x80;
   }
   return WALL_NONE;"""),
     # The five maze accessors index the raw base too -- muls.w #0x16, add

@@ -754,7 +754,7 @@ ushort get_wall_type_flagged(short row,short col,BT_WALL_DIR shift)
   BT_WALL_TYPE wall;
   
   if ((wall = get_wall_type(row,col,shift)) != WALL_NONE) {
-    return wall | 0x80;
+    return wall |= 0x80;
   }
   return WALL_NONE;
 }
