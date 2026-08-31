@@ -394,9 +394,9 @@ void restore_mouse_form(void)
 {
   short tick;
   
-  do {
-    tick = g_frame_tick;
-  } while (tick == 5);
+  while (g_frame_tick == 5) {
+  
+  }
   graf_mouse(g_mouse_shapes[0].nMode,g_mouse_shapes[0].pForm);
   g_cursor = CURSOR_BUSY;
 }

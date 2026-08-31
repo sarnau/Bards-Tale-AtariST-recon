@@ -445,27 +445,19 @@ void show_mouse_now()
 void mouse_visibility(show)
 BOOL16 show;
 {
-  short n;
-  BOOL8 first;
-  
-  do {
-    n = g_frame_tick;
-  } while (n == 5);
-  if (show == FALSE) {
-    n = g_mouse_hide_depth + 1;
-    first = g_mouse_hide_depth == 0;
-    g_mouse_hide_depth = n;
-    if (first) {
-      linea_hide_mouse();
-    }
+  while (g_frame_tick == 5) {
   }
-  else {
-    g_mouse_hide_depth--;
-    if (g_mouse_hide_depth == 0) {
+  if (show != FALSE) {
+    if (--g_mouse_hide_depth == 0) {
       linea_show_mouse();
     }
     if (g_mouse_hide_depth < 0) {
       g_mouse_hide_depth = 0;
+    }
+  }
+  else {
+    if (g_mouse_hide_depth++ == 0) {
+      linea_hide_mouse();
     }
   }
 }
@@ -786,9 +778,8 @@ short delay;
       do {
         cur = g_frame_tick;
       } while (cur != 5);
-      do {
-        cur = g_frame_tick;
-      } while (cur == 5);
+      while (g_frame_tick == 5) {
+      }
     }
     restore_saved_palette();
   }
@@ -844,17 +835,13 @@ void set_scroll_delay()
 void print_char(c)
 short c;
 {
-  ushort col;
-  
   if (c == 10) {
     newline();
   }
   else {
     *g_cursor_element.pText = (char)c;
     g_cursor_element.pText[1] = '\0';
-    col = g_text_col;
-    g_text_col++;
-    draw_element_list(&g_cursor_element,g_text_x + col * 6,g_text_row << 3);
+    draw_element_list(&g_cursor_element,g_text_x + g_text_col++ * 6,g_text_row << 3);
     advance_text_x(c);
   }
 }

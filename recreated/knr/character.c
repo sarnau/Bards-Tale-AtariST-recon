@@ -2293,12 +2293,10 @@ void play_you_sample()
     mouse_visibility(FALSE);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
     Ikbdws(0, cmd_resume);
-    do {
-      tick = g_frame_tick;
-    } while (tick == 4);
-    do {
-      tick = g_frame_tick;
-    } while (tick == 5);
+    while (g_frame_tick == 4) {
+    }
+    while (g_frame_tick == 5) {
+    }
     digi_begin();
     for (j = 0; (short)j < 0x3fff; j++) {
       for (k = 0; k < 1; k++) {

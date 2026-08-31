@@ -387,8 +387,9 @@ void reset_text_x()
 void restore_mouse_form()
 {
   
-  do {
-  } while ((g_frame_tick) == 5);
+  while (g_frame_tick == 5) {
+  
+  }
   graf_mouse(g_mouse_shapes[0].nMode,g_mouse_shapes[0].pForm);
   g_cursor = CURSOR_BUSY;
 }

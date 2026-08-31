@@ -2239,6 +2239,45 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # No frame at all, so col does not exist: clr.w / move.b on g_text_col and
+    # then addq.b #1 straight to it, inside the argument.  Ghidra had to write
+    # the post-increment down as a statement and a name.
+    "void print_char(short c)": """void print_char(short c)
+
+{
+  if (c == 10) {
+    newline();
+  }
+  else {
+    *g_cursor_element.pText = (char)c;
+    g_cursor_element.pText[1] = '\\0';
+    draw_element_list(&g_cursor_element,g_text_x + g_text_col++ * 6,g_text_row << 3);
+    advance_text_x(c);
+  }
+}""",
+    # No frame either.  The wait is a spin on the global; the depth is bumped
+    # in place and the branch reads the flags the bump set, subq.w #1 / bne one
+    # way and move.w / addq.w #1 / tst.w the other.  And the show arm is the one
+    # that falls through, so the test is written for it.
+    "void mouse_visibility(BOOL16 show)": """void mouse_visibility(BOOL16 show)
+
+{
+  while (g_frame_tick == 5) {
+  }
+  if (show != FALSE) {
+    if (--g_mouse_hide_depth == 0) {
+      linea_show_mouse();
+    }
+    if (g_mouse_hide_depth < 0) {
+      g_mouse_hide_depth = 0;
+    }
+  }
+  else {
+    if (g_mouse_hide_depth++ == 0) {
+      linea_hide_mouse();
+    }
+  }
+}""",
     # Sixteen bytes and only four written: the loop counter at -0x2 and the key
     # at -0x4.  The twelve left over are three longs, which is what the slider
     # arithmetic needs and never keeps -- both quotients are pushed straight to
@@ -3103,6 +3142,49 @@ def step_operators(text):
     text, b = STEP_FOR.subn(lambda m: rebuild(m, ")"), text)
     STEP_SEEN.append(a + b)
     return text
+
+
+# do { x = g_frame_tick; } while (x == 5) is a spin on a global and the program
+# has no local for it at all: cmpi.w #5 against the global and beq to itself.
+# Eight of them, and in six the name is not wanted again, so the declaration
+# goes with the loop.
+SPIN = re.compile(r"(?m)^(\s*)do \{\n\s*(\w+) = (g_\w+);\n\s*\} while \(\2 == (\w+)\);")
+SPIN_SEEN = []
+
+
+def frame_tick_spin(text):
+    """The wait for the raster, without the local it never had."""
+    names = []
+
+    def one(m):
+        names.append(m.group(2))
+        return "%swhile (%s == %s) {\n%s}" % (m.group(1), m.group(3), m.group(4), m.group(1))
+    text, n = SPIN.subn(one, text)
+    if not n:
+        return text
+    SPIN_SEEN.append(n)
+    # a name the loop was the only reader of takes its declaration with it
+    lines = text.split("\n")
+    code = blank_comments("\n".join(lines)).split("\n")
+    dead = []
+    for i, line in enumerate(lines):
+        if not FUNC_MARK.match(line):
+            continue
+        brace = next((j for j in range(i, min(i + 60, len(lines))) if lines[j] == "{"), None)
+        if brace is None:
+            continue
+        end = body_range(lines, brace)
+        for j in range(brace + 1, end):
+            d = declaration(lines[j])
+            if not d or d.group(2) not in names:
+                continue
+            uses = sum(len(re.findall(r"\b%s\b" % d.group(2), code[k]))
+                       for k in range(brace + 1, end))
+            if uses == 1:
+                dead.append(j)
+    for j in reversed(dead):
+        del lines[j]
+    return "\n".join(lines)
 
 
 HEAP_BUMP = re.compile(r"g_pHeap_next = \(void \*\)\(\(long\)g_pHeap_next \+ (\d+|0x[0-9a-f]+)\);")
@@ -4886,9 +4968,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return step_operators(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return step_operators(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))
 
 
 

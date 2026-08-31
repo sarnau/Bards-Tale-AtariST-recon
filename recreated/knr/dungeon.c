@@ -974,9 +974,8 @@ void clear_view_on_screen()
   do {
     tick = g_frame_tick;
   } while (tick != 4);
-  do {
-    tick = g_frame_tick;
-  } while (tick == 4);
+  while (g_frame_tick == 4) {
+  }
   for (tick = 0; tick < 0x58; tick++) {
     *pRow = 0;
     pRow[1] = 0;
