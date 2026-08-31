@@ -3515,6 +3515,169 @@ def sound_tick_channel(text):
     return text[:a] + body + text[b:]
 
 
+def dungeon_loop_layout(text):
+    """The three displaced blocks, back at the addresses the labels carry.
+
+    The program keeps result-of-0xff inline before the dispatch -- bne.b
+    0x25fa8 hops over move.w #0xff / bra.w to the epilogue -- and the level
+    change lives where its labels say: dn++ with the dn-test and the
+    result-of-0 at 0x261bc..0x261cc, inside the walk loop's key==2 arm, and
+    dn-- at 0x26392, the tail of case D, borrowing the walk loop's exit by
+    goto exactly as case A borrows both.  The decompilation folded all three
+    into case D's if/else and left gotos pointing at labels the reader could
+    not place.  result = 0x1b before the switch was never real either: the
+    instruction there is move.w -2(a6),d0, the key being fetched for the
+    dispatch, which Ghidra read as a constant into the result register."""
+    sig = "short dungeon_loop(void)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+
+    old = ("  if (key != INPUT_PARTY_WIPED) {\n"
+           "    result = 0x1b;\n"
+           "    goto code_r0x00025fc0;\n"
+           "  }\n"
+           "  goto LAB_00025fa0;\n"
+           "code_r0x00025fc0:\n")
+    assert body.count(old) == 1
+    body = body.replace(old, "  if (key == INPUT_PARTY_WIPED) {\n"
+                             "LAB_00025fa0:\n"
+                             "    return 0xff;\n"
+                             "  }\n", 1)
+
+    old = ("        if ((key == 2) || (key == 3)) {\n"
+           "          if (key == 2) goto LAB_000261bc;\n"
+           "          goto LAB_00026392;\n"
+           "        }\n")
+    assert body.count(old) == 1
+    body = body.replace(old,
+           "        if ((key == 2) || (key == 3)) {\n"
+           "          if (key != 2) goto LAB_00026392;\n"
+           "LAB_000261bc:\n"
+           "          g_dungeon_number++;\n"
+           "          if (g_dungeon_number != 0) goto LAB_00025e90;\n"
+           "LAB_000261cc:\n"
+           "          return 0;\n"
+           "        }\n", 1)
+
+    h1 = body.index("    if ((g_cLevitation_turns == '\\0') && "
+                    "(result = damage_party_by_level(), result == 0xff)) {\n")
+    h2 = body.index("    return result;\n", h1) + len("    return result;\n")
+    body = (body[:h1]
+            + "    if ((g_cLevitation_turns == '\\0') && "
+              "(result = damage_party_by_level(), result == 0xff))\n"
+              "    goto LAB_00025fa0;\n"
+              "    if ((g_maze_data->level[0x15] & 1) == 0) goto LAB_000261bc;\n"
+              "LAB_00026392:\n"
+              "    g_dungeon_number--;\n"
+              "    if (g_dungeon_number != 0) goto LAB_00025e90;\n"
+              "    goto LAB_000261cc;\n"
+            + body[h2:])
+    # -- and the walk loop, the turn tail and the joined class-action tail,
+    # each at the address its label carries.  The walk construct at 0x26146
+    # follows the move case, which falls into it; 0x26230's refresh-and-back
+    # sits at its end; case 0x1050's turn body at 0x2624a runs on into the
+    # shared turn tail at 0x26252, which 4173 and 4171 reach by the same
+    # backward bra the program uses; and C's tail at 0x262c2..0x262d2 --
+    # the enter-level test and the square-msg reset -- stands between C and
+    # the function keys, entered from F by bne exactly as the program has it.
+    walk1 = "\n  while( true ) {\n"
+    w1 = body.index("\nLAB_00026146:")
+    w2 = body.index("\n  case 80:", w1)
+    walk = body[w1+1:w2+1]
+    body = body[:w1] + body[w2:]
+
+    for cut in ("  g_facing = turned & FACE_WEST;\n  g_bPhase_door = false;\n"
+                "  clear_requester();\n",
+                "LAB_00026230:\n  refresh_dungeon_view();\n  goto dungeon_loop_top;\n",
+                "code_r0x000262cc:\n  g_bSquare_msg_shown = 0;\n  goto LAB_00025eac;\n"):
+        assert body.count(cut) == 1, cut[:40]
+        body = body.replace(cut, "", 1)
+    spin = body.index("  if (g_fSpinner != false) {\n", body.index("  case 269:"))
+    dmg_end = body.index("  }\n", body.index("LAB_00026296:", spin)) + len("  }\n")
+    body = body[:spin] + body[dmg_end:]
+
+    c1 = body.index("  case 4176:\n")
+    c2 = body.index("  case 80:\n", c1)
+    body = body[:c1] + (
+        "  case 4176:\n"
+        "    turned = g_facing + FACE_SOUTH;\n"
+        "LAB_00026252:\n"
+        "    g_facing = turned & FACE_WEST;\n"
+        "    g_bPhase_door = false;\n"
+        "    clear_requester();\n"
+        "    if (g_fSpinner != false) {\n"
+        "                    /* long Random(void)   [XBIOS $11] */\n"
+        "      rand = Random();\n"
+        "      g_facing = (BT_FACING)rand & FACE_WEST;\n"
+        "    }\n"
+        "    if (g_fDamage_square != false) {\n"
+        "      result = damage_party_by_level();\n"
+        "LAB_00026296:\n"
+        "      if (result == 0xff) goto LAB_00025fa0;\n"
+        "    }\n"
+        "    goto LAB_00026230;\n"
+        "  case 4173:\n"
+        "    turned = g_facing + FACE_EAST;\n"
+        "    goto LAB_00026252;\n"
+        "  case 4171:\n"
+        "    turned = g_facing + FACE_WEST;\n"
+        "    goto LAB_00026252;\n"
+        "  case 67:\n"
+        "    result = prompt_spell_target();\n"
+        "    if (result == 0xff) goto LAB_00025fa0;\n"
+        "joined_r0x000262c2:\n"
+        "    if (g_fEnter_level == 0) goto LAB_00026146;\n"
+        "code_r0x000262cc:\n"
+        "    g_bSquare_msg_shown = 0;\n"
+        "    goto LAB_00025eac;\n"
+        "  case 4155:\n"
+        "  case 4156:\n"
+        "  case 4157:\n"
+        "  case 4158:\n"
+        "  case 4159:\n"
+        "  case 4160:\n"
+        "    result = do_class_action((char)key - 0x3a);\n"
+        "    if (result != 0xff) goto joined_r0x000262c2;\n"
+        "    goto LAB_00025fa0;\n"
+    ) + body[c2:]
+
+    hook = "    goto LAB_00026146;\n  case 4176:\n"
+    assert body.count(hook) == 1
+    body = body.replace(hook, walk +
+        "LAB_00026230:\n  refresh_dungeon_view();\n  goto dungeon_loop_top;\n"
+        "  case 4176:\n", 1)
+    return text[:a] + body + text[b:]
+
+
+def roll_attributes_layout(text):
+    """The name loop's exit block, after the loop where the program has it.
+
+    The copy loop tests 0x21 < at and branches forward to the stores that
+    finish the record -- the block sits at the end of the function, past the
+    loop's own backward branch.  The decompilation folded it into the top of
+    the loop body with a return inside; a break and the block after the
+    while puts every instruction back in address order."""
+    sig = "void roll_attributes_for_race(BT_RACE race)"
+    if sig not in text:
+        return text
+    a = text.index(sig)
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+    h1 = body.index("    if (0x21 < at) {\n")
+    h2 = body.index("      return;\n    }\n", h1) + len("      return;\n    }\n")
+    block = body[h1:h2]
+    inner = block[len("    if (0x21 < at) {\n"):-len("      return;\n    }\n")]
+    inner = re.sub(r"(?m)^    ", "", inner)
+    tail = "  } while( true );\n"
+    body = body[:h1] + "    if (0x21 < at) break;\n" + body[h2:]
+    assert body.count(tail) == 1
+    body = body.replace(tail, tail + inner, 1)
+    return text[:a] + body + text[b:]
+
+
 def choose_actions_layout(text):
     """The use-item prompt, inline where the program runs into it.
 
@@ -5713,9 +5876,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))))
 
 
 

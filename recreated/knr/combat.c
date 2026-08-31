@@ -944,22 +944,7 @@ BT_RACE race;
   at = 0;
   pRow = g_cast_rows[g_party_slot_to_char[0]].pText;
   do {
-    if (0x21 < at) {
-      *pRow = '?';
-      pRow[1] = '?';
-      pSpell = g_race_attack_spell + (short)(race << 2);
-      for (at = 0; at < 4; at++) {
-        g_characters[g_party_slot_to_char[0]].pItems[at] = (ushort)*pSpell;
-        pSpell++;
-      }
-      g_characters[g_party_slot_to_char[0]].wSt = g_monster_hd[(short)race];
-      g_characters[g_party_slot_to_char[0]].race = race;
-      g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
-      g_characters[g_party_slot_to_char[0]].nAc =
-           10 - (g_monster_stats[(short)race] & 0x1f);
-      g_characters[g_party_slot_to_char[0]].status = 0;
-      return;
-    }
+    if (0x21 < at) break;
     if (*pName == '\0') {
 LAB_00015292:
       pDst = pRow + 1;
@@ -982,6 +967,19 @@ LAB_00015292:
     at++;
     pRow = pDst;
   } while( true );
+  *pRow = '?';
+  pRow[1] = '?';
+  pSpell = g_race_attack_spell + (short)(race << 2);
+  for (at = 0; at < 4; at++) {
+    g_characters[g_party_slot_to_char[0]].pItems[at] = (ushort)*pSpell;
+    pSpell++;
+  }
+  g_characters[g_party_slot_to_char[0]].wSt = g_monster_hd[(short)race];
+  g_characters[g_party_slot_to_char[0]].race = race;
+  g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
+  g_characters[g_party_slot_to_char[0]].nAc =
+       10 - (g_monster_stats[(short)race] & 0x1f);
+  g_characters[g_party_slot_to_char[0]].status = 0;
 }
 
 

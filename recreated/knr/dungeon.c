@@ -126,12 +126,10 @@ dungeon_loop_top:
   g_fExploring = 1;
   key = wait_for_input();
   g_fExploring = 0;
-  if (key != INPUT_PARTY_WIPED) {
-    result = 0x1b;
-    goto code_r0x00025fc0;
+  if (key == INPUT_PARTY_WIPED) {
+LAB_00025fa0:
+    return 0xff;
   }
-  goto LAB_00025fa0;
-code_r0x00025fc0:
   switch (key) {
   default:
     goto dungeon_loop_top;
@@ -195,39 +193,6 @@ code_r0x00025fc0:
     g_fDamage_square = false;
     g_bSquare_msg_shown = 0;
     g_bPhase_door = false;
-    goto LAB_00026146;
-  case 4176:
-    turned = g_facing + FACE_SOUTH;
-    break;
-  case 4173:
-                    /* case INPUT_KEY_RIGHT   -- dungeon_cmd_turn_right
-                       cursor right -- turn 90 degrees clockwise. */
-    turned = g_facing + FACE_EAST;
-    break;
-  case 4171:
-                    /* case INPUT_KEY_LEFT   -- dungeon_cmd_turn_left
-                       cursor left -- turn 90 degrees anticlockwise. */
-    turned = g_facing + FACE_WEST;
-    break;
-  case 67:
-                    /* case 'C'   -- dungeon_cmd_cast
-                       'C' -- cast a spell out of combat. */
-    result = prompt_spell_target();
-    goto joined_r0x000262ec;
-  case 4155:
-  case 4156:
-  case 4157:
-  case 4158:
-  case 4159:
-  case 4160:
-                    /* case INPUT_KEY_F1, INPUT_KEY_F2, INPUT_KEY_F3, INPUT_KEY_F4, INPUT_KEY_F5,
-                       INPUT_KEY_F6   -- dungeon_cmd_class_action
-                       F1..F6 -- the class action of that party slot: do_class_action(key - 0x3A)
-                       turns the function key straight into a slot number. */
-    result = do_class_action((char)key - 0x3a);
-joined_r0x000262ec:
-    if (result == 0xff) goto LAB_00025fa0;
-    if (g_fEnter_level != false) goto code_r0x000262cc;
 LAB_00026146:
     while( true ) {
       refresh_dungeon_view();
@@ -236,8 +201,12 @@ LAB_00026146:
       if (key == 0xff) goto LAB_00025fa0;
       if (key != 1) {
         if ((key == 2) || (key == 3)) {
-          if (key == 2) goto LAB_000261bc;
-          goto LAB_00026392;
+          if (key != 2) goto LAB_00026392;
+LAB_000261bc:
+          g_dungeon_number++;
+          if (g_dungeon_number != 0) goto LAB_00025e90;
+LAB_000261cc:
+          return 0;
         }
         if (key == 4) goto LAB_00025e90;
         if (key == 5) goto LAB_000261cc;
@@ -257,6 +226,46 @@ LAB_00026146:
       draw_picture_by_name((char *)pic_name);
     }
     goto dungeon_loop_top;
+LAB_00026230:
+  refresh_dungeon_view();
+  goto dungeon_loop_top;
+  case 4176:
+    turned = g_facing + FACE_SOUTH;
+LAB_00026252:
+    g_facing = turned & FACE_WEST;
+    g_bPhase_door = false;
+    clear_requester();
+    if (g_fSpinner != false) {
+                    /* long Random(void)   [XBIOS $11] */
+      g_facing = (BT_FACING)(Random()) & FACE_WEST;
+    }
+    if (g_fDamage_square != false) {
+      result = damage_party_by_level();
+LAB_00026296:
+      if (result == 0xff) goto LAB_00025fa0;
+    }
+    goto LAB_00026230;
+  case 4173:
+    turned = g_facing + FACE_EAST;
+    goto LAB_00026252;
+  case 4171:
+    turned = g_facing + FACE_WEST;
+    goto LAB_00026252;
+  case 67:
+    if ((prompt_spell_target()) == 0xff) goto LAB_00025fa0;
+joined_r0x000262c2:
+    if (g_fEnter_level == 0) goto LAB_00026146;
+code_r0x000262cc:
+    g_bSquare_msg_shown = 0;
+    goto LAB_00025eac;
+  case 4155:
+  case 4156:
+  case 4157:
+  case 4158:
+  case 4159:
+  case 4160:
+    if ((do_class_action((char)key - 0x3a)) != 0xff) goto joined_r0x000262c2;
+    goto LAB_00025fa0;
   case 80:
                     /* case 'P'   -- dungeon_cmd_attack_group
                        'P' -- fight what is already standing there.  It sets g_scripted_fight before
@@ -286,24 +295,13 @@ LAB_00026146:
     goto LAB_00026392;
   case 68:
     if (((get_maze_cell(g_party_row,g_party_col)) & MC_FEATURE_LOW) == 0) goto dungeon_loop_top;
-    if ((g_cLevitation_turns == '\0') && ((damage_party_by_level()) == 0xff)) {
-LAB_00025fa0:
-      result = 0xff;
-    }
-    else {
-      if ((g_maze_data->level[0x15] & 1) == 0) {
-LAB_000261bc:
-        g_dungeon_number++;
-      }
-      else {
+    if ((g_cLevitation_turns == '\0') && ((damage_party_by_level()) == 0xff))
+    goto LAB_00025fa0;
+    if ((g_maze_data->level[0x15] & 1) == 0) goto LAB_000261bc;
 LAB_00026392:
-        g_dungeon_number--;
-      }
-      if (g_dungeon_number != 0) goto LAB_00025e90;
-LAB_000261cc:
-      result = 0;
-    }
-    return result;
+    g_dungeon_number--;
+    if (g_dungeon_number != 0) goto LAB_00025e90;
+    goto LAB_000261cc;
   case 85:
     use_item();
     goto LAB_00026230;
@@ -384,24 +382,6 @@ LAB_00026434:
     clear_requester();
     goto LAB_00026434;
   }
-  g_facing = turned & FACE_WEST;
-  g_bPhase_door = false;
-  clear_requester();
-  if (g_fSpinner != false) {
-                    /* long Random(void)   [XBIOS $11] */
-    g_facing = (BT_FACING)(Random()) & FACE_WEST;
-  }
-  if (g_fDamage_square != false) {
-    result = damage_party_by_level();
-LAB_00026296:
-    if (result == 0xff) goto LAB_00025fa0;
-  }
-LAB_00026230:
-  refresh_dungeon_view();
-  goto dungeon_loop_top;
-code_r0x000262cc:
-  g_bSquare_msg_shown = 0;
-  goto LAB_00025eac;
 }
 
 
