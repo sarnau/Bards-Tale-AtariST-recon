@@ -3515,6 +3515,51 @@ def sound_tick_channel(text):
     return text[:a] + body + text[b:]
 
 
+def review_board_layout(text):
+    """The case bodies, in the order the program lays them out.
+
+    review_board dispatches through the pair table at 0x2b6c2, and the table
+    names where each body begins: S at 0x23bbc, straight after the dispatch;
+    the shared print at 0x23c0e; C at 0x23db0, falling into the class loop at
+    0x23f5c; A last at 0x241c2.  The decompilation put C and A inside the
+    switch and pushed S, the loop and the print out past the bottom, each
+    reached by a goto the program does not have -- 300 instructions of body
+    after the rts the comparison could never line up.
+
+    Same blocks, program's order: S moves inside the switch and falls into
+    the print, the loop slides between C and A, and the gotos that remain --
+    C's to the print and to the loop -- point backwards and forwards exactly
+    as far as the program's own branches do."""
+    if "short review_board(void)" not in text:
+        return text
+    a = text.index("short review_board(void)")
+    b = re.compile(r"^\}$", re.M).search(text, a).end()
+    body = text[a:b]
+
+    slab = "\nreview_cmd_learn_spells:\n"
+    stail = "LAB_00023c0e:\n  print_line_delay(pcMsg);\n  goto LAB_00023a64;\n"
+    i1 = body.index(slab)
+    i2 = body.index(stail, i1) + len(stail)
+    sblock = body[i1:i2]
+    body = body[:i1] + "\n" + body[i2:]
+
+    floop = "LAB_00023f5c:\n"
+    ftail = "  goto LAB_00023f5c;\n"
+    j1 = body.index(floop)
+    j2 = body.index(ftail, j1) + len(ftail)
+    fblock = body[j1:j2]
+    body = body[:j1] + body[j2:]
+
+    hook = "      goto review_cmd_learn_spells;\n"
+    assert body.count(hook) == 1
+    body = body.replace(hook, sblock[1:].replace("review_cmd_learn_spells:\n", "", 1), 1)
+
+    case_a = "  case 1:\n  case 'A':\n"
+    assert body.count(case_a) == 1
+    body = body.replace(case_a, fblock + case_a, 1)
+    return text[:a] + body + text[b:]
+
+
 def guild_menu_frame(text):
     """The retry loops read their calls straight back, and the frame says so.
 
@@ -5596,9 +5641,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))
 
 
 

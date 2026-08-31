@@ -1793,7 +1793,55 @@ review_cmd_exit:
       goto review_cmd_exit;
   case 2:
   case INPUT_S:
-      goto review_cmd_learn_spells;
+                    /* case 0x2, 'S'   -- review_cmd_learn_spells
+                       menu line 2 or 'S' -- Spell Acquiring.  "Who seeks knowledge of the mystic
+                       arts?"  Quotes the next spell level's price from g_spell_level_cost and takes
+                       the gold if the player agrees. */
+  clear_requester();
+  print_string("Who seeks knowledge of the mystic arts?\n\n");
+  slot = prompt_cancel();
+  if (slot == 0) goto LAB_00023a66;
+  clear_requester();
+  nClasses = msg_not_a_spellcaster(slot,1);
+  if (nClasses == 0xffff) goto LAB_00023a66;
+  if ((short)nClasses < 7) {
+    if ((ushort)(g_characters[g_party_slot_to_char[slot]].wLevel + 1) >> 1 <=
+        nClasses) {
+      pcMsg = "\n\nThou cannot acquire new spells yet.";
+      goto LAB_00023c0e;
+    }
+    print_class_name(g_characters[g_party_slot_to_char[slot]].cls);
+    print_string(" spell level ");
+    print_number((short)nClasses + 1,0);
+    print_string(" will cost thee ");
+    cost = g_spell_level_cost[(short)(nClasses + 1)];
+    print_number((long)g_spell_level_cost[(short)(nClasses + 1)],0);
+    print_string(" in gold. ");
+    if (g_characters[g_party_slot_to_char[slot]].dwGold < (uint)cost) {
+      pcMsg = "\n\nThe spell Sages refuse to teach you until you can pay!";
+      goto LAB_00023c0e;
+    }
+    print_string("Will you pay?\n\nYes\nNo");
+    while( true ) {
+      set_valid_choices(g_text_row - 1,g_text_row);
+      key = wait_for_input();
+      clear_valid_choices();
+      if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) break;
+      if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
+        clear_requester();
+        g_characters[g_party_slot_to_char[slot]].dwGold =
+             g_characters[g_party_slot_to_char[slot]].dwGold - (uint)cost;
+        learn_next_spell_level(slot);
+        pcMsg = "\n\nThe Spell Sages have taught you the lore.\n";
+        goto LAB_00023c0e;
+      }
+    }
+    goto LAB_00023a66;
+  }
+  pcMsg = "\n\nThou art conBonus highest level of spell ability!";
+LAB_00023c0e:
+  print_line_delay(pcMsg);
+  goto LAB_00023a64;
   case 3:
   case 'C':
                     /* case 0x3, 'C'   -- review_cmd_change_class
@@ -1847,6 +1895,51 @@ review_cmd_exit:
       if (nClasses != 0) goto LAB_00023f5c;
       pcMsg = "\n\nThou cannot change to an old class!\n";
       goto LAB_00023c0e;
+LAB_00023f5c:
+
+  set_valid_choices(menu_row,menu_row + nClasses + -1);
+  g_text_row = 10;
+  print_string("~\n     (EXIT)   ");
+  set_valid_choices(0xb,0xb);
+  key = wait_for_input();
+  clear_valid_choices();
+  if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_00023a66;
+  if (((short)(menu_row + 0x10e) <= (short)key) &&
+     ((short)key <= (short)(nClasses + menu_row + 0x10d))) {
+    key = (ushort)classKeys[(short)((key - INPUT_MENU_1) - menu_row)];
+  }
+  nClasses = 0;
+  if ((key == 'C') && ((classMask & 1) != 0)) {
+    g_characters[g_party_slot_to_char[slot]].cls = CLASS_CONJURER;
+    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 1;
+    goto LAB_00024046;
+  }
+  if ((key == 'M') && ((classMask & 2) != 0)) {
+    g_characters[g_party_slot_to_char[slot]].cls = CLASS_MAGICIAN;
+    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 2;
+    goto LAB_00024046;
+  }
+  if ((key == 'S') && ((classMask & 4) != 0)) {
+    g_characters[g_party_slot_to_char[slot]].cls = CLASS_SORCERER;
+    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level;
+    goto LAB_00024046;
+  }
+  if ((key == 'W') && ((classMask & 8) != 0)) {
+    g_characters[g_party_slot_to_char[slot]].cls = CLASS_WIZARD;
+    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 3;
+LAB_00024046:
+    *pLevel = 1;
+    g_characters[g_party_slot_to_char[slot]].wLevel = 1;
+    g_characters[g_party_slot_to_char[slot]].wLevel_base = 1;
+    g_characters[g_party_slot_to_char[slot]].dwExperience = 0;
+    update_cast_class_label(slot);
+    redraw_status_area();
+    clear_requester();
+    g_text_row = 5;
+    print_string("\n        Done!");
+    goto LAB_00023a64;
+  }
+  goto LAB_00023f5c;
   case 1:
   case 'A':
                     /* case 0x1, 'A'   -- review_cmd_advance
@@ -1947,101 +2040,6 @@ LAB_000244ee:
       goto LAB_00023a66;
     }
   } while( true );
-LAB_00023f5c:
-
-  set_valid_choices(menu_row,menu_row + nClasses + -1);
-  g_text_row = 10;
-  print_string("~\n     (EXIT)   ");
-  set_valid_choices(0xb,0xb);
-  key = wait_for_input();
-  clear_valid_choices();
-  if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_00023a66;
-  if (((short)(menu_row + 0x10e) <= (short)key) &&
-     ((short)key <= (short)(nClasses + menu_row + 0x10d))) {
-    key = (ushort)classKeys[(short)((key - INPUT_MENU_1) - menu_row)];
-  }
-  nClasses = 0;
-  if ((key == 'C') && ((classMask & 1) != 0)) {
-    g_characters[g_party_slot_to_char[slot]].cls = CLASS_CONJURER;
-    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 1;
-    goto LAB_00024046;
-  }
-  if ((key == 'M') && ((classMask & 2) != 0)) {
-    g_characters[g_party_slot_to_char[slot]].cls = CLASS_MAGICIAN;
-    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 2;
-    goto LAB_00024046;
-  }
-  if ((key == 'S') && ((classMask & 4) != 0)) {
-    g_characters[g_party_slot_to_char[slot]].cls = CLASS_SORCERER;
-    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level;
-    goto LAB_00024046;
-  }
-  if ((key == 'W') && ((classMask & 8) != 0)) {
-    g_characters[g_party_slot_to_char[slot]].cls = CLASS_WIZARD;
-    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 3;
-LAB_00024046:
-    *pLevel = 1;
-    g_characters[g_party_slot_to_char[slot]].wLevel = 1;
-    g_characters[g_party_slot_to_char[slot]].wLevel_base = 1;
-    g_characters[g_party_slot_to_char[slot]].dwExperience = 0;
-    update_cast_class_label(slot);
-    redraw_status_area();
-    clear_requester();
-    g_text_row = 5;
-    print_string("\n        Done!");
-    goto LAB_00023a64;
-  }
-  goto LAB_00023f5c;
-review_cmd_learn_spells:
-                    /* case 0x2, 'S'   -- review_cmd_learn_spells
-                       menu line 2 or 'S' -- Spell Acquiring.  "Who seeks knowledge of the mystic
-                       arts?"  Quotes the next spell level's price from g_spell_level_cost and takes
-                       the gold if the player agrees. */
-  clear_requester();
-  print_string("Who seeks knowledge of the mystic arts?\n\n");
-  slot = prompt_cancel();
-  if (slot == 0) goto LAB_00023a66;
-  clear_requester();
-  nClasses = msg_not_a_spellcaster(slot,1);
-  if (nClasses == 0xffff) goto LAB_00023a66;
-  if ((short)nClasses < 7) {
-    if ((ushort)(g_characters[g_party_slot_to_char[slot]].wLevel + 1) >> 1 <=
-        nClasses) {
-      pcMsg = "\n\nThou cannot acquire new spells yet.";
-      goto LAB_00023c0e;
-    }
-    print_class_name(g_characters[g_party_slot_to_char[slot]].cls);
-    print_string(" spell level ");
-    print_number((short)nClasses + 1,0);
-    print_string(" will cost thee ");
-    cost = g_spell_level_cost[(short)(nClasses + 1)];
-    print_number((long)g_spell_level_cost[(short)(nClasses + 1)],0);
-    print_string(" in gold. ");
-    if (g_characters[g_party_slot_to_char[slot]].dwGold < (uint)cost) {
-      pcMsg = "\n\nThe spell Sages refuse to teach you until you can pay!";
-      goto LAB_00023c0e;
-    }
-    print_string("Will you pay?\n\nYes\nNo");
-    while( true ) {
-      set_valid_choices(g_text_row - 1,g_text_row);
-      key = wait_for_input();
-      clear_valid_choices();
-      if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) break;
-      if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
-        clear_requester();
-        g_characters[g_party_slot_to_char[slot]].dwGold =
-             g_characters[g_party_slot_to_char[slot]].dwGold - (uint)cost;
-        learn_next_spell_level(slot);
-        pcMsg = "\n\nThe Spell Sages have taught you the lore.\n";
-        goto LAB_00023c0e;
-      }
-    }
-    goto LAB_00023a66;
-  }
-  pcMsg = "\n\nThou art conBonus highest level of spell ability!";
-LAB_00023c0e:
-  print_line_delay(pcMsg);
-  goto LAB_00023a64;
 }
 
 
