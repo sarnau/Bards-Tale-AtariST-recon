@@ -3326,6 +3326,61 @@ def step_operators(text):
     return text
 
 
+# Names the decompiler split that the program keeps in one slot.  Each entry is
+# checked for interleaving before it is applied, so a pair whose live ranges
+# overlap fails the build rather than quietly becoming wrong C.
+LOCAL_MERGE = {
+    # -0xe is read sixteen times; conBonus is eight of them and at is six, and
+    # at's every use falls between conBonus being finished with and being set
+    # again.  ch is the remaining two and cannot join them: line 154 reads ch
+    # and conBonus in the same expression, so those two are live together and
+    # the program keeps ch somewhere else.
+    "short review_board(void)": (("at", "conBonus"),),
+}
+
+
+def merge_locals(text):
+    """Fold one local into another where the program frames only one slot."""
+    for sig, pairs in LOCAL_MERGE.items():
+        if sig not in text:
+            continue
+        a = text.index(sig)
+        b = re.compile(r"^\}$", re.M).search(text, a).end()
+        body = text[a:b]
+        for was, now in pairs:
+            assert live_ranges_disjoint(body, was, now), \
+                "%s: %s and %s are live at the same time" % (sig, was, now)
+            body = re.sub(r"(?m)^  \w[\w ]*\*?%s;\n" % re.escape(was), "", body, count=1)
+            body = re.sub(r"\b%s\b" % re.escape(was), now, body)
+        text = text[:a] + body + text[b:]
+    return text
+
+
+def live_ranges_disjoint(body, *names):
+    """True when the names never hold a value at the same time.
+
+    Walking every occurrence in order: whenever the slot changes hands the
+    first thing the new name does has to be a write, or the value the old one
+    was holding would still have been wanted."""
+    lines = blank_comments(body).split("\n")
+    events = []
+    for name in names:
+        for t, line in enumerate(lines):
+            if declaration(line.replace("register ", "")):
+                continue
+            for m in re.finditer(r"\b%s\b" % re.escape(name), line):
+                tail = line[m.end():].lstrip()
+                write = tail.startswith("=") and not tail.startswith("==")
+                events.append(((t, m.start()), write, name))
+    owner = None
+    for _, write, name in sorted(events):
+        if name != owner:
+            if not write:
+                return False
+            owner = name
+    return True
+
+
 def spidergod_slots(text):
     """Two words, and the six names the decompiler spread across them.
 
@@ -5283,9 +5338,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return accumulate(step_operators(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))
 
 
 
@@ -6561,6 +6616,21 @@ LOCAL_ORDER = {
     # takes what wait_for_input hands back.  Those are row and key, and between
     # them they are ninety-one of this routine's local references.
     "spidergod_statue_special": ("key", "row"),
+    # Twenty-two bytes of locals, and every one of them accounted for:
+    #   -0x2  what wait_for_input hands back            key
+    #   -0x4  what prompt_cancel hands back             slot
+    #   -0x6  built with ori.w #1, #2, #4, #8           classMask
+    #   -0x8  read out of the table at 0x2e0f2          cost
+    #   -0xa  g_text_row off the global                 menu_row
+    #   -0xc  what msg_not_a_spellcaster hands back     nClasses
+    #   -0xe  a field less fourteen, tested bge         conBonus
+    #   -0x12 a long out of 0x374de, the experience     xp
+    #   -0x16 written move.b D0b,(-0x16,A0) before
+    #         each of the four ori.w                    classKeys
+    # 2+2+2+2+2+2+2 and then the long and the four bytes is 22 exactly, which
+    # is the frame less the one register in the movem.
+    "review_board": ("key", "slot", "classMask", "cost", "menu_row",
+                     "nClasses", "conBonus", "xp", "classKeys"),
 }
 
 
@@ -6575,12 +6645,15 @@ def order_locals(text):
         if brace is None:
             continue
         end = body_range(lines, brace)
+        # comments are blank here: review_board opens with a paragraph about
+        # its own frame, and reading the raw line stops the scan on it
+        code = blank_comments("\n".join(lines)).split("\n")
         decls, j = [], brace + 1
         while j < end:
             d = declaration(lines[j].replace("register ", ""))
             if d:
                 decls.append((j, d.group(2)))
-            elif lines[j].strip():
+            elif code[j].strip():
                 break
             j += 1
         want = [n for n in LOCAL_ORDER[m.group(1)] if n in [x[1] for x in decls]]

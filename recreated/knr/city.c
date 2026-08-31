@@ -1708,25 +1708,24 @@ short review_board()
   /* The frame slots this routine keeps a value in across branches:
      a message half a dozen arms of the switch pick before jumping to
      the one line that prints it. */
-  char *pcMsg;
+  BT_INPUT key;
 
-  /* nClasses, conBonus, at and ch are the original's scratch
+  /* nClasses, conBonus, conBonus and ch are the original's scratch
      slots, each reused for more than one thing along the way: the
      magic class and then the number of classes offered, an attribute
      bonus, an index into classKeys, and a roll mask. */
+  short slot;
+  ushort classMask;
+  ushort cost;
+  ushort menu_row;
+  ushort nClasses;
+  short conBonus;
+  uint xp;
+  byte classKeys [4];
+  char *pcMsg;
   byte ch;
-  ushort at;
   long roll;
   ushort *pLevel;
-  byte classKeys [4];
-  uint xp;
-  short conBonus;
-  ushort nClasses;
-  ushort menu_row;
-  ushort cost;
-  ushort classMask;
-  short slot;
-  BT_INPUT key;
   
 LAB_00023a44:
   if (g_fNight != false) goto LAB_00023a66;
@@ -1789,7 +1788,7 @@ review_cmd_exit:
       if (nClasses == 0xffff) goto LAB_00023a66;
       if ((short)nClasses < 3) {
         pcMsg =
-             "\nThou must know at least 3 spell levels in your present art first.";
+             "\nThou must know conBonus least 3 spell levels in your present art first.";
         goto LAB_00023c0e;
       }
       clear_requester();
@@ -1804,25 +1803,25 @@ review_cmd_exit:
         classMask = 1;
         print_string("\nConjurer");
       }
-      at = nClasses;
+      conBonus = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[2] == 0) {
         nClasses++;
-        classKeys[(short)at] = 'M';
+        classKeys[(short)conBonus] = 'M';
         classMask = classMask | 2;
         print_string("\nMagician");
       }
-      at = nClasses;
+      conBonus = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[0] == 0) {
         nClasses++;
-        classKeys[(short)at] = 'S';
+        classKeys[(short)conBonus] = 'S';
         classMask = classMask | 4;
         print_string("\nSorcerer");
       }
-      at = nClasses;
+      conBonus = nClasses;
       if ((g_characters[g_party_slot_to_char[slot]].pSpell_level[3] == 0) &&
          ((short)nClasses < 2)) {
         nClasses++;
-        classKeys[(short)at] = 'W';
+        classKeys[(short)conBonus] = 'W';
         classMask = classMask | 8;
         print_string("\nWizard");
       }
@@ -2013,7 +2012,7 @@ review_cmd_learn_spells:
     }
     goto LAB_00023a66;
   }
-  pcMsg = "\n\nThou art at highest level of spell ability!";
+  pcMsg = "\n\nThou art conBonus highest level of spell ability!";
 LAB_00023c0e:
   print_line_delay(pcMsg);
   goto LAB_00023a64;

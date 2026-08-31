@@ -1728,12 +1728,11 @@ short review_board(void)
      the one line that prints it. */
   char *pcMsg;
 
-  /* nClasses, conBonus, at and ch are the original's scratch
+  /* nClasses, conBonus, conBonus and ch are the original's scratch
      slots, each reused for more than one thing along the way: the
      magic class and then the number of classes offered, an attribute
      bonus, an index into classKeys, and a roll mask. */
   byte ch;
-  ushort at;
   long roll;
   short spellcaster;
   ushort *pLevel;
@@ -1808,7 +1807,7 @@ review_cmd_exit:
       if (nClasses == 0xffff) goto LAB_00023a66;
       if ((short)nClasses < 3) {
         pcMsg =
-             "\nThou must know at least 3 spell levels in your present art first.";
+             "\nThou must know conBonus least 3 spell levels in your present art first.";
         goto LAB_00023c0e;
       }
       clear_requester();
@@ -1823,25 +1822,25 @@ review_cmd_exit:
         classMask = 1;
         print_string("\nConjurer");
       }
-      at = nClasses;
+      conBonus = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[2] == 0) {
         nClasses++;
-        classKeys[(short)at] = 'M';
+        classKeys[(short)conBonus] = 'M';
         classMask = classMask | 2;
         print_string("\nMagician");
       }
-      at = nClasses;
+      conBonus = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[0] == 0) {
         nClasses++;
-        classKeys[(short)at] = 'S';
+        classKeys[(short)conBonus] = 'S';
         classMask = classMask | 4;
         print_string("\nSorcerer");
       }
-      at = nClasses;
+      conBonus = nClasses;
       if ((g_characters[g_party_slot_to_char[slot]].pSpell_level[3] == 0) &&
          ((short)nClasses < 2)) {
         nClasses++;
-        classKeys[(short)at] = 'W';
+        classKeys[(short)conBonus] = 'W';
         classMask = classMask | 8;
         print_string("\nWizard");
       }
@@ -2039,7 +2038,7 @@ review_cmd_learn_spells:
     }
     goto LAB_00023a66;
   }
-  pcMsg = "\n\nThou art at highest level of spell ability!";
+  pcMsg = "\n\nThou art conBonus highest level of spell ability!";
 LAB_00023c0e:
   print_line_delay(pcMsg);
   goto LAB_00023a64;
