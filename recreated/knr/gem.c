@@ -223,7 +223,7 @@ BT_MOUSE_EVENT poll_mouse_buttons()
   if (g_mouse_buttons == buttons) {
     return MOUSE_NONE;
   }
-  if (((buttons ^ g_mouse_buttons) & 1U) != 0) {
+  if (((buttons ^ g_mouse_buttons) & 1) != 0) {
     wanted = 1;
   }
   else {

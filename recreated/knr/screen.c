@@ -182,7 +182,7 @@ LAB_0001ca5c:
               }
             }
           }
-          if ((g_last_hour_tick != (g_tick >> 7 & 0xffffU)) &&
+          if ((g_last_hour_tick != (g_tick >> 7 & 0xffff)) &&
              (g_last_hour_tick = g_tick >> 7 & 0xffff, g_fPause_upkeep == 0)) {
             expired = 22 < g_hour;
             g_hour = g_hour + 1;

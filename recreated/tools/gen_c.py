@@ -5226,6 +5226,9 @@ QUALIFIER = re.compile(r"\b(?:const|volatile|signed)\s+")
 # \x03 is an ANSI escape.  Pre-ANSI C has octal and nothing else, and 1.0.4
 # answers a hex one with "illegal character constant".
 HEX_ESCAPE = re.compile(r"\\x([0-9a-fA-F]+)")
+# The U suffix is ANSI as well.  1.0.4 reads 1U as the number 1 followed by an
+# identifier U and says U is not defined.  L it does know.
+U_SUFFIX = re.compile(r"\b(0[xX][0-9a-fA-F]+|\d+)[uU]([lL]?)\b")
 ENUM_BLOCK = re.compile(r"^enum(?:\s+\w+)?\s*\{\n(?:.*?\n)*?\};", re.M)
 ENUM_MEMBER = re.compile(r"^(\s*)(\w+)\s*=\s*(.+?),?(\s*/\*.*)?$")
 INT16 = (-0x8000, 0x7FFF)
@@ -5724,6 +5727,7 @@ def to_knr(text):
     in.  The blank line goes: the parameter declarations stand there instead."""
     text = QUALIFIER.sub("", knr_enums(VOID_STAR.sub(r"char\1*", text)))
     text = HEX_ESCAPE.sub(lambda m: "\\%03o" % int(m.group(1), 16), text)
+    text = U_SUFFIX.sub(r"\1\2", text)
     text = TRAILING_COMMA.sub(r"\1", WIDE_LITERAL.sub("", text))
     text = FNPTR_CALL.sub(r"(*\1", knr_array_address(text))
     text = knr_inline_temps(knr_register_vars(text))

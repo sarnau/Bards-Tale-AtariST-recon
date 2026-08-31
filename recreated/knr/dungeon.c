@@ -891,7 +891,7 @@ void prepare_dungeon_view()
   reset_dungeon_view();
   if (g_light_radius != 0) {
     far = 0;
-    while (((short)far < 4 && (((short)(char)g_view_cells[(short)far * 7 + 3] & 0x9fU) == 0)
+    while (((short)far < 4 && (((short)(char)g_view_cells[(short)far * 7 + 3] & 0x9f) == 0)
            )) {
       far = far + 1;
     }

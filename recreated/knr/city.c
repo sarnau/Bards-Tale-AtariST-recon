@@ -144,7 +144,7 @@ LAB_000217ea:
       g_city_col = (long)to_col;
     }
     else {
-      g_city_facing = g_city_facing + 2U & 3;
+      g_city_facing = g_city_facing + 2 & 3;
     }
     select_city_view_variant();
     draw_picture_by_name("Skara Brae");
@@ -291,7 +291,7 @@ short col;
   BT_PANEL panel;
   
   cell = g_city_map[row][col];
-  if (((short)(char)cell & 0xf8U) == 0) {
+  if (((short)(char)cell & 0xf8) == 0) {
                     /* long Random(void)   [XBIOS $11] */
     if (((Random()) & 3) == 0) {
       g_scripted_fight = 0;
