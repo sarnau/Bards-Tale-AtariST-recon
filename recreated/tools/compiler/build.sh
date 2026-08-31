@@ -157,11 +157,14 @@ find "$SRC" -maxdepth 2 -type f -perm -u+x \
 #	cp "$MW"/bin/cc.ttp work/CC.TTP
 #	echo 'C:\CC.TTP| -S u.c' > work/CMD.TXT
 #
-# Overclock before starting: the emulated CPU at 32 MHz and turbo on.  Nothing
-# here is timing-critical -- it is a compiler, not a demo -- and the difference
-# is not small: a fifteen-module build that had been taking half an hour of
-# waiting finished the last five in the time the first ten had wanted.  Both
-# settings reset when Hatari restarts, so set them again after a crash.
+# Start Hatari with hatari.cfg beside this script.  It is the same machine with
+# everything that costs time and buys nothing turned off -- 32 MHz, Timer-D
+# patched, sound off, no floppy drives, frames skipped -- and it takes the
+# fifteen modules of knr/ from something close to half an hour down to 77
+# seconds, with the same output.
+#
+# A config rather than switches because switches do not survive: anything set
+# by hand goes back to default on the next reset, and the tooling resets often.
 #
 # A run needs a keypress per file, and there is no way round it.  Redirecting
 # the compiler's stdout is the only way to keep its diagnostics, and cc answers
