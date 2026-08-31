@@ -182,13 +182,13 @@ void draw_icon_row(void)
 void step_icon_anim(void)
 
 {
-  short due;
-  byte *pDst;
-  void *pScreen;
   short i;
-  short *pFrame;
-  void **pSlot;
   short *pStep;
+  byte *pDst;
+  short *pFrame;
+  short due;
+  void *pScreen;
+  void **pSlot;
   
   pScreen = g_screen_base;
   g_anim_tick++;

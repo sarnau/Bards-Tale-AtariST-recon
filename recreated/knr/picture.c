@@ -176,13 +176,12 @@ void draw_icon_row()
 
 void step_icon_anim()
 {
-  register short due;
+  register short i;
+  register short *pStep;
   register byte *pDst;
-  register char *pScreen;
-  short i;
   register short *pFrame;
+  char *pScreen;
   char **pSlot;
-  short *pStep;
   
   pScreen = g_screen_base;
   g_anim_tick++;
@@ -191,9 +190,8 @@ void step_icon_anim()
     for (i = 0; i < g_anim_count; i++) {
       pStep = g_anim_pos[i];
       pFrame = g_anim_frames + i;
-      due = *pFrame;
       *pFrame = *pFrame + 1;
-      if (due == *pStep) {
+      if ((*pFrame) == *pStep) {
         *pSlot = (char *)((long)*pSlot + 2);
         for (pStep = *(g_anim_pos + i); 0 < *pStep; pStep += 3) {
           pDst = (byte *)((long)*pStep + (long)pScreen);

@@ -3459,6 +3459,23 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # step_icon_anim: one data register and three address registers, and the
+    # busiest names -- the frame counter, the position pointer, the screen
+    # cursor -- were not the ones declared first.
+    ("""  short due;
+  byte *pDst;
+  void *pScreen;
+  short i;
+  short *pFrame;
+  void **pSlot;
+  short *pStep;""",
+     """  short i;
+  short *pStep;
+  byte *pDst;
+  short *pFrame;
+  short due;
+  void *pScreen;
+  void **pSlot;"""),
     # reset_dungeon_view: seven registers and one slot.  The three address
     # registers hold the three busiest pointers -- the source, the row and
     # the even-line cursor -- and the decompiler's declaration order gave
@@ -7812,6 +7829,9 @@ LOCAL_ORDER = {
     # byte -- the four b's are a single slot, see LOCAL_MERGE -- the wanted
     # sum and the running sum.
     "read_char_record": ("at", "pSrc", "pDst", "b0", "want", "sum"),
+    "resolve_melee_attack": ("type", "tries", "pick", "rand"),
+    "prompt_member_number": ("key", "n", "fMember", "top"),
+    "use_item": ("key", "party_slot", "at", "item"),
 }
 
 

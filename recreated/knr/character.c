@@ -1705,11 +1705,11 @@ short len;
 
 short use_item()
 {
-  char *pcMsg;
-  ushort item;
-  short party_slot;
   BT_INPUT key;
+  short party_slot;
   ushort at;
+  ushort item;
+  char *pcMsg;
   
   clear_requester();
   print_string("Who wishes to use an item?");

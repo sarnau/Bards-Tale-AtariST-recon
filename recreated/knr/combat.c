@@ -1568,13 +1568,13 @@ LAB_00016478:
 BOOL16 prompt_member_number(a1)
 short a1;
 {
-  BOOL8 fMember;
-  BOOL8 fSummon;
-  byte top;
+  BT_INPUT key;
   byte n;
+  BOOL8 fMember;
+  byte top;
+  BOOL8 fSummon;
   byte allow;
   ushort group;
-  BT_INPUT key;
   
   fSummon = false;
   fMember = false;
@@ -3417,11 +3417,11 @@ byte a2;
 short resolve_melee_attack(a1)
 ushort a1;
 {
-  char *pcMsg;
   byte type;
-  uint rand;
-  ushort pick;
   short tries;
+  ushort pick;
+  uint rand;
+  char *pcMsg;
   
   g_monster_init[(uint)a1 + g_attacker_group * 100] = 0;
   type = g_monster_group_type[g_attacker_group];
