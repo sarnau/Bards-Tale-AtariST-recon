@@ -3214,6 +3214,18 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # chest_encounter works the trap index out into the slot that later holds
+    # damage: lsl.w #2 on the level is kept in d3 across the Random call, the
+    # and is a long one (andi.l #3), and the sum is stored to -0x2 and read
+    # straight back as the subscript.  So neither level nor rand is a local
+    # here -- the one register the routine saves is what carries the multiply.
+    ("""  level = g_dungeon_level;
+                    /* long Random(void)   [XBIOS $11] */
+  rand = Random();
+  g_trap_type = g_level_trap[(short)((ushort)level * 4 + ((ushort)rand & 3))];""",
+     """                    /* long Random(void)   [XBIOS $11] */
+  damage = (ushort)g_dungeon_level * 4 + (Random() & 3);
+  g_trap_type = g_level_trap[damage];"""),
     # speed_slider_dialog: the program's constants are 0x31 and 0x36, 0 and 5 --
     # the ranges the source tested with >= and <=, not the pair either side of
     # them that Ghidra prints.  And the arrow step divides a word by a word,

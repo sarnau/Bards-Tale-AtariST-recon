@@ -189,10 +189,9 @@ short chest_encounter(void)
   
   load_bpics(BPIC_CHEST);
   draw_picture_by_name("Chest");
-  level = g_dungeon_level;
                     /* long Random(void)   [XBIOS $11] */
-  rand = Random();
-  g_trap_type = g_level_trap[(short)((ushort)level * 4 + ((ushort)rand & 3))];
+  damage = (ushort)g_dungeon_level * 4 + (Random() & 3);
+  g_trap_type = g_level_trap[damage];
   g_party_spell[0] = 0;
 LAB_0001f854:
   do {
