@@ -1,0 +1,5 @@
+   1 button               (10,210)-(30,280) 'Continue'
+   2 staticText disabled  (10,66)-(30,190) 'ERROR'
+   3 staticText disabled  (35,66)-(50,280) 'Name too long on existing'
+   4 staticText disabled  (52,20)-(67,280) 'character file ^0 -'
+   5 staticText disabled  (69,20)-(84,280) 'file ignored.'

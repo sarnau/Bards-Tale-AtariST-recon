@@ -1,0 +1,321 @@
+==============================================================================
+!    T H E    B A R D ' S    T A L E                 Heidelberg, 18.10.1987  !
+==============================================================================
+
+ErklÑrung zu dem besten Spiel, das es gibt.
+(written by THE AXE!)
+
+Programm:
+Das Programm erschien zuerst auf dem C64 und dem Apple II.
+Im 2. Spiele-Sonderheft erhielt Bard's Tale auf dem C64 die Wertung 93.
+Dies ist die hîchste Wertung, die jemals vergeben wurde.
+ Vergleich: Guild of Thieves (90), Tass Times (76), Bureaucracy (87),
+ The Pawn (89), Borrowed Time (82), Trinity (93), Alternate Reality (56),
+ Phantasie (70), Faery Tale Adv.: Amiga (73), Wizball/Uridium: C64 (92)
+Auf einem Apple mit 64k ist das Spiel jedoch noch besser, da die Graphik
+in der Stadt scrollt.
+Dann kam die Amiga-Version raus, die natÅrlich alles andere in den
+Schatten stellte. Nach lÑngerer Wartezeit erschien die Atari ST-Version.
+Bei einem direkten Vergleich zwischen Amiga und Atari ST stellte sich
+heraus, das bei letzterer ein paar Monster noch besser animiert sind.
+Dies ist also die beste Version des besten Spiels!
+
+Hintergrund:
+Die Stadt Skara Brae lebte viele Jahre in Frieden, bis ein bîser Herrscher
+die Stadt einnahm und gemeine Monster (Wild dogs, Spiders, Gnome, Vampire)
+in der Stadt verteilte. Alle Bewohner sind geflÅchtet und alle HÑuser stehen
+leer. Du befindest Dich in der Gilde der Abenteuer. Hier befinden sich alle
+Abenteurer, die bereit sind gegen den bîsen Mangar zu kÑmpfen.
+
+Charaktere:
+Du muût Dir jetzt eine Truppe aus 6 Abenteurern zusammenstellen, die in den
+Kampf gegen das Bîse zieht.
+Dazu werden folgende Charaktere benîtigt:
+2 KÑmpfer (Palladin, Warrior) der Rasse: Dwarf, Gnom, Human
+1 Barde, der auch mitkÑmpfen soll (Bard) der Rasse: Human, Half-Elf, ...
+2 Zauberer (Conjurer + Magican) der Rasse: Elf (evtl. Half-Elf, Gnom)
+als letztes wird immer wieder ein Dieb empfohlen, der Fallen entsichern
+kann. Ich empfehle aber einen weiteren Zauberer (Co), der dies mit dem
+Spruch "Trap Zap" ebenfalls kann, aber groûe Vorteile bringt!!
+Auch wird als 1. KÑmpfer oft ein Monk empfohlen, da seine Armor-Klasse schnell
+sinkt. Dies hat auf lange Sicht jedoch auch keine Vorteile.
+ Jeder Charakter hat folgende Eigenschaften:
+ST (Strength): sehr wichtig fÅr KÑmpfer
+IQ (Intelligence): wichtig fÅr Zauberer
+DX (Dexterity): AusweichfÑhigkeit + Wahrscheinlichkeit fÅr 1. Schlag im Kampf
+CN (Constitution): Je hîher CN ist, desto schwerer ist es, den Char. zu tîten.
+LK (Luck): Anleitung: "Lucky characters are more likely to resist evil magic
+                       and avoid nasty traps."
+Man sollte sich viel Zeit fÅr die Auswahl der richtigen Abenteurer nehmen.
+Sonst ist das (anfangs sehr schwere) Spiel schnell zu Ende.
+
+Eigenschaften der Charaktere:
+AC (Armor Class): "level of protection" Je kleiner AC ist, desto schwerer
+   wird man vom Feind getroffen.
+HITS (Hit Points): Anzahl der SchlÑge, die ein Char. einstecken kann, wenn
+   er vîllig gesund ist.
+COND (Condition): zeigt an, wie viele SchlÑge er im JETZIGEN ZUSTAND noch
+   einstecken kann. Wenn COND auf 0 ist, ist der Char. tot.
+SP PT (Spell Points): zeigt an, wie viele ZaubersprÅche man noch verbr.
+   kann. z.B. ARC FIRE verbraucht 3 Spell Points.
+Experience Points: gibt die Erfahrungspunkte an. Bei jedem gewonnenen Kampf
+   erhÑlt jeder lebendige Typ in der Gruppe z.B. 150 Experience Points.
+Gold: Mit Gold kann man den WaffenhÑndler, den Heiler  u.Ñ. bezahlen.
+Level: Je hîher der Level eines Charakters ist, desto mÑchtiger ist er.
+Spell Levels: FÅr Magiere: zeigt an, welche ZaubersprÅche er kann.
+        Eine öbersicht dieser Werte erhÑlt man durch Anklicken eines Namens.
+
+Um in den nÑchsten Level zu gelangen, muû man mindestens 2000 Experience-
+Points haben und dann zum Review Board gehen. Dieses ist in der Trumpet-
+Street. Um dies zu finden, muû man die Gilde verlassen, so weit wie es geht
+nach Norden gehen, dann so weit wie es geht nach Westen, dann zwei Schritte
+nach SÅden. Das îstliche Haus ist das Review Board.
+
+Um neue Spells zu lernen, muû man ein Experience-Level geschafft haben,
+und dann bei dem Review-Board fÅr den Lehrgang bezahlen.
+Man kann hier auch umlernen. z.B. kann ein Conjurer eine Sorceror werden,
+aber dies geht erst, wenn der Zauberer bereits 3 Level seiner alten Klasse
+beherscht. Auûerdem kann der neue Sorceror NIE wieder Conjurer-Spells
+lernen, sondern muû Sorceror bleiben (oder kann zu einer neuen Klasse)
+wechseln, die er noch nie hatte (kann dann aber keine Sorceror-Levels
+mehr lernen).
+So kann es passieren, daû ein Zauberer 3 Conjurer-Levels, 3 Magican-Levels,
+3 Sorceror-Levels hat und zum Wizard wechselt. Dieser Zauberer ist aber
+nicht sehr mÑchtig, da er die hohen und wichtigen Spells nicht kann
+(z.B APAR, REST, SOSI). Der mÑchtigste Zauberer ist der sogenannte:
+ARCHMAGE. Er beherrscht alle Spells von allen Klassen. Mindestens einen
+von der Sorte sollte man haben. Er hat ungefÑhr 300 Spell-Points oder mehr!
+
+Conjurer-Spells:
+Level 1: 
+MAFL: Licht erscheint
+ARFI: 1-4 Schadenspunkte an Gegner
+SOSH: Conjurer wird geschÅtzt 
+TRZP: wichtig: Falle entsichert
+Level 2:
+FRFO: Feinde werden leichter zu treffen
+MACO: wichtig: Kompass erscheint
+BASK: ein KÑmpfer wird im Kampf schlagkrÑftiger
+WOHL: ein Verletzter wird um 2-8 Punkte geheilt
+Level 3:
+MAST: Feind wird 1 Runde geblendet
+LERE: wie MAFL, aber findet auch GeheimtÅren
+LEVI: Gruppe kann fliegen (Åber Fallen (nicht immer) und durch FalltÅren)
+WAST: Eine Feind-Gruppe erhÑt 4-16 Schadenspunkte
+Level 4:
+INWO: Wolf erscheint und kÑmpft mit
+FLRE: Ein Charakter wird um 6-24 Punkte geheilt (hilft gegen Vergiftungen
+      und VerrÅcktheit)
+POST: Gegner vergiftet
+Level 5:
+GRRE: wie LERE aber grîûeres Gebiet. grîûte Helligkeit in Dungeons
+WROV: ein Char. wird sehr stark (Kampf)
+SHSP: Gegnergruppe wird getroffen. 8-32 Schadenspunkte
+Level 6:
+INOG: Ein Ogre kÑmpft mit
+MALE: wie LEVI, aber hÑlt bis aufgehoben
+Level 7:
+FLAN: wie FLRE, aber ganze Gruppe
+APAR: Teleportieren im Dungeon
+
+Magican-Spells:
+Level 1:
+VOPL: Waffe eines Char.s wird schlagkrÑfiger (Kampf)
+AIAR: Magican wird im Kampf geschÅtzt
+STLI: alles Stahl in der Umgebung glÑnzt: heller!
+SCSI: wichtig: sagt, wo man im Dungen ist
+Level 2:
+HOWA: Ein untotes Monster (Sklet, Zombie, Vampir,...): 6-24 Hit-Points
+WIST: altert Feine (oder Freund mit Party-Attack)
+MAGA: erhîht Kampfkraft eines Char's um 4-16 Punkte
+AREN: Sagt, wenn Treppe in der NÑhe (Dung.)
+Level 3:
+MYSH: AC der Gruppe: -1, angezeigt durch ein Schild: gut vor Betr. von Dungeons
+OGST: KÑmpfer wird stark wie ein OGRE
+MIMI: im Kampf: AC der Gruppe: -1
+STFL: Gruppe wird mit 6-24 Hitpoints verletzt
+Level 4:
+SPTO: Gegner erhÑlt 12-48 Schadenspunkte (wie von Spectre berÅhrt)
+DRBR: Dragon-Breath: Gruppe erhÑlt 8-32 Schadenspunkte
+STSI: Steine in Umgebung leuchten, findet auch GeheimtÅren
+Level 5:
+ANMA: Antimagic: Die meiûten Spells, die auf Party losgelassen wurden wirken
+      nicht. Wirkt auch wie DISB (Sorc. Lvl.2) und gegen Dragonbreath
+ANSW: Animated Sword, Schwert erscheint und kÑmpf mit der Party
+STTO: Stone Touch. Verwandelt einen Gegner in Stein (funkt. aber nicht immer).
+Level 6:
+PHDO: Phase Door. Es erscheint in der Wand eine TÅr (nur fÅr ein Mal!)
+YMCA: wie MYSH (Lvl. 3), wirkt aber ewig: d.h. Betr. der Gilde oder Anti-Magic
+Level 7:
+REST: alle Charaktere werden von allen Wunden geheilt (auch Vergiftung + Nuts)
+DEST: Deathstrike: Mit groûer Wahrscheinlichkeit wird 1 Gegner getîtet.
+
+Sorceror-Spells:
+Level 1:
+MIJA: Mind-Jab: Gegner erhÑlt 2-8 Schadenspunkte fÅr JEDEN Level des Magiers.
+PHBL: Die ganze Gruppe flimmert und verschwimmt fÅr Feinde: schwerer zu treffen
+LOTR: Locate Traps. Fallen werden erkannt.
+HYIM: Gegner setzt eine Runde aus (Kampf)
+Level 2:
+DISB: Jeder nicht existierende Feind verschwindet. z.B. Ein feindlicher
+Zauberer  "casts a spell and a Wolf appears". Der Wolf verschwindet durch DISB.
+TADU: Den Feinden erscheint eine Illusion, die sie angreifen, statt der Party.
+MIFI: wirkt wie MIJA, aber 3-12 Punkte fÅr JEDEN Level
+FEAR: Gruppe von Gegnern bekommt Angst und richtet nicht so viel Schaden an.
+Level 3:
+WIWO: Wind Wolf. Eine Illusion erscheint und kÑmpft mit (bis DISB von Feind).
+VANI: Der Zauberer wird fÅr Feinde fast unsichtbar.
+SESI: zweiter Blick. sieht Fallen, Treppen, Teleport o.Ñ. (wichtig in Dung.)
+CURS: "Causes a group of your enemies to fear you greatly, lessening their
+       morale and their ability to hit and damage you."
+Level 4:
+CAEY: Gruppe erhÑlt die FÑhigkeit in Dunkelheit zu sehen (unbegrenzt lang)
+WIWA: Wind Warrior: "illusion of a battle-ready warrior that joins your party"
+INVI: ganze Gruppe wird unsichtbar
+Level 5:
+WIOG: Wind Ogre: Illusion eines Ogre
+DIIL: "This spell will destroy any illusions fighting the party, and any new
+       illusions created later in the combat. It will also point out any
+       doppelgangers in the party."
+MIBL: Mangar's Mind Blade: einer der stÑrksten Spells Åberhaupt.
+      JEDER Feind (nicht Gruppe), erhÑlt 10-40 Punkte.
+Level 6:
+WIDR: Roter Drachen erscheint und kÑmpft fÅr die Party.
+MIWP: Ein Mitglied der Party wird verrÅckt.
+Level 7:
+WIGI: Storm Giant kÑmpft mit.
+SOSI: wie SESI (Lvl. 3), aber unbegrenzt (d.h. bis Gilde oder Anti-Magie-Feld)
+
+Wizard-Spells:
+Level 1:
+SUDE: Untotes Wesen kÑmpft mit (Skelet, Zombie)
+REDE: 16 bis 80 Schadenspunkte an untote Wesen.
+Level 2:
+LESU: Unter Protest kÑmpft ein Lesser Demon o.Ñ. fÅr die Party mit.
+DEBA: Ein DÑmon (vielleicht stÑrkster Gegner) erhÑlt 32-128 Hit-Points Abzug.
+Level 3:
+SUPH: "This spell brings a medium level undead creature into the party"
+DISP: Ein Possesster (?) Charakter wird normal (z.B nach ANDE: Lvl. 4)
+Level 4:
+PRSU: medium level elemental or demon
+ANDE: Ein toter Char. kann sich bewegen, as wÑre er lebendig.
+Level 5:
+SPBI: Ein Feind wird dazu gezwungen in der Party mitzukÑmpfen.
+DMST: wirkt wie DEBA (Lvl. 2), aber auf eine ganze Gruppe von DÑmonen.
+Level 6:
+SPSP: "This spel will gate in a higher-level undead creatue to fight for
+       the party"
+BEDE: Ein toter wird zum Leben erweckt (aber nur mit 1 Hitpoint.).
+Level 7:
+GRSU: Ein "Greater Demon" kÑmpft fÅr die Party!
+
+
+Bardenlieder:
+1. FALKENTYNE'S FURY: Party schlÑgt im Kampf stÑrker zu, da sie durch das
+   Lied aggresiv und angriffslustig werden.
+2. THE SEEKERS BALLAD: macht in Dungeons Licht. Im Kampf werden die SchlÑge
+   der Party zielsicherer. Dadurch wird die Chance, das ein Schlag trifft
+   erhîht.
+3. WAYLAND'S WATCH (nicht Weight-Watch): Feinde werden besÑnftigt und
+   verursachen einen geringeren Schaden.
+4. BADH'R KILNFEST: Die Wunden des Barden werden geheilt. Im Kampf werden
+   die Wunden der ganzen Gruppe geheilt.
+5. THE TRAVELLER'S TUNE: Die Party fÅhlt sich leichter und kann sich besser
+   bewegen und besser ausweichen und wird somit schwerer treffbar.
+   Im Klartext heiût das: AC wird gesenkt.
+6. LUCKLARAN: Um die Gruppe entsteht ein Antimagie-Feld. Dieses bringt einen
+   Schutz gegen feindliche Zauberer. 
+
+
+sonstiges:
+- Man benîtigt dringend eine Stadt-Karte (ich finde mich zwar auch so zurecht,
+  dies ist aber von einen AnfÑnger zu viel verlangt. Wer eine braucht, kann
+  sich an mich wenden.
+- Um das Spiel zu verlassen, muû man die Gilde betreten und "Leave Game"
+  wÑhlen. Sonst werden alle in der Zwischenzeit gewonnen EX.Points nicht
+  gespeichert.
+- Man sollte sich auf jeden Fall ein Backup seiner Charaktere machen
+  (falls einer stirbt). Diese Eigenschaften stehen in den Dateien:
+  NMLIST, NMATT und ITEMS. Am einfachsten ist es, sich eine Ramdisk zu
+  installieren, die die drei Dateien von selber in eine Ramdisk kopiert. Wenn
+  man im Abenteurer-Himmel gelandet ist, kann man die drei Dateien wieder auf
+  die Disketten kopieren und die alten ZustÑnde wieder herstellen.
+- Das WaffengeschÑft ist (von der Gilde): 2 oder 3 mal nord, dann nach rechts
+  drehen. Die Richtung in die man schaut, sieht man mit "?" oder wenn man die
+  rechte Maustaste drÅckt und auf WHERE? klickt.
+- Um Erfahrung zu sammeln sollte man sich nach SÅden orientieren. Dort findet
+  man eine Statue, die man angreift. Dort unten ist auch ein Tempel und
+  eine Kneipe.
+- Wenn man in der Stadt rumlÑuft, sollte der Barde immer das Lied
+  "Traveller's Tune" spielen, da so die AC um 1 gesenkt wird (bei allen).
+- Der Barde kann nur ein Lied spielen, dann hat er Durst und muû in eine
+  Kneipe.
+- ACHTUNG! Man sollte sich vor dem DoppelgÑnger in Acht nehmen, denn er tîtet
+  einen Charakter und geht selbst an seine Stelle ohne daû man es merkt.
+  ZurÅck in der Gilde verschwindet er plîtzlich und der Chrakter ist weg.
+
+Tips aus der (originalen) Anleitung:
+- Don't be concerned about losing a Level 1 character. Just make another one.
+  But when your characters reach the 3rd level, back them up regularly using
+  your favorite disk copy program. (Das ist aber schon mit der 30kB-Ramdisk
+  getan).
+- If your favorite character gets killed, there are several things you can
+  do. You can resurrect him by magic or in a temple by spending spell points
+  or gold. You can turn off the computer and reboot, and your entire
+  party will be restored, but without the experienc, gold and magic items
+  they have won since the last time you saved game. Or you can save all
+  characters, except for the dead one by (R)emoving them in the guild.
+- In "rolling" a character's attribute numbers, 17s and 18s can often make
+  a big difference, as follows: Intelligence gives Magic Users bonus spell
+  points; Dexterity gives fighters (but not Bards (?)) bonus armor protection
+  and first strike
+  capability; Strength allows fighters to do extra damage in combat; Luck
+  allows Rogues to survive even if they accidently set off a trap; and
+  Constitution gives all characters bonus hit points.
+- Most character races have at least one attribute they are particularly
+  high in. Pay close attention to starting attributes when designing your
+  party.
+- Develop a Sorceror fast. They are very useful in dungeons. Wizards are
+  extremely important in advanced levels; they can dummon demons, extremely
+  powerful specials. Develop an Archmage, too. You'll need one. You'll want
+  more than one.
+- Your pre-built party, excellent for beginning levels, may not be the best
+  group for advanced levels.You may wnat to experiment with a hunter because
+  hit "critical hit" capability can vanquish superior monsters, and the monk,
+  who is perhaps the best fighter of all after the 6th level.
+- Warriors and other fighters ofthen play less of a role against higher
+  level, magic-using monsters. But without the protection of their armor
+  and strong arms, your Magic Users would not survive long enough to learn
+  the higher level magic spells.
+- Beware the Doppelganger (ohne Ñ) monster. It enters your party and looks
+  like one of your members.
+
+Magic:
+- Don't venture too far into any dungeon without your maximm spell points.
+  A good rule is to leave a dungeon when you are down to one quarter of
+  your maximum spell points.
+- Manage your spell points carefully. Don't waste a spell if you can
+  accomplish the same thing without magic. Torches, for example, often work
+  as well as magic light spells. On the other hand, don't be shy about using
+  magic in combat. When
+  in doubt, blast'em with magic.
+- Locate traps, second sight and sorceror sight spells all identify traps
+  within 30 feet. Trapzap spell disarms all traps within 30 feet.
+- Cast a long-lasting Bard spell right before entering a tavern. It's like
+  getting a free spell.
+
+
+
+
+===============================================================================
+
+Soweit die Tips von mir. Bei Fragen oder bei einer benîtigten Karte der
+Stadt Skara Brae: 3 DM (fÅr kopieren & RÅckporto) an mich schicken!
+Wenn auch Dungeon-Karten und/oder komplette Lîsung benîtigt werden: 5DM 
+
+                THE AXE
+                PLK. 031992 C
+                69 Heidelberg
+
+===============================================================================
+

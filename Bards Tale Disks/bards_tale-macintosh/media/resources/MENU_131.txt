@@ -1,0 +1,6 @@
+menu 131  'Party'
+    Attack                    cmd-P
+    Where                     cmd-?
+    -                       
+    Ascend                    cmd-A
+    Descend                   cmd-D

@@ -1,0 +1,32 @@
+hunk 12
+  00000000  _AllocMem
+  00000018  _FreeMem
+  00000030  _FindTask
+  00000044  _AllocSignal
+  00000058  _FreeSignal
+  0000006c  _AddPort
+  00000080  _RemPort
+  00000094  _OpenDevice
+  000000b4  _DoIO
+hunk 14
+  00000000  _NewList
+hunk 15
+  00000000  .L10
+  00000000  _CreatePort
+  00000004  .L11
+  0000000c  .L9
+  0000002c  .L2
+  00000032  .L8
+  0000004e  .L3
+  00000060  .L7
+  00000088  .L5
+  00000094  .L6
+  000000a0  .L4
+  000000a2  .L1
+  000000a8  .L16
+  000000a8  _DeletePort
+  000000ac  .L17
+  000000b0  .L15
+  000000b6  .L14
+  000000c0  .L13
+  000000ea  .L12

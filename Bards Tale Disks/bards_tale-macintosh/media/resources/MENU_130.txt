@@ -1,0 +1,7 @@
+menu 130  'Edit'
+    Undo                      cmd-Z
+    -                       
+    Cut                       cmd-X
+    Copy                      cmd-C
+    Paste                     cmd-V
+    Clear                   

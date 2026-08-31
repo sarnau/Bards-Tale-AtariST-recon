@@ -1,0 +1,182 @@
+chars 0..230  rect 28x14  ascent 11 descent 3 leading 0
+widMax 30 kernMax 0  strike 1232 px wide
+
+   33 !   x    0 width  2
+   34 "   x    2 width  3
+   35 #   x    5 width  7
+   36 $   x   12 width  6
+   37 %   x   18 width  8
+   38 &   x   26 width  9
+   39 '   x   35 width  2
+   40 (   x   37 width  3
+   41 )   x   40 width  3
+   42 *   x   43 width  5
+   43 +   x   48 width  5
+   44 ,   x   53 width  2
+   45 -   x   55 width  5
+   46 .   x   60 width  2
+   47 /   x   62 width  5
+   48 0   x   67 width  7
+   49 1   x   74 width  4
+   50 2   x   78 width  7
+   51 3   x   85 width  7
+   52 4   x   92 width  7
+   53 5   x   99 width  7
+   54 6   x  106 width  7
+   55 7   x  113 width  7
+   56 8   x  120 width  7
+   57 9   x  127 width  7
+   58 :   x  134 width  2
+   59 ;   x  136 width  2
+   60 <   x  138 width  4
+   61 =   x  142 width  5
+   62 >   x  147 width  4
+   63 ?   x  151 width  5
+   64 @   x  156 width  7
+   65 A   x  163 width 10
+   66 B   x  173 width  8
+   67 C   x  181 width  8
+   68 D   x  189 width  9
+   69 E   x  198 width  8
+   70 F   x  206 width  8
+   71 G   x  214 width 10
+   72 H   x  224 width  9
+   73 I   x  233 width  4
+   74 J   x  237 width  7
+   75 K   x  244 width  9
+   76 L   x  253 width  7
+   77 M   x  260 width 11
+   78 N   x  271 width  9
+   79 O   x  280 width  9
+   80 P   x  289 width  8
+   81 Q   x  297 width  9
+   82 R   x  306 width  9
+   83 S   x  315 width  7
+   84 T   x  322 width  8
+   85 U   x  330 width  9
+   86 V   x  339 width 10
+   87 W   x  349 width 15
+   88 X   x  364 width  9
+   89 Y   x  373 width  9
+   90 Z   x  382 width  7
+   91 [   x  389 width  3
+   92 \   x  392 width  5
+   93 ]   x  397 width  3
+   94 ^   x  400 width  5
+   95 _   x  405 width  7
+   96 `   x  412 width  3
+   97 a   x  415 width  7
+   98 b   x  422 width  7
+   99 c   x  429 width  6
+  100 d   x  435 width  7
+  101 e   x  442 width  6
+  102 f   x  448 width  6
+  103 g   x  454 width  7
+  104 h   x  461 width  8
+  105 i   x  469 width  4
+  106 j   x  473 width  5
+  107 k   x  478 width  9
+  108 l   x  487 width  4
+  109 m   x  491 width 12
+  110 n   x  503 width  8
+  111 o   x  511 width  6
+  112 p   x  517 width  7
+  113 q   x  524 width  7
+  114 r   x  531 width  6
+  115 s   x  537 width  6
+  116 t   x  543 width  5
+  117 u   x  548 width  8
+  118 v   x  556 width  8
+  119 w   x  564 width 11
+  120 x   x  575 width  8
+  121 y   x  583 width  9
+  122 z   x  592 width  6
+  123 {   x  598 width  4
+  124 |   x  602 width  1
+  125 }   x  603 width  4
+  126 ~   x  607 width  6
+  128     x  613 width 10
+  129     x  623 width 10
+  130     x  633 width  8
+  131     x  641 width  8
+  132     x  649 width  9
+  133     x  658 width  9
+  134     x  667 width  9
+  135     x  676 width  7
+  136     x  683 width  7
+  137     x  690 width  7
+  138     x  697 width  7
+  139     x  704 width  7
+  140     x  711 width  7
+  141     x  718 width  6
+  142     x  724 width  6
+  143     x  730 width  6
+  144     x  736 width  6
+  145     x  742 width  6
+  146     x  748 width  4
+  147     x  752 width  4
+  148     x  756 width  4
+  149     x  760 width  4
+  150     x  764 width  8
+  151     x  772 width  6
+  152     x  778 width  6
+  153     x  784 width  6
+  154     x  790 width  6
+  155     x  796 width  6
+  156     x  802 width  8
+  157     x  810 width  8
+  158     x  818 width  8
+  159     x  826 width  8
+  160     x  834 width  3
+  161     x  837 width  4
+  162     x  841 width  6
+  163     x  847 width  7
+  164     x  854 width  5
+  165     x  859 width  5
+  166     x  864 width  9
+  167     x  873 width  7
+  168     x  880 width  8
+  169     x  888 width  8
+  170     x  896 width  9
+  171     x  905 width  3
+  172     x  908 width  4
+  174     x  912 width 12
+  175     x  924 width  9
+  176     x  933 width  8
+  177     x  941 width  5
+  178     x  946 width  4
+  179     x  950 width  4
+  180     x  954 width  8
+  181     x  962 width 10
+  182     x  972 width  7
+  183     x  979 width  7
+  187     x  986 width  5
+  188     x  991 width  5
+  189     x  996 width  8
+  190     x 1004 width  8
+  191     x 1012 width  7
+  192     x 1019 width  5
+  193     x 1024 width  2
+  199     x 1026 width  6
+  200     x 1032 width  6
+  201     x 1038 width  8
+  203     x 1046 width 10
+  204     x 1056 width 10
+  205     x 1066 width  9
+  206     x 1075 width 13
+  207     x 1088 width  9
+  208     x 1097 width  4
+  209     x 1101 width  7
+  210     x 1108 width  5
+  211     x 1113 width  5
+  212     x 1118 width  2
+  213     x 1120 width  2
+  214     x 1122 width  6
+  215     x 1128 width  7
+  216     x 1135 width  9
+  217     x 1144 width  4
+  218     x 1148 width 14
+  219     x 1162 width  5
+  228     x 1167 width  8
+  230     x 1175 width 28
+  231     x 1203 width 11

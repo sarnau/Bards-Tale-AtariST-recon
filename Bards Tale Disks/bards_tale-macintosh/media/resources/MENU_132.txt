@@ -1,0 +1,7 @@
+menu 132  'File'
+    New Character...        
+    Delete                  
+    Clean-up                
+    Sound                     cmd-V
+    -                       
+    Quit                      cmd-Q

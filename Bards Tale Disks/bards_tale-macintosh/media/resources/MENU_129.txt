@@ -1,0 +1,4 @@
+menu 129  'File'
+    Pause                     cmd-T
+    Compressed              
+    Sound                     cmd-V

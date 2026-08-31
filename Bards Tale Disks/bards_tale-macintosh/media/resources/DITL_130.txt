@@ -1,0 +1,6 @@
+   1 button               (40,210)-(60,280) 'OK'
+   2 button               (10,210)-(30,280) 'Cancel'
+   3 staticText disabled  (10,66)-(30,190) 'WARNING'
+   4 staticText disabled  (35,66)-(50,190) 'Name more than'
+   5 staticText disabled  (52,20)-(67,190) '15 characters.  Shorten'
+   6 staticText disabled  (69,20)-(84,280) 'it to ^0?'

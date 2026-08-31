@@ -1,0 +1,4 @@
+   1 button               (90,136)-(110,216) 'Continue'
+   2 staticText           (8,32)-(26,388) "Bard's Tale"
+   3 staticText           (30,132)-(48,308) 'Macintosh Version 1.00'
+   4 staticText           (52,72)-(80,348) 'Copyright © 1985-1989 Interplay Productions'

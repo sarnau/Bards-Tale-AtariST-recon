@@ -1,0 +1,3 @@
+bounds (100,80)-(218,432)  352x118
+proc 1
+dialog item list 0

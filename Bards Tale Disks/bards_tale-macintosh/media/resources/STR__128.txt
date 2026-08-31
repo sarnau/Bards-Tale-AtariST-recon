@@ -1,0 +1,96 @@
+  1  A magic mouth on the wall speaks to you, saying this:"
+  2  A light beam from the surface is mirrored down here and focused to a burning ray, blocking the corridor. Do you wish to:
+  3  You try but are unable to pass through burning ray of light!
+  4  A magic mouth on the wall speaks: Know this, that a man called Tarjan, thought to many to be insane, had through wizardly powers
+  5  ...proclaimed himself a god in Skara Brae a hundred years ago. His image is locked in stone until made whole again...
+  6  You have entered the living chambers of Bashar Kavilor, the High Priest. 
+  7  He screams, "Infidel! Face now the wrath of a servant of the Mad One!"
+  8  This is the High Priest's treasure chamber. His pet dragon, Sphynx, peers at you hungrily. "Sphynx eat now," it growls.
+  9  Before you lies the ancient burial chamber of King Aildrek, now a creature 
+ 10  of darkness. "Now, mortal man, I will drink of your souls," he hisses.
+ 11  You are at the Baron's throne. Who wishes to sit on it?
+ 12  You see the Captain of the Guard standing before you."Die, scum!" he screams as he runs insanely toward you.
+ 13  Before you stand six warriors, dressed in bright green robes. "Intruders!"
+ 14   They scream battle cries as they run toward you with drawn swords.
+ 15  A wizened man appears before you, saying, "Answer this riddle to pass:"
+ 16  "Once man aliveNow living deathIt drinketh bloodN' stealeth breath."
+ 17  A magic mouth on the wall speaks to you, saying this riddle:
+ 18  Past warscapes fought by men long dead, and treasures lost on bloodied fields, 
+ 19  the One God lifts his thorn-crowned head, and lays a strength on friendly..
+ 20  An old statue of a fifteen foot tall warrior stands before you. Will you:
+ 21  An old man stands before you saying, "Answer this question to pass:What tavern lies off Night Archer street?"
+ 22  Name the one of cold, foretold twofold:"
+ 23  Name the endless byway and your path shall be guaranteed:"
+ 24  A crystal statue comes to life before you, ready to attack! Will you:
+ 25  Something is happening to the golem's shattered body...
+ 26  Greetings! I am Kylearan, oh perseverent ones, the good wizard of Skara Brae. Put away your weapons, for I am your ally, not an enemy.
+ 27  You have passed my tests, and can now continue on to your true quest, the source of evil in Skara Brae -- Mangar the Dark, my nemesis.
+ 28  Mangar's tower, at the opposite corner of Skara Brae, is a five level deathtrap, which can only be entered by use of an onyx key.
+ 29  Good luck, and remember, seeing is not always believing.
+ 30  Kylearan vanishes.
+ 31  Two shapes yours,  one's around; Speak the shape  and final found"
+ 32  An old man is here, and says to you:"I am the Keymaster. I have something to sell you for the low price of 50000 gold pieces."
+ 33  The man speaks briefly and 6 friends appear. "Most unfriendly," he says. His friends look very angry.
+ 34  Speak the seven of the One God, in Sequence, and seek the lost stairs:"
+ 35  There is a large black coffin in this tomb. Do you wish to:
+ 36  A Vampire Lord rises from the coffin. He seems rather disturbed.
+ 37  Your music caused two sleeping dragons to continue slumbering.
+ 38  Two sleeping dragons awaken at your passage. "Hmm, humans for dinner again,
+ 39   Gor," says the small one. "Why don't we get any pork up here?"
+ 40  Name the greatest son of Odin and win his aid."
+ 41  On the wall to the north are etched 3 geometric shapes: a square, a circle, and a triangle.
+ 42  What can bind the mightiest foes?"
+ 43  This is Mangar's treasure trove. Two dragons are here, and they're very hungry. I think you're in some real trouble.
+ 44  Death to those who would attack the mighty one!"
+ 45  You stand in the antechamber of Mangar the Dark, evil Archmage of Skara 
+ 46  Brae. Mangar glares at you with deep hatred. "Die, mortals!" he screams.
+ 47  With a wave of his hand a few of his close friends drop by. They don't look like a fun group.
+ 48  Kylearan, the good Archmage, appears before you in a flash of light. "Well
+ 49   done!" he cries, beaming. "Your quest in Skara Brae is now finished!"
+ 50  "The evil one is now defeated, and his spell of winter will soon end."
+ 51  "You will all, as a symbol of my gratitude, receive a gold and experience bonus of 300,000 units. Fare well and live long!"
+ 52  Kylearan vanishes.
+ 53  There are stairs here, which seem to go a long way up. Do you wish to take them?
+ 54  There is a statue of a large spider here. You can:
+ 55  The legions of Baron Harkyn stand before you, recognizing you as intruders, "Death to them!" they scream.
+ 56  "What street lies between Night Archer and Emerald?"
+ 57  "What is the name of the central square?"
+ 58  "Name the street that faces north into Kylearan's Tower?"
+ 59  "Identify the street that snakes through the city just north of the central square?"
+ 60  "What street cuts into Blue Highway west of Stonework?"
+ 61  You stand before the city gates, which are blocked by a gigantic snow drift.
+ 62  Sorry, friends, all the horses have been eaten by creatures!
+ 63  Step to the bar and I'll draw you a tankard.
+ 64  The barkeep says, "Go down to the cellar and pick out a bottle."
+ 65  "Talk ain't cheap," the barkeep says.How much will you tip him?
+ 66  Welcome to Garth's Equipment Shoppe, oh wealthy travellers!Which of you is interested in my fine wares?
+ 67  Welcome, oh weary ones, to our humble temple. Who needeth healing?
+ 68  The review Board is closed for the evening. The guild leaders will meet with you in the morning.
+ 69  Thou must know at least 3 spell levels in your present art first.
+ 70  The Guild leaders prepare to weigh thy merits.Who shall be reviewed?
+ 71  The head of the review board speaks, "Before we allow you to advance, you must demonstrate your knowledge of Skara Brae."
+ 72  Welcome, my friends, to Roscoe's Energy Emporium. Who needeth spell points restored?
+ 73  There is an entrance to the city sewers here. Do you wish to take it?
+ 74  This is the entry chamber to Harkyn's Castle. It is not guarded, but a sign threatens trespassers with death. You can:
+ 75  A magic mouth on the wall speaks to you: "Despised ones, none save Mangar may enter his demesne."
+ 76  This is the entry chamber to Mangar's Tower. A stairwell leads up to the first level of traps and terrors. You can:
+ 77  "The guardians can be deadly," the barkeep smirks.
+ 78  "A taste of wine might turn to ready adventure," the barkeep chuckles.
+ 79  "Look for the Review Board on Trumpet Street," the barkeep whispers.
+ 80  "The gates cannot be scaled, but an entrance always exists," the barkeep stutters.
+ 81  "The Stone Golem has been spoken of twofold," the barkeep smiles.
+ 82  "The Spectre Snare can draw in even the mightiest," the barkeep grumbles.
+ 83  This is the temple of the Mad God. What is thy business, unbeliever?
+ 84  Only those who know the name of the Mad One are welcome.What wilt thou say?
+ 85  "Quit thy babbling," the priest says.
+ 86  "Speak not the name of the High One so loudly, lest he awaken," the priest says. "Enter the catacombs, believer."
+ 87  THE BARD'S TALE Macintosh was from an original design by Michael Cranford.
+ 88  It was created at Interplay Productions, in Newport Beach, California.
+ 89  Interplay wishes to express its gratitude to a number of people who worked on THE BARD'S TALE:
+ 90  Todd Camasta(Artwork)
+ 91  Troy P. Worrell(Programming)
+ 92  Dennis Sosnoski(Macintosh Conversion)
+ 93  Dave WarholAarn Abbey(Music)
+ 94  Brian Fargo(Dungeons)
+ 95  Joe Ybarra(Producer)
+ 96  Click or type letter to select coordinate, adjust using '+' and '-' or Right Arrow and Left Arrow:

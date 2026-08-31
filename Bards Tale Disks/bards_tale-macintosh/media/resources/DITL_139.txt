@@ -1,0 +1,4 @@
+   1 button               (10,210)-(30,280) 'Continue'
+   2 staticText disabled  (10,66)-(30,190) 'ERROR'
+   3 staticText disabled  (35,66)-(50,190) 'Party full - unable'
+   4 staticText disabled  (52,20)-(67,280) 'to add character ^0.'

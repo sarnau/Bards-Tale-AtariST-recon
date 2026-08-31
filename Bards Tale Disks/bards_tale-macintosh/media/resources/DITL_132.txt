@@ -1,0 +1,5 @@
+   1 button               (10,210)-(30,280) 'Cancel'
+   2 staticText disabled  (10,66)-(30,190) 'ERROR'
+   3 staticText disabled  (35,66)-(50,190) 'Unable to'
+   4 staticText disabled  (52,20)-(67,190) 'replace the existing party'
+   5 staticText disabled  (69,20)-(84,280) 'member ^0.'

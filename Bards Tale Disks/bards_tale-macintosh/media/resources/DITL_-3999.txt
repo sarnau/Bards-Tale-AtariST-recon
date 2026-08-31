@@ -1,0 +1,8 @@
+   1 button               (132,218)-(150,288) 'Save'
+   2 button               (158,218)-(176,288) 'Cancel'
+   3 staticText disabled  (136,14)-(152,197) 'Save as:'
+   4 userItem   disabled  (29,198)-(49,302) 
+   5 button               (56,218)-(74,288) 'Eject'
+   6 button               (82,218)-(100,288) 'Drive'
+   7 editText             (157,17)-(173,194) ''
+   8 userItem   disabled  (29,14)-(127,197) 
