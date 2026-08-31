@@ -531,31 +531,19 @@ void print_item_line_short(ushort item,short party_slot)
 void print_item_entry(ushort item,short party_slot,short width)
 
 {
-  short c;
-  
   if ((item & 0xff) != 0) {
-    if ((item & 0x8000) == 0) {
                     /* Not equipped, so ask whether this class could equip it:
                        g_class_item_mask[cls] & g_item_class_mask[id], the same test equip_item uses
                        to decide whether to allow it at all. */
-      if ((g_class_item_mask[g_characters[g_party_slot_to_char[party_slot]].cls] &
-          g_item_class_mask[(short)(item & 0xff)]) == 0) {
                     /* '@' -- the class may never equip this.  The only warning the player gets, and
                        it is one character wide. */
-        c = L'@';
-      }
-      else {
                     /* ' ' -- the class may use it but has not equipped it. */
-        c = L' ';
-      }
-    }
-    else {
                     /* '*' -- bit 15 is set. */
-      c = L'*';
-    }
                     /* Print the marker, then format_item_name, which handles the unidentified case.
                         */
-    print_char(c);
+    print_char((item & 0x8000) != 0 ? L'*' :
+              (g_class_item_mask[g_characters[g_party_slot_to_char[party_slot]].cls] &
+              g_item_class_mask[(short)(item & 0xff)]) != 0 ? L' ' : L'@');
     format_item_name(item,width);
   }
                     /* An empty slot prints nothing at all -- not even the marker, so the line is
@@ -1544,14 +1532,13 @@ void reorder_marching_order(void)
   
   clear_requester();
   print_string("Move who?");
-  from = prompt_cancel();
-  if (from != 0) {
+  if ((from = prompt_cancel()) != 0) {
     clear_requester();
     print_string("\n\nTo where?");
     g_fMember_prompt = TRUE;
     key = wait_for_input();
     g_fMember_prompt = FALSE;
-    if ((0x30 < key) && (key < 0x37)) {
+    if ((0x31 <= key) && (key <= 0x36)) {
       move_party_member(from,key - 0x30);
     }
   }
@@ -2052,7 +2039,7 @@ void msg_attribute_increase(BT_ATTRIB attr)
 void start_tune(BT_TUNE2 tune,short slot)
 
 {
-  g_song_tune = (BT_TUNE)tune;
+  g_song_tune = tune;
   g_fTune_oneshot = true;
   play_song_tune(tune,slot);
 }
@@ -2246,16 +2233,14 @@ void close_panel(BT_PANEL panel)
 void add_experience(short party_slot,long amount)
 
 {
-  uint *pField;
-  uint slot;
+  ulong *pField;
   
-  slot = (uint)party_slot;
-  pField = &g_characters[g_party_slot_to_char[slot]].dwExperience;
-  if (*pField + amount < *pField) {
+  pField = &g_characters[g_party_slot_to_char[(ushort)party_slot]].dwExperience;
+  if (amount + *pField < *pField) {
     *pField = 0xffffffff;
   }
   else {
-    *pField = amount + *pField;
+    *pField += amount;
   }
 }
 
@@ -2265,16 +2250,14 @@ void add_experience(short party_slot,long amount)
 void add_gold(short party_slot,long amount)
 
 {
-  uint *pField;
-  uint slot;
+  ulong *pField;
   
-  slot = (uint)party_slot;
-  pField = &g_characters[g_party_slot_to_char[slot]].dwGold;
-  if (*pField + amount < *pField) {
+  pField = &g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold;
+  if (amount + *pField < *pField) {
     *pField = 0xffffffff;
   }
   else {
-    *pField = amount + *pField;
+    *pField += amount;
   }
 }
 

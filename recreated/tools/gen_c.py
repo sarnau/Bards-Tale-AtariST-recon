@@ -549,6 +549,7 @@ SIG_OVERRIDE = {
     "stop_bard_song": "short stop_bard_song(void)",
     # move.w -2(a6),-(sp) with no mask: the picture argument is a word.
     "load_bpics_wrapper": "void load_bpics_wrapper(short pic)",
+    "maybe_break_item": "short maybe_break_item(ushort item_index)",
     # Twelve bytes of arguments in four, not twelve in five.  The callee reads
     # 0x8 as a word, 0xa as a long pointer, 0xe as a long and 0x12 as a word,
     # and hands the last two straight to the printer -- which show_item_line
@@ -1325,6 +1326,7 @@ FIXUPS = [
     ("void play_song_tune(BT_TUNE2 tune)", "void play_song_tune(BT_TUNE2 tune,short slot)"),
     ("void stop_bard_song(void)", "short stop_bard_song(void)"),
     ("void load_bpics_wrapper(BT_BPIC2 pic)", "void load_bpics_wrapper(short pic)"),
+    ("void maybe_break_item(ushort item_index)", "short maybe_break_item(ushort item_index)"),
     ("void get_temple_name(short city_row)", "void get_temple_name(short city_row,short a2)"),
     ("short temple_healing(short a1)", "short temple_healing(short a1,short a2)"),
     # The call sites the signatures above belong to.  Each argument here is one
@@ -2253,6 +2255,35 @@ def wall_drawer(name, sig, tables):
 # Anchored on the signature and replaced to the closing brace, because by the
 # time this runs the body has been rewrapped and a fixup cannot find its text.
 WHOLE = {
+    # The decompiler kept the overflow test and lost both stores.  D7 carries
+    # the slot, D6 the amount, A5 the field; the sum is tried in D0 first,
+    # and the add lands in memory -- or the field saturates at 0xFFFFFFFF.
+    "void add_gold(short party_slot,long amount)": """void add_gold(short party_slot,long amount)
+
+{
+  ulong *pField;
+  
+  pField = &g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold;
+  if (amount + *pField < *pField) {
+    *pField = 0xffffffff;
+  }
+  else {
+    *pField += amount;
+  }
+}""",
+    "void add_experience(short party_slot,long amount)": """void add_experience(short party_slot,long amount)
+
+{
+  ulong *pField;
+  
+  pField = &g_characters[g_party_slot_to_char[(ushort)party_slot]].dwExperience;
+  if (amount + *pField < *pField) {
+    *pField = 0xffffffff;
+  }
+  else {
+    *pField += amount;
+  }
+}""",
     # bcs forward past the monster arm, and inside it the strangest line in
     # the module: tst.b on g_monster_group_count[1] with the result thrown
     # away -- a bare expression statement, which is what Ghidra's
@@ -2525,7 +2556,7 @@ LAB_0001fd6e:
     # register.  The roll has no slot; Random's answer is tested where it
     # lands.  Ghidra named the roll and folded the power, the exact opposite
     # of what the program keeps.
-    "void maybe_break_item(ushort item_index)": """void maybe_break_item(ushort item_index)
+    "short maybe_break_item(ushort item_index)": """short maybe_break_item(ushort item_index)
 
 {
   short power;
@@ -2537,11 +2568,12 @@ LAB_0001fd6e:
                        1.  Note it tests for exactly 1, not for zero, which makes no difference to
                        the odds but is the sort of thing worth reading twice. */
                     /* long Random(void)   [XBIOS $11] */
-  if ((0x2f < power) || ((Random() & 0x3f) == 1)) {
+  if ((power < 0x30) && ((Random() & 0x3f) != 1)) {
+    return 0;
+  }
                     /* remove_item_at.  Reached either by the masked power being 48 or more --
                        always -- or by losing the one-in-64 roll. */
-    remove_item_at(item_index);
-  }
+  remove_item_at(item_index);
 }""",
     # Sixteen bytes: the counter at -0x2, two walking pointers at -0x6 and
     # -0xa, the checksum byte at -0xc and the running sum long at -0x10.  The
@@ -3566,6 +3598,131 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    ("""void print_item_entry(ushort item,short party_slot,short width)
+
+{
+  short c;
+  
+  if ((item & 0xff) != 0) {""",
+     """void print_item_entry(ushort item,short party_slot,short width)
+
+{
+  if ((item & 0xff) != 0) {"""),
+    ("""  if ((item & 0xff) != 0) {
+    if ((item & 0x8000) == 0) {
+                    /* Not equipped, so ask whether this class could equip it:
+                       g_class_item_mask[cls] & g_item_class_mask[id], the same test equip_item uses
+                       to decide whether to allow it at all. */
+      if ((g_class_item_mask[g_characters[g_party_slot_to_char[party_slot]].cls] &
+          g_item_class_mask[(short)(item & 0xff)]) == 0) {
+                    /* '@' -- the class may never equip this.  The only warning the player gets, and
+                       it is one character wide. */
+        c = L'@';
+      }
+      else {
+                    /* ' ' -- the class may use it but has not equipped it. */
+        c = L' ';
+      }
+    }
+    else {
+                    /* '*' -- bit 15 is set. */
+      c = L'*';
+    }
+                    /* Print the marker, then format_item_name, which handles the unidentified case.
+                        */
+    print_char(c);
+    format_item_name(item,width);""",
+     """  if ((item & 0xff) != 0) {
+                    /* Not equipped, so ask whether this class could equip it:
+                       g_class_item_mask[cls] & g_item_class_mask[id], the same test equip_item uses
+                       to decide whether to allow it at all. */
+                    /* '@' -- the class may never equip this.  The only warning the player gets, and
+                       it is one character wide. */
+                    /* ' ' -- the class may use it but has not equipped it. */
+                    /* '*' -- bit 15 is set. */
+                    /* Print the marker, then format_item_name, which handles the unidentified case.
+                        */
+    print_char((item & 0x8000) != 0 ? L'*' :
+              (g_class_item_mask[g_characters[g_party_slot_to_char[party_slot]].cls] &
+              g_item_class_mask[(short)(item & 0xff)]) != 0 ? L' ' : L'@');
+    format_item_name(item,width);"""),
+    # The 4-8 band, first wave.
+    ("""  g_song_tune = (BT_TUNE)tune;
+  g_fTune_oneshot = true;""",
+     """  g_song_tune = tune;
+  g_fTune_oneshot = true;"""),
+    ("""  if (g_scroll_speed < 2) {
+    g_scroll_delay = 3;
+  }
+  else if (g_scroll_speed < 4) {
+    g_scroll_delay = 2;
+  }
+  else if (g_scroll_speed < 6) {""",
+     """  if (g_scroll_speed <= 1) {
+    g_scroll_delay = 3;
+  }
+  else if (g_scroll_speed <= 3) {
+    g_scroll_delay = 2;
+  }
+  else if (g_scroll_speed <= 5) {"""),
+    ("""  from = prompt_cancel();
+  if (from != 0) {""",
+     """  if ((from = prompt_cancel()) != 0) {"""),
+    ("""    if ((0x30 < key) && (key < 0x37)) {
+      move_party_member(from,key - 0x30);""",
+     """    if ((0x31 <= key) && (key <= 0x36)) {
+      move_party_member(from,key - 0x30);"""),
+
+    ("""  g_dungeon_number = 4;
+  g_city_col = 27;
+  g_city_row = 24;
+  g_picture_set = PICSET_SEWERS;""",
+     """  g_dungeon_number = 4;
+  g_picture_set = PICSET_SEWERS;
+  g_city_row = 24;
+  g_city_col = 27;"""),
+    ("""  if (group < 4) {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    print_string(g_apszEncounter_intros[rand & 3]);
+    list_hostile_party_members();
+  }
+  else {
+    print_string("\\nThere is dissention in your ranks...\\n\\n");
+  }""",
+     """  if (4 <= group) {
+    print_string("\\nThere is dissention in your ranks...\\n\\n");
+  }
+  else {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    print_string(g_apszEncounter_intros[rand & 3]);
+    list_hostile_party_members();
+  }"""),
+    ("""  print_item_entry((short)*(char *)(a2 + a1),a3,9);""",
+     """  print_item_entry((short)*((char *)a1 + a2),a3,9);"""),
+    ("""  num = get_item_price((short)*(char *)(a2 + a1));""",
+     """  num = get_item_price((short)*((char *)a1 + a2));"""),
+    ("""  byte t;
+  short at;
+  
+  for (at = 0; at < n; at = at + 1) {
+    t = *a;
+    *a = *b;
+    *b = t;
+    b = b + 1;
+    a = a + 1;
+  }""",
+     """  short at;
+  char t;
+  
+  for (at = 0; at < n; at = at + 1) {
+    t = *a;
+    *a++ = *b;
+    *b++ = t;
+  }"""),
+    ("""  if (((buttons ^ g_mouse_buttons) & 1U) != 0) {""",
+     """  if (((g_mouse_buttons ^ buttons) & 1U) != 0) {"""),
     ("  g_nFont_height_m1 = g_pCur_font->wForm_height + -1;",
      "  g_nFont_height_m1 = (short)g_pCur_font->wForm_height - 1;"),
     ("""  item_index = prompt_which_item(party_slot);
@@ -3860,10 +4017,7 @@ LAB_00026626:""",
     ("""  while ((0 < member &&""",
      """  while ((1 <= member &&"""),
     # The local is loaded first, the global compared against it.
-    ("""  if (g_mouse_buttons == buttons) {
-    return MOUSE_NONE;""",
-     """  if (buttons == g_mouse_buttons) {
-    return MOUSE_NONE;"""),
+
     # The copy lives in the loop condition; the decompiler lost the store.
     ("""  while (*src != '\\0') {
     *dst = *src;

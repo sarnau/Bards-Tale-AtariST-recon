@@ -1089,11 +1089,11 @@ void show_item_line(short a1,long a2,short a3)
   long num;
   short width;
   
-  print_item_entry((short)*(char *)(a2 + a1),a3,9);
+  print_item_entry((short)*((char *)a1 + a2),a3,9);
   reset_text_x();
   g_text_col = 11;
   width = 7;
-  num = get_item_price((short)*(char *)(a2 + a1));
+  num = get_item_price((short)*((char *)a1 + a2));
   print_number(num,width);
 }
 
@@ -2279,9 +2279,9 @@ BOOL16 sewer_entrance(void)
                        only this one records a return square. */
   clear_requester();
   g_dungeon_number = 4;
-  g_city_col = 27;
-  g_city_row = 24;
   g_picture_set = PICSET_SEWERS;
+  g_city_row = 24;
+  g_city_col = 27;
   return TRUE;
 }
 

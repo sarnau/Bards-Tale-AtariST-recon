@@ -790,13 +790,13 @@ void fade_palette_to(short *pal,short delay)
 void set_scroll_delay(void)
 
 {
-  if (g_scroll_speed < 2) {
+  if (g_scroll_speed <= 1) {
     g_scroll_delay = 3;
   }
-  else if (g_scroll_speed < 4) {
+  else if (g_scroll_speed <= 3) {
     g_scroll_delay = 2;
   }
-  else if (g_scroll_speed < 6) {
+  else if (g_scroll_speed <= 5) {
     g_scroll_delay = 1;
   }
   else {

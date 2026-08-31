@@ -218,10 +218,10 @@ BT_MOUSE_EVENT poll_mouse_buttons(void)
   ushort pressed;
   
   vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
-  if (buttons == g_mouse_buttons) {
+  if (g_mouse_buttons == buttons) {
     return MOUSE_NONE;
   }
-  if (((buttons ^ g_mouse_buttons) & 1U) != 0) {
+  if (((g_mouse_buttons ^ buttons) & 1U) != 0) {
     wanted = 1;
   }
   else {

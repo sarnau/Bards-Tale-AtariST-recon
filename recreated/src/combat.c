@@ -1249,14 +1249,14 @@ void party_dissention(void)
   clear_requester();
   for (group = 0; (group < 4 && (g_monster_group_count[group] == 0)); group++) {
   }
-  if (group < 4) {
+  if (4 <= group) {
+    print_string("\nThere is dissention in your ranks...\n\n");
+  }
+  else {
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
     print_string(g_apszEncounter_intros[rand & 3]);
     list_hostile_party_members();
-  }
-  else {
-    print_string("\nThere is dissention in your ranks...\n\n");
   }
 }
 
@@ -1311,15 +1311,13 @@ LAB_00015acc:
 void memswap(byte *a,byte *b,short n)
 
 {
-  byte t;
   short at;
+  char t;
   
   for (at = 0; at < n; at++) {
     t = *a;
-    *a = *b;
-    *b = t;
-    b++;
-    a++;
+    *a++ = *b;
+    *b++ = t;
   }
 }
 
@@ -4008,7 +4006,7 @@ short print_monster_groups(void)
    Nothing is printed and the caller is not told, which is why use_item can call this
    before the effect resolves -- an item can break on the use that fires it. */
 
-void maybe_break_item(ushort item_index)
+short maybe_break_item(ushort item_index)
 
 {
   short power;
@@ -4020,11 +4018,12 @@ void maybe_break_item(ushort item_index)
                        1.  Note it tests for exactly 1, not for zero, which makes no difference to
                        the odds but is the sort of thing worth reading twice. */
                     /* long Random(void)   [XBIOS $11] */
-  if ((0x2f < power) || ((Random() & 0x3f) == 1)) {
+  if ((power < 0x30) && ((Random() & 0x3f) != 1)) {
+    return 0;
+  }
                     /* remove_item_at.  Reached either by the masked power being 48 or more --
                        always -- or by losing the one-in-64 roll. */
-    remove_item_at(item_index);
-  }
+  remove_item_at(item_index);
 }
 
 

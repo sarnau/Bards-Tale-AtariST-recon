@@ -2219,7 +2219,7 @@ BOOL16 check_xp_threshold(); /* 000197F4 */
 BOOL16 has_enough_xp();        /* 0001981A */
 void regen_spell_points_tick();      /* 00019836 */
 short print_monster_groups();        /* 000199C4 */
-void maybe_break_item(); /* 00019ADC */
+short maybe_break_item(); /* 00019ADC */
 void remove_item_at();   /* 00019B64 */
 void set_experience_from_acc(); /* 00019BFC */
 short find_last_able_member();       /* 00019C28 */
