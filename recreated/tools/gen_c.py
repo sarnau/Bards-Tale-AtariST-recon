@@ -6643,6 +6643,19 @@ LOCAL_ORDER = {
     #   -0x16  cleared after the prompt is printed     nOptions
     "combat_choose_actions": ("key", "slot", "mask", "power", "action",
                               "item", "keys", "nOptions"),
+    # Forty bytes of locals under four saved registers, and only five words
+    # and an array in them:
+    #   -0x2   what wait_for_input hands back           key   23 uses
+    #   -0x4   cleared with clr.w                       n
+    #   -0x6   a word given a constant, once            src_at
+    #   -0x24  thirty bytes, and the two adda.l A6 in
+    #          the routine are how it is reached        pic_name
+    #   -0x26  g_party_row, straight off the global     saved_row
+    #   -0x28  g_party_col, the same                    saved_col
+    # 2+2+2 and then the thirty and two more twos is 40 exactly.  The other
+    # seven names have no slot at all and are what the four saved registers
+    # and the scratch ones hold.
+    "dungeon_loop": ("key", "n", "src_at", "pic_name", "saved_row", "saved_col"),
 }
 
 

@@ -59,6 +59,12 @@
 
 short dungeon_loop()
 {
+  short key;
+  ushort n;
+  ushort src_at;
+  byte pic_name [30];
+  short saved_row;
+  short saved_col;
   byte b;
   uint at;
   BT_FACING turned;
@@ -66,12 +72,6 @@ short dungeon_loop()
   ushort who_max;
   ushort hp;
   short result;
-  short saved_col;
-  short saved_row;
-  byte pic_name [30];
-  ushort src_at;
-  ushort n;
-  short key;
   
   g_view_flag = FALSE;
   load_dungeon_pics();
