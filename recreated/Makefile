@@ -115,8 +115,9 @@ verify:
 # both, always: a RENAME in gen_c.py has to reach the data too, or the C and
 # the assembly disagree about what a global is called
 generate:
-	@python3 tools/gen_c.py $(if $(KNR),--knr)
+	@python3 tools/gen_c.py
 	@python3 tools/gen_data.py
+	$(if $(KNR),@python3 tools/gen_c.py --knr-only)
 
 clean:
 	@rm -rf $(OBJDIR) BARD.PRG tools/__pycache__

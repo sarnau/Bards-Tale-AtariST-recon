@@ -1075,6 +1075,15 @@ GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 # in include/bt.h.  The only difference is that Ghidra writes an array as
 # "ushort[8] pItems" where C writes "ushort pItems[8]".
 GLOBAL_TYPE = {
+    # Four rows of five, not twenty.  All three wall drawers index them with
+    # col * 10 + depth * 2 -- a row of five shorts -- and the decompiler, which
+    # only ever saw the flat arithmetic, wrote [20].
+    "g_side_wall_sprite": ("const short g_side_wall_sprite[20]",
+                           "const short g_side_wall_sprite[4][5]", None),
+    "g_ahead_wall_sprite": ("const short g_ahead_wall_sprite[20]",
+                            "const short g_ahead_wall_sprite[4][5]", None),
+    "g_feature_sprite": ("const short g_feature_sprite[20]",
+                         "const short g_feature_sprite[4][5]", None),
     # The original zero-extends it before the test -- clr.w D0; move.b; cmpi.w
     # #0xff -- so it is unsigned.  Declared signed, "g_eff_disbelieve == 0xff"
     # can never be true, and gcc deletes the arm that reveals the doppelganger
@@ -2111,7 +2120,7 @@ def wall_drawer(name, sig, tables):
   else {
     dst_dx = 0;
   }
-  sprite = %s[col * 5 + depth];
+  sprite = %s[col][depth];
   if (sprite < 0) {
     return;
   }
@@ -5413,6 +5422,13 @@ def write_knr():
 
 
 if __name__ == "__main__":
-    main()
-    if "--knr" in sys.argv:
+    # --knr-only writes knr/ from src/ as it stands.  gen_data.py rewrites
+    # globals.c after this runs, so the K&R copy has to be taken afterwards or
+    # it is a globals.c behind -- which is invisible until a global changes
+    # shape, and then it is a conflicting declaration.
+    if "--knr-only" in sys.argv:
         write_knr()
+    else:
+        main()
+        if "--knr" in sys.argv:
+            write_knr()

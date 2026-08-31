@@ -247,6 +247,16 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
                     rowlen *= k
                 body = [escape(bs[i * rowlen:(i + 1) * rowlen].rstrip(b"\0"))
                         for i in range(dims[0])]
+            elif dims and len(dims) > 1:
+                # rows braced.  A flat initialiser fits a [4][5] declaration in
+                # C, but writing the rows out is what says the shape is real --
+                # and the shape is what the program's col * 10 + depth * 2 is.
+                rowlen = w
+                for k in dims[1:]:
+                    rowlen *= k
+                body = ["{ %s }" % ", ".join(numbers(bs[i * rowlen:(i + 1) * rowlen],
+                                                     w, base in SIGNED))
+                        for i in range(dims[0])]
             elif dims and w == 1 and is_string(bs) and base in ("char", "signed char"):
                 body = [escape(bs[:-1])]
             elif dims:
@@ -262,7 +272,7 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
         elif len(body) == 1 and body[0].startswith('"'):
             defs.append("%s = %s;" % (decl, body[0]))
         else:
-            per = 1 if body and body[0].startswith('"') else (
+            per = 1 if body and body[0][:1] in '"{' else (
                 8 if all(len(b) <= 6 for b in body) else 4)
             defs.append("%s = {\n%s\n};" % (decl, "\n".join(wrap(body, per))))
         done[addr] = addr + (count * 4 if stars and dims else room)

@@ -1450,7 +1450,7 @@ ushort cell;
   else {
     dst_dx = 0;
   }
-  sprite = g_feature_sprite[col * 5 + depth];
+  sprite = g_feature_sprite[col][depth];
   if (sprite < 0) {
     return;
   }
@@ -1518,7 +1518,7 @@ BOOL16 is_door;
   else {
     dst_dx = 0;
   }
-  sprite = g_side_wall_sprite[col * 5 + depth];
+  sprite = g_side_wall_sprite[col][depth];
   if (sprite < 0) {
     return;
   }
@@ -1582,7 +1582,7 @@ BOOL16 is_door;
   else {
     dst_dx = 0;
   }
-  sprite = g_ahead_wall_sprite[col * 5 + depth];
+  sprite = g_ahead_wall_sprite[col][depth];
   if (sprite < 0) {
     return;
   }
