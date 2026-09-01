@@ -1277,42 +1277,38 @@ knows:
 BOOL16 lookup_spell_by_code(void)
 
 {
+  byte b;
+  byte i;
   BOOL8 match;
   byte *pNext;
-  byte b;
-  byte *pEntry;
   
-  g_spell_index = SPELL_C_MAFL;
   pNext = g_spell_code_table;
-  b = g_bSpell_level_req;
+  g_spell_index = SPELL_C_MAFL;
   while( true ) {
-    do {
-      while( true ) {
-        g_bSpell_level_req = b;
-        pEntry = pNext;
-        b = *pEntry;
-        if (b == 0) {
-          return FALSE;
-        }
-        pNext = pEntry + 1;
-        if (b < 0xf0) break;
-        g_magic_class = b & 3;
-        b = g_bSpell_level_req;
-      }
-    } while (b < 8);
-    match = true;
-    for (b = 0; b < 4; b++) {
-      if (g_pInput_text[(short)b] != *pEntry) {
-        match = false;
-      }
-      pEntry++;
+    b = *pNext++;
+    if (b == 0) {
+      return FALSE;
     }
-    if (match) break;
-    g_spell_index += SPELL_C_ARFI;
-    pNext = pEntry;
-    b = g_bSpell_level_req;
+    if (0xf0 <= b) {
+      g_magic_class = b & 3;
+    }
+    else if (b < 8) {
+      g_bSpell_level_req = b;
+    }
+    else {
+      match = true;
+      pNext--;
+      for (i = 0; i <= 3; i++) {
+        if (((byte *)g_pInput_text)[(short)i] != *pNext++) {
+          match = false;
+        }
+      }
+      if (match) {
+        return TRUE;
+      }
+      g_spell_index += SPELL_C_ARFI;
+    }
   }
-  return TRUE;
 }
 
 

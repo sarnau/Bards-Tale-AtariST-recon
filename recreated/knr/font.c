@@ -28,50 +28,45 @@
 
 void load_font()
 {
-  register long res;
-  BOOL16 retry;
-  short i;
+  register short i;
   register byte *pFont;
+  short handle;
   
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-  res = Fopen("font.bin", 2);
-  i = (short)res;
+  handle = Fopen("font.bin", 2);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(i, 0x58, &g_game_font);
-    if (0 <= res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (0 <= Fread(handle, 0x58, &g_game_font)) break;
+  } while (disk_error_retry() == FALSE);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(i, 0x580, g_font_data);
-    if (0 <= res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (0 <= Fread(handle, 0x580, g_font_data)) break;
+  } while (disk_error_retry() == FALSE);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    res = Fread(i, 0x1c0, g_font_offsets);
-    if (0 <= res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (0 <= Fread(handle, 0x1c0, g_font_offsets)) break;
+  } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose(i);
+  Fclose(handle);
   g_game_font.pDat_table = (ushort *)g_font_data;
   g_game_font.pOff_table = (ushort *)g_font_offsets;
   pFont = g_font_data;
-  for (i = 0; i < 0x580; i++) {
-    g_font_checksum += (uint)*pFont;
-    pFont++;
+  i = 0;
+  while (i < 0x580) {
+    i++;
+    g_font_checksum += (uint)*pFont++;
   }
   pFont = (byte *)g_font_offsets;
-  for (i = 0; i < 0xe0; i++) {
-    g_font_checksum += (uint)*pFont;
-    pFont++;
+  i = 0;
+  while (i < 0xe0) {
+    i++;
+    g_font_checksum += (uint)*pFont++;
   }
   pFont = g_icons_data;
-  for (i = 0; i < 0x1cfc; i++) {
-    g_font_checksum += (uint)*pFont;
-    pFont++;
+  i = 0;
+  while (i < 0x1cfc) {
+    i++;
+    g_font_checksum += (uint)*pFont++;
   }
 }
 

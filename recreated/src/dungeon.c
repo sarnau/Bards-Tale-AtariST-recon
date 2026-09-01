@@ -2696,7 +2696,6 @@ LAB_00028408:
 short eye_statue_teleport(void)
 
 {
-  short result;
   short i;
   
   clear_requester();
@@ -2704,39 +2703,29 @@ short eye_statue_teleport(void)
   pick_party_member(g_current_actor);
   print_line_delay(" and goes into the statue\'s empty socket.");
   print_and_wait_continue("\n\nThe statue comes to life!\n\n");
-  i = 0;
-  do {
-    if (7 < i) {
-LAB_00029f42:
-      g_monster_group_type[0] = 0x71;
-      g_monster_group_count[0] = 1;
-      g_fixed_encounter = 1;
-      g_group_count = 0;
-      result = combat_round();
-      if (result == 0xff) {
-        result = 0xff;
-      }
-      else if (g_combat_over == 0) {
-        clear_requester();
-        print_line_delay("You are being teleported!");
-        g_city_row = 2;
-        g_city_col = 28;
-        result = 5;
-      }
-      else {
-        result = 6;
-      }
-      return result;
-    }
+  for (i = 0; i < 8; i++) {
     if ((g_characters[g_party_slot_to_char[g_current_actor]].pItems[i]
         & 0xff) == 0x77) {
       g_characters[g_party_slot_to_char[g_current_actor]].pItems[i] =
            0;
       compact_inventory(g_current_actor);
-      goto LAB_00029f42;
+      break;
     }
-    i++;
-  } while( true );
+  }
+  g_monster_group_type[0] = 0x71;
+  g_fixed_encounter = g_monster_group_count[0] = 1;
+  g_group_count = 0;
+  if ((combat_round()) == 0xff) {
+    return 0xff;
+  }
+  if (g_combat_over != 0) {
+    return 6;
+  }
+  clear_requester();
+  print_line_delay("You are being teleported!");
+  g_city_row = 2;
+  g_city_col = 28;
+  return 5;
 }
 
 
