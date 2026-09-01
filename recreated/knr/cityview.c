@@ -336,89 +336,77 @@ short fwd_dx;
 void redraw_city_view(step)
 BT_WALK_STEP step;
 {
-  BOOL8 fPlain;
-  ushort shape;
-  BT_WALK_STEP slot;
   ushort tile;
+  BOOL16 fPlain;
   
-  fPlain = true;
+  fPlain = 1;
   clear_view_buffer();
   if ((g_city_view[1][1] & 7) == 0) {
     if (g_city_view[2][1] == 0) {
       if ((g_city_view[3][1] == 0) && (step == WALK_THREE_QUARTER)) {
-        shape = g_city_view[3][0];
-        if (shape != 0) {
+        if ((tile = g_city_view[3][0]) != 0) {
           if (g_city_view[2][0] == 0) {
-            draw_view_quad2(shape,0,0);
+            draw_view_quad2(tile,0,0);
           }
-          draw_view_quad(shape,0,0);
+          draw_view_quad(tile,0,0);
         }
-        shape = g_city_view[3][2];
-        if (shape != 0) {
+        if ((tile = g_city_view[3][2]) != 0) {
           if (g_city_view[2][2] == 0) {
-            draw_view_quad2(shape,0,0x38);
+            draw_view_quad2(tile,0,0x38);
           }
-          draw_view_quad(shape,0,0x38);
+          draw_view_quad(tile,0,0x38);
         }
       }
-      shape = g_city_view[2][0];
-      if (shape != 0) {
+      if ((tile = g_city_view[2][0]) != 0) {
         if (g_city_view[1][0] == 0) {
-          draw_view_quad2(shape,step + WALK_QUARTER,0);
+          draw_view_quad2(tile,step + WALK_QUARTER,0);
         }
-        draw_view_quad(shape,step + WALK_QUARTER,0);
+        draw_view_quad(tile,step + WALK_QUARTER,0);
       }
-      shape = g_city_view[2][2];
-      if (shape != 0) {
+      if ((tile = g_city_view[2][2]) != 0) {
         if (g_city_view[1][2] == 0) {
-          draw_view_quad2(shape,step + WALK_QUARTER,0x38);
+          draw_view_quad2(tile,step + WALK_QUARTER,0x38);
         }
-        draw_view_quad(shape,step + WALK_QUARTER,0x38);
+        draw_view_quad(tile,step + WALK_QUARTER,0x38);
       }
     }
-    shape = g_city_view[1][0];
-    if (shape != 0) {
+    if ((tile = g_city_view[1][0]) != 0) {
       if (g_city_view[0][0] == 0) {
-        draw_view_quad2(shape,step + 5,0);
+        draw_view_quad2(tile,step + 5,0);
       }
-      draw_view_quad(shape,step + 5,0);
+      draw_view_quad(tile,step + 5,0);
     }
-    shape = g_city_view[1][2];
-    if (shape != 0) {
+    if ((tile = g_city_view[1][2]) != 0) {
       if (g_city_view[0][2] == 0) {
-        draw_view_quad2(shape,step + 5,0x38);
+        draw_view_quad2(tile,step + 5,0x38);
       }
-      draw_view_quad(shape,step + 5,0x38);
+      draw_view_quad(tile,step + 5,0x38);
     }
-    if (g_city_view[0][0] != 0) {
-      draw_view_quad(g_city_view[0][0],step + 9,0);
+    if ((tile = g_city_view[0][0]) != 0) {
+      draw_view_quad(tile,step + 9,0);
     }
-    if (g_city_view[0][2] != 0) {
-      draw_view_quad(g_city_view[0][2],step + 9,0x38);
+    if ((tile = g_city_view[0][2]) != 0) {
+      draw_view_quad(tile,step + 9,0x38);
     }
     mirror_view_rows();
   }
-  tile = g_city_view[1][1] & 7;
-  if ((g_city_view[1][1] & 7) == 0) {
-    if ((g_city_view[2][1]) == 0) {
-      tile = g_city_view[3][1];
-      slot = step;
-      if (tile == 0) goto LAB_000259a0;
+  if ((tile = g_city_view[1][1] & 7) != 0) {
+    if (((g_city_view[1][1] & 0xf8) == 0) ||
+       ((load_city_background(g_city_view[1][1])) == 0)) {
+      draw_view_edge(tile,8);
     }
     else {
-      slot = step + 4;
+      fPlain = 0;
+      goto done;
     }
   }
-  else {
-    if (((g_city_view[1][1] & 0xf8) != 0) &&
-       ((load_city_background(g_city_view[1][1])) != FALSE)) {
-      fPlain = false;
-      goto LAB_000259a0;
-    }
-    slot = 8;
+  else if ((tile = g_city_view[2][1]) != 0) {
+    draw_view_edge(tile,step + 4);
   }
-  draw_view_edge(tile,slot);
-LAB_000259a0:
+  else if ((tile = g_city_view[3][1]) != 0) {
+    draw_view_edge(tile,step);
+  }
+done:
   if (fPlain) {
     if (step == WALK_SETTLED) {
       g_view_flag = FALSE;
