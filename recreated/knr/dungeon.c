@@ -934,65 +934,68 @@ void clear_view_on_screen()
 
 void reset_dungeon_view()
 {
-  register byte last;
-  register ushort j;
   register ushort i;
+  register ushort j;
+  register ushort row;
+  register ushort last;
   register byte *pSrc;
   register byte *pRow;
   register byte *pEven;
   byte *pOdd;
-  byte *pTmp;
-  byte *pSrc7;
-  byte *pClip;
   
   pSrc = g_pDpics_base;
   for (i = 0; i < 90; i++) {
-    pRow = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
+    pRow = (byte *)g_pView_buf + (ushort)(i * 0x38);
     pEven = pRow + 0x19;
     pOdd = pRow + 0x20;
     for (j = 0; j < 3; j++) {
-      *pRow = *pSrc;
-      *pEven = *pSrc;
-      pRow[1] = pSrc[1];
-      *pOdd = pSrc[1];
-      pRow[2] = pSrc[2];
-      pEven[2] = pSrc[2];
-      pRow[3] = pSrc[3];
-      pOdd[2] = pSrc[3];
-      pRow[4] = pSrc[4];
-      pEven[4] = pSrc[4];
-      pRow[5] = pSrc[5];
-      pOdd[4] = pSrc[5];
-      pTmp = pRow + 7;
-      pRow[6] = pSrc[6];
-      pSrc7 = pSrc + 7;
-      pEven[6] = pSrc[6];
-      pEven += 8;
-      pRow += 8;
-      *pTmp = *pSrc7;
-      pSrc += 8;
-      pOdd[6] = *pSrc7;
-      pOdd += 8;
+      *pRow++ = *pSrc;
+      *pEven++ = *pSrc++;
+      pEven++;
+      *pRow++ = *pSrc;
+      *pOdd++ = *pSrc++;
+      pOdd++;
+      *pRow++ = *pSrc;
+      *pEven++ = *pSrc++;
+      pEven++;
+      *pRow++ = *pSrc;
+      *pOdd++ = *pSrc++;
+      pOdd++;
+      *pRow++ = *pSrc;
+      *pEven++ = *pSrc++;
+      pEven++;
+      *pRow++ = *pSrc;
+      *pOdd++ = *pSrc++;
+      pOdd++;
+      *pRow++ = *pSrc;
+      *pEven++ = *pSrc++;
+      pEven++;
+      *pRow++ = *pSrc;
+      *pOdd++ = *pSrc++;
+      pOdd++;
     }
-    *pRow = *pSrc;
-    *pEven = *pSrc;
-    pRow[2] = pSrc[1];
-    pEven[2] = pSrc[1];
-    pRow[4] = pSrc[2];
-    pTmp = pSrc + 3;
-    pEven[4] = pSrc[2];
-    pRow[6] = *pTmp;
-    pSrc += 4;
-    pEven[6] = *pTmp;
+    *pRow++ = *pSrc;
+    *pEven++ = *pSrc++;
+    pEven++;
+    pRow++;
+    *pRow++ = *pSrc;
+    *pEven++ = *pSrc++;
+    pEven++;
+    pRow++;
+    *pRow++ = *pSrc;
+    *pEven++ = *pSrc++;
+    pEven++;
+    pRow++;
+    *pRow++ = *pSrc;
+    *pEven++ = *pSrc++;
   }
   if (g_light_radius < 4) {
-    i = g_light_clip[g_light_radius * 2] - 0xf;
-    last = g_light_clip[g_light_radius * 2 + 1];
-    pClip = (byte *)((long)g_pView_buf + ((uint)i * 0x380000 >> 0x10));
-    for (; i <= (ushort)(last - 0xf); i++) {
-      for (j = 0; j < 0x38; j++) {
-        *pClip = 0;
-        pClip++;
+    row = ((byte (*)[2])g_light_clip)[(long)(short)g_light_radius][0] - 0xf;
+    last = ((byte (*)[2])g_light_clip)[(long)(short)g_light_radius][1] - 0xf;
+    pSrc = (byte *)g_pView_buf + (ushort)(row * 0x38);
+    for (; row <= last; row++) {
+      for (i = 0; i < 0x38; i++) {
+        *pSrc++ = 0;
       }
     }
   }
