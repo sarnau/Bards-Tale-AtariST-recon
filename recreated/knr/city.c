@@ -772,19 +772,18 @@ BT_ITEM item_id;
      case 0002278A  garth_cmd_sell           'S', INPUT_MENU_6
      case 00022622   the default, reached by exhausting the search -- garth_menu_top */
 
-void garths_shoppe()
+short garths_shoppe()
 {
-  uint value;
-  short party_slot;
   BT_INPUT key;
-  short width;
+  short party_slot;
+  uint value;
   
   if (g_fNight) {
     clear_requester();
     print_string("\nThe shoppe is closed at night.");
     prompt_continue();
     clear_requester();
-    return;
+    return 0;
   }
   load_bpics(BPIC_GARTHS);
   draw_picture_by_name("The Shoppe");
@@ -800,12 +799,9 @@ void garths_shoppe()
       key = wait_for_input();
       g_fMember_prompt = FALSE;
       clear_valid_choices();
-      if ((key == INPUT_MENU_12) || (key == 0x45)) {
-        clear_requester();
-        return;
-      }
+      if ((key == INPUT_MENU_12) || (key == 0x45)) goto shop_exit;
     } while (((short)key < 0x31) || (0x36 < (short)key));
-    party_slot = key - 0x30;
+    party_slot = (short)key - 0x30;
                     /* default -- the table's last entry, reached by exhausting the search,
                        garth_menu_top
                        The top of the per-member menu, and the table's default.
@@ -831,7 +827,7 @@ void garths_shoppe()
       print_string("\nDone.");
       print_string("\n\nYou have: ");
       value = g_characters[g_party_slot_to_char[party_slot]].dwGold;
-      print_number((long)value,(number_width((long)value)));
+      print_number((long)value,number_width((long)value));
       print_string(" gold.");
       set_valid_choices(4,8);
       g_fMember_prompt = TRUE;
@@ -839,7 +835,6 @@ void garths_shoppe()
       g_fMember_prompt = FALSE;
       clear_valid_choices();
       if ((key == 0x44) || (key == INPUT_MENU_9)) break;
-      width = 0xe;
       switch (key) {
   case 'B':
   case INPUT_MENU_5:
@@ -847,9 +842,10 @@ void garths_shoppe()
         break;
   case INPUT_S:
   case INPUT_MENU_6:
-        width = sell_item(party_slot);
-        if (((width != 0) && (width != -1)) && (g_saved_items[width] != 0xff)) {
-          g_saved_items[width]++;
+        key = sell_item(party_slot);
+        if (((key != 0) && (key != -1)) &&
+           (((char *)g_saved_items)[(short)key] != -1)) {
+          g_saved_items[(short)key]++;
         }
         break;
   case 'I':
@@ -866,12 +862,14 @@ void garths_shoppe()
   case INPUT_PARTY_4:
   case INPUT_PARTY_5:
   case INPUT_PARTY_6:
-        view_character(key - 0x30);
+        view_character((short)key - 0x30);
         draw_picture_by_name("The Shoppe");
         load_bpics(BPIC_GARTHS);
       }
     }
   } while( true );
+shop_exit:
+  clear_requester();
 }
 
 

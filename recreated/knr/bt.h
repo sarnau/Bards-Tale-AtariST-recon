@@ -2356,7 +2356,7 @@ void prompt_exit();                  /* 00021E9E */
 BT_CITY_ACTION tavern(); /* 00021ED8 */
 void get_tavern_name(); /* 000224AC */
 long get_item_price();    /* 00022516 */
-void garths_shoppe();                /* 0002253C */
+short garths_shoppe();               /* 0002253C */
 short prompt_which_item(); /* 0002281E */
 short sell_item();       /* 0002296A */
 short identify_item();   /* 00022A28 */

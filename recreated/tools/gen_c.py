@@ -554,6 +554,7 @@ SIG_OVERRIDE = {
     "find_party_member_by_name": "short find_party_member_by_name(char *name)",
     "identify_item": "short identify_item(short party_slot)",
     "save_member_to_disk": "short save_member_to_disk(char *name,BT_CHARACTER *ch)",
+    "garths_shoppe": "short garths_shoppe(void)",
     "huffman_decompress": "short huffman_decompress(char *dest,long count)",
     "bard_play_tune_combat": "short bard_play_tune_combat(void)",
     "disarm_traps_ahead": "short disarm_traps_ahead(void)",
@@ -1339,6 +1340,7 @@ FIXUPS = [
     ("uint find_party_member_by_name(char *name)", "short find_party_member_by_name(char *name)"),
     ("void identify_item(short party_slot)", "short identify_item(short party_slot)"),
     ("void save_member_to_disk(char *name,BT_CHARACTER *ch)", "short save_member_to_disk(char *name,BT_CHARACTER *ch)"),
+    ("void garths_shoppe(void)", "short garths_shoppe(void)"),
     ("short huffman_decompress(void *dest,long count)", "short huffman_decompress(char *dest,long count)"),
     ("void bard_play_tune_combat(void)", "short bard_play_tune_combat(void)"),
     ("void disarm_traps_ahead(void)", "short disarm_traps_ahead(void)"),
@@ -4275,6 +4277,12 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # garths_shoppe: short, not void -- the night arm returns zero,
+    # the exit arm just returns. width goes away: the sell result
+    # reuses key, the gold width computes inline, and the stock
+    # check compares bytes in place.
+    ('{\n  uint value;\n  short party_slot;\n  BT_INPUT key;\n  short width;\n  \n  if (g_fNight) {\n    clear_requester();\n    print_string("\\nThe shoppe is closed at night.");\n    prompt_continue();\n    clear_requester();\n    return;\n  }\n  load_bpics(BPIC_GARTHS);\n  draw_picture_by_name("The Shoppe");\n  do {\n    do {\n      clear_requester();\n      print_string("Welcome to Garth\\\'s Equipment Shoppe, oh wealthy travellers!");\n      print_string("\\nWhich of you is interested in my fine wares?");\n      g_text_row = 10;\n      print_string("~\\n     (EXIT)   ");\n      set_valid_choices(0xb,0xb);\n      g_fMember_prompt = TRUE;\n      key = wait_for_input();\n      g_fMember_prompt = FALSE;\n      clear_valid_choices();\n      if ((key == INPUT_MENU_12) || (key == 0x45)) {\n        clear_requester();\n        return;\n      }\n    } while (((short)key < 0x31) || (0x36 < (short)key));\n    party_slot = key - 0x30;\n                    /* default -- the table\'s last entry, reached by exhausting the search,\n                       garth_menu_top\n                       The top of the per-member menu, and the table\'s default.\n                       \n                       Buy, Sell, Identify, Pool gold, Done are menu lines 5 to 9, but only the\n                       first\n                       four are in the table: \'D\' and menu line 9 are tested before the search and\n                       break\n                       out of the loop.  Anything else lands here and the menu is simply drawn\n                       again.\n                       The loop also ends if the chosen slot turns out to be empty. */\n    while ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY)\n           == 0) {\n      clear_requester();\n      print_string("Greetings, ");\n      print_cast_list_entry(party_slot);\n      print_string(". Would you like to:");\n      g_text_row = 3;\n      print_string("\\nBuy an item.");\n      print_string("\\nSell an item.");\n      print_string("\\nIdentify item.");\n      print_string("\\nPool gold.");\n      print_string("\\nDone.");\n      print_string("\\n\\nYou have: ");\n      value = g_characters[g_party_slot_to_char[party_slot]].dwGold;\n      width = number_width(value);\n      print_number(value,width);\n      print_string(" gold.");\n      set_valid_choices(4,8);\n      g_fMember_prompt = TRUE;\n      key = wait_for_input();\n      g_fMember_prompt = FALSE;\n      clear_valid_choices();\n      if ((key == 0x44) || (key == INPUT_MENU_9)) break;\n      width = 0xe;\n      switch (key) {\n  case \'B\':\n  case INPUT_MENU_5:\n        buy_item(party_slot);\n        break;\n  case INPUT_S:\n  case INPUT_MENU_6:\n        width = sell_item(party_slot);\n        if (((width != 0) && (width != -1)) && (g_saved_items[width] != 0xff)) {\n          g_saved_items[width]++;\n        }\n        break;\n  case \'I\':\n  case INPUT_MENU_7:\n        identify_item(party_slot);\n        break;\n  case INPUT_P:\n  case INPUT_MENU_8:\n        pool_gold(party_slot);\n        break;\n  case INPUT_PARTY_1:\n  case INPUT_PARTY_2:\n  case INPUT_PARTY_3:\n  case INPUT_PARTY_4:\n  case INPUT_PARTY_5:\n  case INPUT_PARTY_6:\n        view_character(key - 0x30);\n        draw_picture_by_name("The Shoppe");\n        load_bpics(BPIC_GARTHS);\n      }\n    }\n  } while( true );\n}',
+     '{\n  BT_INPUT key;\n  short party_slot;\n  uint value;\n  \n  if (g_fNight) {\n    clear_requester();\n    print_string("\\nThe shoppe is closed at night.");\n    prompt_continue();\n    clear_requester();\n    return 0;\n  }\n  load_bpics(BPIC_GARTHS);\n  draw_picture_by_name("The Shoppe");\n  do {\n    do {\n      clear_requester();\n      print_string("Welcome to Garth\\\'s Equipment Shoppe, oh wealthy travellers!");\n      print_string("\\nWhich of you is interested in my fine wares?");\n      g_text_row = 10;\n      print_string("~\\n     (EXIT)   ");\n      set_valid_choices(0xb,0xb);\n      g_fMember_prompt = TRUE;\n      key = wait_for_input();\n      g_fMember_prompt = FALSE;\n      clear_valid_choices();\n      if ((key == INPUT_MENU_12) || (key == 0x45)) goto shop_exit;\n    } while (((short)key < 0x31) || (0x36 < (short)key));\n    party_slot = (short)key - 0x30;\n                    /* default -- the table\'s last entry, reached by exhausting the search,\n                       garth_menu_top\n                       The top of the per-member menu, and the table\'s default.\n                       \n                       Buy, Sell, Identify, Pool gold, Done are menu lines 5 to 9, but only the\n                       first\n                       four are in the table: \'D\' and menu line 9 are tested before the search and\n                       break\n                       out of the loop.  Anything else lands here and the menu is simply drawn\n                       again.\n                       The loop also ends if the chosen slot turns out to be empty. */\n    while ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY)\n           == 0) {\n      clear_requester();\n      print_string("Greetings, ");\n      print_cast_list_entry(party_slot);\n      print_string(". Would you like to:");\n      g_text_row = 3;\n      print_string("\\nBuy an item.");\n      print_string("\\nSell an item.");\n      print_string("\\nIdentify item.");\n      print_string("\\nPool gold.");\n      print_string("\\nDone.");\n      print_string("\\n\\nYou have: ");\n      value = g_characters[g_party_slot_to_char[party_slot]].dwGold;\n      print_number(value,number_width(value));\n      print_string(" gold.");\n      set_valid_choices(4,8);\n      g_fMember_prompt = TRUE;\n      key = wait_for_input();\n      g_fMember_prompt = FALSE;\n      clear_valid_choices();\n      if ((key == 0x44) || (key == INPUT_MENU_9)) break;\n      switch (key) {\n  case \'B\':\n  case INPUT_MENU_5:\n        buy_item(party_slot);\n        break;\n  case INPUT_S:\n  case INPUT_MENU_6:\n        key = sell_item(party_slot);\n        if (((key != 0) && (key != -1)) &&\n           (((char *)g_saved_items)[(short)key] != -1)) {\n          g_saved_items[(short)key]++;\n        }\n        break;\n  case \'I\':\n  case INPUT_MENU_7:\n        identify_item(party_slot);\n        break;\n  case INPUT_P:\n  case INPUT_MENU_8:\n        pool_gold(party_slot);\n        break;\n  case INPUT_PARTY_1:\n  case INPUT_PARTY_2:\n  case INPUT_PARTY_3:\n  case INPUT_PARTY_4:\n  case INPUT_PARTY_5:\n  case INPUT_PARTY_6:\n        view_character((short)key - 0x30);\n        draw_picture_by_name("The Shoppe");\n        load_bpics(BPIC_GARTHS);\n      }\n    }\n  } while( true );\nshop_exit:\n  clear_requester();\n}'),
     # main: the Malloc and Getrez tests ride their own calls, the
     # heap is carved with the bump pointer -- addi.l straight onto
     # the global -- and the final 1 is the TRUE still sitting in d0.
@@ -9742,7 +9750,7 @@ CITY_LOCALS = [
     ("BOOL16 mad_god_temple(void)", [("lVar1", "match")]),
     ("void learn_next_spell_level(", [("puVar1", "pLevel")]),
     ("BOOL16 iron_gate(short", [("local_6", "at")]),
-    ("void garths_shoppe(void)", [("sVar2", "width")]),
+    ("short garths_shoppe(void)", [("sVar2", "width")]),
     # The database types pAttr as ushort *[10] and names it, so the pointers
     # into g_characters are the fields themselves rather than arithmetic on
     # the array's address.  Only the four the decompiler still leaves
@@ -9868,7 +9876,7 @@ MORE_LOCALS = [
      [('BVar1', 'key')]),
     ('short city_main_loop(void)',
      [('BVar5', 'key')]),
-    ('void garths_shoppe(void)',
+    ('short garths_shoppe(void)',
      [('BVar1', 'key')]),
     ('short prompt_which_item(short party_slot)',
      [('BVar2', 'key')]),

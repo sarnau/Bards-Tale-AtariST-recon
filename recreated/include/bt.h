@@ -2358,7 +2358,7 @@ void prompt_exit(void);                  /* 00021E9E */
 BT_CITY_ACTION tavern(short row, short col); /* 00021ED8 */
 void get_tavern_name(short tavern_index); /* 000224AC */
 long get_item_price(BT_ITEM item_id);    /* 00022516 */
-void garths_shoppe(void);                /* 0002253C */
+short garths_shoppe(void);               /* 0002253C */
 short prompt_which_item(short party_slot); /* 0002281E */
 short sell_item(short party_slot);       /* 0002296A */
 short identify_item(short party_slot);   /* 00022A28 */
