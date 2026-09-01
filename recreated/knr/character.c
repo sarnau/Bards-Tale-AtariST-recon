@@ -1554,8 +1554,6 @@ menu_keys:
 char * input_string()
 {
   short at;
-  BT_INPUT key;
-  char *pText;
   
   print_string("\n");
   clear_to_end_of_line(g_input_buffer.pName,-1);
@@ -1564,48 +1562,44 @@ char * input_string()
   print_char(0x5f);
   at = 0;
   do {
-    key = wait_for_input();
-    g_input_buffer.pName[at] = (char)key;
-    if (key == INPUT_RETURN) {
-LAB_00012334:
-      g_input_buffer.pName[at] = '\0';
-      if (at == 0) {
-        pText = (char *)0x0;
-      }
-      else {
-        while (at = at + -1, g_input_buffer.pName[at] == ' ') {
-          g_input_buffer.pName[at] = '\0';
-        }
-        pText = g_input_buffer.pName;
-      }
-      return pText;
-    }
-    if ((((((&ctrl_cnts[0x74].bN_intin)[(short)(g_input_buffer.pName[at] + 1)] & 0xb) == 0) &&
-         (g_input_buffer.pName[at] != ' ')) && (g_input_buffer.pName[at] != '.')) &&
-       (g_input_buffer.pName[at] != ',')) {
-      if (g_input_buffer.pName[at] != '\b') {
-        if (g_input_buffer.pName[at] == '\033') {
-          at = -1;
-          goto LAB_000122d2;
-        }
-        if (g_input_buffer.pName[at] != '\0') goto LAB_00012302;
-        goto LAB_00012334;
-      }
-      if (0 < at) {
-        at -= 2;
-        goto LAB_000122d2;
-      }
-LAB_00012302:
-      at--;
+    if ((g_input_buffer.pName[at] = wait_for_input()) == INPUT_RETURN) goto done;
+    if (((((((char *)&ctrl_cnts[0x74].bN_intin)[(short)(g_input_buffer.pName[at] + 1)] & 0xb) != 0) ||
+         (g_input_buffer.pName[at] == ' ')) || (g_input_buffer.pName[at] == '.')) ||
+       (g_input_buffer.pName[at] == ',')) {
+      if ((14 <= at) || (0x12 <= (ushort)(g_text_col * 6 + (g_text_x + 4)) / 6))
+      goto shorten;
+redraw:
+      clear_to_end_of_line(g_input_buffer.pName,at);
     }
     else {
-      if ((0xd < at) || (0x11 < (ushort)(g_text_x + 4 + g_text_col * 6) / 6))
-      goto LAB_00012302;
-LAB_000122d2:
-      clear_to_end_of_line(g_input_buffer.pName,at);
+      if (g_input_buffer.pName[at] == '\b') {
+        if (0 < at) {
+          at -= 2;
+          goto redraw;
+        }
+      }
+      else {
+        if (g_input_buffer.pName[at] == '\033') {
+          at = -1;
+          goto redraw;
+        }
+        if (g_input_buffer.pName[at] != '\0') goto shorten;
+        goto done;
+      }
+shorten:
+      at--;
     }
     at++;
   } while( true );
+done:
+  g_input_buffer.pName[at] = '\0';
+  if (at != 0) {
+    while (g_input_buffer.pName[--at] == ' ') {
+      g_input_buffer.pName[at] = '\0';
+    }
+    return g_input_buffer.pName;
+  }
+  return (char *)0x0;
 }
 
 
