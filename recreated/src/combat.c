@@ -4163,13 +4163,8 @@ short find_last_member(void)
 void bard_song_effect(void)
 
 {
-  byte base;
-  byte mask;
-  long rand;
-  ushort group;
-  ushort hp;
-  ushort j;
   ushort i;
+  ushort j;
   
   reset_combat_state();
   g_fCombat_active = true;
@@ -4181,32 +4176,33 @@ void bard_song_effect(void)
       g_eff_hit_bonus = g_level_song_spell[g_dungeon_level];
     }
   }
-  if (g_scripted_fight == 0) {
+  if (g_scripted_fight != 0) {
+    for (i = 0; (short)i < 4; i++) {
+      g_monster_group_count[(short)i] = 0;
+      g_monster_group_type[(short)i] = 0;
+    }
+  }
+  else {
     g_gen_group = 0;
     if (g_fixed_encounter == 0) {
                     /* long Random(void)   [XBIOS $11] */
-      rand = Random();
-      g_group_count = (byte)rand & 3;
+      g_group_count = Random() & 3;
       if (g_picture_set == PICSET_CITY) {
         g_group_count = 0;
       }
     }
-    i = g_group_count;
-    while (i = i + 1, (short)i < 4) {
+    for (i = g_group_count + 1; (short)i < 4; i++) {
       g_monster_group_count[(short)i] = 0;
       g_monster_group_type[(short)i] = 0;
     }
     while( true ) {
       if (g_fixed_encounter == 0) {
-        group = g_gen_group;
-        base = g_level_type_base[g_dungeon_level];
-        mask = g_level_type_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-        rand = Random();
-        g_monster_group_type[(short)group] = base + (mask & (byte)rand);
+        g_monster_group_type[(short)g_gen_group] =
+             g_level_type_base[g_dungeon_level] +
+             (g_level_type_mask[g_dungeon_level] & Random());
         if (g_monster_group_type[g_gen_group] == 0) {
-          g_monster_group_type[g_gen_group] =
-               g_monster_group_type[g_gen_group] + 1;
+          g_monster_group_type[g_gen_group]++;
         }
       }
       g_gen_size_mask =
@@ -4214,29 +4210,19 @@ void bard_song_effect(void)
       if (g_gen_size_mask != 0) {
         g_gen_size_mask = g_group_size_mask[g_gen_size_mask];
       }
-      base = g_gen_size_mask;
       if (g_fixed_encounter == 0) {
-        group = g_gen_group;
                     /* long Random(void)   [XBIOS $11] */
-        rand = Random();
-        g_monster_group_count[(short)group] = (base & (byte)rand) + 1;
-        if (100 < g_monster_group_count[g_gen_group]) {
+        g_monster_group_count[(short)g_gen_group] = (g_gen_size_mask & Random()) + 1;
+        if ((byte)100 < g_monster_group_count[g_gen_group]) {
           g_monster_group_count[g_gen_group] = 99;
         }
       }
       for (j = 0; j < g_monster_group_count[g_gen_group]; j++) {
-        group = g_gen_group;
-        hp = roll_monster_hp(g_monster_group_type[g_gen_group]);
-        g_monster_hp[(long)(short)j + (short)group * 100] = (byte)hp;
+        ((byte (*)[100])g_monster_hp)[g_gen_group][(short)j] =
+             roll_monster_hp(g_monster_group_type[g_gen_group]);
       }
-      if (g_group_count <= g_gen_group) break;
+      if (g_gen_group >= g_group_count) break;
       g_gen_group++;
-    }
-  }
-  else {
-    for (i = 0; (short)i < 4; i++) {
-      g_monster_group_count[(short)i] = 0;
-      g_monster_group_type[(short)i] = 0;
     }
   }
   g_fixed_encounter = 0;
