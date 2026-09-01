@@ -325,58 +325,47 @@ void load_party_roster(BT_DIRENT *entry)
 void load_member_from_disk(char *name,ushort party_slot)
 
 {
-  BOOL8 bVar1;
-  long iVar2;
-  short sVar4;
-  long lVar3;
-  BOOL16 BVar5;
-  long local_22;
-  char acStack_1e [18];
-  char *local_c;
-  char *local_8;
+  char *pRow;
+  char *pName;
+  char rec [18];
+  long at;
+  short fhandle;
   
-  sVar4 = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
-  local_22 = 0;
-LAB_0001c570:
+  fhandle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
+  at = 0;
   do {
+again:
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    lVar3 = Fread(sVar4, 0x11, acStack_1e);
-    if (lVar3 < 0) {
-      BVar5 = disk_error_retry();
-      if (BVar5 == FALSE) goto LAB_0001c570;
+    if (Fread(fhandle, 0x11, rec) < 0) {
+      if ((disk_error_retry()) == 0) goto again;
     }
-    lVar3 = strcmp(acStack_1e,name);
-    if (((short)lVar3 == 0) ||
-       (iVar2 = local_22 + 1, bVar1 = 99 < local_22, local_22 = iVar2, bVar1)) {
+    if ((short)(strcmp(rec,name)) == 0) break;
+  } while (at++ < 100);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-      Fclose(sVar4);
-      if (local_22 < 100) {
-        local_8 = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
-        for (local_22 = 0; name[local_22] != '\0'; local_22++) {
-          local_8[local_22] = name[local_22];
-        }
-        for (; local_22 < 0xf; local_22++) {
-          local_8[local_22] = ' ';
-        }
-        sVar4 = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-        ((long (*)())g_pfnRead_record)(sVar4,(short)name[0xf],
-                            g_characters + g_party_slot_to_char[party_slot]);
-        local_c = g_class_name_ptrs
-                  [g_characters[g_party_slot_to_char[party_slot]].cls] + 1;
-        local_8[0x22] =
-             *g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];
-        local_8[0x23] = *local_c;
-                    /* long Fclose(short handle)   [GEMDOS $3E] */
-        Fclose(sVar4);
-      }
-      else {
-        clear_requester();
-        print_and_wait_continue("Member is not present on disk.");
-      }
-      redraw_screen();
-      return;
+  Fclose(fhandle);
+  if (at < 100) {
+    pRow = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+    for (at = 0; name[at] != '\0'; at++) {
+      pRow[at] = name[at];
     }
-  } while( true );
+    for (; at < 0xf; at++) {
+      pRow[at] = ' ';
+    }
+    fhandle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
+    ((long (*)())g_pfnRead_record)(fhandle,(short)name[0xf],
+                        g_characters + g_party_slot_to_char[party_slot]);
+    pName = g_class_name_ptrs
+              [g_characters[g_party_slot_to_char[party_slot]].cls];
+    pRow[0x22] = *pName++;
+    pRow[0x23] = *pName;
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+    Fclose(fhandle);
+  }
+  else {
+    clear_requester();
+    print_and_wait_continue("Member is not present on disk.");
+  }
+  redraw_screen();
 }
 
 
