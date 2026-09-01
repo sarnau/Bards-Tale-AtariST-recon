@@ -1778,20 +1778,18 @@ LAB_00016b14:
 short find_instrument(party_slot)
 short party_slot;
 {
-  register ushort item;
   register short at;
+  register ushort item;
   
-  at = 0;
-  while( true ) {
-    if (7 < at) {
-      return 0;
+  for (at = 0; at < 8; at++) {
+    if (((g_item_type_by_id
+          [(short)((item = g_characters[g_party_slot_to_char[party_slot]].pItems[at]) &
+                  0xff)] == ITEM_INSTRUMENT) && ((item & 0x8000) != 0))
+       && ((item & 0x3000) == 0)) {
+      return item & 0xff;
     }
-    item = g_characters[g_party_slot_to_char[party_slot]].pItems[at];
-    if (((g_item_type_by_id[(short)(item & 0xff)] == ITEM_INSTRUMENT) && ((item & 0x8000) != 0))
-       && ((item & 0x3000) == 0)) break;
-    at++;
   }
-  return item & 0xff;
+  return 0;
 }
 
 
@@ -2970,26 +2968,21 @@ short spell_blind_group()
 
 short spell_freeze_foes()
 {
-  short res;
+  byte amt;
   
-  if ((short)(check_hit_with_retry()) == 0) {
-    if (g_caster_slot < 0x80) {
-      g_actor_effect[g_current_actor & 0x7f] =
-           g_freeze_amount[g_spell_param[(short)g_spell_index]] +
-           g_actor_effect[g_current_actor & 0x7f];
-    }
-    else {
-      g_eff_freeze = g_freeze_amount[g_spell_param[(short)g_spell_index]] +
-                     g_eff_freeze;
-    }
-    res = redraw_status_area2();
-  }
-  else {
+  if ((short)check_hit_with_retry() != 0) {
     print_string(" but it had no effect!\n\n");
     refresh_after_message();
-    res = 0;
+    return 0;
   }
-  return res;
+  amt = g_spell_param[(short)g_spell_index];
+  if (g_caster_slot < 0x80) {
+    g_actor_effect[(ushort)(g_current_actor & 0x7f)] += g_freeze_amount[amt];
+  }
+  else {
+    g_eff_freeze += g_freeze_amount[amt];
+  }
+  return redraw_status_area2();
 }
 
 
@@ -4164,14 +4157,15 @@ void bard_song_effect()
 ushort roll_monster_hp(type)
 ushort type;
 {
-  byte stats;
-  byte mask;
-  ushort hp;
+  short hi;
+  short mask;
+  short hp;
   
-  stats = g_monster_stats[type];
-  mask = g_group_size_mask[(short)(g_monster_flags[type] >> 4)];
+  hi = g_monster_stats[type] >> 4;
+  mask = g_monster_flags[type] >> 4;
+  mask = g_group_size_mask[mask];
                     /* long Random(void)   [XBIOS $11] */
-  hp = (ushort)(stats >> 4) + ((ushort)mask & (ushort)(Random()));
+  hp = (Random() & mask) + hi;
   if (0xff < hp) {
     hp = 0xff;
   }

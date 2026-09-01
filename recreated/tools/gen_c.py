@@ -554,6 +554,7 @@ SIG_OVERRIDE = {
     "find_party_member_by_name": "short find_party_member_by_name(char *name)",
     "identify_item": "short identify_item(short party_slot)",
     "bard_play_tune_combat": "short bard_play_tune_combat(void)",
+    "disarm_traps_ahead": "short disarm_traps_ahead(void)",
     "print_obfuscated_message": "void print_obfuscated_message(char *msg)",
     # Twelve bytes of arguments in four, not twelve in five.  The callee reads
     # 0x8 as a word, 0xa as a long pointer, 0xe as a long and 0x12 as a word,
@@ -1336,6 +1337,7 @@ FIXUPS = [
     ("uint find_party_member_by_name(char *name)", "short find_party_member_by_name(char *name)"),
     ("void identify_item(short party_slot)", "short identify_item(short party_slot)"),
     ("void bard_play_tune_combat(void)", "short bard_play_tune_combat(void)"),
+    ("void disarm_traps_ahead(void)", "short disarm_traps_ahead(void)"),
     ("void print_obfuscated_message(byte *msg)", "void print_obfuscated_message(char *msg)"),
     ("void get_temple_name(short city_row)", "void get_temple_name(short city_row,short a2)"),
     ("short temple_healing(short a1)", "short temple_healing(short a1,short a2)"),
@@ -4269,6 +4271,198 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  short tick;
+  uint *pRow;
+  
+  pRow = (uint *)((long)g_screen_base + 0x968);
+  while (g_frame_tick != 4) {
+  }
+  while (g_frame_tick == 4) {
+  }
+  for (tick = 0; tick < 0x58; tick++) {
+    *pRow = 0;
+    pRow[1] = 0;
+    pRow[2] = 0;
+    pRow[3] = 0;
+    pRow[4] = 0;
+    pRow[5] = 0;
+    pRow[6] = 0;
+    pRow[7] = 0;
+    pRow[8] = 0;
+    pRow[9] = 0;
+    pRow[10] = 0;
+    pRow[0xb] = 0;
+    pRow[0xc] = 0;
+    pRow[0xd] = 0;
+    pRow += 0x28;
+  }
+}""",
+     """  ulong zero;
+  short tick;
+  uint *pRow;
+  
+  pRow = g_screen_base;
+  pRow += 0x25a;
+  zero = 0;
+  while (g_frame_tick != 4) {
+  }
+  while (g_frame_tick == 4) {
+  }
+  for (tick = 0; tick < 0x58; tick++) {
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    pRow += 0x1a;
+  }
+}"""),
+    ("""  ushort item;
+  short at;
+  
+  at = 0;
+  while( true ) {
+    if (7 < at) {
+      return 0;
+    }
+    item = g_characters[g_party_slot_to_char[party_slot]].pItems[at];
+    if (((g_item_type_by_id[(short)(item & 0xff)] == ITEM_INSTRUMENT) && ((item & 0x8000) != 0))
+       && ((item & 0x3000) == 0)) break;
+    at++;
+  }
+  return item & 0xff;
+}""",
+     """  short at;
+  ushort item;
+  
+  for (at = 0; at < 8; at++) {
+    if (((g_item_type_by_id
+          [(short)((item = g_characters[g_party_slot_to_char[party_slot]].pItems[at]) &
+                  0xff)] == ITEM_INSTRUMENT) && ((item & 0x8000) != 0))
+       && ((item & 0x3000) == 0)) {
+      return item & 0xff;
+    }
+  }
+  return 0;
+}"""),
+    ("""  uint hit;
+  short res;
+  
+  hit = check_hit_with_retry();
+  if ((short)hit == 0) {
+    if (g_caster_slot < 0x80) {
+      g_actor_effect[g_current_actor & 0x7f] =
+           g_freeze_amount[g_spell_param[(short)g_spell_index]] +
+           g_actor_effect[g_current_actor & 0x7f];
+    }
+    else {
+      g_eff_freeze = g_freeze_amount[g_spell_param[(short)g_spell_index]] +
+                     g_eff_freeze;
+    }
+    res = redraw_status_area2();
+  }
+  else {
+    print_string(" but it had no effect!\\n\\n");
+    refresh_after_message();
+    res = 0;
+  }
+  return res;
+}""",
+     """  byte amt;
+  
+  if ((short)check_hit_with_retry() != 0) {
+    print_string(" but it had no effect!\\n\\n");
+    refresh_after_message();
+    return 0;
+  }
+  amt = g_spell_param[(short)g_spell_index];
+  if (g_caster_slot < 0x80) {
+    g_actor_effect[(ushort)(g_current_actor & 0x7f)] += g_freeze_amount[amt];
+  }
+  else {
+    g_eff_freeze += g_freeze_amount[amt];
+  }
+  return redraw_status_area2();
+}"""),
+    ("""  byte stats;
+  byte mask;
+  long rand;
+  ushort hp;
+  
+  stats = g_monster_stats[type];
+  mask = g_group_size_mask[(short)(g_monster_flags[type] >> 4)];
+                    /* long Random(void)   [XBIOS $11] */
+  rand = Random();
+  hp = (ushort)(stats >> 4) + ((ushort)mask & (ushort)rand);
+  if (0xff < hp) {
+    hp = 0xff;
+  }
+  return hp;
+}""",
+     """  short hi;
+  short mask;
+  short hp;
+  
+  hi = g_monster_stats[type] >> 4;
+  mask = g_monster_flags[type] >> 4;
+  mask = g_group_size_mask[mask];
+                    /* long Random(void)   [XBIOS $11] */
+  hp = (Random() & mask) + hi;
+  if (0xff < hp) {
+    hp = 0xff;
+  }
+  return hp;
+}"""),
+    ("""  byte *pCell;
+  short col;
+  short row;
+  short n;
+  short dcol;
+  short drow;
+  
+  if (g_picture_set != PICSET_CITY) {
+    dcol = 0;
+    drow = 0;
+    row = g_party_row;
+    col = g_party_col;""",
+     """  short drow;
+  short dcol;
+  short n;
+  short row;
+  short col;
+  
+  if (g_picture_set == PICSET_CITY) {
+    return 0;
+  }
+  dcol = 0;
+  drow = 0;
+  row = g_party_row;
+  col = g_party_col;
+  {"""),
+    ("""    for (n = 0; n < 3; n++) {
+      row = wrap_maze_coord(row + drow);
+      col = wrap_maze_coord(col + dcol);
+      pCell = &g_maze_data->cell[row][col];
+      *pCell = *pCell & 0xef;
+    }
+  }
+}""",
+     """    for (n = 0; n < 3; n++) {
+      row = wrap_maze_coord(row + drow);
+      col = wrap_maze_coord(col + dcol);
+      ((byte *)g_maze_data)[row * 0x16 + col + 0x200] &= 0xef;
+    }
+  }
+}"""),
     ("""    print_line_delay("\\n\\nHe has no instrument to play.");
   }""",
      """    print_line_delay("\\n\\nHe has no instrument to play.");
@@ -9221,7 +9415,7 @@ MORE_LOCALS = [
      [('bVar1', 'ch'), ('pbVar2', 'pDst'), ('abStack_cc', 'buf')]),
     ('short damage_party_by_level(void)',
      [('sVar1', 'result')]),
-    ('void disarm_traps_ahead(void)',
+    ('short disarm_traps_ahead(void)',
      [('pbVar1', 'pCell'), ('local_e', 'col'), ('local_c', 'row'), ('local_a', 'n'), ('local_8', 'dcol'), ('local_6', 'drow')]),
     ('void load_dungeon_pics(void)',
      [('sVar1', 'wall_words'), ('sVar2', 'feature_words'), ('iVar3', 'offset')]),

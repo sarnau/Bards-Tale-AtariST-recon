@@ -2412,7 +2412,7 @@ short dungeon_move(); /* 00027318 */
 void print_obfuscated_message(); /* 0002784A */
 short find_maze_trigger(); /* 00027892 */
 short damage_party_by_level();       /* 000278F0 */
-void disarm_traps_ahead();           /* 00027954 */
+short disarm_traps_ahead();          /* 00027954 */
 void draw_wall_feature(); /* 00027A18 */
 void draw_wall_side(); /* 00027BA8 */
 void draw_wall_ahead(); /* 00027D10 */

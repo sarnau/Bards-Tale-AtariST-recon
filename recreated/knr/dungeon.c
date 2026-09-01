@@ -886,30 +886,33 @@ void prepare_dungeon_view()
 
 void clear_view_on_screen()
 {
+  register ulong zero;
   register short tick;
   register uint *pRow;
   
-  pRow = (uint *)((long)g_screen_base + 0x968);
+  pRow = g_screen_base;
+  pRow += 0x25a;
+  zero = 0;
   while (g_frame_tick != 4) {
   }
   while (g_frame_tick == 4) {
   }
   for (tick = 0; tick < 0x58; tick++) {
-    *pRow = 0;
-    pRow[1] = 0;
-    pRow[2] = 0;
-    pRow[3] = 0;
-    pRow[4] = 0;
-    pRow[5] = 0;
-    pRow[6] = 0;
-    pRow[7] = 0;
-    pRow[8] = 0;
-    pRow[9] = 0;
-    pRow[10] = 0;
-    pRow[0xb] = 0;
-    pRow[0xc] = 0;
-    pRow[0xd] = 0;
-    pRow += 0x28;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    *pRow++ = zero;
+    pRow += 0x1a;
   }
 }
 
@@ -1270,20 +1273,22 @@ done:
    Steps forward from the party position in the g_facing direction and clears bit 4 of
    the maze contents byte for each of the next three squares. */
 
-void disarm_traps_ahead()
+short disarm_traps_ahead()
 {
-  byte *pCell;
-  short col;
-  short row;
-  short n;
-  short dcol;
   short drow;
+  short dcol;
+  short n;
+  short row;
+  short col;
   
-  if (g_picture_set != PICSET_CITY) {
-    dcol = 0;
-    drow = 0;
-    row = g_party_row;
-    col = g_party_col;
+  if (g_picture_set == PICSET_CITY) {
+    return 0;
+  }
+  dcol = 0;
+  drow = 0;
+  row = g_party_row;
+  col = g_party_col;
+  {
     if (g_facing == FACE_NORTH) {
       drow = 1;
     }
@@ -1299,8 +1304,7 @@ void disarm_traps_ahead()
     for (n = 0; n < 3; n++) {
       row = wrap_maze_coord(row + drow);
       col = wrap_maze_coord(col + dcol);
-      pCell = &g_maze_data->cell[row][col];
-      *pCell = *pCell & 0xef;
+      ((byte *)g_maze_data)[row * 0x16 + col + 0x200] &= 0xef;
     }
   }
 }
