@@ -2031,69 +2031,58 @@ ushort party_slot;
 
 BOOL16 roscoes_energy_emporium()
 {
-  ushort missing;
-  BT_INPUT key;
-  short slot;
-  uint num;
+  short key;
   short payer;
+  uint num;
   
   load_bpics(BPIC_ROSCOES);
   draw_picture_by_name("Roscoe\'s");
 roscoe_prompt_who:
-  do {
                     /* "Who needeth spell points restored?"  Redrawn after every transaction; the
                        shop never closes on its own. */
-    clear_requester();
-    print_string(
-                "Welcome, my friends, to Roscoe\'s Energy Emporium. Who needeth spell points restored?"
-                );
-    do {
-      g_text_row = 10;
-      print_string("~\n     (EXIT)   ");
-      set_valid_choices(0xb,0xb);
-      g_fMember_prompt = TRUE;
-      key = wait_for_input();
-      g_fMember_prompt = FALSE;
-      clear_valid_choices();
-      if ((key == 0x45) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
-        return FALSE;
-      }
-    } while (((short)key < 0x31) ||
-            ((0x36 < (short)key ||
-             (slot = key - 0x30,
-             (g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) != 0))));
-    while( true ) {
+  clear_requester();
+  print_string(
+              "Welcome, my friends, to Roscoe\'s Energy Emporium. Who needeth spell points restored?"
+              );
+  do {
+    g_text_row = 10;
+    print_string("~\n     (EXIT)   ");
+    set_valid_choices(0xb,0xb);
+    g_fMember_prompt = TRUE;
+    key = wait_for_input();
+    g_fMember_prompt = FALSE;
+    clear_valid_choices();
+    if ((key == 0x45) || ((short)(g_text_row + INPUT_MENU_1) == key)) {
+      return FALSE;
+    }
+  } while ((key < 0x31) ||
+          ((0x36 < key ||
+           (key -= 0x30,
+           (g_characters[g_party_slot_to_char[key]].status & ST_EMPTY) != 0))));
+  while( true ) {
                     /* Works out wSp_max - wSp for the chosen member.  Also where
                        roscoe_not_enough_gold comes back to, so the same member can be quoted again
                        with a different payer. */
-      clear_requester();
-      pick_party_member(slot);
-      missing = g_characters[g_party_slot_to_char[slot]].wSp_max -
-              g_characters[g_party_slot_to_char[slot]].wSp;
-      if (missing == 0) break;
+    clear_requester();
+    pick_party_member(key);
+    num = (uint)(ushort)(g_characters[g_party_slot_to_char[key]].wSp_max -
+            g_characters[g_party_slot_to_char[key]].wSp);
+    if (num == 0) {
+                    /* " does not require restoration." -- nothing to sell, a six-tick pause, back
+                       to the prompt. */
+      print_string(" does not require restoration.");
+      scroll_delay(6);
+      goto roscoe_prompt_who;
+    }
                     /* The price is the missing spell points times 15, and the payer is asked for
                        separately -- prompt_cancel picks any member, so one character can pay for
                        another's spell points. */
-      print_string(" has some definite spell point problems. It will cost ");
-      num = (uint)missing * 0xf;
-      print_number((long)num,0);
-      print_string(" in gold. Who will pay?");
-      payer = prompt_cancel();
-      if (payer == 0) goto roscoe_prompt_who;
-      if (num <= g_characters[g_party_slot_to_char[payer]].dwGold) {
-                    /* Takes the gold from the payer and sets the member's wSp to wSp_max.  Always a
-                       full refill -- there is no partial purchase, and no discount for buying when
-                       nearly full. */
-        g_characters[g_party_slot_to_char[payer]].dwGold =
-             g_characters[g_party_slot_to_char[payer]].dwGold - num;
-        g_characters[g_party_slot_to_char[slot]].wSp =
-             g_characters[g_party_slot_to_char[slot]].wSp_max;
-        clear_requester();
-        print_string("\n\nRoscoe re-energizes him.");
-        redraw_status_area();
-        slot = 4;
-        goto LAB_00024b4c;
-      }
+    print_string(" has some definite spell point problems. It will cost ");
+    num *= 0xf;
+    print_number((long)num,0);
+    print_string(" in gold. Who will pay?");
+    if ((payer = prompt_cancel()) == 0) goto roscoe_prompt_who;
+    if (g_characters[g_party_slot_to_char[payer]].dwGold < num) {
                     /* The payer cannot afford it: a four-tick pause and back to roscoe_quote, not
                        to the member prompt, so another payer can be named without choosing the
                        member again. */
@@ -2102,13 +2091,20 @@ roscoe_prompt_who:
       print_string("~\nNot enough gold.   ");
       scroll_delay(4);
     }
-                    /* " does not require restoration." -- nothing to sell, a six-tick pause, back
-                       to the prompt. */
-    print_string(" does not require restoration.");
-    slot = 6;
-LAB_00024b4c:
-    scroll_delay(slot);
-  } while( true );
+    else {
+                    /* Takes the gold from the payer and sets the member's wSp to wSp_max.  Always a
+                       full refill -- there is no partial purchase, and no discount for buying when
+                       nearly full. */
+      g_characters[g_party_slot_to_char[payer]].dwGold -= num;
+      g_characters[g_party_slot_to_char[key]].wSp =
+           g_characters[g_party_slot_to_char[key]].wSp_max;
+      clear_requester();
+      print_string("\n\nRoscoe re-energizes him.");
+      redraw_status_area();
+      scroll_delay(4);
+      goto roscoe_prompt_who;
+    }
+  }
 }
 
 
