@@ -2108,42 +2108,33 @@ short spell_spellbind()
 {
   ushort group;
   short at;
-  char *pcMsg;
-  byte hp;
-  ushort who;
   
-  if ((short)(resolve_hit_check()) == 0) {
-    group = g_current_actor & 0x7f;
-    if ((g_monster_group_count[(short)group] != 0) && (g_group_summoned[(short)group] == 0)) {
-      g_monster_group_count[(short)group] = g_monster_group_count[(short)group] - 1;
-      roll_attributes_for_race(g_monster_group_type[(short)group]);
-      at = 0;
-      while( true ) {
-        if (99 < at) {
-          who = g_party_slot_to_char[0];
-          hp = g_monster_hp[(long)at + (short)group * 100];
-          g_characters[g_party_slot_to_char[0]].nHp_max = (ushort)hp;
-          g_characters[(short)who].nHp = (ushort)hp;
-          return redraw_status_area2();
-        }
-        if (g_monster_hp[(long)at + (short)group * 100] != 0) break;
-        at++;
-      }
-      who = g_party_slot_to_char[0];
-      hp = g_monster_hp[(long)at + (short)group * 100];
-      g_characters[g_party_slot_to_char[0]].nHp_max = (ushort)hp;
-      g_characters[(short)who].nHp = (ushort)hp;
+  if ((resolve_hit_check()) != 0) {
+    print_string(" but it had no effect!\n\n");
+    restore_scroll_speed();
+    return 0;
+  }
+  group = g_current_actor & 0x7f;
+  if ((g_monster_group_count[(short)group] == 0) || (g_group_summoned[(short)group] != 0)) {
+    print_string(" but it had no effect!\n\n");
+    restore_scroll_speed();
+    return 0;
+  }
+  g_monster_group_count[(short)group]--;
+  roll_attributes_for_race(g_monster_group_type[(short)group]);
+  for (at = 0; at < 100; at++) {
+    if (((byte (*)[100])g_monster_hp)[(short)group][at] != 0) {
+      g_characters[g_party_slot_to_char[0]].nHp =
+           g_characters[g_party_slot_to_char[0]].nHp_max =
+           ((byte (*)[100])g_monster_hp)[(short)group][at];
       redraw_status_area2();
       return 0;
     }
-    pcMsg = " but it had no effect!\n\n";
   }
-  else {
-    pcMsg = " but it had no effect!\n\n";
-  }
-  print_string(pcMsg);
-  restore_scroll_speed();
-  return 0;
+  g_characters[g_party_slot_to_char[0]].nHp =
+       g_characters[g_party_slot_to_char[0]].nHp_max =
+       ((byte (*)[100])g_monster_hp)[(short)group][at];
+  redraw_status_area2();
 }
 
 
