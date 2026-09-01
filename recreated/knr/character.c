@@ -929,7 +929,6 @@ short item_index;
 ushort from_slot;
 {
   BT_INPUT key;
-  BOOL16 added;
   
   clear_requester();
   print_string("\nWho does ");
@@ -948,24 +947,16 @@ ushort from_slot;
                     /* Four tests on the key: it must be '1' to '6', it must not be the giver's own
                        slot, and that member must not be empty.  A failed test simply falls out --
                        the item stays put and nothing is said. */
-  if ((((0x30 < (short)key) && ((short)key < 0x37)) && ((BT_INPUT)(key - 0x30) != from_slot))
-     && ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status & ST_EMPTY
+  if ((((0x31 <= (short)key) && ((short)key <= 0x36)) && (((short)key - 0x30) != from_slot))
+     && ((g_characters[g_party_slot_to_char[(short)key - 0x30]].status & ST_EMPTY
          ) == 0)) {
                     /* add_item_to_inventory on the recipient, passing the whole inventory word.
                        Note the order: the item is offered before it is taken away, so a full
                        recipient costs nothing. */
-    added = add_item_to_inventory
-                      (key - 0x30,
+    if ((add_item_to_inventory
+                      ((short)key - 0x30,
                        g_characters[g_party_slot_to_char[(short)from_slot]].pItems
-                       [item_index]);
-    if (added == FALSE) {
-                    /* " has no room for that item!" -- the recipient's eight slots are full. */
-      clear_requester();
-      print_cast_list_entry(key - 0x30);
-      print_string(" has no room for that item!");
-      scroll_delay(6);
-    }
-    else {
+                       [item_index])) != 0) {
                     /* It went in, so take it off the giver: unequip_item first (which is what stops
                        a song if the giver was a bard handing over their last instrument), then
                        clear the slot and compact_inventory to close the gap. */
@@ -973,6 +964,13 @@ ushort from_slot;
       g_characters[g_party_slot_to_char[(short)from_slot]].pItems[item_index] = 0;
       compact_inventory(from_slot);
       redraw_status_area();
+    }
+    else {
+                    /* " has no room for that item!" -- the recipient's eight slots are full. */
+      clear_requester();
+      print_cast_list_entry((short)key - 0x30);
+      print_string(" has no room for that item!");
+      scroll_delay(6);
     }
   }
 }
@@ -1822,32 +1820,28 @@ short a1;
 short a2;
 {
   ushort level;
-  ushort *pLevel;
   
-  if ((((g_characters[g_party_slot_to_char[a1]].cls == CLASS_CONJURER) ||
-       (g_characters[g_party_slot_to_char[a1]].cls == CLASS_MAGICIAN)) ||
-      (g_characters[g_party_slot_to_char[a1]].cls == CLASS_SORCERER)) ||
-     (g_characters[g_party_slot_to_char[a1]].cls == CLASS_WIZARD)) {
-    if (g_characters[g_party_slot_to_char[a1]].cls == CLASS_CONJURER) {
-      pLevel = g_characters[g_party_slot_to_char[a1]].pSpell_level + 1;
-    }
-    else if (g_characters[g_party_slot_to_char[a1]].cls == CLASS_MAGICIAN) {
-      pLevel = g_characters[g_party_slot_to_char[a1]].pSpell_level + 2;
-    }
-    else if (g_characters[g_party_slot_to_char[a1]].cls == CLASS_SORCERER) {
-      pLevel = g_characters[g_party_slot_to_char[a1]].pSpell_level;
-    }
-    else {
-      pLevel = g_characters[g_party_slot_to_char[a1]].pSpell_level + 3;
-    }
-    level = *pLevel;
-  }
-  else {
+  if ((((g_characters[g_party_slot_to_char[a1]].cls != CLASS_CONJURER) &&
+       (g_characters[g_party_slot_to_char[a1]].cls != CLASS_MAGICIAN)) &&
+      (g_characters[g_party_slot_to_char[a1]].cls != CLASS_SORCERER)) &&
+     (g_characters[g_party_slot_to_char[a1]].cls != CLASS_WIZARD)) {
     if (a2 != 0) {
       clear_requester();
       print_line_delay("\n\nThou art not a spell caster!\n");
     }
-    level = 0xffff;
+    return 0xffff;
+  }
+  if (g_characters[g_party_slot_to_char[a1]].cls == CLASS_CONJURER) {
+    level = g_characters[g_party_slot_to_char[a1]].pSpell_level[1];
+  }
+  else if (g_characters[g_party_slot_to_char[a1]].cls == CLASS_MAGICIAN) {
+    level = g_characters[g_party_slot_to_char[a1]].pSpell_level[2];
+  }
+  else if (g_characters[g_party_slot_to_char[a1]].cls == CLASS_SORCERER) {
+    level = g_characters[g_party_slot_to_char[a1]].pSpell_level[0];
+  }
+  else {
+    level = g_characters[g_party_slot_to_char[a1]].pSpell_level[3];
   }
   return level;
 }

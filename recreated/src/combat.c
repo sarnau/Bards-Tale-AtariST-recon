@@ -915,46 +915,39 @@ LAB_00014efc:
 short calc_hit_rating(short party_slot)
 
 {
-  long rand;
-  short item;
-  byte *pDice;
-  ushort rating;
   ushort bonus;
+  ushort rating;
   
   if (party_slot == 0) {
     rating = g_characters[g_party_slot_to_char[0]].race >> 3;
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    bonus = ((ushort)rand & 7) + (byte)g_eff_hit_bonus + 1;
+    rating += ((byte)g_eff_hit_bonus + 1) + (Random() & 7);
   }
   else {
     rating = g_characters[g_party_slot_to_char[party_slot]].wLevel >> 1;
-    if (0x12 < rating) {
+    if (0x12 < (short)rating) {
       rating = 0x12;
     }
-    item = find_equipped_item_of_power(party_slot,6);
-    if (item != 0) {
+    if ((find_equipped_item_of_power(party_slot,6)) != 0) {
       rating += 2;
     }
     if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_PALADIN) {
       bonus = g_characters[g_party_slot_to_char[party_slot]].wLevel >> 1;
-      if (0xf < bonus) {
+      if (0xf < (short)bonus) {
         bonus = 0xf;
       }
-      pDice = g_class_hit_dice + (short)bonus + 10;
+      rating += ((byte (*)[10])g_class_hit_dice)[1][(short)bonus];
     }
     else {
-      pDice = g_class_hit_dice +
-               g_class_row
-                              [g_characters[g_party_slot_to_char[party_slot]].cls];
+      rating += g_class_hit_dice[(short)g_class_row
+                              [g_characters[g_party_slot_to_char[party_slot]].cls]];
     }
-    rating += *pDice;
-    bonus = g_characters[g_party_slot_to_char[party_slot]].wLk - 0xf;
-    if ((short)bonus < 0) {
+    if ((short)(bonus = g_characters[g_party_slot_to_char[party_slot]].wLk - 0xf) < 0) {
       bonus = 0;
     }
+    rating += bonus;
   }
-  return bonus + rating;
+  return rating;
 }
 
 
