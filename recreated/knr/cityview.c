@@ -292,23 +292,26 @@ short fwd_dy;
 short side_dx;
 short fwd_dx;
 {
-  short dcol;
-  short drow;
   short i;
+  short drow;
+  short dcol;
   
   dcol = 0;
   drow = 0;
   for (i = 0; i < 5; i++) {
     g_city_view[i][0] =
-         g_city_map[drow + side_dy + g_city_row][g_city_col + side_dx + dcol] & 7;
-    g_city_view[i][1] = g_city_map[drow + g_city_row][g_city_col + dcol];
+         ((char (*)[30])g_city_map)[g_city_row + side_dy + drow]
+                                   [g_city_col + side_dx + dcol] & 7;
+    g_city_view[i][1] =
+         ((char (*)[30])g_city_map)[g_city_row + drow][g_city_col + dcol];
     g_city_view[i][2] =
-         g_city_map[drow + (g_city_row - side_dy)][dcol + g_city_col - side_dx] & 7;
+         ((char (*)[30])g_city_map)[g_city_row - side_dy + drow]
+                                   [dcol + (g_city_col - side_dx)] & 7;
     drow += fwd_dy;
     dcol += fwd_dx;
   }
-  g_city_view[2][1] = g_city_view[2][1] & 7;
-  g_city_view[3][1] = g_city_view[3][1] & 7;
+  g_city_view[2][1] &= 7;
+  g_city_view[3][1] &= 7;
 }
 
 

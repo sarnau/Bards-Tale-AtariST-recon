@@ -302,27 +302,25 @@ void load_party_roster(ent)
 BT_DIRENT *ent;
 {
   /* acStackY_8807c, auStackY_8806c: not a local, a stack address the decompiler
-     could not place.  See gen_c.py. */
+     could not place.  See gen_c.py.  The name buffer is 120 bytes; the type
+     bytes live 16 past each name, still inside it -- fp-$78 in the original. */
+  char names [120];
   short handle;
   short slot;
-  /* One 120-byte buffer the decompiler split in two.  The reads below index
-     names past its own end and on into types, so they have to stay
-     contiguous and in this order -- fp-$7C and fp-$6C in the original. */
-  char names [120];
-  byte *types = (byte *)names + 16;
   
   redraw_screen();
   handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek((((long)(short)(char)ent->bSlot) * 100), (handle), (0));
+  Fseek((long)*(char *)&ent->bSlot * 100, handle, 0);
   slot = 1;
   while ((slot < 7 &&
          ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0))) {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (((Fread(handle, 0x10, names + (long)slot * 0x11)) != 0x10) || (names[(long)slot * 0x11] == '\0')) break;
-    types[slot * 0x11] = 1;
-    if ((short)(find_party_member_by_name(names + slot * 0x11)) == 0) {
-      load_member_from_disk(names + slot * 0x11,6);
+    if ((Fread(handle, 0x10, ((char (*)[17])names)[slot]) != 0x10) ||
+       (((char (*)[17])names)[slot][0] == '\0')) break;
+    ((char (*)[17])names)[slot][16] = 1;
+    if ((find_party_member_by_name(((char (*)[17])names)[slot])) == 0) {
+      load_member_from_disk(((char (*)[17])names)[slot],6);
     }
     slot++;
   }
