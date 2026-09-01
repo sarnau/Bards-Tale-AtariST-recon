@@ -1030,39 +1030,45 @@ void reset_dungeon_view(void)
 short dungeon_move(short row,short col,BT_MAZE_CELL cell)
 
 {
-  char *pcMsg;
-  short res;
-  ushort a1;
-  uint rand;
-  BT_INPUT key;
+  ushort res;
+  ushort at;
   short action;
+  ushort a1;
   
   action = 0;
   if ((cell & MC_ENCOUNTER) != 0) {
     g_scripted_fight = 0;
     g_fixed_encounter = 0;
-    res = combat_round();
-    if (res == 0xff) {
+    if ((combat_round()) == 0xff) {
       return 0xff;
     }
     set_maze_cell(row,col,0x7f);
     action = 1;
   }
   if (((cell & MC_DARKNESS) != 0) && ((g_bSquare_msg_shown & 1) == 0)) {
-    g_bSquare_msg_shown = g_bSquare_msg_shown | 1;
+    g_bSquare_msg_shown |= 1;
     g_fDarkness = true;
     close_panel(PANEL_LIGHT);
     print_string("\nDarkness!\n\n");
     refresh_dungeon_view();
   }
+                    /* Two reads of the cell whose results are thrown away: the
+                       low and high feature bits are examined here and acted on
+                       nowhere, so the compiler kept the loads and dropped the
+                       rest. */
+  cell & MC_FEATURE_LOW;
+  cell & MC_FEATURE_HIGH;
   if ((cell & MC_SPECIAL) != 0) {
-    res = find_maze_trigger(0x20,8);
-    if (res != 0xff) {
-      a1 = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x410));
-      goto LAB_000273fa;
+    if ((res = find_maze_trigger(0x20,8)) != 0xff) {
+      a1 = *((byte *)g_maze_data + (res + 0x410));
+LAB_000273fa:
+      res = spidergod_statue_special(a1);
+      if (res != 0) {
+        return res;
+      }
+      return action;
     }
-    res = find_maze_trigger(0x40,0x10);
-    if (res != 0xff) {
+    if ((res = find_maze_trigger(0x40,0x10)) != 0xff) {
       g_bAntimagic++;
       if (g_cLevitation_turns != '\0') {
         g_cLevitation_turns = '\0';
@@ -1083,56 +1089,47 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
         redraw_status_area();
       }
     }
-    res = find_maze_trigger(0x90,8);
-    if ((res != 0xff) && ((g_bSquare_msg_shown & 2) == 0)) {
-      g_bSquare_msg_shown = g_bSquare_msg_shown | 2;
+    if (((res = find_maze_trigger(0x90,8)) != 0xff) && ((g_bSquare_msg_shown & 2) == 0)) {
+      g_bSquare_msg_shown |= 2;
       if (g_light_radius != 0) {
         g_light_radius = 1;
       }
       print_string("\nSmoke in your eyes!");
       refresh_dungeon_view();
     }
-    res = find_maze_trigger(0x60,8);
-    if (res != 0xff) {
-      g_party_row = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x410));
-      g_party_col = (ushort)*((byte *)g_maze_data + (uint)(ushort)(res + 0x411));
+    if ((res = find_maze_trigger(0x60,8)) != 0xff) {
+      g_party_row = *((byte *)g_maze_data + (res + 0x410));
+      g_party_col = *((byte *)g_maze_data + (res + 0x411));
       return 1;
     }
-    res = find_maze_trigger(0x80,8);
-    if (res != 0xff) {
+    if ((res = find_maze_trigger(0x80,8)) != 0xff) {
       g_fSpinner = true;
     }
-    res = find_maze_trigger(0xa0,0x10);
-    if (res != 0xff) {
-      res = damage_party_by_level();
-      if (res == 0xff) {
+    if ((res = find_maze_trigger(0xa0,0x10)) != 0xff) {
+      if ((damage_party_by_level()) == 0xff) {
         return 0xff;
       }
       g_fDamage_square = true;
     }
-    res = find_maze_trigger(0xc0,8);
-    if (res != 0xff) {
+    if ((res = find_maze_trigger(0xc0,8)) != 0xff) {
       g_fSp_regen_square = true;
     }
-    res = find_maze_trigger(0xd0,8);
-    if (res != 0xff) {
+    if ((res = find_maze_trigger(0xd0,8)) != 0xff) {
       g_fApport_square = true;
     }
-    res = find_maze_trigger(0xe0,8);
-    if ((res != 0xff) && ((g_bSquare_msg_shown & 4) == 0)) {
-      g_bSquare_msg_shown = g_bSquare_msg_shown | 4;
-      print_obfuscated_message
-                (((byte *)g_maze_data + (uint)(ushort)((g_maze_data->level[(ushort)(res + 0x31)] - 0xf8) * 0x100 +
-                                        (ushort)g_maze_data->level[(ushort)(res + 0x30)])));
+    if (((res = find_maze_trigger(0xe0,8)) != 0xff) && ((g_bSquare_msg_shown & 4) == 0)) {
+      g_bSquare_msg_shown |= 4;
+      res += 0x42f;
+      at = *((byte *)g_maze_data + (res + 1));
+      at += (*((byte *)g_maze_data + (res + 2)) - 0xf8) * 0x100;
+      print_obfuscated_message((byte *)g_maze_data + at);
     }
-    res = find_maze_trigger(0xf0,8);
-    if (res != 0xff) {
-      g_monster_group_type[0] = g_maze_data->level[(ushort)(res + 0x10)];
-      g_monster_group_count[0] = g_maze_data->level[(ushort)(res + 0x11)];
+    if ((res = find_maze_trigger(0xf0,8)) != 0xff) {
+      g_monster_group_type[0] = *((byte *)g_maze_data + (res + 0x410));
+      g_monster_group_count[0] = *((byte *)g_maze_data + (res + 0x411));
       g_group_count = 0;
       g_fixed_encounter = 1;
-      res = combat_round();
-      if (res == 0xff) {
+      if ((combat_round()) == 0xff) {
         return 0xff;
       }
       set_maze_cell(row,col,0xfb);
@@ -1140,44 +1137,38 @@ short dungeon_move(short row,short col,BT_MAZE_CELL cell)
     }
   }
                     /* long Random(void)   [XBIOS $11] */
-  if (((cell & MC_TRAP) == 0) ||
-     ((g_cLevitation_turns != '\0' && (rand = Random(), (rand & 3) != 0)))) {
-    if ((cell & MC_STAIRS_MASK) == 0) {
-      return action;
+  if (((cell & MC_TRAP) != 0) &&
+     ((g_cLevitation_turns == '\0' || ((Random() & 3) == 0)))) {
+    set_maze_cell(row,col,0xef);
+    if (action == 1) {
+      refresh_dungeon_view();
     }
-    if ((g_bSquare_msg_shown & 8) == 0) {
-      g_bSquare_msg_shown = g_bSquare_msg_shown | 8;
-      print_string("\nThere are stairs here, going ");
-      if ((g_maze_data->level[0x15] & 1) == (cell >> 1 & 1)) {
-        pcMsg = "up";
-      }
-      else {
-        pcMsg = "down";
-      }
-      print_string(pcMsg);
-      print_string(". Do you wish to take them?\nYes\nNo");
-      do {
-        set_valid_choices(g_text_row - 1,g_text_row);
-        key = wait_for_input();
-        clear_valid_choices();
-        if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
-          clear_requester();
-          return action;
-        }
-      } while ((key != INPUT_Y) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != key));
-      return (cell & 1) + 2;
-    }
+    a1 = 10;
+    goto LAB_000273fa;
+  }
+  if ((cell & MC_STAIRS_MASK) == 0) {
     return action;
   }
-  set_maze_cell(row,col,0xef);
-  if (action == 1) {
-    refresh_dungeon_view();
-  }
-  a1 = 10;
-LAB_000273fa:
-  res = spidergod_statue_special(a1);
-  if (res != 0) {
-    action = res;
+  if ((g_bSquare_msg_shown & 8) == 0) {
+    g_bSquare_msg_shown |= 8;
+    print_string("\nThere are stairs here, going ");
+    if ((g_maze_data->level[0x15] & 1 ^ (ushort)cell >> 1 & 1) != 0) {
+      print_string("down");
+    }
+    else {
+      print_string("up");
+    }
+    print_string(". Do you wish to take them?\nYes\nNo");
+    do {
+      set_valid_choices(g_text_row - 1,g_text_row);
+      res = wait_for_input();
+      clear_valid_choices();
+      if ((res == INPUT_N) || (g_text_row + 0x10e == res)) {
+        clear_requester();
+        return action;
+      }
+    } while ((res != INPUT_Y) && (g_text_row + 0x10d != res));
+    return (cell & 1) + 2;
   }
   return action;
 }
