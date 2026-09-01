@@ -4284,6 +4284,22 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # draw_view_quad2: the original walks the tables with two register pointer
+    # cursors (a5 writes pxy, a4 reads the rects), fusing each copy to
+    # one move.w (a4)+,(a5)+; x_off rides d5 and is added in place.
+    ('{\n  long sl;\n  long shp;\n  short pxy [8];\n  \n  shp = (long)(short)(shape + -1);\n  sl = (long)slot;\n  pxy[0] = g_city_thru_src[sl][shp].nX1;\n  pxy[1] = g_city_thru_src[sl][shp].nY1;\n  pxy[2] = g_city_thru_src[sl][shp].nX2;\n  pxy[3] = g_city_thru_src[sl][shp].nY2;\n  sl = (long)slot;\n  pxy[4] = g_city_thru_dst[sl].nX1 + x_off;\n  pxy[5] = g_city_thru_dst[sl].nY1;\n  pxy[6] = g_city_thru_dst[sl].nX2 + x_off;\n  pxy[7] = g_city_thru_dst[sl].nY2;\n  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_thru_mfdb + slot,&g_view_mfdb);\n}',
+     '{\n  short *p;\n  short *q;\n  short pxy [8];\n  \n  p = pxy;\n  shape -= 1;\n  q = &g_city_thru_src[slot][shape].nX1;\n  *p++ = *q++;\n  *p++ = *q++;\n  *p++ = *q++;\n  *p++ = *q;\n  q = &g_city_thru_dst[slot].nX1;\n  *p++ = *q++ + x_off;\n  *p++ = *q++;\n  *p++ = *q++ + x_off;\n  *p = *q;\n  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_thru_mfdb + slot,&g_view_mfdb);\n}'),
+    # draw_view_quad: the original walks the tables with two register pointer
+    # cursors (a5 writes pxy, a4 reads the rects), fusing each copy to
+    # one move.w (a4)+,(a5)+; x_off rides d5 and is added in place.
+    ('{\n  long sl;\n  long shp;\n  short pxy [8];\n  \n  shp = (long)(short)(shape + -1);\n  sl = (long)slot;\n  pxy[0] = g_city_tile_src[sl][shp].nX1;\n  pxy[1] = g_city_tile_src[sl][shp].nY1;\n  pxy[2] = g_city_tile_src[sl][shp].nX2;\n  pxy[3] = g_city_tile_src[sl][shp].nY2;\n  sl = (long)slot;\n  pxy[4] = g_city_tile_dst[sl].nX1 + x_off;\n  pxy[5] = g_city_tile_dst[sl].nY1;\n  pxy[6] = g_city_tile_dst[sl].nX2 + x_off;\n  pxy[7] = g_city_tile_dst[sl].nY2;\n  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_tile_mfdb + slot,&g_view_mfdb);\n}',
+     '{\n  short *p;\n  short *q;\n  short pxy [8];\n  \n  p = pxy;\n  shape -= 1;\n  q = &g_city_tile_src[slot][shape].nX1;\n  *p++ = *q++;\n  *p++ = *q++;\n  *p++ = *q++;\n  *p++ = *q;\n  q = &g_city_tile_dst[slot].nX1;\n  *p++ = *q++ + x_off;\n  *p++ = *q++;\n  *p++ = *q++ + x_off;\n  *p = *q;\n  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_tile_mfdb + slot,&g_view_mfdb);\n}'),
+    # draw_view_edge: the original walks the tables with two register pointer
+    # cursors (a5 writes pxy, a4 reads the rects), fusing each copy to
+    # one move.w (a4)+,(a5)+; x_off rides d5 and is added in place.
+    ('{\n  long sl;\n  long shp;\n  short pxy [8];\n  \n  shp = (long)(short)(shape + -1);\n  sl = (long)slot;\n  pxy[0] = g_city_ahead_src[sl][shp].nX1;\n  pxy[1] = g_city_ahead_src[sl][shp].nY1;\n  pxy[2] = g_city_ahead_src[sl][shp].nX2;\n  pxy[3] = g_city_ahead_src[sl][shp].nY2;\n  sl = (long)slot;\n  pxy[4] = g_city_ahead_dst[sl].nX1;\n  pxy[5] = g_city_ahead_dst[sl].nY1;\n  pxy[6] = g_city_ahead_dst[sl].nX2;\n  pxy[7] = g_city_ahead_dst[sl].nY2;\n  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_ahead_mfdb + slot,&g_view_mfdb);\n}',
+     '{\n  short *p;\n  short *q;\n  short pxy [8];\n  \n  p = pxy;\n  shape -= 1;\n  q = &g_city_ahead_src[slot][shape].nX1;\n  *p++ = *q++;\n  *p++ = *q++;\n  *p++ = *q++;\n  *p++ = *q;\n  q = &g_city_ahead_dst[slot].nX1;\n  *p++ = *q++;\n  *p++ = *q++;\n  *p++ = *q++;\n  *p = *q;\n  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_ahead_mfdb + slot,&g_view_mfdb);\n}'),
+
     # spell_spellbind: pcMsg, hit, hp and who all go -- both refusals
     # print in place and merge, the count drops with subq, the hp
     # scan reads 100-byte rows through the 2D cast, and both exits

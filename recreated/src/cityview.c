@@ -24,21 +24,22 @@
 void draw_view_quad2(short shape,short slot,short x_off)
 
 {
-  long sl;
-  long shp;
+  short *p;
+  short *q;
   short pxy [8];
   
-  shp = (long)(short)(shape + -1);
-  sl = (long)slot;
-  pxy[0] = g_city_thru_src[sl][shp].nX1;
-  pxy[1] = g_city_thru_src[sl][shp].nY1;
-  pxy[2] = g_city_thru_src[sl][shp].nX2;
-  pxy[3] = g_city_thru_src[sl][shp].nY2;
-  sl = (long)slot;
-  pxy[4] = g_city_thru_dst[sl].nX1 + x_off;
-  pxy[5] = g_city_thru_dst[sl].nY1;
-  pxy[6] = g_city_thru_dst[sl].nX2 + x_off;
-  pxy[7] = g_city_thru_dst[sl].nY2;
+  p = pxy;
+  shape -= 1;
+  q = &g_city_thru_src[slot][shape].nX1;
+  *p++ = *q++;
+  *p++ = *q++;
+  *p++ = *q++;
+  *p++ = *q;
+  q = &g_city_thru_dst[slot].nX1;
+  *p++ = *q++ + x_off;
+  *p++ = *q++;
+  *p++ = *q++ + x_off;
+  *p = *q;
   vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_thru_mfdb + slot,&g_view_mfdb);
 }
 
@@ -63,21 +64,22 @@ void draw_view_quad2(short shape,short slot,short x_off)
 void draw_view_quad(short shape,short slot,short x_off)
 
 {
-  long sl;
-  long shp;
+  short *p;
+  short *q;
   short pxy [8];
   
-  shp = (long)(short)(shape + -1);
-  sl = (long)slot;
-  pxy[0] = g_city_tile_src[sl][shp].nX1;
-  pxy[1] = g_city_tile_src[sl][shp].nY1;
-  pxy[2] = g_city_tile_src[sl][shp].nX2;
-  pxy[3] = g_city_tile_src[sl][shp].nY2;
-  sl = (long)slot;
-  pxy[4] = g_city_tile_dst[sl].nX1 + x_off;
-  pxy[5] = g_city_tile_dst[sl].nY1;
-  pxy[6] = g_city_tile_dst[sl].nX2 + x_off;
-  pxy[7] = g_city_tile_dst[sl].nY2;
+  p = pxy;
+  shape -= 1;
+  q = &g_city_tile_src[slot][shape].nX1;
+  *p++ = *q++;
+  *p++ = *q++;
+  *p++ = *q++;
+  *p++ = *q;
+  q = &g_city_tile_dst[slot].nX1;
+  *p++ = *q++ + x_off;
+  *p++ = *q++;
+  *p++ = *q++ + x_off;
+  *p = *q;
   vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_tile_mfdb + slot,&g_view_mfdb);
 }
 
@@ -101,21 +103,22 @@ void draw_view_quad(short shape,short slot,short x_off)
 void draw_view_edge(short shape,short slot)
 
 {
-  long sl;
-  long shp;
+  short *p;
+  short *q;
   short pxy [8];
   
-  shp = (long)(short)(shape + -1);
-  sl = (long)slot;
-  pxy[0] = g_city_ahead_src[sl][shp].nX1;
-  pxy[1] = g_city_ahead_src[sl][shp].nY1;
-  pxy[2] = g_city_ahead_src[sl][shp].nX2;
-  pxy[3] = g_city_ahead_src[sl][shp].nY2;
-  sl = (long)slot;
-  pxy[4] = g_city_ahead_dst[sl].nX1;
-  pxy[5] = g_city_ahead_dst[sl].nY1;
-  pxy[6] = g_city_ahead_dst[sl].nX2;
-  pxy[7] = g_city_ahead_dst[sl].nY2;
+  p = pxy;
+  shape -= 1;
+  q = &g_city_ahead_src[slot][shape].nX1;
+  *p++ = *q++;
+  *p++ = *q++;
+  *p++ = *q++;
+  *p++ = *q;
+  q = &g_city_ahead_dst[slot].nX1;
+  *p++ = *q++;
+  *p++ = *q++;
+  *p++ = *q++;
+  *p = *q;
   vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_ahead_mfdb + slot,&g_view_mfdb);
 }
 
