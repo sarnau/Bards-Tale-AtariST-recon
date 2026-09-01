@@ -500,21 +500,19 @@ void clear_view_buffer()
 void load_citypics()
 {
   short fh;
-  short i;
-  register short h;
-  register short words;
+  register short i;
+  register short bytes;
   register long count;
   
   count = 0;
   g_view_mfdb.pFd_addr = g_pView_buf;
   for (i = 0; i < 13; i++) {
     g_city_tile_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
-    words = (short)(g_city_tile_src[i][3].nX2 + 0x10) / 0x10;
-    g_city_tile_mfdb[i].nFd_wdwidth = words;
-    g_city_tile_mfdb[i].nFd_w = words << 4;
-    h = g_city_tile_src[i][3].nY2 + 1;
-    g_city_tile_mfdb[i].nFd_h = h;
-    count += (short)(words * 8 * h);
+    bytes = (g_city_tile_mfdb[i].nFd_wdwidth =
+                  (short)(g_city_tile_src[i][3].nX2 + 0x10) / 0x10) * 8;
+    g_city_tile_mfdb[i].nFd_w = bytes << 1;
+    count += (short)((g_city_tile_mfdb[i].nFd_h =
+                           g_city_tile_src[i][3].nY2 + 1) * bytes);
     g_city_tile_mfdb[i].nFd_nplanes = 4;
     g_city_tile_mfdb[i].nFd_stand = 1;
     g_city_tile_mfdb[i].nFd_r1 = 0;
@@ -523,12 +521,11 @@ void load_citypics()
   }
   for (i = 0; i < 9; i++) {
     g_city_thru_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
-    words = (short)(g_city_thru_src[i][3].nX2 + 0x10) / 0x10;
-    g_city_thru_mfdb[i].nFd_wdwidth = words;
-    g_city_thru_mfdb[i].nFd_w = words << 4;
-    h = g_city_thru_src[i][3].nY2 + 1;
-    g_city_thru_mfdb[i].nFd_h = h;
-    count += (short)(words * 8 * h);
+    bytes = (g_city_thru_mfdb[i].nFd_wdwidth =
+                  (short)(g_city_thru_src[i][3].nX2 + 0x10) / 0x10) * 8;
+    g_city_thru_mfdb[i].nFd_w = bytes << 1;
+    count += (short)((g_city_thru_mfdb[i].nFd_h =
+                           g_city_thru_src[i][3].nY2 + 1) * bytes);
     g_city_thru_mfdb[i].nFd_nplanes = 4;
     g_city_thru_mfdb[i].nFd_stand = 1;
     g_city_thru_mfdb[i].nFd_r1 = 0;
@@ -537,12 +534,11 @@ void load_citypics()
   }
   for (i = 0; i < 9; i++) {
     g_city_ahead_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
-    words = (short)(g_city_ahead_src[i][3].nX2 + 0x10) / 0x10;
-    g_city_ahead_mfdb[i].nFd_wdwidth = words;
-    g_city_ahead_mfdb[i].nFd_w = words << 4;
-    h = g_city_ahead_src[i][3].nY2 + 1;
-    g_city_ahead_mfdb[i].nFd_h = h;
-    count += (short)(words * 8 * h);
+    bytes = (g_city_ahead_mfdb[i].nFd_wdwidth =
+                  (short)(g_city_ahead_src[i][3].nX2 + 0x10) / 0x10) * 8;
+    g_city_ahead_mfdb[i].nFd_w = bytes << 1;
+    count += (short)((g_city_ahead_mfdb[i].nFd_h =
+                           g_city_ahead_src[i][3].nY2 + 1) * bytes);
     g_city_ahead_mfdb[i].nFd_nplanes = 4;
     g_city_ahead_mfdb[i].nFd_stand = 1;
     g_city_ahead_mfdb[i].nFd_r1 = 0;
