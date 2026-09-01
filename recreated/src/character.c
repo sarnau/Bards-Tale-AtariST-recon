@@ -1006,29 +1006,28 @@ BOOL16 add_item_to_inventory(short party_slot,BT_ITEM item)
 void compact_inventory(short party_slot)
 
 {
-  short at;
   short i;
+  short at;
   
   i = 0;
   do {
                     /* The outer walk, slots 0 to 6.  Slot 7 is never examined as a hole, because
                        there is nothing after it to pull down. */
-    if (6 < i) {
+    if (7 <= i) {
       return;
     }
-    at = i;
     if (g_characters[g_party_slot_to_char[party_slot]].pItems[i] == 0) {
-      do {
                     /* This slot is empty, so scan forward for the first one that is not. */
-        at++;
-        if (7 < at) goto compact_check_end;
-      } while (g_characters[g_party_slot_to_char[party_slot]].pItems[at] == 0);
+      for (at = i + 1; at < 8; at++) {
+        if (g_characters[g_party_slot_to_char[party_slot]].pItems[at] != 0) {
                     /* Move the donor's whole word down, flags and all, and blank the slot it came
                        from. */
-      g_characters[g_party_slot_to_char[party_slot]].pItems[i] =
-           g_characters[g_party_slot_to_char[party_slot]].pItems[at];
-      g_characters[g_party_slot_to_char[party_slot]].pItems[at] = 0;
-compact_check_end:
+          g_characters[g_party_slot_to_char[party_slot]].pItems[i] =
+               g_characters[g_party_slot_to_char[party_slot]].pItems[at];
+          g_characters[g_party_slot_to_char[party_slot]].pItems[at] = 0;
+          break;
+        }
+      }
                     /* If the forward scan ran off the end the rest of the inventory is empty and
                        there is nothing left to do, so the whole thing stops here rather than
                        walking the remaining slots. */
@@ -1123,56 +1122,50 @@ short prompt_spell_target(void)
 short check_can_cast_spell(void)
 
 {
-  char *pcMsg;
-  short res;
-  BOOL16 ok;
-  
   clear_requester();
   if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].status
-      & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
-    res = msg_not_a_spellcaster(g_spell_caster_slot,1);
-    if ((res == -1) || (res = choose_spell_class(), res == 0)) goto LAB_0001182e;
-    if ((g_spell_flags[(short)g_spell_index] & 0x10) == 0) {
-      print_line_delay("\nYou can only cast that in combat.");
-      return 0;
-    }
-    if (g_spell_cost[(short)g_spell_index] <=
-        g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSp) {
-      g_random_target = g_spell_flags[(short)g_spell_index] & 7;
-      if (g_random_target < 4) {
-        clear_requester();
-        print_string("Use on:\n");
-        ok = prompt_member_number(g_random_target);
-        if (ok == FALSE) goto LAB_0001182e;
-      }
-      clear_requester();
-      g_current_actor = g_random_target;
-      g_caster_slot = g_spell_caster_slot;
-      pick_party_member(g_spell_caster_slot);
-      if ((g_spell_index < SPELL_ITEM_SUMMON_THOR) || (SPELL_ITEM_SUMMON_MONGO_WAND < g_spell_index)
-         ) {
-        msg_spell_fizzles();
-        redraw_screen();
-      }
-      else {
-        monster_breath_attack();
-      }
-      if (g_spell_blocked == false) {
-        return 1;
-      }
-      return 0xff;
-    }
-    pcMsg = "\nNot enough magic points.";
-  }
-  else {
+      & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) {
     print_string("\n\nSorry, ");
     print_cast_list_entry(g_spell_caster_slot);
-    pcMsg = " is in no condition to cast a spell.";
+    print_line_delay(" is in no condition to cast a spell.");
+cancelled:
+    clear_requester();
+    return 0;
   }
-  print_line_delay(pcMsg);
-LAB_0001182e:
+  if ((msg_not_a_spellcaster(g_spell_caster_slot,1)) == -1) goto cancelled;
+  if ((choose_spell_class()) == 0) goto cancelled;
+  if ((g_spell_flags[(short)g_spell_index] & 0x10) == 0) {
+    print_line_delay("\nYou can only cast that in combat.");
+    return 0;
+  }
+  if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSp <
+      g_spell_cost[(short)g_spell_index]) {
+    print_line_delay("\nNot enough magic points.");
+    return 0;
+  }
+  g_random_target = g_spell_flags[(short)g_spell_index] & 7;
+  if (g_random_target < 4) {
+    clear_requester();
+    print_string("Use on:\n");
+    if ((prompt_member_number(g_random_target)) == 0) goto cancelled;
+  }
   clear_requester();
-  return 0;
+  g_current_actor = g_random_target;
+  g_caster_slot = g_spell_caster_slot;
+  pick_party_member(g_spell_caster_slot);
+  if ((0x4e < g_spell_index) && (g_spell_index < 0x5a)) {
+    monster_breath_attack();
+    if (g_spell_blocked != 0) {
+      return 0xff;
+    }
+    return 1;
+  }
+  msg_spell_fizzles();
+  redraw_screen();
+  if (g_spell_blocked != 0) {
+    return 0xff;
+  }
+  return 1;
 }
 
 
