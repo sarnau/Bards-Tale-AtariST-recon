@@ -62,56 +62,48 @@ short huffman_decompress(dest, count)
 char *dest;
 register long count;
 {
-  register byte *pEnd;
-  register long res;
-  register BOOL16 retry;
+  register long done;
+  register byte mask;
   register byte bits;
-  byte mask;
-  long done;
-  register byte *pAt;
   register HUFF_NODE *pNode;
+  register byte *pAt;
+  register byte *pEnd;
   
-  pEnd = g_res.pBuf_end;
-  bits = *g_res.pBit_pos;
-  done = 0;
-  pAt = g_res.pBit_pos;
   mask = g_res.bBit_mask;
-  do {
-    if (count == done) {
-      g_res.bBit_mask = mask;
-      g_res.pBit_pos = pAt;
-      return (short)done;
-    }
+  pAt = g_res.pBit_pos;
+  bits = *pAt;
+  pEnd = g_res.pBuf_end;
+  done = 0;
+  while (done != count) {
     pNode = &g_huff_root;
     while (pNode->pLeft != (char *)0x0) {
       if (pAt == pEnd) {
         do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-          res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);
-          if (0 <= res) break;
-          retry = disk_error_retry();
-        } while (retry == FALSE);
+          if (0 <= Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start)) break;
+        } while (disk_error_retry() == FALSE);
         mask = 0x80;
-        bits = *g_res.pBuf_start;
         pAt = g_res.pBuf_start;
+        bits = *pAt;
       }
-      if ((bits & mask) == 0) {
-        pNode = pNode->pLeft;
-      }
-      else {
+      if ((mask & (bits)) != 0) {
         pNode = pNode->pRight;
       }
-      mask = mask >> 1;
-      if (mask == 0) {
+      else {
+        pNode = pNode->pLeft;
+      }
+      if ((mask = mask >> 1) == 0) {
         mask = 0x80;
         pAt++;
         bits = *pAt;
       }
     }
-    *(char *)dest = (char)pNode->nValue;
+    *dest++ = pNode->nValue;
     done++;
-    dest = (char *)((long)dest + 1);
-  } while( true );
+  }
+  g_res.bBit_mask = mask;
+  g_res.pBit_pos = pAt;
+  return (short)done;
 }
 
 

@@ -608,21 +608,27 @@ void format_item_name(item, width)
 ushort item;
 short width;
 {
+  register short i;
+  char str [40];
+  char *pName;
+  
   /* acStackY_802c: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
-  short i;
-  char *s;
-  char *pName;
-  char str [40];
-  
   if ((item & 0xff) != 0) {
-    if ((item & 0x4000) == 0) {
+    if ((item & 0x4000) != 0) {
+                    /* Bit 14 set: print the item's *type* name instead of its own --
+                       g_item_type_name_ptrs indexed by g_item_type_by_id masked to four bits, so an
+                       unidentified magic sword reads as "Weapon".  This branch does not prepend the
+                       '~'. */
+      print_string(g_item_type_name_ptrs[g_item_type_by_id[(short)(item & 0xff)] & 0xf]);
+    }
+    else {
                     /* Bit 14 clear: build the real name in a 40-byte stack buffer, '~' first. */
       if ((item & 0xff) == 0) {
         return;
       }
-      str[0] = '~';
       pName = g_item_name_ptrs[(short)(item & 0xff)];
+      str[0] = '~';
                     /* The copy: stops at the name's NUL or when i passes width, whichever comes
                        first, so a long name is truncated to fit the column.
                        
@@ -634,22 +640,13 @@ short width;
                        in the table is "Leather Armor", 13 characters, and both callers pass the
                        same 0x28. */
       for (i = 1; (*pName != '\0' && (i <= width)); i++) {
-        str[i] = *pName;
-        pName++;
+        str[i] = *pName++;
       }
       str[i] = '\0';
-      s = str;
-    }
-    else {
-                    /* Bit 14 set: print the item's *type* name instead of its own --
-                       g_item_type_name_ptrs indexed by g_item_type_by_id masked to four bits, so an
-                       unidentified magic sword reads as "Weapon".  This branch does not prepend the
-                       '~'. */
-      s = g_item_type_name_ptrs[g_item_type_by_id[(short)(item & 0xff)] & 0xf];
-    }
                     /* print_string, reached by both paths -- the built buffer, or the type name
                        straight from the table. */
-    print_string(s);
+      print_string(str);
+    }
   }
                     /* An empty slot prints nothing.  The low byte is tested twice, here and again
                        inside the identified branch, which is dead the second time. */

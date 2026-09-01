@@ -2331,7 +2331,7 @@ void game_main_loop(void);               /* 0001F710 */
 short chest_encounter(void);             /* 0001F7F6 */
 void open_compressed_file(short fhandle); /* 0001FD7A */
 void load_citytree(short a1);            /* 0001FE18 */
-short huffman_decompress(void * dest, long count); /* 0001FEF6 */
+short huffman_decompress(char *dest,long count); /* 0001FEF6 */
 void build_huffman_tree(HUFF_NODE * node); /* 0001FFC2 */
 BOOL16 huffman_read_bit(void);           /* 0002001C */
 byte huffman_read_byte(void);            /* 000200BC */

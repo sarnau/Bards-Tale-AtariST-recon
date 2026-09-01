@@ -554,6 +554,7 @@ SIG_OVERRIDE = {
     "find_party_member_by_name": "short find_party_member_by_name(char *name)",
     "identify_item": "short identify_item(short party_slot)",
     "save_member_to_disk": "short save_member_to_disk(char *name,BT_CHARACTER *ch)",
+    "huffman_decompress": "short huffman_decompress(char *dest,long count)",
     "bard_play_tune_combat": "short bard_play_tune_combat(void)",
     "disarm_traps_ahead": "short disarm_traps_ahead(void)",
     "print_obfuscated_message": "void print_obfuscated_message(char *msg)",
@@ -1338,6 +1339,7 @@ FIXUPS = [
     ("uint find_party_member_by_name(char *name)", "short find_party_member_by_name(char *name)"),
     ("void identify_item(short party_slot)", "short identify_item(short party_slot)"),
     ("void save_member_to_disk(char *name,BT_CHARACTER *ch)", "short save_member_to_disk(char *name,BT_CHARACTER *ch)"),
+    ("short huffman_decompress(void *dest,long count)", "short huffman_decompress(char *dest,long count)"),
     ("void bard_play_tune_combat(void)", "short bard_play_tune_combat(void)"),
     ("void disarm_traps_ahead(void)", "short disarm_traps_ahead(void)"),
     ("void print_obfuscated_message(byte *msg)", "void print_obfuscated_message(char *msg)"),
@@ -4273,6 +4275,17 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # huffman_decompress: everything lives in registers -- count in
+    # d7, done/mask/bits in d6/d5/d4, the node walk in a5, the bit
+    # pointer in a4, the buffer end in a3. The right arm leads, the
+    # shifted mask tests its own store, and dest walks as a char*.
+    ('{\n  byte *pEnd;\n  long res;\n  BOOL16 retry;\n  byte bits;\n  byte mask;\n  long done;\n  byte *pAt;\n  HUFF_NODE *pNode;\n  \n  pEnd = g_res.pBuf_end;\n  bits = *g_res.pBit_pos;\n  done = 0;\n  pAt = g_res.pBit_pos;\n  mask = g_res.bBit_mask;\n  do {\n    if (count == done) {\n      g_res.bBit_mask = mask;\n      g_res.pBit_pos = pAt;\n      return (short)done;\n    }\n    pNode = &g_huff_root;\n    while (pNode->pLeft != (void *)0x0) {\n      if (pAt == pEnd) {\n        do {\n                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */\n          res = Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start);\n          if (0 <= res) break;\n          retry = disk_error_retry();\n        } while (retry == FALSE);\n        mask = 0x80;\n        bits = *g_res.pBuf_start;\n        pAt = g_res.pBuf_start;\n      }\n      if ((bits & mask) == 0) {\n        pNode = pNode->pLeft;\n      }\n      else {\n        pNode = pNode->pRight;\n      }\n      mask = mask >> 1;\n      if (mask == 0) {\n        mask = 0x80;\n        pAt++;\n        bits = *pAt;\n      }\n    }\n    *(char *)dest = (char)pNode->nValue;\n    done++;\n    dest = (void *)((long)dest + 1);\n  } while( true );\n}',
+     '{\n  long done;\n  byte mask;\n  byte bits;\n  HUFF_NODE *pNode;\n  byte *pAt;\n  byte *pEnd;\n  \n  mask = g_res.bBit_mask;\n  pAt = g_res.pBit_pos;\n  bits = *pAt;\n  pEnd = g_res.pBuf_end;\n  done = 0;\n  while (done != count) {\n    pNode = &g_huff_root;\n    while (pNode->pLeft != (void *)0x0) {\n      if (pAt == pEnd) {\n        do {\n                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */\n          if (0 <= Fread(g_res.nFhandle, g_res.nRead_size, g_res.pBuf_start)) break;\n        } while (disk_error_retry() == FALSE);\n        mask = 0x80;\n        pAt = g_res.pBuf_start;\n        bits = *pAt;\n      }\n      if ((mask & (bits)) != 0) {\n        pNode = pNode->pRight;\n      }\n      else {\n        pNode = pNode->pLeft;\n      }\n      if ((mask = mask >> 1) == 0) {\n        mask = 0x80;\n        pAt++;\n        bits = *pAt;\n      }\n    }\n    *dest++ = pNode->nValue;\n    done++;\n  }\n  g_res.bBit_mask = mask;\n  g_res.pBit_pos = pAt;\n  return (short)done;\n}'),
+    # format_item_name: the type arm leads and pushes its pointer
+    # straight into the shared print call -- no s -- the copy index
+    # rides d7, and the tilde lands after the name pointer.
+    ('{\n  /* acStackY_802c: not a local, a stack address the decompiler\n     could not place.  See gen_c.py. */\n  short i;\n  char *s;\n  char *pName;\n  char str [40];\n  \n  if ((item & 0xff) != 0) {\n    if ((item & 0x4000) == 0) {\n                    /* Bit 14 clear: build the real name in a 40-byte stack buffer, \'~\' first. */\n      if ((item & 0xff) == 0) {\n        return;\n      }\n      str[0] = \'~\';\n      pName = g_item_name_ptrs[(short)(item & 0xff)];\n                    /* The copy: stops at the name\'s NUL or when i passes width, whichever comes\n                       first, so a long name is truncated to fit the column.\n                       \n                       The bound is one character looser than the buffer.  str[0] holds the \'~\', the\n                       loop may write str[1] to str[width], and the terminator goes at str[width +\n                       1] -- width + 2 bytes in a 40-byte buffer, while print_item_line_short passes\n                       width = 0x28.  A 40-character item name would put its last byte and the NUL\n                       over the saved A6.  It cannot happen with the shipped data: the longest name\n                       in the table is "Leather Armor", 13 characters, and both callers pass the\n                       same 0x28. */\n      for (i = 1; (*pName != \'\\0\' && (i <= width)); i++) {\n        str[i] = *pName;\n        pName++;\n      }\n      str[i] = \'\\0\';\n      s = str;\n    }\n    else {\n                    /* Bit 14 set: print the item\'s *type* name instead of its own --\n                       g_item_type_name_ptrs indexed by g_item_type_by_id masked to four bits, so an\n                       unidentified magic sword reads as "Weapon".  This branch does not prepend the\n                       \'~\'. */\n      s = g_item_type_name_ptrs[g_item_type_by_id[(short)(item & 0xff)] & 0xf];\n    }\n                    /* print_string, reached by both paths -- the built buffer, or the type name\n                       straight from the table. */\n    print_string(s);\n  }\n                    /* An empty slot prints nothing.  The low byte is tested twice, here and again\n                       inside the identified branch, which is dead the second time. */\n}',
+     '{\n  short i;\n  char str [40];\n  char *pName;\n  \n  /* acStackY_802c: not a local, a stack address the decompiler\n     could not place.  See gen_c.py. */\n  if ((item & 0xff) != 0) {\n    if ((item & 0x4000) != 0) {\n                    /* Bit 14 set: print the item\'s *type* name instead of its own --\n                       g_item_type_name_ptrs indexed by g_item_type_by_id masked to four bits, so an\n                       unidentified magic sword reads as "Weapon".  This branch does not prepend the\n                       \'~\'. */\n      print_string(g_item_type_name_ptrs[g_item_type_by_id[(short)(item & 0xff)] & 0xf]);\n    }\n    else {\n                    /* Bit 14 clear: build the real name in a 40-byte stack buffer, \'~\' first. */\n      if ((item & 0xff) == 0) {\n        return;\n      }\n      pName = g_item_name_ptrs[(short)(item & 0xff)];\n      str[0] = \'~\';\n                    /* The copy: stops at the name\'s NUL or when i passes width, whichever comes\n                       first, so a long name is truncated to fit the column.\n                       \n                       The bound is one character looser than the buffer.  str[0] holds the \'~\', the\n                       loop may write str[1] to str[width], and the terminator goes at str[width +\n                       1] -- width + 2 bytes in a 40-byte buffer, while print_item_line_short passes\n                       width = 0x28.  A 40-character item name would put its last byte and the NUL\n                       over the saved A6.  It cannot happen with the shipped data: the longest name\n                       in the table is "Leather Armor", 13 characters, and both callers pass the\n                       same 0x28. */\n      for (i = 1; (*pName != \'\\0\' && (i <= width)); i++) {\n        str[i] = *pName++;\n      }\n      str[i] = \'\\0\';\n                    /* print_string, reached by both paths -- the built buffer, or the type name\n                       straight from the table. */\n      print_string(str);\n    }\n  }\n                    /* An empty slot prints nothing.  The low byte is tested twice, here and again\n                       inside the identified branch, which is dead the second time. */\n}'),
     # lookup_spell_by_code: one walker in a5 -- the marker arms are a
     # plain else-if ladder storing the level, never restoring it, and
     # the code compare backs the walker up one and reads through
@@ -9875,7 +9888,7 @@ MORE_LOCALS = [
      [('BVar2', 'retry')]),
     ('void load_citytree(short a1)',
      [('BVar2', 'retry')]),
-    ('short huffman_decompress(void *dest,long count)',
+    ('short huffman_decompress(char *dest,long count)',
      [('BVar3', 'retry'), ('pHVar8', 'pNode')]),
     ('void build_huffman_tree(HUFF_NODE *node)',
      [('BVar2', 'bit')]),
@@ -10229,7 +10242,7 @@ MORE_LOCALS = [
      [('lVar1', 'res')]),
     ('void load_citytree(short a1)',
      [('lVar1', 'res')]),
-    ('short huffman_decompress(void *dest,long count)',
+    ('short huffman_decompress(char *dest,long count)',
      [('pbVar1', 'pEnd'), ('lVar2', 'res'), ('bVar4', 'bits'), ('bVar5', 'mask'), ('iVar6', 'done'), ('pbVar7', 'pAt')]),
     ('BOOL16 huffman_read_bit(void)',
      [('bVar1', 'bit'), ('lVar2', 'res')]),
