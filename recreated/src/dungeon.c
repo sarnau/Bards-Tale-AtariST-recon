@@ -60,22 +60,12 @@
 short dungeon_loop(void)
 
 {
-  byte b;
-  byte mask;
-  uint at;
-  long rand;
-  BT_FACING turned;
-  BT_MAZE_CELL cell;
-  ushort who_hp;
-  ushort who_max;
-  ushort hp;
-  short result;
-  short saved_col;
-  short saved_row;
-  byte pic_name [30];
-  ushort src_at;
+  ushort key;
   ushort n;
-  short key;
+  ushort src_at;
+  byte pic_name [30];
+  short saved_row;
+  short saved_col;
   
   g_view_flag = FALSE;
   load_dungeon_pics();
@@ -100,14 +90,9 @@ LAB_00025eac:
   g_dungeon_level = g_maze_data->level[0x10];
   g_fDarkness = false;
   n = 0;
-  src_at = 0x16;
-  do {
-    at = (uint)n;
-    b = g_maze_data->level[(uint)src_at] & 0x7f;
-    src_at++;
-    n++;
-    pic_name[at] = b;
-  } while (b != 0x5c);
+  src_at = 0x416;
+  while ((pic_name[n++] = ((byte *)g_maze_data)[src_at++] & 0x7f) != 0x5c) {
+  }
   pic_name[(ushort)(n - 1)] = 0;
   draw_picture_by_name((char *)pic_name);
 dungeon_loop_top:
@@ -143,23 +128,19 @@ LAB_00025fa0:
   case 52:
   case 53:
   case 54:
-    if ((g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status &
+    if ((g_characters[g_party_slot_to_char[(ushort)(key + -0x30)]].status &
         ST_EMPTY) != 0) goto dungeon_loop_top;
-    view_character(key - 0x30);
+    view_character(key + -0x30);
     draw_picture_by_name((char *)pic_name);
     refresh_dungeon_view();
-    goto LAB_0002601c;
+    clear_requester();
+    goto dungeon_loop_top;
   case 4168:
     clear_requester();
     if (g_fApport_square != false) goto dungeon_loop_top;
-    g_step_row = g_party_row;
-    saved_row = g_party_row;
-    g_step_col = g_party_col;
-    saved_col = g_party_col;
-    if ((g_view_cells[3] & 3) == 1) {
-      print_string("\n\nOuch!!");
-      goto dungeon_loop_top;
-    }
+    saved_row = g_step_row = g_party_row;
+    saved_col = g_step_col = g_party_col;
+    if ((((char *)g_view_cells)[3] & 3) == 1) goto ouch;
     if (g_facing == FACE_NORTH) {
       g_step_row = g_party_row + 1;
     }
@@ -172,21 +153,17 @@ LAB_00025fa0:
     else if (g_facing == FACE_WEST) {
       g_step_col = g_party_col + -1;
     }
-    if (g_step_row < 0x16) {
-      if (g_step_row < 0) {
-        g_step_row = 0x15;
-      }
-      else if (g_step_col < 0x16) {
-        if (g_step_col < 0) {
-          g_step_col = 0x15;
-        }
-      }
-      else {
-        g_step_col = 0;
-      }
-    }
-    else {
+    if (21 < g_step_row) {
       g_step_row = 0;
+    }
+    else if (g_step_row < 0) {
+      g_step_row = 0x15;
+    }
+    if (21 < g_step_col) {
+      g_step_col = 0;
+    }
+    else if (g_step_col < 0) {
+      g_step_col = 0x15;
     }
     g_party_row = g_step_row;
     g_party_col = g_step_col;
@@ -200,11 +177,12 @@ LAB_00025fa0:
 LAB_00026146:
     while( true ) {
       refresh_dungeon_view();
-      key = get_maze_cell(g_party_row,g_party_col);
-      if (key == 0) break;
-      key = dungeon_move(g_party_row,g_party_col,key);
-      if (key == 0xff) goto LAB_00025fa0;
-      if (key != 1) {
+      if ((key = get_maze_cell(g_party_row,g_party_col)) == 0) break;
+      if ((key = dungeon_move(g_party_row,g_party_col,key)) == 0xff) goto LAB_00025fa0;
+      if (key == 1) {
+        draw_picture_by_name((char *)pic_name);
+      }
+      else {
         if ((key == 2) || (key == 3)) {
           if (key != 2) goto LAB_00026392;
 LAB_000261bc:
@@ -223,44 +201,41 @@ LAB_000261cc:
         }
         if (g_fSpinner != false) {
                     /* long Random(void)   [XBIOS $11] */
-          rand = Random();
-          g_facing = (BT_FACING)rand & FACE_WEST;
+          g_facing = Random() & FACE_WEST;
           goto LAB_00026230;
         }
         break;
       }
-      draw_picture_by_name((char *)pic_name);
     }
     goto dungeon_loop_top;
 LAB_00026230:
   refresh_dungeon_view();
   goto dungeon_loop_top;
+ouch:
+  print_string("\n\nOuch!!");
+  goto dungeon_loop_top;
   case 4176:
-    turned = g_facing + FACE_SOUTH;
+    g_facing = g_facing + FACE_SOUTH & FACE_WEST;
 LAB_00026252:
-    g_facing = turned & FACE_WEST;
     g_bPhase_door = false;
     clear_requester();
     if (g_fSpinner != false) {
                     /* long Random(void)   [XBIOS $11] */
-      rand = Random();
-      g_facing = (BT_FACING)rand & FACE_WEST;
+      g_facing = Random() & FACE_WEST;
     }
     if (g_fDamage_square != false) {
-      result = damage_party_by_level();
-LAB_00026296:
-      if (result == 0xff) goto LAB_00025fa0;
+      if ((damage_party_by_level()) != 0xff) goto LAB_00026230;
+      goto LAB_00025fa0;
     }
     goto LAB_00026230;
   case 4173:
-    turned = g_facing + FACE_EAST;
+    g_facing = g_facing + FACE_EAST & FACE_WEST;
     goto LAB_00026252;
   case 4171:
-    turned = g_facing + FACE_WEST;
+    g_facing = g_facing + FACE_WEST & FACE_WEST;
     goto LAB_00026252;
   case 67:
-    result = prompt_spell_target();
-    if (result == 0xff) goto LAB_00025fa0;
+    if ((prompt_spell_target()) == 0xff) goto LAB_00025fa0;
 joined_r0x000262c2:
     if (g_fEnter_level == 0) goto LAB_00026146;
 code_r0x000262cc:
@@ -272,8 +247,7 @@ code_r0x000262cc:
   case 4158:
   case 4159:
   case 4160:
-    result = do_class_action((char)key - 0x3a);
-    if (result != 0xff) goto joined_r0x000262c2;
+    if ((do_class_action(key + -0x103a)) != 0xff) goto joined_r0x000262c2;
     goto LAB_00025fa0;
   case 80:
                     /* case 'P'   -- dungeon_cmd_attack_group
@@ -291,23 +265,25 @@ code_r0x000262cc:
   case 66:
                     /* case 'B'   -- dungeon_cmd_bard_song
                        'B' -- ask which bard plays, and which tune. */
-    result = bard_prompt_who_plays();
-    goto LAB_00026296;
+    if ((bard_prompt_who_plays()) != 0xff) goto LAB_00026230;
+    goto LAB_00025fa0;
   case 65:
                     /* case 'A'   -- dungeon_cmd_ascend
                        'A' -- go up.  Needs MC_FEATURE_HIGH on the square and levitation running;
                        without both it does nothing.  Bit 0 of g_maze_data->level[0x15] decides whether
                        the
                        dungeon number goes up or down, so a level can be built either way round. */
-    cell = get_maze_cell(g_party_row,g_party_col);
-    if (((cell & MC_FEATURE_HIGH) == 0) || (g_cLevitation_turns == '\0')) goto dungeon_loop_top;
+    if (((get_maze_cell(g_party_row,g_party_col)) & MC_FEATURE_HIGH) == 0)
+    goto dungeon_loop_top;
+    if (g_cLevitation_turns == '\0') goto dungeon_loop_top;
     if ((g_maze_data->level[0x15] & 1) != 0) goto LAB_000261bc;
     goto LAB_00026392;
   case 68:
-    cell = get_maze_cell(g_party_row,g_party_col);
-    if ((cell & MC_FEATURE_LOW) == 0) goto dungeon_loop_top;
-    if ((g_cLevitation_turns == '\0') && (result = damage_party_by_level(), result == 0xff))
-    goto LAB_00025fa0;
+    if (((get_maze_cell(g_party_row,g_party_col)) & MC_FEATURE_LOW) == 0)
+    goto dungeon_loop_top;
+    if (g_cLevitation_turns == '\0') {
+      if ((damage_party_by_level()) == 0xff) goto LAB_00025fa0;
+    }
     if ((g_maze_data->level[0x15] & 1) == 0) goto LAB_000261bc;
 LAB_00026392:
     g_dungeon_number--;
@@ -322,27 +298,25 @@ LAB_00026392:
     g_fPause_upkeep = 1;
     prompt_continue();
     g_fPause_upkeep = 0;
-LAB_0002601c:
     clear_requester();
     goto dungeon_loop_top;
   case 86:
-    if (g_sound_enabled == false) {
+    if (g_sound_enabled != false) {
+      wait_for_sound_driver();
+      g_sound_enabled = false;
+    }
+    else {
       g_sound_enabled = true;
       if (g_song_active != false) {
         play_song_tune((ushort)g_song_tune,g_song_arg);
       }
-    }
-    else {
-      wait_for_sound_driver();
-      g_sound_enabled = false;
     }
     goto dungeon_loop_top;
   case 268:
     g_scripted_fight = 0;
     g_fixed_encounter = 0;
 LAB_00026426:
-    result = combat_round();
-    if (result == 0xff) goto LAB_00025fa0;
+    if ((combat_round()) == 0xff) goto LAB_00025fa0;
 LAB_00026434:
     draw_picture_by_name((char *)pic_name);
     goto LAB_00026230;
@@ -354,12 +328,10 @@ LAB_00026434:
                        above accepts -- which rolls its hit points and race attributes into party
                        slot
                        0's character record. */
-    b = g_level_type_base[g_dungeon_level];
-    mask = g_level_type_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-    rand = Random();
-    g_monster_group_type[0] = b + (mask & (byte)rand);
-    if (g_monster_group_type[0] == 0) {
+    if ((g_monster_group_type[0] =
+         (g_level_type_mask[g_dungeon_level] & Random()) +
+         g_level_type_base[g_dungeon_level]) == 0) {
       g_monster_group_type[0] = 1;
     }
     g_monster_group_count[0] = 1;
@@ -387,11 +359,9 @@ LAB_00026434:
         goto LAB_00026426;
       }
     } while ((key != 0x41) && ((ushort)(n + 0x10d) != key));
-    who_hp = g_party_slot_to_char[0];
-    who_max = g_party_slot_to_char[0];
-    hp = roll_monster_hp(g_monster_group_type[0]);
-    g_characters[(short)who_max].nHp_max = hp;
-    g_characters[(short)who_hp].nHp = hp;
+    g_characters[g_party_slot_to_char[0]].nHp =
+         g_characters[g_party_slot_to_char[0]].nHp_max =
+         roll_monster_hp(g_monster_group_type[0]);
     roll_attributes_for_race(g_monster_group_type[0]);
     redraw_status_area();
     clear_requester();
