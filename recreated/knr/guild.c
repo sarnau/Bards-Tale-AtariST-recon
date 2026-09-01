@@ -337,24 +337,20 @@ short idx;
 /* ---- choose_dir_entry  0001AC82 ---- */
 
 short choose_dir_entry(dst)
-BT_DIRENT *dst;
+char *dst;
 {
-  short chosen;
   short i;
+  short chosen;
   
   chosen = prompt_cancel_only(g_dir_count,print_dir_entry,(long)0L,0L);
-  if (chosen == -1) {
-    chosen = 0;
+  if (chosen == -1) goto none;
+  i = 0;
+  while (i < 17) {
+    *dst++ = ((char (*)[17])g_dir_entries)[chosen][i++];
   }
-  else {
-    i = 0;
-    while (i < 17) {
-      dst->pName[i] = g_dir_entries[chosen].pName[i];
-      i++;
-    }
-    chosen++;
-  }
-  return chosen;
+  return chosen + 1;
+none:
+  return 0;
 }
 
 
@@ -372,7 +368,7 @@ void guild_add_members()
   }
   else {
     while ((g_characters[g_party_slot_to_char[6]].status & ST_EMPTY) != 0) {
-      if (choose_dir_entry(&ent) == 0) break;
+      if (choose_dir_entry(ent.pName) == 0) break;
       clear_requester();
       add_dir_entry_to_party(&ent);
     }
@@ -597,15 +593,12 @@ char *name;
 {
   ushort i;
   
-  i = 0;
-  while( true ) {
-    if (g_dir_count <= i) {
-      return (BT_DIRENT *)0x0;
+  for (i = 0; i < g_dir_count; i++) {
+    if ((short)(strcmp(((char (*)[17])g_dir_entries)[(short)i],name)) == 0) {
+      return (BT_DIRENT *)(((char (*)[17])g_dir_entries) + (short)i);
     }
-    if ((short)(strcmp(g_dir_entries[(short)i].pName,name)) == 0) break;
-    i++;
   }
-  return g_dir_entries + (short)i;
+  return (BT_DIRENT *)0x0;
 }
 
 

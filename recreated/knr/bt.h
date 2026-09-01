@@ -2237,7 +2237,7 @@ void show_guild_title();             /* 0001AB44 */
 void delete_dir_entry();      /* 0001AB66 */
 void add_dir_entry();          /* 0001ABCE */
 void print_dir_entry();       /* 0001AC22 */
-short choose_dir_entry();  /* 0001AC82 */
+short choose_dir_entry();       /* 0001AC82 */
 void guild_add_members();            /* 0001ACF4 */
 void remove_member_to_disk();        /* 0001AD80 */
 short create_character();            /* 0001AE32 */

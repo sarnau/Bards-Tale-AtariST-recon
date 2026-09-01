@@ -1273,15 +1273,16 @@ short find_maze_trigger(short offset,short count)
 
 {
   while( true ) {
-    if (count < 1) {
-      return 0xff;
+    if (count <= 0) goto no_match;
+    if ((g_party_row == (ushort)((byte *)g_maze_data)[offset + 0x400]) &&
+       (g_party_col == (ushort)((byte *)g_maze_data)[offset + 0x401])) {
+      return offset;
     }
-    if ((g_party_row == (ushort)g_maze_data->level[offset]) &&
-       (g_party_col == (ushort)g_maze_data->level[offset + 1])) break;
     offset += 2;
     count--;
   }
-  return offset;
+no_match:
+  return 0xff;
 }
 
 

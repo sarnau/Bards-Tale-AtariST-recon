@@ -1975,21 +1975,18 @@ short find_last_active_member(void)
 ushort find_item_of_class(ushort a,ushort b)
 
 {
-  ushort item;
   short at;
+  ushort item;
   uint slot;
   
-  at = 0;
-  while( true ) {
-    if (7 < at) {
-      return 0;
-    }
+  for (at = 0; at < 8; at++) {
     slot = (uint)b;
     item = g_characters[g_party_slot_to_char[slot]].pItems[at];
-    if (((g_item_type_by_id[(short)(item & 0xff)] & 0xf) == a) && ((item & 0x8000) != 0)) break;
-    at++;
+    if (((g_item_type_by_id[(short)(item & 0xff)] & 0xf) == a) && ((item & 0x8000) != 0)) {
+      return item & 0xff;
+    }
   }
-  return item & 0xff;
+  return 0;
 }
 
 
@@ -2409,16 +2406,18 @@ void start_levitation(void)
 
 {
   byte turns;
+  short param;
   long rand;
   
-  if (g_levit_turns[g_spell_param[(short)g_spell_index]] == 0xff) {
-    g_cLevitation_turns = -1;
-  }
-  else {
-    turns = g_levit_turns[g_spell_param[(short)g_spell_index]];
+  param = g_spell_param[(short)g_spell_index];
+  if (g_levit_turns[param] != 0xff) {
+    turns = g_levit_turns[param];
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
-    g_cLevitation_turns = turns + ((byte)rand & 0xf) + 1;
+    g_cLevitation_turns = (rand & 0xf) + 1 + turns;
+  }
+  else {
+    g_cLevitation_turns = 0xff;
   }
   show_panel(PANEL_LEVITATION);
   redraw_status_area2();
@@ -3023,18 +3022,18 @@ announce_group:
 void start_detection(void)
 
 {
-  byte turns;
+  short turns;
   long rand;
   
   g_bDetect_level = g_spell_flags[(short)g_spell_index] >> 6;
   turns = g_spell_param[(short)g_spell_index];
-  if (turns == 0xff) {
-    g_cDetect_turns = -1;
-  }
-  else {
+  if (turns != 0xff) {
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
-    g_cDetect_turns = turns + ((byte)rand & 0xf) + 1;
+    g_cDetect_turns = (rand & 0xf) + turns + 1;
+  }
+  else {
+    g_cDetect_turns = 0xff;
   }
   show_panel(PANEL_DETECT);
   redraw_status_area2();
@@ -3052,17 +3051,17 @@ void start_detection(void)
 void start_party_armor(void)
 
 {
-  byte turns;
+  short turns;
   long rand;
   
   turns = g_spell_param[(short)g_spell_index];
-  if (turns == 0xff) {
-    g_cArmor_turns = -1;
-  }
-  else {
+  if (turns != 0xff) {
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
-    g_cArmor_turns = turns + ((byte)rand & 0xf) + '\x01';
+    g_cArmor_turns = (rand & 0xf) + turns + 1;
+  }
+  else {
+    g_cArmor_turns = 0xff;
   }
   g_nArmor_bonus = 2;
   show_panel(PANEL_ARMOR);

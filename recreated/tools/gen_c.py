@@ -597,7 +597,7 @@ SIG_OVERRIDE = {
     # These four move whole directory records about, not names: each copies or
     # fills all seventeen bytes, which is pName[15] plus bSlot and type.
     "add_dir_entry": "void add_dir_entry(char *name)",
-    "choose_dir_entry": "short choose_dir_entry(BT_DIRENT *out)",
+    "choose_dir_entry": "short choose_dir_entry(char *out)",
     "read_name_list": "short read_name_list(BT_DIRENT *entry)",
     "delete_dir_entry": "void delete_dir_entry(short index)",
     # It measures the line it just read and leaves the length in D0.  The
@@ -1593,10 +1593,6 @@ FIXUPS = [
      "  print_char(10);\n  return strlen(g_pInput_text);"),
     # add_dir_entry copies seventeen bytes -- the whole record, not the name.
     # choose_dir_entry fills one out, the same seventeen bytes
-    ("short choose_dir_entry(char *out)", "short choose_dir_entry(BT_DIRENT *out)"),
-    ("      *out = g_dir_entries[sVar1].pName[i];\n      out = out + 1;\n      i = i + 1;",
-     "      out->pName[i] = g_dir_entries[sVar1].pName[i];\n      i = i + 1;"),
-    ("choose_dir_entry(BStack_18.pName)", "choose_dir_entry(&BStack_18)"),
     # read_name_list writes the slot it found into the record it was given
     ("short read_name_list(char *a1)", "short read_name_list(BT_DIRENT *entry)"),
     ("    a1[0xf] = (char)local_8;", "    entry->bSlot = (byte)local_8;"),
@@ -3893,9 +3889,9 @@ LAB_00025394:""",
   }
   return 0;
 }"""),
-    ("""      ok = choose_dir_entry(&entry);
+    ("""      ok = choose_dir_entry(entry.pName);
       if (ok == 0) break;""",
-     """      if (choose_dir_entry(&entry) == 0) break;"""),
+     """      if (choose_dir_entry(entry.pName) == 0) break;"""),
     ("""  BT_BPIC2 pic;
   
   if (g_monster_group_count[0] == 0) {""",
@@ -4267,6 +4263,223 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  short chosen;
+  short i;
+  
+  chosen = prompt_cancel_only(g_dir_count,print_dir_entry,0L,0L);
+  if (chosen == -1) {
+    chosen = 0;
+  }
+  else {
+    i = 0;
+    while (i < 17) {
+      *out = g_dir_entries[chosen].pName[i];
+      out++;
+      i++;
+    }
+    chosen++;
+  }
+  return chosen;
+}""",
+     """  short i;
+  short chosen;
+  
+  chosen = prompt_cancel_only(g_dir_count,print_dir_entry,0L,0L);
+  if (chosen == -1) goto none;
+  i = 0;
+  while (i < 17) {
+    *out++ = ((char (*)[17])g_dir_entries)[chosen][i++];
+  }
+  return chosen + 1;
+none:
+  return 0;
+}"""),
+    ("""  turns = g_spell_param[(short)g_spell_index];
+  if (turns == 0xff) {
+    g_cDetect_turns = -1;
+  }
+  else {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cDetect_turns = turns + ((byte)rand & 0xf) + 1;
+  }""",
+     """  turns = g_spell_param[(short)g_spell_index];
+  if (turns != 0xff) {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cDetect_turns = (rand & 0xf) + turns + 1;
+  }
+  else {
+    g_cDetect_turns = 0xff;
+  }"""),
+    ("""  turns = g_spell_param[(short)g_spell_index];
+  if (turns == 0xff) {
+    g_cArmor_turns = -1;
+  }
+  else {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cArmor_turns = turns + ((byte)rand & 0xf) + '\\x01';
+  }""",
+     """  turns = g_spell_param[(short)g_spell_index];
+  if (turns != 0xff) {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cArmor_turns = (rand & 0xf) + turns + 1;
+  }
+  else {
+    g_cArmor_turns = 0xff;
+  }"""),
+    ("""  byte turns;
+  long rand;
+  
+  g_bDetect_level""",
+     """  short turns;
+  long rand;
+  
+  g_bDetect_level"""),
+    ("""  byte turns;
+  long rand;
+  
+  turns = g_spell_param[(short)g_spell_index];
+  if (turns != 0xff) {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cArmor_turns""",
+     """  short turns;
+  long rand;
+  
+  turns = g_spell_param[(short)g_spell_index];
+  if (turns != 0xff) {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cArmor_turns"""),
+    ("""  byte turns;
+  long rand;
+  
+  if (g_levit_turns[g_spell_param[(short)g_spell_index]] == 0xff) {
+    g_cLevitation_turns = -1;
+  }
+  else {
+    turns = g_levit_turns[g_spell_param[(short)g_spell_index]];
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cLevitation_turns = turns + ((byte)rand & 0xf) + 1;
+  }""",
+     """  byte turns;
+  short param;
+  long rand;
+  
+  param = g_spell_param[(short)g_spell_index];
+  if (g_levit_turns[param] != 0xff) {
+    turns = g_levit_turns[param];
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cLevitation_turns = (rand & 0xf) + 1 + turns;
+  }
+  else {
+    g_cLevitation_turns = 0xff;
+  }"""),
+    ("""  long at;
+  
+  at = 0;
+  while( true ) {
+    if (n <= at) {
+      return 1;
+    }
+    if ((short)*a != (short)*b) break;
+    at++;
+    b++;
+    a++;
+  }
+  return 0;
+}""",
+     """  long at;
+  
+  for (at = 0; at < n; at++) {
+    if (*a++ != *b++) {
+      return 0;
+    }
+  }
+  return 1;
+}"""),
+    ("""  ushort item;
+  short at;
+  uint slot;
+  
+  at = 0;
+  while( true ) {
+    if (7 < at) {
+      return 0;
+    }
+    slot = (uint)b;
+    item = g_characters[g_party_slot_to_char[slot]].pItems[at];
+    if (((g_item_type_by_id[(short)(item & 0xff)] & 0xf) == a) && ((item & 0x8000) != 0)) break;
+    at++;
+  }
+  return item & 0xff;
+}""",
+     """  short at;
+  ushort item;
+  uint slot;
+  
+  for (at = 0; at < 8; at++) {
+    slot = (uint)b;
+    item = g_characters[g_party_slot_to_char[slot]].pItems[at];
+    if (((g_item_type_by_id[(short)(item & 0xff)] & 0xf) == a) && ((item & 0x8000) != 0)) {
+      return item & 0xff;
+    }
+  }
+  return 0;
+}"""),
+    ("""  while( true ) {
+    if (count < 1) {
+      return 0xff;
+    }
+    if ((g_party_row == (ushort)g_maze_data->level[offset]) &&
+       (g_party_col == (ushort)g_maze_data->level[offset + 1])) break;
+    offset += 2;
+    count--;
+  }
+  return offset;
+}""",
+     """  while( true ) {
+    if (count <= 0) goto no_match;
+    if ((g_party_row == (ushort)((byte *)g_maze_data)[offset + 0x400]) &&
+       (g_party_col == (ushort)((byte *)g_maze_data)[offset + 0x401])) {
+      return offset;
+    }
+    offset += 2;
+    count--;
+  }
+no_match:
+  return 0xff;
+}"""),
+    ("""  long cmp;
+  ushort i;
+  
+  i = 0;
+  while( true ) {
+    if (g_dir_count <= i) {
+      return (BT_DIRENT *)0x0;
+    }
+    cmp = strcmp(g_dir_entries[(short)i].pName,name);
+    if ((short)cmp == 0) break;
+    i++;
+  }
+  return g_dir_entries + (short)i;
+}""",
+     """  long cmp;
+  ushort i;
+  
+  for (i = 0; i < g_dir_count; i++) {
+    cmp = strcmp(((char (*)[17])g_dir_entries)[(short)i],name);
+    if ((short)cmp == 0) {
+      return (BT_DIRENT *)(((char (*)[17])g_dir_entries) + (short)i);
+    }
+  }
+  return (BT_DIRENT *)0x0;
+}"""),
     ("""  char *name;
   
   switch(tavern_index) {
@@ -7792,7 +8005,7 @@ MORE_LOCALS = [
      [('BVar1', 'retry'), ('auStack_28', 'unused'), ('local_20', 'key'), ('pBStack_1e', 'pFound'), ('sStack_12', 'done'), ('sStack_10', 'found'), ('BStack_e', 'answer'), ('local_c', 'n')]),
     ('void delete_dir_entry(short index)',
      [('local_8', 'at')]),
-    ('short choose_dir_entry(BT_DIRENT *out)',
+    ('short choose_dir_entry(char *out)',
      [('sVar1', 'chosen')]),
     ('void guild_add_members(void)',
      [('sVar1', 'ok'), ('BStack_18', 'entry')]),

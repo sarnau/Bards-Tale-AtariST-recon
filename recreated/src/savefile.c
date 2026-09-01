@@ -441,17 +441,12 @@ short memcmp(char *a,char *b,long n)
 {
   long at;
   
-  at = 0;
-  while( true ) {
-    if (n <= at) {
-      return 1;
+  for (at = 0; at < n; at++) {
+    if (*a++ != *b++) {
+      return 0;
     }
-    if ((short)*a != (short)*b) break;
-    at++;
-    b++;
-    a++;
   }
-  return 0;
+  return 1;
 }
 
 
