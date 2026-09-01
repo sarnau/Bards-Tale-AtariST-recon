@@ -643,22 +643,20 @@ void get_cast_row_elements(short slot1)
 void set_cast_row_color(short slot1)
 
 {
-  short ch;
-  TEXT_ELEMENT *row;
+  uint ch;
   
   ch = g_party_slot_to_char[(short)(slot1 + -1)];
-  if ((g_characters[ch].status & ST_EMPTY) == 0) {
-    row = &g_cast_rows[ch];
-    row->bFg = 0xf;
-    row->bBg = 2;
-    draw_element_list(row,0,(slot1 + -1) * 8);
-    row->bFg = 0;
-    row->bBg = 2;
-  }
-  else {
+  if ((g_characters[ch].status & ST_EMPTY) != 0) {
     g_text_elements[0].bBg = 0;
     draw_element_list(g_text_elements,0,(slot1 + -1) * 8);
     g_text_elements[0].bBg = 2;
+  }
+  else {
+    g_cast_rows[ch].bFg = 0xf;
+    g_cast_rows[ch].bBg = 2;
+    draw_element_list(&g_cast_rows[ch],0,(slot1 + -1) * 8);
+    g_cast_rows[ch].bFg = 0;
+    g_cast_rows[ch].bBg = 2;
   }
 }
 
@@ -1125,37 +1123,37 @@ void move_status_to_back(BT_STATUS mask)
 {
   uint slot;
   uint next;
-  uint prev;
-  byte who;
+  uint who;
   
   slot = 1;
   do {
-    if (5 < (long)slot) {
+    if (6 <= (long)slot) {
       return;
     }
-    next = slot;
-    if ((g_characters[g_party_slot_to_char[slot]].status & mask) != 0) {
-      do {
-        prev = next;
-        next = prev + 1;
-        if (6 < (long)next) goto LAB_0001e666;
-      } while ((mask & g_characters[g_party_slot_to_char[prev + 1]].status) != 0);
-      who = g_party_slot_to_char[slot];
-      g_party_slot_to_char[slot] = g_party_slot_to_char[prev + 1];
-      g_party_slot_to_char[prev + 1] = who;
-      g_slot_protection[slot] = g_slot_protection[prev + 1];
-      g_slot_attr_bonus[slot] = g_slot_attr_bonus[prev + 1];
-      g_slot_weapon_bonus[slot] = g_slot_weapon_bonus[prev + 1];
-      g_slot_protection[prev + 1] = 0;
-      g_slot_attr_bonus[prev + 1] = 0;
-      g_slot_weapon_bonus[prev + 1] = 0;
-      if (slot == g_song_bard_slot) {
-        g_song_bard_slot = (byte)next;
+    if ((mask & g_characters[g_party_slot_to_char[slot]].status) != 0) {
+      next = slot + 1;
+      while( true ) {
+        if (7 <= (long)next) break;
+        if ((g_characters[g_party_slot_to_char[next]].status & mask) == 0) {
+          who = g_party_slot_to_char[slot];
+          g_party_slot_to_char[slot] = g_party_slot_to_char[next];
+          g_party_slot_to_char[next] = who;
+          g_slot_protection[slot] = g_slot_protection[next];
+          g_slot_attr_bonus[slot] = g_slot_attr_bonus[next];
+          g_slot_weapon_bonus[slot] = g_slot_weapon_bonus[next];
+          g_slot_protection[next] = 0;
+          g_slot_attr_bonus[next] = 0;
+          g_slot_weapon_bonus[next] = 0;
+          if (slot == g_song_bard_slot) {
+            g_song_bard_slot = next;
+          }
+          else if (next == g_song_bard_slot) {
+            g_song_bard_slot = slot;
+          }
+          break;
+        }
+        next++;
       }
-      else if (next == g_song_bard_slot) {
-        g_song_bard_slot = (byte)slot;
-      }
-LAB_0001e666:
       if (next == 7) {
         return;
       }
