@@ -25,9 +25,8 @@ short party_slot;
 
 BOOL16 disk_error_retry()
 {
-  BOOL16 again;
-  char cmd_pause [2];
   BT_INPUT key;
+  char cmd_pause [2];
   
   cmd_pause[0] = '\023';
   if (g_fUi_ready != FALSE) {
@@ -36,17 +35,18 @@ BOOL16 disk_error_retry()
                 );
     print_string("Use the \"Ignore\" as a LAST resort! ");
     print_string("Would you like to:\n\nRetry\nIgnore");
+retry:
     set_valid_choices(g_text_row - 1,g_text_row);
     key = wait_for_input();
     clear_valid_choices();
     if (((key == INPUT_RETURN) || (key == 0x52)) ||
        ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
-      again = FALSE;
+      return FALSE;
     }
-    else {
-      again = TRUE;
+    if ((key = 0x49) == 0) {
+      if ((key = (BT_INPUT)(g_text_row + 0x10d)) == 0) goto retry;
     }
-    return again;
+    return TRUE;
   }
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
   Ikbdws(0, cmd_pause);
@@ -371,16 +371,14 @@ short y;
 {
   long i;
   
-  i = 0;
-  while( true ) {
-    if (list[i] == (HOTSPOT *)0x0) {
-      return INPUT_NONE;
+  y += 2;
+  for (i = 0; list[i] != (HOTSPOT *)0x0; i++) {
+    if ((((long)x >= list[i]->nX1) && ((long)x <= list[i]->nX2)) &&
+       (((long)y >= list[i]->nY1) && ((long)y <= list[i]->nY2))) {
+      return list[i]->nCode;
     }
-    if ((((list[i]->nX1 <= (long)x) && ((long)x <= list[i]->nX2)) &&
-        (list[i]->nY1 <= (long)(short)(y + 2))) && ((long)(short)(y + 2) <= list[i]->nY2)) break;
-    i++;
   }
-  return list[i]->nCode;
+  return INPUT_NONE;
 }
 
 

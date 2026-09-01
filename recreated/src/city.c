@@ -1036,10 +1036,9 @@ sell_none:
    It shares prompt_which_item with sell_item, so the list the player picks from is
    already showing the halved price beside each name -- which is also the fee. */
 
-void identify_item(short party_slot)
+short identify_item(short party_slot)
 
 {
-  char *pcMsg;
   short item_slot;
   long price;
   
@@ -1047,32 +1046,26 @@ void identify_item(short party_slot)
   if (item_slot != -1) {
                     /* Bit 14 is the unidentified flag -- the one format_item_name reads to decide
                        whether to show the type name instead of the real one. */
-    if ((g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] & 0x4000) == 0)
+    if ((g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] & 0x4000) != 0)
     {
-                    /* "That item is known already." -- bit 14 was clear, and nothing is charged. */
-      pcMsg = "\nThat item is known already.";
-    }
-    else {
                     /* The fee is get_item_price halved, the same asr.l #1 sell_item uses -- so
                        having an item identified costs exactly what Garth would pay for it.  The
                        price is taken from the item's true id, which the shop knows and the player
                        does not. */
       price = get_item_price(g_characters[g_party_slot_to_char[party_slot]].pItems
-                             [item_slot]);
-      if ((uint)(price >> 1) <= g_characters[g_party_slot_to_char[party_slot]].dwGold
-         ) {
+                             [item_slot]) >> 1;
+      if (g_characters[g_party_slot_to_char[party_slot]].dwGold >= (uint)price) {
                     /* Take the gold and clear bit 14 with andi.w #$BFFF.  Nothing else changes: the
                        item was always what it was, and only its name was hidden. */
-        g_characters[g_party_slot_to_char[party_slot]].dwGold =
-             g_characters[g_party_slot_to_char[party_slot]].dwGold - (price >> 1);
-        g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] =
-             g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] & 0xbfff;
-        return;
+        g_characters[g_party_slot_to_char[party_slot]].dwGold -= price;
+        g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] &= 0xbfff;
+        return 0;
       }
-                    /* "You don't have enough gold." */
-      pcMsg = "\nYou don't have enough gold.";
+      print_string("\nYou don't have enough gold.");
     }
-    print_string(pcMsg);
+    else {
+      print_string("\nThat item is known already.");
+    }
     prompt_continue();
   }
 }
@@ -1216,16 +1209,14 @@ LAB_00022d26:
 BT_CITY_ACTION guardian_statue(short row,short col)
 
 {
-  ushort gate;
   BT_INPUT key;
   short outcome;
   
   do {
     clear_requester();
-    gate = guarded_gate(29 - row,col);
-    g_random_target = (byte)gate;
-    g_monster_group_type[0] = g_statue_monster[(short)(gate & 0xff)];
-    if ((short)(char)g_gate_facing[(short)(gate & 0xff)] == g_city_facing) break;
+    g_random_target = guarded_gate(29 - row,col);
+    g_monster_group_type[0] = g_statue_monster[g_random_target];
+    if (((char *)g_gate_facing)[g_random_target] == g_city_facing) break;
     draw_picture_by_name("Guardian");
     print_string("\n\nAttack it.\nLeave it.");
     do {
@@ -1249,8 +1240,7 @@ BT_CITY_ACTION guardian_statue(short row,short col)
     g_scripted_fight = 0;
     g_monster_group_count[0] = 1;
     g_fixed_encounter++;
-    outcome = combat_round();
-    if (outcome == 0xff) {
+    if (combat_round() == 0xff) {
       return CITY_PARTY_LOST;
     }
   } while (g_combat_over != 0);
@@ -1260,7 +1250,7 @@ BT_CITY_ACTION guardian_statue(short row,short col)
                        It masks the city cell down to its low three bits, which strips the
                        BT_BUILDING code and leaves the tile flags -- so the statue is gone from the
                        map for good, and build_city_view redraws without it.  Returns 1: move in. */
-  g_city_map[row][col] = g_city_map[row][col] & 7;
+  g_city_map[row][col] &= 7;
   build_city_view();
   clear_requester();
   set_default_dungeon_palette();

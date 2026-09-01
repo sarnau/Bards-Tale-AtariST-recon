@@ -552,6 +552,8 @@ SIG_OVERRIDE = {
     "maybe_break_item": "short maybe_break_item(ushort item_index)",
     "next_animation_frame": "short next_animation_frame(void)",
     "find_party_member_by_name": "short find_party_member_by_name(char *name)",
+    "identify_item": "short identify_item(short party_slot)",
+    "bard_play_tune_combat": "short bard_play_tune_combat(void)",
     "print_obfuscated_message": "void print_obfuscated_message(char *msg)",
     # Twelve bytes of arguments in four, not twelve in five.  The callee reads
     # 0x8 as a word, 0xa as a long pointer, 0xe as a long and 0x12 as a word,
@@ -1332,6 +1334,8 @@ FIXUPS = [
     ("void maybe_break_item(ushort item_index)", "short maybe_break_item(ushort item_index)"),
     ("void next_animation_frame(void)", "short next_animation_frame(void)"),
     ("uint find_party_member_by_name(char *name)", "short find_party_member_by_name(char *name)"),
+    ("void identify_item(short party_slot)", "short identify_item(short party_slot)"),
+    ("void bard_play_tune_combat(void)", "short bard_play_tune_combat(void)"),
     ("void print_obfuscated_message(byte *msg)", "void print_obfuscated_message(char *msg)"),
     ("void get_temple_name(short city_row)", "void get_temple_name(short city_row,short a2)"),
     ("short temple_healing(short a1)", "short temple_healing(short a1,short a2)"),
@@ -4265,6 +4269,265 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""    print_line_delay("\\n\\nHe has no instrument to play.");
+  }""",
+     """    print_line_delay("\\n\\nHe has no instrument to play.");
+    return 0;
+  }"""),
+    ("""  BOOL16 again;
+  char cmd_pause [2];
+  BT_INPUT key;
+  
+  cmd_pause[0] = '\\x13';""",
+     """  BT_INPUT key;
+  char cmd_pause [2];
+  
+  cmd_pause[0] = '\\x13';"""),
+    ("""    print_string("Would you like to:\\n\\nRetry\\nIgnore");
+    set_valid_choices(g_text_row - 1,g_text_row);""",
+     """    print_string("Would you like to:\\n\\nRetry\\nIgnore");
+retry:
+    set_valid_choices(g_text_row - 1,g_text_row);"""),
+    ("""    if (((key == INPUT_RETURN) || (key == 0x52)) ||
+       ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
+      again = FALSE;
+    }
+    else {
+      again = TRUE;
+    }
+    return again;
+  }""",
+     """    if (((key == INPUT_RETURN) || (key == 0x52)) ||
+       ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) {
+      return FALSE;
+    }
+    if ((key = 0x49) == 0) {
+      if ((key = (BT_INPUT)(g_text_row + 0x10d)) == 0) goto retry;
+    }
+    return TRUE;
+  }"""),
+    ("""      g_song_bard_slot = g_spell_caster_slot;""",
+     """      g_song_bard_slot = (ushort)g_spell_caster_slot;"""),
+    ("""      row = (ushort)(0x33 < (short)key);""",
+     """      row = (short)key <= 0x33 ? 0 : 1;"""),
+    ("""          (key = (BT_INPUT)
+                      "CPBAD?NUT***LO"[(short)row * 6 + (long)col],
+          key == 0x2a)))) {""",
+     """          (key = (BT_INPUT)
+                      "CPBAD?NUT***LO"[(long)((short)row * 6) + col],
+          key == 0x2a)))) {"""),
+    ("""    outcome = combat_round();
+    if (outcome == 0xff) {
+      return CITY_PARTY_LOST;
+    }""",
+     """    if (combat_round() == 0xff) {
+      return CITY_PARTY_LOST;
+    }"""),
+    ("""      bard_slot = find_instrument(g_spell_caster_slot);
+      start_bard_song(tune,bard_slot);""",
+     """      start_bard_song(tune,find_instrument(g_spell_caster_slot));"""),
+    ("""  long i;
+  
+  i = 0;
+  while( true ) {
+    if (list[i] == (HOTSPOT *)0x0) {
+      return INPUT_NONE;
+    }
+    if ((((list[i]->nX1 <= (long)x) && ((long)x <= list[i]->nX2)) &&
+        (list[i]->nY1 <= (long)(short)(y + 2))) && ((long)(short)(y + 2) <= list[i]->nY2)) break;
+    i++;
+  }
+  return list[i]->nCode;
+}""",
+     """  long i;
+  
+  y += 2;
+  for (i = 0; list[i] != (HOTSPOT *)0x0; i++) {
+    if ((((long)x >= list[i]->nX1) && ((long)x <= list[i]->nX2)) &&
+       (((long)y >= list[i]->nY1) && ((long)y <= list[i]->nY2))) {
+      return list[i]->nCode;
+    }
+  }
+  return INPUT_NONE;
+}"""),
+    ("""    key = guarded_gate(29 - row,col);
+    g_random_target = (byte)key;
+    g_monster_group_type[0] = g_statue_monster[(short)(key & 0xff)];
+    if ((short)(char)g_gate_facing[(short)(key & 0xff)] == g_city_facing) break;""",
+     """    g_random_target = guarded_gate(29 - row,col);
+    g_monster_group_type[0] = g_statue_monster[g_random_target];
+    if (((char *)g_gate_facing)[g_random_target] == g_city_facing) break;"""),
+    ("""  g_city_map[row][col] = g_city_map[row][col] & 7;""",
+     """  g_city_map[row][col] &= 7;"""),
+    ("""  char *pcMsg;
+  short item_slot;
+  long price;
+  
+  item_slot = prompt_which_item(party_slot);
+  if (item_slot != -1) {""",
+     """  short item_slot;
+  long price;
+  
+  item_slot = prompt_which_item(party_slot);
+  if (item_slot != -1) {"""),
+    ("""    if ((g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] & 0x4000) == 0)
+    {
+                    /* "That item is known already." -- bit 14 was clear, and nothing is charged. */
+      pcMsg = "\\nThat item is known already.";
+    }
+    else {""",
+     """    if ((g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] & 0x4000) != 0)
+    {"""),
+    ("""      price = get_item_price(g_characters[g_party_slot_to_char[party_slot]].pItems
+                             [item_slot]);
+      if ((uint)(price >> 1) <= g_characters[g_party_slot_to_char[party_slot]].dwGold
+         ) {""",
+     """      price = get_item_price(g_characters[g_party_slot_to_char[party_slot]].pItems
+                             [item_slot]) >> 1;
+      if (g_characters[g_party_slot_to_char[party_slot]].dwGold >= (uint)price) {"""),
+    ("""        g_characters[g_party_slot_to_char[party_slot]].dwGold =
+             g_characters[g_party_slot_to_char[party_slot]].dwGold - (price >> 1);
+        g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] =
+             g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] & 0xbfff;
+        return;
+      }
+                    /* "You don't have enough gold." */
+      pcMsg = "\\nYou don't have enough gold.";
+    }
+    print_string(pcMsg);
+    prompt_continue();
+  }
+}""",
+     """        g_characters[g_party_slot_to_char[party_slot]].dwGold -= price;
+        g_characters[g_party_slot_to_char[party_slot]].pItems[item_slot] &= 0xbfff;
+        return 0;
+      }
+      print_string("\\nYou don't have enough gold.");
+    }
+    else {
+      print_string("\\nThat item is known already.");
+    }
+    prompt_continue();
+  }
+}"""),
+    ("""  char *pcMsg;
+  
+  clear_requester();
+  print_string("You face ");
+  if (g_picture_set == PICSET_CITY) {
+    print_string(g_apszCompass_names[g_city_facing]);
+    pcMsg = " and are in Skara Brae.";
+  }
+  else {
+    print_string(g_apszCompass_names[(short)g_facing]);
+    print_string(", and are ");
+    g_fPlural = g_dungeon_number - 1;
+    "  level^^s^"[0] = g_dungeon_number + 0x30;
+    print_string("  level^^s^");
+    if (g_maze_data->level[0x15] == '\\0') {
+      pcMsg = " below,\\n";
+    }
+    else {
+      pcMsg = " above,\\n";
+    }
+    print_string(pcMsg);
+    g_fPlural = (char)g_party_row - 1;
+    print_number((long)g_party_row,0);
+    print_string(" square^^s^ north\\n");
+    g_fPlural = (char)g_party_col - 1;
+    print_number((long)g_party_col,0);
+    pcMsg = " square^^s^ east of the entry stairs.";
+  }
+  print_and_wait_continue(pcMsg);
+  clear_requester();
+}""",
+     """  clear_requester();
+  print_string("You face ");
+  if (g_picture_set != PICSET_CITY) {
+    print_string(g_apszCompass_names[(short)g_facing]);
+    print_string(", and are ");
+    g_fPlural = g_dungeon_number - 1;
+    "  level^^s^"[0] = g_dungeon_number + 0x30;
+    print_string("  level^^s^");
+    if (g_maze_data->level[0x15] == '\\0') {
+      print_string(" below,\\n");
+    }
+    else {
+      print_string(" above,\\n");
+    }
+    g_fPlural = g_party_row - 1;
+    print_number((long)g_party_row,0);
+    print_string(" square^^s^ north\\n");
+    g_fPlural = g_party_col - 1;
+    print_number((long)g_party_col,0);
+    print_and_wait_continue(" square^^s^ east of the entry stairs.");
+  }
+  else {
+    print_string(g_apszCompass_names[g_city_facing]);
+    print_and_wait_continue(" and are in Skara Brae.");
+  }
+  clear_requester();
+}"""),
+    ("""        switch(g_wind_msg_arg) {
+        case -8:
+        case -6:""",
+     """        switch(g_wind_msg_arg) {
+        case -7:
+        case -5:"""),
+    ("""          g_scroll_speed--;
+          break;
+        case -7:
+        case -5:""",
+     """          g_scroll_speed++;
+          break;
+        case -8:
+        case -6:"""),
+    ("""          g_scroll_speed++;
+        }
+      }
+      else {
+        g_scroll_speed = 9 - (char)(g_wind_msg_arg / 0x6f);
+      }""",
+     """          g_scroll_speed--;
+        }
+      }
+      else {
+        g_scroll_speed = 9 - g_wind_msg_arg / 0x6f;
+      }"""),
+    ("""  short item;
+  BT_TUNE2 tune;
+  ushort bard_slot;
+  
+  item = find_instrument(g_spell_caster_slot);
+  if (item == 0) {""",
+     """  BT_TUNE2 tune;
+  ushort bard_slot;
+  
+  if (find_instrument(g_spell_caster_slot) == 0) {"""),
+    ("""      print_cast_list_entry(g_spell_caster_slot);
+      item = find_equipped_item_of_power(g_spell_caster_slot,5);
+      if (item == 0) {""",
+     """      print_cast_list_entry(g_spell_caster_slot);
+      if (find_equipped_item_of_power(g_spell_caster_slot,5) == 0) {"""),
+    ("""        g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+        wSongs_left = g_characters
+                      [g_party_slot_to_char[g_spell_caster_slot]].
+                      wSongs_left - 1;""",
+     """        g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSongs_left -= 1;"""),
+    ("""      if ((long)g_characters[g_party_slot_to_char[g_spell_caster_slot]]
+               .dwEffect_timer < 0x15) {
+        music_restore_vibrato();
+      }
+      else {
+        music_set_deep_vibrato();
+      }""",
+     """      if (0x14 < (long)g_characters[g_party_slot_to_char[g_spell_caster_slot]]
+                .dwEffect_timer) {
+        music_set_deep_vibrato();
+      }
+      else {
+        music_restore_vibrato();
+      }"""),
     ("""  show_panel(PANEL_COMPASS);
   facing = g_city_facing;
   if (g_picture_set != PICSET_CITY) {
@@ -6517,6 +6780,8 @@ def step_operators(text):
 # checked for interleaving before it is applied, so a pair whose live ranges
 # overlap fails the build rather than quietly becoming wrong C.
 LOCAL_MERGE = {
+    # The gate is finished with before the key arrives, every pass round.
+    "BT_CITY_ACTION guardian_statue(short row,short col)": (("gate", "key"),),
     # D7 counts the icons while they decompress and again while they reset.
     "void draw_icon_row(void)": (("i", "n"),),
     # One word at -0x2 is both the panel counter and what the city and
@@ -8471,7 +8736,7 @@ CITY_LOCALS = [
     ("short review_board(void)",
      [("bVar1", "ch"), ("uVar2", "at"), ("sStack_12", "conBonus"),
       ("uStack_10", "nClasses")]),
-    ("void identify_item(short party_slot)",
+    ("short identify_item(short party_slot)",
      [("sVar2", "item_slot"), ("lVar1", "price")]),
     ("short prompt_which_item(short party_slot)",
      [("lVar1", "price"), ("sVar3", "chosen"),
@@ -8833,7 +9098,7 @@ MORE_LOCALS = [
      [('sVar2', 'slot')]),
     ('short msg_not_a_spellcaster(short a1,short a2)',
      [('uVar1', 'level'), ('puVar2', 'pLevel')]),
-    ('void bard_play_tune_combat(void)',
+    ('short bard_play_tune_combat(void)',
      [('sVar1', 'item')]),
     # The database types the return and names the accumulator, so there is
     # no truncating short to give a name to any more.
@@ -10611,6 +10876,8 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # The chosen tune at -0x2, the instrument slot below it.
+    "bard_play_tune_combat": ("tune", "bard_slot"),
     # The handle leads the frame, the counter next, the record last.
     "read_name_list": ("handle", "n", "rec"),
     # The padded name sits highest, its counter and source below.

@@ -564,23 +564,23 @@ short speed_slider_dialog(void)
     if (key == INPUT_WIND_MSG) {
       if (g_wind_msg_arg < 0) {
         switch(g_wind_msg_arg) {
-        case -8:
-        case -6:
+        case -7:
+        case -5:
                     /* -6 and -8 -- WA_RTPAGE and WA_RTLINE.  g_scroll_speed goes down and the thumb
                        moves right.  Page and line do the same thing here: one step either way,
                        whether the player clicks the arrow or the trough. */
-          g_scroll_speed--;
+          g_scroll_speed++;
           break;
-        case -7:
-        case -5:
+        case -8:
+        case -6:
                     /* -5 and -7 -- WA_LFPAGE and WA_LFLINE, the left arrow and the trough left of
                        the thumb.  g_scroll_speed goes up, which moves the thumb left, since the
                        position is (9 - g_scroll_speed) * 0x6F. */
-          g_scroll_speed++;
+          g_scroll_speed--;
         }
       }
       else {
-        g_scroll_speed = 9 - (char)(g_wind_msg_arg / 0x6f);
+        g_scroll_speed = 9 - g_wind_msg_arg / 0x6f;
       }
       if (g_scroll_speed == 0xff) {
         g_scroll_speed = 0;
@@ -590,12 +590,12 @@ short speed_slider_dialog(void)
       }
     }
     if ((0x31 <= (short)key) && ((short)key <= 0x36)) {
-      row = (ushort)(0x33 < (short)key);
+      row = (short)key <= 0x33 ? 0 : 1;
       col = (short)(g_click_x + -0x1f) / 0x2b;
       if ((0 <= col) &&
          ((col <= 5 &&
           (key = (BT_INPUT)
-                      "CPBAD?NUT***LO"[(short)row * 6 + (long)col],
+                      "CPBAD?NUT***LO"[(long)((short)row * 6) + col],
           key == 0x2a)))) {
         key = INPUT_WIND_MSG;
       }

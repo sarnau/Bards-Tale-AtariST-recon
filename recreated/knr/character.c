@@ -1899,32 +1899,28 @@ cancelled:
 
 /* ---- bard_play_tune_combat  00012AA4 ---- */
 
-void bard_play_tune_combat()
+short bard_play_tune_combat()
 {
-  short item;
   BT_TUNE2 tune;
+  ushort bard_slot;
   
-  item = find_instrument(g_spell_caster_slot);
-  if (item == 0) {
+  if (find_instrument(g_spell_caster_slot) == 0) {
     print_line_delay("\n\nHe has no instrument to play.");
+    return 0;
   }
   else {
     tune = bard_choose_tune();
     clear_requester();
     if (tune != ~TUNE_FALKENS_FURY) {
       print_cast_list_entry(g_spell_caster_slot);
-      item = find_equipped_item_of_power(g_spell_caster_slot,5);
-      if (item == 0) {
+      if (find_equipped_item_of_power(g_spell_caster_slot,5) == 0) {
         if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].
             wSongs_left == 0) {
           print_string(" lost his voice!\n\n");
           scroll_delay(4);
           return;
         }
-        g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-        wSongs_left = g_characters
-                      [g_party_slot_to_char[g_spell_caster_slot]].
-                      wSongs_left - 1;
+        g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSongs_left -= 1;
       }
       print_string(" plays a tune");
       if (g_song_active != false) {
@@ -1941,16 +1937,16 @@ void bard_play_tune_combat()
           refresh_all_cast_rows();
         }
       }
-      if ((long)g_characters[g_party_slot_to_char[g_spell_caster_slot]]
-               .dwEffect_timer < 0x15) {
-        music_restore_vibrato();
-      }
-      else {
+      if (0x14 < (long)g_characters[g_party_slot_to_char[g_spell_caster_slot]]
+                .dwEffect_timer) {
         music_set_deep_vibrato();
       }
-      start_bard_song(tune,(find_instrument(g_spell_caster_slot)));
+      else {
+        music_restore_vibrato();
+      }
+      start_bard_song(tune,find_instrument(g_spell_caster_slot));
       g_cSong_turns = '\f';
-      g_song_bard_slot = g_spell_caster_slot;
+      g_song_bard_slot = (ushort)g_spell_caster_slot;
     }
   }
 }

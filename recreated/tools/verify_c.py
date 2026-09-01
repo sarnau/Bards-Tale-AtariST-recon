@@ -128,7 +128,7 @@ def norm_mwc(line):
         rest = "G"          # every call is to a symbol; lrmul has no underscore
     rest = re.sub(r"\$l\d+\b", "G", rest)                 # address of a string literal
     rest = re.sub(r"\$?\b[a-z_][\w]*_(?:\+\d+)?\b", "G", rest)   # symbol, maybe +offset
-    rest = re.sub(r"\bl\d+\b", "L", rest)
+    rest = re.sub(r"\bl\d+\b", "L" if op.startswith("db") else "G", rest)
     return "%s %s" % (op, ",".join(x.strip() for x in rest.split(",")))
 
 

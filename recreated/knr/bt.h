@@ -2119,7 +2119,7 @@ short msg_not_a_spellcaster(); /* 0001282C */
 void print_line_delay();         /* 000129BE */
 void print_and_wait_continue();  /* 000129DE */
 short bard_prompt_who_plays();       /* 00012A04 */
-void bard_play_tune_combat();        /* 00012AA4 */
+short bard_play_tune_combat();       /* 00012AA4 */
 void music_restore_vibrato();        /* 00012C60 */
 void music_set_deep_vibrato();       /* 00012CC2 */
 void msg_attribute_increase(); /* 00012D04 */
@@ -2359,7 +2359,7 @@ long get_item_price();    /* 00022516 */
 void garths_shoppe();                /* 0002253C */
 short prompt_which_item(); /* 0002281E */
 short sell_item();       /* 0002296A */
-void identify_item();    /* 00022A28 */
+short identify_item();   /* 00022A28 */
 void show_item_line(); /* 00022B36 */
 short buy_item();        /* 00022B8E */
 BT_CITY_ACTION guardian_statue(); /* 00022D34 */

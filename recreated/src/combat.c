@@ -2328,35 +2328,31 @@ short spell_fear_curse(void)
 void spell_scry_site(void)
 
 {
-  char *pcMsg;
-  
   clear_requester();
   print_string("You face ");
-  if (g_picture_set == PICSET_CITY) {
-    print_string(g_apszCompass_names[g_city_facing]);
-    pcMsg = " and are in Skara Brae.";
-  }
-  else {
+  if (g_picture_set != PICSET_CITY) {
     print_string(g_apszCompass_names[(short)g_facing]);
     print_string(", and are ");
     g_fPlural = g_dungeon_number - 1;
     "  level^^s^"[0] = g_dungeon_number + 0x30;
     print_string("  level^^s^");
     if (g_maze_data->level[0x15] == '\0') {
-      pcMsg = " below,\n";
+      print_string(" below,\n");
     }
     else {
-      pcMsg = " above,\n";
+      print_string(" above,\n");
     }
-    print_string(pcMsg);
-    g_fPlural = (char)g_party_row - 1;
+    g_fPlural = g_party_row - 1;
     print_number((long)g_party_row,0);
     print_string(" square^^s^ north\n");
-    g_fPlural = (char)g_party_col - 1;
+    g_fPlural = g_party_col - 1;
     print_number((long)g_party_col,0);
-    pcMsg = " square^^s^ east of the entry stairs.";
+    print_and_wait_continue(" square^^s^ east of the entry stairs.");
   }
-  print_and_wait_continue(pcMsg);
+  else {
+    print_string(g_apszCompass_names[g_city_facing]);
+    print_and_wait_continue(" and are in Skara Brae.");
+  }
   clear_requester();
 }
 
