@@ -2592,51 +2592,47 @@ void start_light(void)
 short spell_damage_undead_demon(void)
 
 {
-  short res;
+  byte n;
   BT_RACE kind;
   short at;
-  byte n;
   
-  if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
-    if (g_current_actor == 0) {
-      kind = g_characters[g_party_slot_to_char[0]].race;
-    }
-    else {
-      kind = (BT_RACE)g_monster_group_type[g_current_actor & 0x7f];
-    }
-    if (g_spell_index < SPELL_W_DEBA) {
-      at = 0;
-    }
-    else {
-      at = 0xb;
-    }
-    for (n = 0; n < 0xb; n++) {
-      if (kind == g_undead_types[at]) {
-        if ((g_spell_index == SPELL_W_REDE) || (g_spell_index == SPELL_W_DMST)) {
-          spell_damage_group();
-        }
-        else {
-          spell_spectre_touch();
-        }
-        if (g_spell_blocked != false) {
-          return 0xff;
-        }
-        goto LAB_00017bae;
-      }
-      at++;
-    }
-    print_string(" but it fizzles!\n\n");
-    refresh_cast_row(g_caster_slot);
-    res = restore_scroll_speed();
-  }
-  else {
+  if ((g_current_actor != 0) && (g_current_actor < 0x80)) {
     print_string(" but it fizzles!\n\n");
     refresh_cast_row(g_caster_slot);
     restore_scroll_speed();
-LAB_00017bae:
-    res = 0;
+ret0:
+    return 0;
   }
-  return res;
+  if (g_current_actor == 0) {
+    kind = g_characters[g_party_slot_to_char[0]].race;
+  }
+  else {
+    kind = (BT_RACE)g_monster_group_type[g_current_actor & 0x7f];
+  }
+  if (g_spell_index < SPELL_W_DEBA) {
+    at = 0;
+  }
+  else {
+    at = 0xb;
+  }
+  for (n = 0; n <= 10; n++) {
+    if (kind == g_undead_types[at]) {
+      if ((g_spell_index != SPELL_W_REDE) && (g_spell_index != SPELL_W_DMST)) goto spectre;
+      spell_damage_group();
+      goto blocked;
+    }
+    at++;
+  }
+  print_string(" but it fizzles!\n\n");
+  refresh_cast_row(g_caster_slot);
+  return restore_scroll_speed();
+spectre:
+  spell_spectre_touch();
+blocked:
+  if (g_spell_blocked != false) {
+    return 0xff;
+  }
+  goto ret0;
 }
 
 
@@ -3196,39 +3192,35 @@ void spell_trap_zap(void)
 short spell_disbelieve(void)
 
 {
-  short res;
-  byte n;
-  byte slot;
-  char *pSrc;
   char *pDst;
+  char *pSrc;
+  byte slot;
+  byte n;
   
-  if (g_caster_slot < 0x80) {
+  if (0x7f < g_caster_slot) {
+    g_summon_expired++;
+    redraw_status_area2();
+    return 0;
+  }
+  {
     g_eff_disbelieve = g_spell_param[(short)g_spell_index];
     if (g_eff_disbelieve == 0xff) {
-      for (slot = 1; slot < 7; slot++) {
+      for (slot = 1; slot <= 6; slot++) {
         if (((g_characters[g_party_slot_to_char[(short)slot]].status &
              ST_EMPTY) == 0) &&
            (g_characters[g_party_slot_to_char[(short)slot]].
             wIsDoppleganger != 0)) {
-          pSrc = "DOPPLEGANGER   ";
           pDst = g_cast_rows[g_party_slot_to_char[(short)slot]]
                     .pText;
+          pSrc = "DOPPLEGANGER   ";
           for (n = 0; n < 0xf; n++) {
-            *pDst = *pSrc;
-            pSrc++;
-            pDst++;
+            *pDst++ = *pSrc++;
           }
         }
       }
     }
-    res = redraw_status_area2();
+    return redraw_status_area2();
   }
-  else {
-    g_summon_expired++;
-    redraw_status_area2();
-    res = 0;
-  }
-  return res;
 }
 
 

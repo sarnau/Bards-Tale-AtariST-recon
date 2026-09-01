@@ -41,31 +41,32 @@ void draw_panel(panel, frame)
 BT_PANEL panel;
 short frame;
 {
-  ushort i;
-  register ushort *pDst;
-  register ushort *pSrc;
-  byte *pTail;
+  register ushort rows;
   register ushort height;
+  register ushort *pSrc;
+  register ushort *pDst;
   
   pSrc = g_panel_desc[(short)panel].pPapFrames[frame];
   pDst = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
   height = g_panel_desc[(short)panel].nHeight;
-  for (i = 0; i < height; i++) {
-    *pDst = *pSrc;
-    pDst[1] = pSrc[1];
-    pDst[2] = pSrc[2];
-    pDst[3] = pSrc[3];
-    pDst[4] = pSrc[4];
-    pDst[5] = pSrc[5];
-    pDst[6] = pSrc[6];
-    pDst[7] = pSrc[7];
-    *(byte *)(pDst + 8) = *(byte *)(pSrc + 8);
-    *(byte *)(pDst + 9) = *(byte *)((long)pSrc + 0x11);
-    pTail = (byte *)((long)pSrc + 0x13);
-    *(byte *)(pDst + 10) = *(byte *)(pSrc + 9);
-    pSrc += 10;
-    *(byte *)(pDst + 0xb) = *pTail;
-    pDst += 80;
+  for (rows = 0; rows < height; rows++) {
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *(byte *)pDst++ = *(byte *)pSrc;
+    pSrc = (ushort *)((byte *)pSrc + 1);
+    *(byte *)pDst++ = *(byte *)pSrc;
+    pSrc = (ushort *)((byte *)pSrc + 1);
+    *(byte *)pDst++ = *(byte *)pSrc;
+    pSrc = (ushort *)((byte *)pSrc + 1);
+    *(byte *)pDst++ = *(byte *)pSrc;
+    pSrc = (ushort *)((byte *)pSrc + 1);
+    pDst += 68;
   }
 }
 

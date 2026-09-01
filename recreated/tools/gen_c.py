@@ -4271,6 +4271,262 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  short res;
+  BT_RACE kind;
+  short at;
+  byte n;
+  
+  if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
+    if (g_current_actor == 0) {
+      kind = g_characters[g_party_slot_to_char[0]].race;
+    }
+    else {
+      kind = (BT_RACE)g_monster_group_type[g_current_actor & 0x7f];
+    }
+    if (g_spell_index < SPELL_W_DEBA) {
+      at = 0;
+    }
+    else {
+      at = 0xb;
+    }
+    for (n = 0; n < 0xb; n++) {
+      if (kind == g_undead_types[at]) {
+        if ((g_spell_index == SPELL_W_REDE) || (g_spell_index == SPELL_W_DMST)) {
+          spell_damage_group();
+        }
+        else {
+          spell_spectre_touch();
+        }
+        if (g_spell_blocked != false) {
+          return 0xff;
+        }
+        goto LAB_00017bae;
+      }
+      at++;
+    }
+    print_string(" but it fizzles!\\n\\n");
+    refresh_cast_row(g_caster_slot);
+    res = restore_scroll_speed();
+  }
+  else {
+    print_string(" but it fizzles!\\n\\n");
+    refresh_cast_row(g_caster_slot);
+    restore_scroll_speed();
+LAB_00017bae:
+    res = 0;
+  }
+  return res;
+}""",
+     """  byte n;
+  BT_RACE kind;
+  short at;
+  
+  if ((g_current_actor != 0) && (g_current_actor < 0x80)) {
+    print_string(" but it fizzles!\\n\\n");
+    refresh_cast_row(g_caster_slot);
+    restore_scroll_speed();
+ret0:
+    return 0;
+  }
+  if (g_current_actor == 0) {
+    kind = g_characters[g_party_slot_to_char[0]].race;
+  }
+  else {
+    kind = (BT_RACE)g_monster_group_type[g_current_actor & 0x7f];
+  }
+  if (g_spell_index < SPELL_W_DEBA) {
+    at = 0;
+  }
+  else {
+    at = 0xb;
+  }
+  for (n = 0; n <= 10; n++) {
+    if (kind == g_undead_types[at]) {
+      if ((g_spell_index != SPELL_W_REDE) && (g_spell_index != SPELL_W_DMST)) goto spectre;
+      spell_damage_group();
+      goto blocked;
+    }
+    at++;
+  }
+  print_string(" but it fizzles!\\n\\n");
+  refresh_cast_row(g_caster_slot);
+  return restore_scroll_speed();
+spectre:
+  spell_spectre_touch();
+blocked:
+  if (g_spell_blocked != false) {
+    return 0xff;
+  }
+  goto ret0;
+}"""),
+    ("""  ushort i;
+  ushort *pDst;
+  ushort *pSrc;
+  byte *pTail;
+  ushort height;
+  
+  pSrc = g_panel_desc[(short)panel].pPapFrames[frame];
+  pDst = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
+  height = g_panel_desc[(short)panel].nHeight;
+  for (i = 0; i < height; i++) {
+    *pDst = *pSrc;
+    pDst[1] = pSrc[1];
+    pDst[2] = pSrc[2];
+    pDst[3] = pSrc[3];
+    pDst[4] = pSrc[4];
+    pDst[5] = pSrc[5];
+    pDst[6] = pSrc[6];
+    pDst[7] = pSrc[7];
+    *(byte *)(pDst + 8) = *(byte *)(pSrc + 8);
+    *(byte *)(pDst + 9) = *(byte *)((long)pSrc + 0x11);
+    pTail = (byte *)((long)pSrc + 0x13);
+    *(byte *)(pDst + 10) = *(byte *)(pSrc + 9);
+    pSrc += 10;
+    *(byte *)(pDst + 0xb) = *pTail;
+    pDst += 80;
+  }
+}""",
+     """  ushort rows;
+  ushort height;
+  ushort *pSrc;
+  ushort *pDst;
+  
+  pSrc = g_panel_desc[(short)panel].pPapFrames[frame];
+  pDst = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
+  height = g_panel_desc[(short)panel].nHeight;
+  for (rows = 0; rows < height; rows++) {
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *(byte *)pDst++ = *(byte *)pSrc;
+    pSrc = (ushort *)((byte *)pSrc + 1);
+    *(byte *)pDst++ = *(byte *)pSrc;
+    pSrc = (ushort *)((byte *)pSrc + 1);
+    *(byte *)pDst++ = *(byte *)pSrc;
+    pSrc = (ushort *)((byte *)pSrc + 1);
+    *(byte *)pDst++ = *(byte *)pSrc;
+    pSrc = (ushort *)((byte *)pSrc + 1);
+    pDst += 68;
+  }
+}"""),
+    ("""  char c;
+  char *out;
+  
+  out = g_print_buf;
+  do {
+    if (*s == '^') {
+      if (g_fPlural == 0) {
+        while (s = s + 1, *s != '^') {
+          *out = *s;
+          out++;
+        }
+        do {
+          s++;
+        } while (*s != '^');
+      }
+      else {
+        do {
+          s++;
+        } while (*s != '^');
+        while (s = s + 1, *s != '^') {
+          *out = *s;
+          out++;
+        }
+      }
+      out--;
+    }
+    else {
+      *out = *s;
+    }
+    s++;
+    c = *out;
+    out++;
+  } while (c != '\\0');
+  wrap_text(g_print_buf);
+}""",
+     """  char *out;
+  
+  out = g_print_buf;
+  do {
+    if (*s == '^') {
+      if (g_fPlural != 0) {
+        do {
+          s++;
+        } while (*s != '^');
+        while (s++, *s != '^') {
+          *out++ = *s;
+        }
+      }
+      else {
+        while (s++, *s != '^') {
+          *out++ = *s;
+        }
+        do {
+          s++;
+        } while (*s != '^');
+      }
+      s++;
+      out--;
+    }
+    else {
+      *out = *s++;
+    }
+  } while (*out++ != '\\0');
+  wrap_text(g_print_buf);
+}"""),
+    ("""  short res;
+  byte n;
+  byte slot;
+  char *pSrc;
+  char *pDst;
+  
+  if (g_caster_slot < 0x80) {
+    g_eff_disbelieve = g_spell_param[(short)g_spell_index];""",
+     """  char *pDst;
+  char *pSrc;
+  byte slot;
+  byte n;
+  
+  if (0x7f < g_caster_slot) {
+    g_summon_expired++;
+    redraw_status_area2();
+    return 0;
+  }
+  {
+    g_eff_disbelieve = g_spell_param[(short)g_spell_index];"""),
+    ("""      for (slot = 1; slot < 7; slot++) {""",
+     """      for (slot = 1; slot <= 6; slot++) {"""),
+    ("""          pSrc = "DOPPLEGANGER   ";
+          pDst = g_cast_rows[g_party_slot_to_char[(short)slot]]
+                    .pText;
+          for (n = 0; n < 0xf; n++) {
+            *pDst = *pSrc;
+            pSrc++;
+            pDst++;
+          }""",
+     """          pDst = g_cast_rows[g_party_slot_to_char[(short)slot]]
+                    .pText;
+          pSrc = "DOPPLEGANGER   ";
+          for (n = 0; n < 0xf; n++) {
+            *pDst++ = *pSrc++;
+          }"""),
+    ("""    res = redraw_status_area2();
+  }
+  else {
+    g_summon_expired++;
+    redraw_status_area2();
+    res = 0;
+  }
+  return res;
+}""",
+     """    return redraw_status_area2();
+  }
+}"""),
     ("""  short tick;
   uint *pRow;
   

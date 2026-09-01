@@ -866,39 +866,34 @@ short ch;
 void print_string(s)
 char *s;
 {
-  char c;
   char *dst;
   
   dst = g_print_buf;
   do {
     if (*s == '^') {
-      if (g_fPlural == 0) {
-        while (s = s + 1, *s != '^') {
-          *dst = *s;
-          dst++;
-        }
+      if (g_fPlural != 0) {
         do {
           s++;
         } while (*s != '^');
+        while (s++, *s != '^') {
+          *dst++ = *s;
+        }
       }
       else {
+        while (s++, *s != '^') {
+          *dst++ = *s;
+        }
         do {
           s++;
         } while (*s != '^');
-        while (s = s + 1, *s != '^') {
-          *dst = *s;
-          dst++;
-        }
       }
+      s++;
       dst--;
     }
     else {
-      *dst = *s;
+      *dst = *s++;
     }
-    s++;
-    c = *dst;
-    dst++;
-  } while (c != '\0');
+  } while (*dst++ != '\0');
   wrap_text(g_print_buf);
 }
 

@@ -888,39 +888,34 @@ void advance_text_x(short ch)
 void print_string(char *s)
 
 {
-  char c;
   char *out;
   
   out = g_print_buf;
   do {
     if (*s == '^') {
-      if (g_fPlural == 0) {
-        while (s = s + 1, *s != '^') {
-          *out = *s;
-          out++;
-        }
+      if (g_fPlural != 0) {
         do {
           s++;
         } while (*s != '^');
+        while (s++, *s != '^') {
+          *out++ = *s;
+        }
       }
       else {
+        while (s++, *s != '^') {
+          *out++ = *s;
+        }
         do {
           s++;
         } while (*s != '^');
-        while (s = s + 1, *s != '^') {
-          *out = *s;
-          out++;
-        }
       }
+      s++;
       out--;
     }
     else {
-      *out = *s;
+      *out = *s++;
     }
-    s++;
-    c = *out;
-    out++;
-  } while (c != '\0');
+  } while (*out++ != '\0');
   wrap_text(g_print_buf);
 }
 
