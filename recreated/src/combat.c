@@ -749,67 +749,52 @@ keep_group:
 BOOL16 bard_play_tune_travel(void)
 
 {
-  char *pcMsg;
   byte tune;
-  short item;
-  ushort instrument;
-  byte group;
+  byte n;
   
   print_cast_list_entry(g_spell_caster_slot);
-  item = find_equipped_item_of_power(g_spell_caster_slot,5);
-  if (item == 0) {
-    if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-        wSongs_left == 0) {
-      pcMsg = " lost his voice!\n\n";
-      goto LAB_00014b80;
+  if ((find_equipped_item_of_power(g_spell_caster_slot,5)) == 0) {
+    if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSongs_left == 0) {
+      print_string(" lost his voice!\n\n");
+      return FALSE;
     }
-    g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-    wSongs_left = g_characters
-                  [g_party_slot_to_char[g_spell_caster_slot]].
-                  wSongs_left - 1;
+    g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSongs_left -= 1;
   }
-  instrument = find_instrument(g_spell_caster_slot);
-  if ((char)instrument != '\0') {
-    print_string(" plays a tune...\n\n");
-    tune = g_party_spell[g_spell_caster_slot];
-    start_tune((ushort)tune,instrument & 0xff);
-    if (tune == 0) {
-      g_eff_song_spell += g_level_song_spell[g_dungeon_level];
+  if ((n = find_instrument(g_spell_caster_slot)) == 0) {
+    print_string(" has no instrument to play.");
+    return FALSE;
+  }
+  print_string(" plays a tune...\n\n");
+  start_tune(tune = g_party_spell[g_spell_caster_slot],n);
+  if (tune == 0) {
+    g_eff_song_spell += g_level_song_spell[g_dungeon_level];
+  }
+  else if (tune == 1) {
+    g_eff_song_misc += g_level_song_spell[g_dungeon_level];
+  }
+  else if (tune == 2) {
+    for (n = 0; n < 4; n++) {
+      g_group_song_effect[n] += g_level_song_spell[g_dungeon_level];
     }
-    else if (tune == 1) {
-      g_eff_song_misc += g_level_song_spell[g_dungeon_level];
-    }
-    else if (tune == 2) {
-      for (group = 0; group < 4; group++) {
-        g_group_song_effect[(short)group] =
-             g_level_song_spell[g_dungeon_level] +
-             g_group_song_effect[(short)group];
+  }
+  else if (tune == 3) {
+    for (n = 0; n < 7; n++) {
+      if (((g_characters[g_party_slot_to_char[n]].status &
+           (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
+         (g_characters[g_party_slot_to_char[n]].nHp <
+          g_characters[g_party_slot_to_char[n]].nHp_max)) {
+        g_characters[g_party_slot_to_char[n]].nHp += 1;
       }
     }
-    else if (tune == 3) {
-      for (group = 0; group < 7; group++) {
-        if (((g_characters[g_party_slot_to_char[(short)group]].status &
-             (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
-           (g_characters[g_party_slot_to_char[(short)group]].nHp <
-            g_characters[g_party_slot_to_char[(short)group]].nHp_max)) {
-          g_characters[g_party_slot_to_char[(short)group]].nHp =
-               g_characters[g_party_slot_to_char[(short)group]].nHp + 1;
-        }
-      }
-    }
-    else if (tune == 4) {
-      g_eff_party_ac += g_level_song_spell[g_dungeon_level];
-    }
-    else if (tune == 5) {
-      g_eff_hit_bonus += '\x02';
-    }
-    redraw_status_area();
-    return TRUE;
   }
-  pcMsg = " has no instrument to play.";
-LAB_00014b80:
-  print_string(pcMsg);
-  return FALSE;
+  else if (tune == 4) {
+    g_eff_party_ac += g_level_song_spell[g_dungeon_level];
+  }
+  else if (tune == 5) {
+    g_eff_hit_bonus += 2;
+  }
+  redraw_status_area();
+  return TRUE;
 }
 
 
