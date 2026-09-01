@@ -3169,11 +3169,7 @@ short spell_apport_arcane()
 {
   short pos [3];
   short at;
-  BT_INPUT key;
-  BOOL8 done;
-  ushort a1;
-  short step;
-  short n;
+  short key;
   
   if (g_picture_set == PICSET_CITY) {
     clear_requester();
@@ -3183,15 +3179,12 @@ short spell_apport_arcane()
     clear_requester();
     return 0;
   }
-  at = 0;
-  pos[2] = 0;
-  pos[1] = 0;
-  pos[0] = 0;
+  pos[0] = pos[1] = pos[2] = at = 0;
 LAB_00018db4:
   do {
     clear_requester();
     print_string("\n\n  North\n  East\n  Up\n");
-    g_text_row = (char)at + 2;
+    g_text_row = at + 2;
     print_char(0x2a);
     g_text_row = 10;
     print_string("~\nDone         Cancel");
@@ -3215,57 +3208,47 @@ LAB_00018e3a:
         clear_valid_choices();
         if (((key == INPUT_MENU_12) || (key == 0x44)) || (key == 0x43)) {
           clear_requester();
-          if ((0xcc < g_click_x) && (key != 0x44)) {
+          if ((0xcd <= g_click_x) && (key != 0x44)) {
             return 0;
           }
-          if (pos[2] == 0) {
-            if (g_maze_data->level[0x11] != '\0') {
+          if (pos[2] != 0) {
+            key = g_maze_data->level[0x15] == '\0' ?
+                  g_dungeon_number - pos[2] : g_dungeon_number + pos[2];
+            key -= 1;
+            while (key < 0) {
+              key += g_apport_offset[(short)g_picture_set];
+            }
+            key = key % g_apport_offset[(short)g_picture_set];
+            if (((byte *)g_maze_data)[key + 0x408] == 0xff) {
               return 0;
             }
+            key += 1;
+            if (key != g_dungeon_number) {
+              load_levs(key);
+            }
+            g_dungeon_number = key;
           }
-          else {
-            if (g_maze_data->level[0x15] == '\0') {
-              n = g_dungeon_number - pos[2];
-            }
-            else {
-              n = pos[2] + g_dungeon_number;
-            }
-            for (n = n + -1; n < 0;
-                n = (char)g_apport_offset[(short)g_picture_set] + n) {
-            }
-            if (g_maze_data->level[(long)(short)(n % (short)(char)g_apport_offset [(short)g_picture_set] + 8)] == 0xff) {
-              return 0;
-            }
-            a1 = n % (short)(char)g_apport_offset[(short)g_picture_set] + 1;
-            if (a1 != g_dungeon_number) {
-              load_levs(a1);
-            }
-            g_dungeon_number = (byte)a1;
+          else if (g_maze_data->level[0x11] != '\0') {
+            return 0;
           }
-          g_fApport_square = false;
-          g_party_row = (short)(pos[0] + g_party_row + 0x16) % 0x16;
-          g_party_col = (short)(pos[1] + g_party_col + 0x16) % 0x16;
+          g_party_row = (short)(g_party_row + pos[0] + 0x16) % 0x16;
+          g_party_col = (short)(g_party_col + pos[1] + 0x16) % 0x16;
           g_fEnter_level = true;
+          g_fApport_square = false;
           return 0;
         }
-        if (((key != INPUT_MENU_3) || (g_click_x < 0x118)) && (key != INPUT_KEY_RIGHT)) break;
-        pos[at]++;
-        if (0x15 < pos[at]) {
-          step = 0x15;
-LAB_0001901a:
-          pos[at] = step;
+        if (((key != INPUT_MENU_3) || (g_click_x <= 0x117)) && (key != INPUT_KEY_RIGHT)) break;
+        if (0x15 < ++pos[at]) {
+          pos[at] = 0x15;
         }
       }
       if (((key == INPUT_MENU_5) && (0x117 < g_click_x)) || (key == INPUT_KEY_LEFT)) {
-        pos[at]--;
-        if (pos[at] < -0x15) {
-          step = -0x15;
-          goto LAB_0001901a;
+        if (--pos[at] < -0x15) {
+          pos[at] = -0x15;
         }
         goto LAB_00018e3a;
       }
       if ((key == INPUT_MENU_3) || (key == INPUT_N)) {
-LAB_00019078:
         at = 0;
         goto LAB_00018db4;
       }
@@ -3273,17 +3256,18 @@ LAB_00019078:
         at = 1;
         goto LAB_00018db4;
       }
-      if ((key == INPUT_MENU_5) || (key == 0x55)) goto LAB_000190aa;
+      if ((key == INPUT_MENU_5) || (key == 0x55)) {
+        at = 2;
+        goto LAB_00018db4;
+      }
       if (key == INPUT_KEY_DOWN) {
-        at++;
-        if (2 < at) goto LAB_00019078;
+        if (2 < ++at) {
+          at = 0;
+        }
         goto LAB_00018db4;
       }
     } while (key != INPUT_KEY_UP);
-    done = at < 1;
-    at--;
-    if (done) {
-LAB_000190aa:
+    if (--at < 0) {
       at = 2;
     }
   } while( true );

@@ -1667,7 +1667,7 @@ extern char *g_apPanel_turns[5];
 extern char g_race_name_strings[47];
 extern short g_unread_word;
 extern BOOL8 g_bPhase_door;
-extern byte g_apport_offset[8];
+extern char g_apport_offset[8];
 extern char g_empty_string[4];
 extern char *g_spell_handlers[82];
 extern ushort g_dir_count;

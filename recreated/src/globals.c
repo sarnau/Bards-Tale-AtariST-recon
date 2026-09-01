@@ -27,7 +27,7 @@ char *g_apPanel_turns[5] = {
 };
 short g_unread_word = 0;
 BOOL8 g_bPhase_door = 0;
-byte g_apport_offset[8] = {
+char g_apport_offset[8] = {
     0, 4, 0, 3, 3, 1, 5, 0,
 };
 char g_empty_string[4] = {
