@@ -14,13 +14,12 @@ BT_DISK flags;
 {
   /* acStackY_801e: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
-  long i;
-  char drive [2];                 /* the letter, for the prompt */
-  char path [18];                 /* "B:" and the file name */
-  short drive2;
-  short fhandle;
-  BOOL16 fPrompted;
   short at;
+  BOOL16 fPrompted;
+  short fhandle;
+  short drive2;
+  char path [18];
+  char drive [2];
   
   fPrompted = FALSE;
   if (flags == DISK_CHARACTER) {
@@ -28,28 +27,24 @@ BT_DISK flags;
                        [BIOS $04] */
     Rwabs(0, (char *)0x0, 2, 0, 0);
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-    if (((short)Fopen(filename, 2)) < 0) {
-      path[0] = 'A';
-      at = 2;
-      path[1] = ':';
+    if ((fhandle = (short)Fopen(filename, 2)) < 0) {
+      at = 0;
+      path[at++] = 'A';
+      path[at++] = ':';
       while (*filename != '\0') {
-        i = (long)at;
-        at++;
-        path[i] = *filename;
-        filename++;
+        path[at++] = *filename++;
       }
       path[at] = '\0';
                     /* long Rwabs(short rwflag, char *buf, short count, short recno, short dev)
                        [BIOS $04] */
       Rwabs(0, (char *)0x0, 2, 0, 0);
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-      if (((short)Fopen(path, 2)) < 0) {
+      if ((fhandle = (short)Fopen(path, 2)) < 0) {
                     /* long Rwabs(short rwflag, char *buf, short count, short recno, short dev)
                        [BIOS $04] */
         Rwabs(0, (char *)0x0, 2, 0, 0);
-        while( true ) {
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-          if (-1 < ((short)Fopen(path, 2))) break;
+        while ((fhandle = (short)Fopen(path, 2)) < 0) {
           clear_requester();
           print_and_wait_continue("\nPlease put Character Disk in drive \'A\'.");
           fPrompted = TRUE;
@@ -63,31 +58,24 @@ BT_DISK flags;
     drive[1] = 0;
     drive2 = 0;
     if ((g_nMax_drive != 0) && (flags == DISK_PICTURE)) {
-      path[0] = 'B';
-      drive[0] = 'B';
-      at = 2;
-      path[1] = ':';
+      drive[0] = path[at++] = 'B';
+      path[at++] = ':';
       drive2 = 2;
     }
     while (*filename != '\0') {
-      i = (long)at;
-      at++;
-      path[i] = *filename;
-      filename++;
+      path[at++] = *filename++;
     }
     path[at] = '\0';
                     /* long Rwabs(short rwflag, char *buf, short count, short recno, short dev)
                        [BIOS $04] */
     Rwabs(0, (char *)0x0, 2, 0, drive2 / 2);
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-    if (((short)Fopen(path, 2)) < 0) {
+    if ((fhandle = (short)Fopen(path, 2)) < 0) {
                     /* long Rwabs(short rwflag, char *buf, short count, short recno, short dev)
                        [BIOS $04] */
       Rwabs(0, (char *)0x0, 2, 0, drive2 / 2);
-      while( true ) {
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
-        fhandle = (short)Fopen(path, 2);
-        if (-1 < fhandle) break;
+      while ((fhandle = (short)Fopen(path, 2)) < 0) {
         clear_requester();
         print_string("\nPlease put Bard\'s Tale ");
         print_string(g_apszDisk_names[flags]);
