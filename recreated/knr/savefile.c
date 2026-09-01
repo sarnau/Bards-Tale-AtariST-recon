@@ -217,8 +217,7 @@ LAB_0001c1fa:
 void add_dir_entry_to_party(a1)
 BT_DIRENT *a1;
 {
-  
-  if ((short)(find_party_member_by_name(a1->pName)) != 0) {
+  if (find_party_member_by_name(a1->pName) != 0) {
     clear_requester();
     print_string("\n\nThat member is already in the party.");
     prompt_continue2(1);
@@ -246,32 +245,23 @@ void save_party_roster(ent)
 BT_DIRENT *ent;
 {
   short handle;
-  BT_DIRENT *buf;
-  short mode;
-  char name [18];
   short slot;
-  short fhandle;
+  char name [18];
+  BT_DIRENT *buf;
   
   handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-  mode = 0;
-  fhandle = handle;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek((((long)(short)(char)ent->bSlot) * 100), handle, mode);
-  slot = 1;
-  do {
-    if (6 < slot) {
-                    /* long Fclose(short handle)   [GEMDOS $3E] */
-      Fclose(fhandle);
-      return;
-    }
+  Fseek(((long)(short)*(char *)&ent->bSlot) * 100, handle, 0);
+  for (slot = 1; slot < 7; slot++) {
     format_char_name(slot,name);
     buf = find_dir_entry_by_name(name);
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      if (0 <= (Fwrite(fhandle, 0x10, buf))) break;
+      if (0 <= (Fwrite(handle, 0x10, buf))) break;
     } while ((disk_error_retry()) == FALSE);
-    slot++;
-  } while( true );
+  }
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+  Fclose(handle);
 }
 
 
@@ -280,30 +270,27 @@ BT_DIRENT *ent;
 void check_duplicate_name(a1)
 BT_DIRENT *a1;
 {
-  BT_DIRENT *ent;
-  short res;
   char *s;
+  short res;
+  BT_DIRENT *ent;
   
   redraw_screen();
   a1->type = DIRENT_PARTY;
   a1->pName[0xe] = '\0';
-  ent = find_dir_entry_by_name(a1->pName);
-  if (ent == (BT_DIRENT *)0x0) {
-    res = read_name_list(a1);
-    ent = a1;
-    if (res < 0) {
-      clear_requester();
-      s = "No room left";
-      goto LAB_0001c40a;
+  if ((ent = find_dir_entry_by_name(a1->pName)) != (BT_DIRENT *)0x0) {
+    if (ent->type == DIRENT_PARTY) {
+      save_party_roster(ent);
+      return;
     }
-  }
-  else if (ent->type != DIRENT_PARTY) {
-    s = "\n\nThere is a character with that same name.";
-LAB_0001c40a:
-    print_and_wait_continue(s);
+    print_and_wait_continue("\n\nThere is a character with that same name.");
     return;
   }
-  save_party_roster(ent);
+  if ((res = read_name_list(a1)) < 0) goto no_room;
+  save_party_roster(a1);
+  return;
+no_room:
+  clear_requester();
+  print_and_wait_continue("No room left");
 }
 
 

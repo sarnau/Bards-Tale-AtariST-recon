@@ -677,15 +677,14 @@ ushort to;
 void load_compressed_image(fhandle)
 short fhandle;
 {
-  short i;
-  short palette [16];
-  short res;
   char *img;
+  short res;
+  short palette [16];
+  short i;
   
   i = 0;
   while (i < 0x10) {
-    palette[i] = 0;
-    i++;
+    palette[i++] = 0;
   }
   fade_palette_to(palette,2);
   img = g_screen_base;

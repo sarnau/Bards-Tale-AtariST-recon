@@ -2244,7 +2244,7 @@ short create_character();            /* 0001AE32 */
 short roll_attribute(); /* 0001B2E6 */
 void prompt_continue2();         /* 0001B344 */
 BT_DIRENT * find_dir_entry_by_name(); /* 0001B384 */
-uint find_party_member_by_name(); /* 0001B3D4 */
+short find_party_member_by_name(); /* 0001B3D4 */
 void gem_init();                     /* 0001B41A */
 void draw_panel(); /* 0001B4A4 */
 void show_panel();         /* 0001B546 */

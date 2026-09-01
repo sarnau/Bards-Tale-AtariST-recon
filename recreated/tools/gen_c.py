@@ -551,6 +551,7 @@ SIG_OVERRIDE = {
     "load_bpics_wrapper": "void load_bpics_wrapper(short pic)",
     "maybe_break_item": "short maybe_break_item(ushort item_index)",
     "next_animation_frame": "short next_animation_frame(void)",
+    "find_party_member_by_name": "short find_party_member_by_name(char *name)",
     "print_obfuscated_message": "void print_obfuscated_message(char *msg)",
     # Twelve bytes of arguments in four, not twelve in five.  The callee reads
     # 0x8 as a word, 0xa as a long pointer, 0xe as a long and 0x12 as a word,
@@ -1330,6 +1331,7 @@ FIXUPS = [
     ("void load_bpics_wrapper(BT_BPIC2 pic)", "void load_bpics_wrapper(short pic)"),
     ("void maybe_break_item(ushort item_index)", "short maybe_break_item(ushort item_index)"),
     ("void next_animation_frame(void)", "short next_animation_frame(void)"),
+    ("uint find_party_member_by_name(char *name)", "short find_party_member_by_name(char *name)"),
     ("void print_obfuscated_message(byte *msg)", "void print_obfuscated_message(char *msg)"),
     ("void get_temple_name(short city_row)", "void get_temple_name(short city_row,short a2)"),
     ("short temple_healing(short a1)", "short temple_healing(short a1,short a2)"),
@@ -4263,6 +4265,249 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  short at;
+  char *pSrc;
+  
+  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
+    pSrc = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+    for (at = 0; at < 0x10; at++) {
+      out[at] = *pSrc;
+      pSrc++;
+    }
+    while (at = at + -1, out[at] == ' ') {
+      out[at] = '\\0';
+    }
+  }
+  else {
+    *out = '\\0';
+  }
+}""",
+     """  char *pSrc;
+  short at;
+  
+  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) != 0) {
+    *out = '\\0';
+  }
+  else {
+    pSrc = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+    for (at = 0; at < 0x10; at++) {
+      out[at] = *pSrc++;
+    }
+    while (out[--at] == ' ') {
+      out[at] = '\\0';
+    }
+  }
+}"""),
+    ("""  byte *pBonus;
+  
+  if (g_caster_slot < 0x80) {
+    pBonus = g_slot_attr_bonus + (g_current_actor & 0x7f);
+  }
+  else {
+    pBonus = g_monster_hit_bonus + (g_current_actor & 0x7f);
+  }
+  *pBonus = g_boost_amount[g_spell_param[(short)g_spell_index]] + *pBonus;
+  redraw_status_area2();
+}""",
+     """  short param;
+  
+  param = g_spell_param[(short)g_spell_index];
+  if (0x7f < g_caster_slot) {
+    g_monster_hit_bonus[(ushort)(g_current_actor & 0x7f)] += g_boost_amount[param];
+  }
+  else {
+    g_slot_attr_bonus[(ushort)(g_current_actor & 0x7f)] += g_boost_amount[param];
+  }
+  redraw_status_area2();
+}"""),
+    ("""  BT_DIRENT *entry;
+  short res;
+  char *s;
+  
+  redraw_screen();
+  a1->type = DIRENT_PARTY;
+  a1->pName[0xe] = '\\0';
+  entry = find_dir_entry_by_name(a1->pName);
+  if (entry == (BT_DIRENT *)0x0) {
+    res = read_name_list(a1);
+    entry = a1;
+    if (res < 0) {
+      clear_requester();
+      s = "No room left";
+      goto LAB_0001c40a;
+    }
+  }
+  else if (entry->type != DIRENT_PARTY) {
+    s = "\\n\\nThere is a character with that same name.";
+LAB_0001c40a:
+    print_and_wait_continue(s);
+    return;
+  }
+  save_party_roster(entry);
+}""",
+     """  char *s;
+  short res;
+  BT_DIRENT *entry;
+  
+  redraw_screen();
+  a1->type = DIRENT_PARTY;
+  a1->pName[0xe] = '\\0';
+  if ((entry = find_dir_entry_by_name(a1->pName)) != (BT_DIRENT *)0x0) {
+    if (entry->type == DIRENT_PARTY) {
+      save_party_roster(entry);
+      return;
+    }
+    print_and_wait_continue("\\n\\nThere is a character with that same name.");
+    return;
+  }
+  if ((res = read_name_list(a1)) < 0) goto no_room;
+  save_party_roster(a1);
+  return;
+no_room:
+  clear_requester();
+  print_and_wait_continue("No room left");
+}"""),
+    ("""  uint cmp;
+  short slot;
+  char name_buf [20];
+  
+  cmp = 0;
+  slot = 1;
+  while( true ) {
+    if (6 < slot) {
+      return cmp & 0xffff0000;
+    }
+    format_char_name(slot,name_buf);
+    cmp = strcmp(name,name_buf);
+    if ((short)cmp == 0) break;
+    slot++;
+  }
+  return 1;
+}""",
+     """  char name_buf [20];
+  short slot;
+  
+  for (slot = 1; slot < 7; slot++) {
+    format_char_name(slot,name_buf);
+    if ((short)strcmp(name,name_buf) == 0) {
+      return 1;
+    }
+  }
+  return 0;
+}"""),
+    ("""  short handle;
+  long res;
+  BT_DIRENT *buf;
+  BOOL16 retry;
+  short mode;
+  char name [18];
+  short slot;
+  short fhandle;
+  
+  handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
+  mode = 0;
+  fhandle = handle;
+  res = ((long)(short)(char)entry->bSlot) * 100;
+                    /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
+  Fseek(res, handle, mode);
+  slot = 1;
+  do {
+    if (6 < slot) {
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+      Fclose(fhandle);
+      return;
+    }
+    format_char_name(slot,name);
+    buf = find_dir_entry_by_name(name);
+    do {
+                    /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
+      res = Fwrite(fhandle, 0x10, buf);
+      if (0 <= res) break;
+      retry = disk_error_retry();
+    } while (retry == FALSE);""",
+     """  short handle;
+  short slot;
+  char name [18];
+  BT_DIRENT *buf;
+  long res;
+  BOOL16 retry;
+  
+  handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
+                    /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
+  Fseek(((long)(short)*(char *)&entry->bSlot) * 100, handle, 0);
+  for (slot = 1; slot < 7; slot++) {
+    format_char_name(slot,name);
+    buf = find_dir_entry_by_name(name);
+    do {
+                    /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
+      res = Fwrite(handle, 0x10, buf);
+      if (0 <= res) break;
+      retry = disk_error_retry();
+    } while (retry == FALSE);"""),
+    ("""      retry = disk_error_retry();
+    } while (retry == FALSE);
+    slot++;
+  } while( true );
+}""",
+     """      retry = disk_error_retry();
+    } while (retry == FALSE);
+  }
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+  Fclose(handle);
+}"""),
+    ("""  short init;
+  short result;
+  short rating;
+  
+  if (g_caster_slot < 0x80) {
+    rating = calc_hit_rating(g_caster_slot);
+    rating += 2;
+    init = roll_monster_initiative(g_current_actor);
+  }
+  else {
+    rating = roll_monster_initiative(g_caster_slot);
+    init = calc_hit_rating(g_current_actor);
+    init += 2;
+  }
+  if (rating < init) {
+    g_close_call = (short)(init + -4) <= rating;
+    result = 1;
+  }
+  else {
+    result = 0;
+  }
+  return result;
+}""",
+     """  short rating;
+  short init;
+  
+  if (g_caster_slot < 0x80) {
+    rating = calc_hit_rating(g_caster_slot) + 2;
+    init = roll_monster_initiative(g_current_actor);
+  }
+  else {
+    rating = roll_monster_initiative(g_caster_slot);
+    init = calc_hit_rating(g_current_actor) + 2;
+  }
+  if (rating < init) {
+    init -= 4;
+    g_close_call = FALSE;
+    if (rating >= init) {
+      g_close_call = TRUE;
+    }
+    return 1;
+  }
+  return 0;
+}"""),
+    ("""  i = 0;
+  while (i < 0x10) {
+    palette[i] = 0;
+    i++;
+  }""",
+     """  i = 0;
+  while (i < 0x10) {
+    palette[i++] = 0;
+  }"""),
     ("""  short len;
   BOOL16 found;
   char *s;
@@ -4372,7 +4617,9 @@ believer:
     g_picture_set = PICSET_MAD_GOD;
   return TRUE;
 }"""),
-    ("""  found = find_party_member_by_name(a1->pName);
+    ("""  uint found;
+  
+  found = find_party_member_by_name(a1->pName);
   if ((short)found == 0) {
     if (a1->type == DIRENT_CHARACTER) {
       load_member_from_disk(a1->pName,6);
@@ -4386,8 +4633,7 @@ believer:
     print_string("\\n\\nThat member is already in the party.");
     prompt_continue2(1);
   }""",
-     """  found = find_party_member_by_name(a1->pName);
-  if ((short)found != 0) {
+     """  if (find_party_member_by_name(a1->pName) != 0) {
     clear_requester();
     print_string("\\n\\nThat member is already in the party.");
     prompt_continue2(1);
@@ -8202,7 +8448,7 @@ MORE_LOCALS = [
      [('bVar1', 'min'), ('local_6', 'value')]),
     ('BT_DIRENT * find_dir_entry_by_name(char *name)',
      [('lVar1', 'cmp')]),
-    ('uint find_party_member_by_name(char *name)',
+    ('short find_party_member_by_name(char *name)',
      [('uVar1', 'cmp'), ('local_1a', 'slot'), ('acStack_18', 'name_buf')]),
     ('void write_char_record(ushort handle,short index,byte *buf)',
      [('lVar1', 'res'), ('local_14', 'sum'), ('local_e', 'pDst'), ('local_a', 'pSrc'), ('local_6', 'at')]),
@@ -9827,6 +10073,8 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # The screen pointer leads the frame, the palette and its counter trail.
+    "load_compressed_image": ("img", "res", "palette", "i"),
     # Both tower entries frame the key at -0x2 and the menu row below it.
     "kylearans_tower_entry": ("key", "first"),
     "harkyns_castle_entry": ("key", "first"),

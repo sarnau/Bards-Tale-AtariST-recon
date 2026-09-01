@@ -1081,21 +1081,20 @@ compact_check_end:
 void format_char_name(short party_slot,char *out)
 
 {
-  short at;
   char *pSrc;
+  short at;
   
-  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
-    pSrc = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
-    for (at = 0; at < 0x10; at++) {
-      out[at] = *pSrc;
-      pSrc++;
-    }
-    while (at = at + -1, out[at] == ' ') {
-      out[at] = '\0';
-    }
+  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) != 0) {
+    *out = '\0';
   }
   else {
-    *out = '\0';
+    pSrc = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+    for (at = 0; at < 0x10; at++) {
+      out[at] = *pSrc++;
+    }
+    while (out[--at] == ' ') {
+      out[at] = '\0';
+    }
   }
 }
 

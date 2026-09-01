@@ -1079,21 +1079,20 @@ void format_char_name(party_slot, dst)
 short party_slot;
 char *dst;
 {
-  short at;
   char *pSrc;
+  short at;
   
-  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
-    pSrc = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
-    for (at = 0; at < 0x10; at++) {
-      dst[at] = *pSrc;
-      pSrc++;
-    }
-    while (at = at + -1, dst[at] == ' ') {
-      dst[at] = '\0';
-    }
+  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) != 0) {
+    *dst = '\0';
   }
   else {
-    *dst = '\0';
+    pSrc = g_cast_rows[g_party_slot_to_char[party_slot]].pText;
+    for (at = 0; at < 0x10; at++) {
+      dst[at] = *pSrc++;
+    }
+    while (dst[--at] == ' ') {
+      dst[at] = '\0';
+    }
   }
 }
 

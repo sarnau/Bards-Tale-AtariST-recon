@@ -1961,28 +1961,26 @@ BOOL16 deduct_spell_points()
 
 short resolve_hit_check()
 {
-  short init;
-  short result;
   short rating;
+  short init;
   
   if (g_caster_slot < 0x80) {
-    rating = calc_hit_rating(g_caster_slot);
-    rating += 2;
+    rating = calc_hit_rating(g_caster_slot) + 2;
     init = roll_monster_initiative(g_current_actor);
   }
   else {
     rating = roll_monster_initiative(g_caster_slot);
-    init = calc_hit_rating(g_current_actor);
-    init += 2;
+    init = calc_hit_rating(g_current_actor) + 2;
   }
   if (rating < init) {
-    g_close_call = (short)(init + -4) <= rating;
-    result = 1;
+    init -= 4;
+    g_close_call = FALSE;
+    if (rating >= init) {
+      g_close_call = TRUE;
+    }
+    return 1;
   }
-  else {
-    result = 0;
-  }
-  return result;
+  return 0;
 }
 
 
@@ -2286,15 +2284,15 @@ void spell_scry_site()
 
 void spell_boost_character()
 {
-  byte *pBonus;
+  short param;
   
-  if (g_caster_slot < 0x80) {
-    pBonus = g_slot_attr_bonus + (g_current_actor & 0x7f);
+  param = g_spell_param[(short)g_spell_index];
+  if (0x7f < g_caster_slot) {
+    g_monster_hit_bonus[(ushort)(g_current_actor & 0x7f)] += g_boost_amount[param];
   }
   else {
-    pBonus = g_monster_hit_bonus + (g_current_actor & 0x7f);
+    g_slot_attr_bonus[(ushort)(g_current_actor & 0x7f)] += g_boost_amount[param];
   }
-  *pBonus = g_boost_amount[g_spell_param[(short)g_spell_index]] + *pBonus;
   redraw_status_area2();
 }
 

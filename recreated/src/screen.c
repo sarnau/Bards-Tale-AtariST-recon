@@ -707,8 +707,7 @@ void load_compressed_image(short fhandle)
   
   i = 0;
   while (i < 0x10) {
-    palette[i] = 0;
-    i++;
+    palette[i++] = 0;
   }
   fade_palette_to(palette,2);
   img = g_screen_base;

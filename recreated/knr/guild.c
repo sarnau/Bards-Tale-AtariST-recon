@@ -604,22 +604,17 @@ char *name;
 
 /* ---- find_party_member_by_name  0001B3D4 ---- */
 
-uint find_party_member_by_name(name)
+short find_party_member_by_name(name)
 char *name;
 {
-  uint cmp;
-  short slot;
   char name_buf [20];
+  short slot;
   
-  cmp = 0;
-  slot = 1;
-  while( true ) {
-    if (6 < slot) {
-      return cmp & 0xffff0000;
-    }
+  for (slot = 1; slot < 7; slot++) {
     format_char_name(slot,name_buf);
-    if ((short)(strcmp(name,name_buf)) == 0) break;
-    slot++;
+    if ((short)strcmp(name,name_buf) == 0) {
+      return 1;
+    }
   }
-  return 1;
+  return 0;
 }
