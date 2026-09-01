@@ -4081,41 +4081,35 @@ void add_monster_to_group(byte type,short group)
 BOOL16 resolve_monster_attack(void)
 
 {
-  byte hd;
-  BOOL8 miss;
-  long rand1;
-  long rand2;
-  short roll;
   short ac;
+  short t;
   
   g_monster_special = MATK_NONE;
-  ac = g_monster_ac_mod[g_attacker_group] +
-            g_characters[g_party_slot_to_char[g_current_actor & 0x7f]].nAc;
-  if (ac < 0xb) {
-    if (ac < -10) {
-      ac = -10;
-    }
-  }
-  else {
+  ac = g_characters[g_party_slot_to_char[g_current_actor & 0x7f]].nAc;
+  ac += g_monster_ac_mod[g_attacker_group];
+  if (10 < ac) {
     ac = 10;
   }
-  hd = g_monster_hd[g_monster_group_type[g_attacker_group]];
-                    /* long Random(void)   [XBIOS $11] */
-  rand1 = Random();
-                    /* long Random(void)   [XBIOS $11] */
-  rand2 = Random();
-  miss = (short)(10 - (g_monster_hit_bonus[g_attacker_group] + 2 +
-                       ((ushort)rand2 & 7) + ((ushort)rand1 & 7) + ((hd & 0x1f) >> 1))) <=
-          ac;
-  if (miss) {
-    roll = roll_dice(4,(g_monster_hd
-                         [g_monster_group_type[g_attacker_group]] &
-                        0x1f) + 1,0);
-    g_damage_total = (uint)g_monster_hit_bonus[g_attacker_group] + (long)roll;
-    g_monster_special =
-         g_monster_hd[g_monster_group_type[g_attacker_group]] >> 5;
+  else if (ac < -10) {
+    ac = -10;
   }
-  return (ushort)miss;
+  t = (g_monster_hd[g_monster_group_type[g_attacker_group]] & 0x1f) >> 1;
+                    /* long Random(void)   [XBIOS $11] */
+  t += Random() & 7;
+                    /* long Random(void)   [XBIOS $11] */
+  t += Random() & 7;
+  t += g_monster_hit_bonus[g_attacker_group] + 2;
+  t = 10 - t;
+  if (ac < t) {
+    return 0;
+  }
+  g_damage_total = roll_dice(4,(g_monster_hd
+                       [g_monster_group_type[g_attacker_group]] &
+                      0x1f) + 1,0);
+  g_damage_total += g_monster_hit_bonus[g_attacker_group];
+  g_monster_special =
+       g_monster_hd[g_monster_group_type[g_attacker_group]] >> 5;
+  return 1;
 }
 
 

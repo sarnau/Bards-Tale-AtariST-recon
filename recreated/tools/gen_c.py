@@ -4284,6 +4284,12 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # resolve_monster_attack: hd, miss and both rands go -- the to-hit
+    # threshold accumulates in one word with += all the way down, the
+    # armour clamps through merged stores, and the damage adds its
+    # bonus straight onto the global.
+    ('{\n  byte hd;\n  BOOL8 miss;\n  long rand1;\n  long rand2;\n  short roll;\n  short ac;\n  \n  g_monster_special = MATK_NONE;\n  ac = g_monster_ac_mod[g_attacker_group] +\n            g_characters[g_party_slot_to_char[g_current_actor & 0x7f]].nAc;\n  if (ac < 0xb) {\n    if (ac < -10) {\n      ac = -10;\n    }\n  }\n  else {\n    ac = 10;\n  }\n  hd = g_monster_hd[g_monster_group_type[g_attacker_group]];\n                    /* long Random(void)   [XBIOS $11] */\n  rand1 = Random();\n                    /* long Random(void)   [XBIOS $11] */\n  rand2 = Random();\n  miss = (short)(10 - (g_monster_hit_bonus[g_attacker_group] + 2 +\n                       ((ushort)rand2 & 7) + ((ushort)rand1 & 7) + ((hd & 0x1f) >> 1))) <=\n          ac;\n  if (miss) {\n    roll = roll_dice(4,(g_monster_hd\n                         [g_monster_group_type[g_attacker_group]] &\n                        0x1f) + 1,0);\n    g_damage_total = (uint)g_monster_hit_bonus[g_attacker_group] + (long)roll;\n    g_monster_special =\n         g_monster_hd[g_monster_group_type[g_attacker_group]] >> 5;\n  }\n  return (ushort)miss;\n}',
+     '{\n  short ac;\n  short t;\n  \n  g_monster_special = MATK_NONE;\n  ac = g_characters[g_party_slot_to_char[g_current_actor & 0x7f]].nAc;\n  ac += g_monster_ac_mod[g_attacker_group];\n  if (10 < ac) {\n    ac = 10;\n  }\n  else if (ac < -10) {\n    ac = -10;\n  }\n  t = (g_monster_hd[g_monster_group_type[g_attacker_group]] & 0x1f) >> 1;\n                    /* long Random(void)   [XBIOS $11] */\n  t += Random() & 7;\n                    /* long Random(void)   [XBIOS $11] */\n  t += Random() & 7;\n  t += g_monster_hit_bonus[g_attacker_group] + 2;\n  t = 10 - t;\n  if (ac < t) {\n    return 0;\n  }\n  g_damage_total = roll_dice(4,(g_monster_hd\n                       [g_monster_group_type[g_attacker_group]] &\n                      0x1f) + 1,0);\n  g_damage_total += g_monster_hit_bonus[g_attacker_group];\n  g_monster_special =\n       g_monster_hd[g_monster_group_type[g_attacker_group]] >> 5;\n  return 1;\n}'),
     # open_file_with_disk_prompt: i goes away -- the path builds with
     # post-increment stores, the drive letter chains through the
     # path's own assignment, and every Fopen tests its own store.
