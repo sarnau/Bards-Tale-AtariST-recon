@@ -1560,54 +1560,44 @@ BOOL16 prompt_member_number(a1)
 short a1;
 {
   BT_INPUT key;
-  byte n;
-  BOOL8 fMember;
-  byte top;
-  BOOL8 fSummon;
-  byte allow;
   ushort group;
+  byte flags;
+  byte top;
   
-  fSummon = false;
-  fMember = false;
+  flags = 0;
   if (((a1 == 0) || (a1 == 1)) || (a1 == 3)) {
     print_string("Member #[1-");
-    fSummon = false;
-    fMember = true;
-    print_number((long)(find_last_member()),(0));
+    flags |= 1;
+    print_number((long)(find_last_member()),0);
     if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) && (a1 != 0)
        ) {
       print_string(",S]");
-      fSummon = true;
-      fMember = true;
+      flags |= 2;
     }
     else {
       print_string("]");
     }
   }
-  allow = 0;
   if (((a1 == 2) || (a1 == 3)) || (a1 == 4)) {
     if (a1 == 4) {
-      allow = 4;
+      flags |= 4;
       top = 1;
     }
     else {
-      allow = 8;
+      flags |= 8;
       top = 3;
     }
     for (group = (ushort)top;
-        (-1 < (short)group && (g_monster_group_count[(short)group] == 0)); group = group - 1
+        (0 <= (short)group && (g_monster_group_count[(short)group] == 0)); group--
         ) {
     }
     if ((short)group < 0) {
-      if (a1 == 2) {
-        return FALSE;
-      }
-      if (a1 == 4) {
-        return FALSE;
-      }
+      if (a1 == 2) goto no;
+      if (a1 == 4) goto no;
     }
     if ((group == 0) && ((a1 == 2 || (a1 == 4)))) {
       g_random_target = 0x80;
+ok:
       return TRUE;
     }
     print_string("\n");
@@ -1621,34 +1611,41 @@ short a1;
   key = wait_for_input();
   g_fMember_prompt = FALSE;
   clear_valid_choices();
-  if ((((((short)key < 0x31) || (0x36 < (short)key)) || (!fMember)) ||
-      (g_random_target = (byte)(key - 0x30),
-      (g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status & ST_EMPTY)
-      != 0)) &&
-     (((key != INPUT_S || (!fSummon)) ||
-      (g_random_target = 0,
-      (g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) != 0)))) {
-    if ((0x10d < (short)key) && ((short)key < 0x11a)) {
-      key -= INPUT_MENU_1;
-      for (n = 0; n < 4; n++) {
-        if (g_group_keys[(short)n] == key) {
-          key = n + 0x41;
-          break;
-        }
+  if ((short)key < 0x31) goto try_summon;
+  if (0x36 < (short)key) goto try_summon;
+  if ((flags & 1) == 0) goto try_summon;
+  if ((g_characters[g_party_slot_to_char[(short)(g_random_target = (short)key - 0x30)]].
+       status & ST_EMPTY) == 0) goto ok;
+try_summon:
+  if (key != INPUT_S) goto menu;
+  if ((flags & 2) == 0) goto menu;
+  if ((g_characters[g_party_slot_to_char[(short)(g_random_target = 0)]].status & ST_EMPTY)
+      == 0) goto ok;
+menu:
+  if ((0x10e <= (short)key) && ((short)key <= 0x119)) {
+    key -= INPUT_MENU_1;
+    for (top = 0; top < 4; top++) {
+      if (g_group_keys[(short)top] == key) {
+        key = top + 0x41;
+        break;
       }
     }
-    if ((((((short)key < 0x41) || (0x42 < (short)key)) || (allow == 0)) ||
-        (g_random_target = (byte)(key - 0x41),
-        g_monster_group_count[(short)(key - 0x41)] == 0)) &&
-       ((((short)key < 0x43 || (0x44 < (short)key)) ||
-        (((allow & 8) == 0 ||
-         (g_random_target = (byte)(key - 0x41),
-         g_monster_group_count[(short)(key - 0x41)] == 0)))))) {
-      return FALSE;
-    }
-    g_random_target = g_random_target | 0x80;
   }
-  return TRUE;
+  if ((short)key < 0x41) goto second;
+  if (0x42 < (short)key) goto second;
+  if ((flags & 12) == 0) goto second;
+  if (g_monster_group_count[(short)(g_random_target = (short)key - 0x41)] != 0) {
+yes:
+    g_random_target |= 0x80;
+    goto ok;
+  }
+second:
+  if ((short)key < 0x43) goto no;
+  if (0x44 < (short)key) goto no;
+  if ((flags & 8) == 0) goto no;
+  if (g_monster_group_count[(short)(g_random_target = (short)key - 0x41)] != 0) goto yes;
+no:
+  return FALSE;
 }
 
 
