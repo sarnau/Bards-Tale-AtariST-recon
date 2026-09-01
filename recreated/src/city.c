@@ -1099,73 +1099,64 @@ void show_item_line(short a1,long a2,short a3)
 short buy_item(short party_slot)
 
 {
-  char *pcMsg;
   /* acStackY_8084: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
-  short chosen;
-  uint price;
-  BOOL16 added;
-  long i;
-  short nItems;
   char items [128];
+  short nItems;
+  short chosen;
+  long price;
   
-  if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] == 0) {
-    clear_input_flag();
-    do {
-      nItems = 0;
+  if (g_characters[g_party_slot_to_char[party_slot]].pItems[7] != 0) {
+                    /* "Your pockets are full." -- slot 7 is taken before anything is offered, so
+                       the shop refuses to open rather than letting the player browse. */
+    clear_requester();
+    print_line_delay("\nYour pockets are full.");
+    return 0;
+  }
+  clear_input_flag();
+  do {
+    price = 1;
+    nItems = 0;
                     /* Walks ids 1 to 127 and collects the ones with a non-zero count in
                        g_saved_items into a stack array.  The shop's window lists only what it
                        actually holds, and the list is rebuilt after every purchase. */
-      for (i = 1; i < 0x80; i++) {
-        if (g_saved_items[i] != 0) {
-          items[nItems] = (char)i;
-          nItems++;
-        }
+    for (; price < 0x80; price++) {
+      if (g_saved_items[price] != 0) {
+        items[nItems++] = price;
       }
-      do {
+    }
+    do {
                     /* prompt_cancel_only over the collected ids, drawn by show_item_line.  This is
                        also where a failed add_item_to_inventory comes back to, which cannot happen
                        in practice -- slot 7 was checked before the list was built and again after
                        each sale. */
-        chosen = prompt_cancel_only(nItems,show_item_line,items,party_slot);
-        if (chosen == -1) {
-          return 0;
-        }
-        clear_requester();
+      if ((chosen = prompt_cancel_only(nItems,show_item_line,items,party_slot)) == -1) {
+        return 0;
+      }
+      clear_requester();
                     /* Full price on the way in.  sell_item halves it on the way out, so a
                        bought-and-sold item costs half its value. */
-        price = get_item_price((short)items[chosen]);
-        if (g_characters[g_party_slot_to_char[party_slot]].dwGold < price) {
-                    /* "You don't have enough gold." -- and this leaves the shop entirely rather
-                       than returning to the list. */
-          pcMsg = "\nYou don't have enough gold.";
-          goto LAB_00022d26;
-        }
-        added = add_item_to_inventory(party_slot,(short)items[chosen]);
-      } while (added == FALSE);
+      price = get_item_price((short)items[chosen]);
+      if (g_characters[g_party_slot_to_char[party_slot]].dwGold < price) goto no_gold;
+    } while ((add_item_to_inventory(party_slot,(short)items[chosen])) == FALSE);
                     /* Take one off the shelf, unless the count is 0xFF.  That value is the shop's
                        infinity: sell_item saturates there and this refuses to go below it, so an
                        item stocked to 255 can be bought for ever. */
-      if (g_saved_items[(short)items[chosen]] != 0xff) {
-        g_saved_items[(short)items[chosen]] = g_saved_items[(short)items[chosen]] - 1;
-      }
+    if (((char *)g_saved_items)[(short)items[chosen]] != -1) {
+      g_saved_items[(short)items[chosen]]--;
+    }
                     /* Deduct the gold, "And may it serve you well.", then round again if slot 7 is
                        still free -- one visit can fill the whole inventory. */
-      g_characters[g_party_slot_to_char[party_slot]].dwGold =
-           g_characters[g_party_slot_to_char[party_slot]].dwGold - price;
-      reset_text_x();
-      print_string("\nAnd may it serve you well.");
-      scroll_delay(2);
-    } while (g_characters[g_party_slot_to_char[party_slot]].pItems[7] == 0);
-  }
-  else {
-                    /* "Your pockets are full." -- slot 7 is taken before anything is offered, so
-                       the shop refuses to open rather than letting the player browse. */
-    clear_requester();
-    pcMsg = "\nYour pockets are full.";
-LAB_00022d26:
-    print_line_delay(pcMsg);
-  }
+    g_characters[g_party_slot_to_char[party_slot]].dwGold -= price;
+    reset_text_x();
+    print_string("\nAnd may it serve you well.");
+    scroll_delay(2);
+  } while (g_characters[g_party_slot_to_char[party_slot]].pItems[7] == 0);
+  return 0;
+no_gold:
+                    /* "You don't have enough gold." -- and this leaves the shop entirely rather
+                       than returning to the list. */
+  print_line_delay("\nYou don't have enough gold.");
   return 0;
 }
 
