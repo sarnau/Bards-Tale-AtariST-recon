@@ -1667,52 +1667,54 @@ void clear_to_end_of_line(char *str,short len)
 short use_item(void)
 
 {
-  char *pcMsg;
-  ushort item;
-  short party_slot;
   BT_INPUT key;
-  BOOL16 ok;
-  ushort at;
+  ushort party_slot;
+  ushort power;
+  ushort item;
   
   clear_requester();
   print_string("Who wishes to use an item?");
-  party_slot = prompt_cancel();
-  if ((party_slot != 0) &&
-     ((g_characters[g_party_slot_to_char[party_slot]].status &
-      (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0)) {
-    clear_requester();
-    print_item_list(party_slot);
-    print_string("\n\nUse item #(1-8)\n");
-    g_text_row = 10;
-    print_string("~\n    (CANCEL)");
-    do {
+  if ((party_slot = prompt_cancel()) == 0) goto use_item_done;
+  if ((g_characters[g_party_slot_to_char[party_slot]].status &
+      (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto use_item_done;
+  clear_requester();
+  print_item_list(party_slot);
+  print_string("\n\nUse item #(1-8)\n");
+  g_text_row = 10;
+  print_string("~\n    (CANCEL)");
+  do {
                     /* The item number, 1 to 8, by key or by menu line.  An empty slot silently
                        repeats the prompt rather than complaining. */
-      set_valid_choices(0xb,0xb);
-      set_valid_choices(1,8);
-      key = wait_for_input();
-      clear_valid_choices();
-      if ((key < INPUT_PARTY_1) || (0x38 < key)) {
-        if ((key < INPUT_MENU_2) || (INPUT_MENU_9 < key)) goto use_item_done;
-        at = key - INPUT_MENU_2;
-      }
-      else {
-        at = key - INPUT_PARTY_1;
-      }
-      item = g_characters[g_party_slot_to_char[party_slot]].pItems[at];
-    } while (item == 0);
-    if ((item & 0xff) == 0x29) {
+    set_valid_choices(0xb,0xb);
+    set_valid_choices(1,8);
+    key = wait_for_input();
+    clear_valid_choices();
+    if ((key < INPUT_PARTY_1) || (0x38 < key)) {
+      if ((key < INPUT_MENU_2) || (INPUT_MENU_9 < key)) goto use_item_done;
+      key -= INPUT_MENU_2;
+    }
+    else goto party;
+read: ;
+  } while ((item = g_characters[g_party_slot_to_char[party_slot]].pItems[key]) == 0);
+  if ((item & 0xff) != 0x29) goto checks;
                     /* Item 41, the Dork Ring, hard-coded by id.  Plays a sound sample and prints "
                        uses an item with no effect..." -- the one item whose behaviour is written
                        into use_item rather than driven by its power.  Its power byte is 0, so
                        without this branch it would simply be unusable. */
-      play_you_sample();
-      maybe_break_item(at);
-      clear_requester();
-      pick_party_member(party_slot);
-      pcMsg = " uses an item with no effect...\n\n";
-    }
-    else {
+    play_you_sample();
+    maybe_break_item(key);
+    clear_requester();
+    pick_party_member(party_slot);
+    print_line_delay(" uses an item with no effect...\n\n");
+use_item_done:
+                    /* The common exit, returning 0.  Only a blocked spell leaves by another route,
+                       with 0xFF. */
+    clear_requester();
+    return 0;
+party:
+  key -= INPUT_PARTY_1;
+  goto read;
+checks:
                     /* Four tests, all of which must pass: bit 15 set (equipped), the power byte
                        masked to 7 bits and greater than 15, and bits 13 and 12 both clear.
                        
@@ -1720,61 +1722,47 @@ short use_item(void)
                        passive properties -- Troll Ring regeneration, the Luckshield's bonus, the
                        Onyx Key -- and 16 upward are the wands, horns and figurines that cast
                        something. */
-      if (((((item & 0x8000) != 0) && (0xf < (g_item_power_by_id[item & 0xff] & 0x7f))) &&
-          ((item & 0x2000) == 0)) && ((item & 0x1000) == 0)) {
+  power = g_item_power_by_id[item & 0xff] & 0x7f;
+  if (((((item & 0x8000) == 0) || (power < 0x10)) || ((item & 0x2000) != 0)) ||
+     ((item & 0x1000) != 0)) {
+                    /* "You can't use that." -- anything that fails one of the four tests. */
+    clear_requester();
+    print_line_delay("\nYou can't use that.");
+    goto use_item_done;
+  }
                     /* g_power_spell_id turns the power into a BT_SPELL, the slot is recorded in
                        g_party_item_slot, and the spell's own target class decides whether a member
                        has to be picked.  maybe_break_item is called before the effect, so an item
                        can break on the use that fires it. */
-        g_spell_index = g_power_spell_id[g_item_power_by_id[item & 0xff] & 0x7f];
-        g_party_item_slot[party_slot] = (byte)at;
-        g_random_target = g_spell_flags[(short)g_spell_index] & 7;
-        if (g_random_target < 4) {
-          clear_requester();
-          print_string("Use on:\n");
-          ok = prompt_member_number(g_random_target);
-          if (ok == FALSE) goto use_item_done;
-        }
-        g_current_actor = g_random_target;
-        g_spell_caster_slot = (byte)party_slot;
-        maybe_break_item(at);
-        clear_requester();
-        pick_party_member(g_spell_caster_slot);
-        if ((g_spell_index < SPELL_ITEM_SUMMON_THOR) ||
-           (SPELL_ITEM_SUMMON_MONGO_WAND < g_spell_index)) {
-          if ((g_spell_index == SPELL_ITEM_LIGHT_TORCH) || (g_spell_index == SPELL_ITEM_LIGHT_LAMP))
-          {
-                    /* SPELL_ITEM_LIGHT_TORCH and SPELL_ITEM_LIGHT_LAMP -- " makes a light". */
-            pcMsg = " makes a light";
-          }
-          else {
-                    /* Everything else -- " casts a spell". */
-            pcMsg = " casts a spell";
-          }
-          print_string(pcMsg);
-          dispatch_spell();
-        }
-        else {
+  g_spell_index = g_power_spell_id[power];
+  g_party_item_slot[party_slot] = key;
+  g_random_target = g_spell_flags[(short)g_spell_index] & 7;
+  if (g_random_target < 4) {
+    clear_requester();
+    print_string("Use on:\n");
+    if ((prompt_member_number(g_random_target)) == 0) goto use_item_done;
+  }
+  g_current_actor = g_random_target;
+  g_caster_slot = g_spell_caster_slot = party_slot;
+  maybe_break_item(key);
+  clear_requester();
+  pick_party_member(g_spell_caster_slot);
+  if ((0x4e < g_spell_index) && (g_spell_index < 0x5a)) {
                     /* Spells 0x4F to 0x59, the summon and breath items, go to monster_breath_attack
                        instead of dispatch_spell and print no message of their own. */
-          monster_breath_attack();
-        }
-        if (g_spell_blocked != false) {
-          return 0xff;
-        }
-        goto use_item_done;
-      }
-                    /* "You can't use that." -- anything that fails one of the four tests. */
-      clear_requester();
-      pcMsg = "\nYou can't use that.";
-    }
-    print_line_delay(pcMsg);
+    monster_breath_attack();
   }
-use_item_done:
-                    /* The common exit, returning 0.  Only a blocked spell leaves by another route,
-                       with 0xFF. */
-  clear_requester();
-  return 0;
+  else {
+                    /* SPELL_ITEM_LIGHT_TORCH and SPELL_ITEM_LIGHT_LAMP -- " makes a light". */
+    print_string((g_spell_index == SPELL_ITEM_LIGHT_TORCH) ||
+                 (g_spell_index == SPELL_ITEM_LIGHT_LAMP) ?
+                 " makes a light" : " casts a spell");
+    dispatch_spell();
+  }
+  if (g_spell_blocked != false) {
+    return 0xff;
+  }
+  goto use_item_done;
 }
 
 
