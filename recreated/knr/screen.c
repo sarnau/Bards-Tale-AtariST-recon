@@ -527,64 +527,52 @@ short party_slot;
 
 void refresh_cast_list()
 {
-  char *pcMsg;
-  BT_STATUS st;
   short i;
+  BT_STATUS st;
   char *sp;
+  char *pRow;
   
-  i = 0;
-  do {
-    if (6 < i) {
-      return;
-    }
-    st = g_characters[g_party_slot_to_char[i]].status;
-    if ((st & ST_EMPTY) == 0) {
-      sp = g_cast_rows[g_party_slot_to_char[i]].pText;
+  for (i = 0; i < 7; i++) {
+    if (((st = g_characters[g_party_slot_to_char[i]].status) & ST_EMPTY) == 0) {
+      sp = g_cast_rows[g_party_slot_to_char[i]].pText + 0x10;
       calc_initiative(i);
       if (g_characters[g_party_slot_to_char[i]].nAc < -9) {
-        strcpy(sp + 0x10,"LO");
+        strcpy(sp,"LO");
       }
       else {
-        format_number((long)g_characters[g_party_slot_to_char[i]].nAc,sp + 0x10,2,0);
+        format_number((long)g_characters[g_party_slot_to_char[i]].nAc,sp,2,0);
       }
-      if ((st & ST_DEAD) == 0) {
-        if ((st & ST_STONED) != 0) {
-          pcMsg = "STON";
-          goto LAB_0001d7c2;
-        }
-        if ((st & ST_POISONED) != 0) {
-          pcMsg = "POIS";
-          goto LAB_0001d7c2;
-        }
-        if ((st & ST_INSANE) != 0) {
-          pcMsg = "NUTS";
-          goto LAB_0001d7c2;
-        }
-        if ((st & ST_POSSESSED) != 0) {
-          pcMsg = "POSS";
-          goto LAB_0001d7c2;
-        }
-        if ((st & ST_OLD) != 0) {
-          pcMsg = " OLD";
-          goto LAB_0001d7c2;
-        }
-        if ((st & ST_PARALYSED) != 0) {
-          pcMsg = "PARA";
-          goto LAB_0001d7c2;
-        }
-        format_number((long)g_characters[g_party_slot_to_char[i]].nHp_max,sp + 19,4,0);
+      sp += 3;
+      if ((st & ST_DEAD) != 0) {
+        strcpy(sp,"DEAD");
+      }
+      else if ((st & ST_STONED) != 0) {
+        strcpy(sp,"STON");
+      }
+      else if ((st & ST_POISONED) != 0) {
+        strcpy(sp,"POIS");
+      }
+      else if ((st & ST_INSANE) != 0) {
+        strcpy(sp,"NUTS");
+      }
+      else if ((st & ST_POSSESSED) != 0) {
+        strcpy(sp,"POSS");
+      }
+      else if ((st & ST_OLD) != 0) {
+        strcpy(sp," OLD");
+      }
+      else if ((st & ST_PARALYSED) != 0) {
+        strcpy(sp,"PARA");
       }
       else {
-        pcMsg = "DEAD";
-LAB_0001d7c2:
-        strcpy(sp + 19,pcMsg);
+        format_number((long)g_characters[g_party_slot_to_char[i]].nHp_max,sp,4,0);
       }
-      format_number((long)g_characters[g_party_slot_to_char[i]].nHp,
-                    g_text_elements[g_party_slot_to_char[i] + 1].pText,4,0);
-      format_number((long)((uint)g_characters[g_party_slot_to_char[i]].wSp),sp + 0x1d,4,0);
+      sp += 10;
+      pRow = ((TEXT_ELEMENT (*)[1])g_text_elements)[g_party_slot_to_char[i]][1].pText;
+      format_number((long)g_characters[g_party_slot_to_char[i]].nHp,pRow,4,0);
+      format_number((long)((uint)g_characters[g_party_slot_to_char[i]].wSp),sp,4,0);
     }
-    i++;
-  } while( true );
+  }
 }
 
 
