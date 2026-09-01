@@ -2629,95 +2629,96 @@ short spell_spectre_touch(void)
 short report_attack_damage(void)
 
 {
-  char *pcMsg;
   BOOL8 fSeen;
-  long hit;
-  short res;
-  char **ppMsg;
-  uint type;
   byte pic;
+  byte msgIdx;
   
   if ((g_current_actor == 0) && (g_caster_slot < 0x80)) {
-    g_characters[g_party_slot_to_char[0]].status =
-         g_characters[g_party_slot_to_char[0]].status | 0x8000;
+    g_characters[g_party_slot_to_char[0]].status |= 0x8000;
   }
   fSeen = false;
   if (g_current_actor < 0x80) {
     if (((g_characters[g_party_slot_to_char[g_current_actor]].status &
          ST_STONED) != 0) ||
        ((g_characters[g_party_slot_to_char[g_current_actor]].status &
-        ST_PARALYSED) != 0)) goto LAB_00017e48;
+        ST_PARALYSED) != 0)) {
+LAB_00017e48:
+      redraw_status_area2();
+      return 0;
+    }
     if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_DEAD) != 0) {
-      if (g_monster_special != MATK_POSSESS) goto LAB_00017e48;
-      fSeen = true;
+      if (g_monster_special == MATK_POSSESS) goto LAB_00017e79;
+      goto LAB_00017e48;
     }
   }
-  else if (g_monster_group_count[g_current_actor & 0x7f] == 0) goto LAB_00017e48;
-  if (((g_monster_special == MATK_POSSESS) && (g_caster_slot < 0x7f)) && (!fSeen)) {
-LAB_00017e48:
-    redraw_status_area2();
-    return 0;
-  }
+  else goto LAB_00017ee2;
+LAB_00017e56:
+  if (((g_monster_special == MATK_POSSESS) && (g_caster_slot < 0x7f)) && (!fSeen))
+  goto LAB_00017e48;
   print_string(" at ");
   print_actor_name();
-  hit = resolve_hit_check();
-  if ((short)hit != 0) {
-    if (g_close_call == 0) {
-      pcMsg = " but it had no effect!\n\n";
-      goto LAB_000180da;
-    }
+  if ((resolve_hit_check()) != 0) {
+    if (g_close_call == 0) goto LAB_00017edc;
     g_damage_total = (long)g_damage_total >> 1;
   }
   if (g_monster_special == MATK_NONE) {
+    msgIdx = (g_spell_flags[g_spell_index] >> 4 & 0xe) >> 1;
     pic = 0;
     if (g_current_actor == 0) {
-      type = (uint)g_characters[g_party_slot_to_char[0]].race;
-LAB_00017f66:
-      pic = g_pic_impersonal[(short)g_portrait_by_type[type]];
+      pic = g_pic_impersonal
+            [(short)g_portrait_by_type
+                    [g_characters[g_party_slot_to_char[0]].race]];
     }
     else if (0x7f < g_current_actor) {
-      type = (uint)(short)g_monster_group_type[g_current_actor & 0x7f];
-      goto LAB_00017f66;
+      pic = g_pic_impersonal
+            [(short)g_portrait_by_type
+                    [g_monster_group_type[(uint)(g_current_actor & 0x7f)]]];
     }
     if (pic == 0) {
-      ppMsg = g_damage_msg_ptrs +
-                (short)(g_spell_flags[(short)g_spell_index] >> 5) + 7;
+      print_string(((char *(*)[7])g_damage_msg_ptrs)[1][msgIdx]);
     }
     else {
-      ppMsg = g_damage_msg_ptrs +
-                (short)(g_spell_flags[(short)g_spell_index] >> 5);
+      print_string(g_damage_msg_ptrs[msgIdx]);
     }
-    print_string(*ppMsg);
-    g_fPlural = (char)g_damage_total - 1;
+    g_fPlural = g_damage_total - 1;
     print_number(g_damage_total,0);
     print_string(" point^^s^ of damage");
   }
-  res = apply_status_effect(g_current_actor);
-  if (res == 0) {
-    pcMsg = ".\n\n";
+  if ((apply_status_effect(g_current_actor)) == 0) {
+    print_string(".\n\n");
   }
   else {
     if (g_spell_blocked != false) {
       return 0xff;
     }
     print_string(g_apszAttack_effects[(short)g_monster_special]);
-    if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
-      if (g_pic_impersonal
-          [(short)g_portrait_by_type
-                          [g_monster_group_type[g_current_actor & 0x7f]]] == 0) {
-        pcMsg = "him!\n\n";
+    if ((g_current_actor != 0) && (g_current_actor < 0x80)) {
+      print_string("him!\n\n");
+    }
+    else {
+      pic = g_pic_impersonal
+            [(short)g_portrait_by_type
+                    [g_monster_group_type[(uint)(g_current_actor & 0x7f)]]];
+      if (pic == 0) {
+        print_string("him!\n\n");
       }
       else {
-        pcMsg = "it!\n\n";
+        print_string("it!\n\n");
       }
-      print_string(pcMsg);
       return refresh_after_message();
     }
-    pcMsg = "him!\n\n";
   }
-LAB_000180da:
-  print_string(pcMsg);
+  refresh_after_message();
+  return 0;
+LAB_00017e79:
+  fSeen = true;
+  goto LAB_00017e56;
+LAB_00017ee2:
+  if (g_monster_group_count[(uint)(g_current_actor & 0x7f)] != 0) goto LAB_00017e56;
+  goto LAB_00017e48;
+LAB_00017edc:
+  print_string(" but it had no effect!\n\n");
   refresh_after_message();
   return 0;
 }
