@@ -652,34 +652,37 @@ LAB_000146a2:
 ushort pick_random_target(mask)
 ushort mask;
 {
-  ushort pick;
   short tries;
+  ushort pick;
   
                     /* long Random(void)   [XBIOS $11] */
-  pick = mask & (ushort)(Random());
+  pick = (ulong)mask & Random();
   if (pick == 7) {
     pick = 3;
   }
   tries = 7;
-  while (((((g_characters[g_party_slot_to_char[(short)pick]].status & ST_EMPTY) !=
-            0 || ((pick == 0 &&
-                  ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0))))
-          || (((g_characters[g_party_slot_to_char[0]].status & 0x4000) != 0 &&
-              (g_summon_expired != 0)))) ||
-         (((*(char *)((long)vdi_ptsin + (short)pick + 0x100) != '\0' ||
-           ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_DEAD) !=
-            0)) || ((g_characters[g_party_slot_to_char[(short)pick]].status &
-                    ST_STONED) != 0))))) {
-    tries--;
-    if (tries == 0) {
+  while( true ) {
+    if ((((g_characters[g_party_slot_to_char[(short)pick]].status & ST_EMPTY) == 0
+         && ((pick != 0) ||
+            ((g_characters[g_party_slot_to_char[0]].status & 0x8000) == 0)))
+        && (((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0) ||
+           (g_summon_expired == 0)))
+        && ((((char (*)[0x100])vdi_ptsin)[1][(short)pick] == '\0'
+         && ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_DEAD) == 0))
+        && ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_STONED) == 0))) {
+      return pick;
+    }
+    if (--tries == 0) {
       return 1;
     }
     pick++;
-    if ((6 < (short)pick) || ((mask < 4 && (3 < (short)pick)))) {
+    if ((short)pick > 6) {
+      pick = 0;
+    }
+    else if ((mask <= 3) && ((short)pick > 3)) {
       pick = 0;
     }
   }
-  return pick;
 }
 
 
@@ -3879,42 +3882,37 @@ void nop_func2()
 
 BOOL16 doppleganger_joins_party()
 {
-  BOOL16 joined;
-  short slot;
   short i;
+  short slot;
   
   i = 1;
-  while ((i < 7 && ((g_characters[g_party_slot_to_char[i]].status & ST_EMPTY) == 0)))
+  while ((i <= 6 && ((g_characters[g_party_slot_to_char[i]].status & ST_EMPTY) == 0)))
   {
     i++;
   }
-  if (i < 7) {
-    do {
-      slot = pick_random_party_target();
-    } while (slot == 0);
-    memcpy((byte *)(g_characters + g_party_slot_to_char[slot]),
-           (byte *)(g_characters + g_party_slot_to_char[i]),100);
-    memcpy((byte *)g_cast_rows[g_party_slot_to_char[slot]].pText,
-           (byte *)g_cast_rows[g_party_slot_to_char[i]].pText,0x24);
+  if (6 < i) {
+    return FALSE;
+  }
+  do {
+  } while ((slot = pick_random_party_target()) == 0);
+  memcpy((byte *)(g_characters + g_party_slot_to_char[slot]),
+         (byte *)(g_characters + g_party_slot_to_char[i]),100);
+  memcpy((byte *)g_cast_rows[g_party_slot_to_char[slot]].pText,
+         (byte *)g_cast_rows[g_party_slot_to_char[i]].pText,0x24);
                     /* long Random(void)   [XBIOS $11] */
-    if (((Random()) & 1) == 0) {
-      g_characters[g_party_slot_to_char[i]].wIsDoppleganger = 1;
-    }
-    else {
-      g_characters[g_party_slot_to_char[slot]].wIsDoppleganger = 1;
-      i = slot;
-    }
-    g_characters[g_party_slot_to_char[i]].wIsHostile = 1;
-    g_monster_group_count[g_attacker_group] = 0;
-    print_string("A Doppleganger jumps into your party!\n\n");
-    redraw_status_area();
-    restore_scroll_speed();
-    joined = TRUE;
+  if ((Random() & 1) != 0) {
+    g_characters[g_party_slot_to_char[slot]].wIsDoppleganger = 1;
+    g_characters[g_party_slot_to_char[slot]].wIsHostile = 1;
   }
   else {
-    joined = FALSE;
+    g_characters[g_party_slot_to_char[i]].wIsDoppleganger = 1;
+    g_characters[g_party_slot_to_char[i]].wIsHostile = 1;
   }
-  return joined;
+  g_monster_group_count[g_attacker_group] = 0;
+  print_string("A Doppleganger jumps into your party!\n\n");
+  redraw_status_area();
+  restore_scroll_speed();
+  return TRUE;
 }
 
 
