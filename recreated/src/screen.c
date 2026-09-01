@@ -932,14 +932,17 @@ void print_string(char *s)
 void wrap_text(char *str)
 
 {
-  short x;
-  ushort limit;
   short i;
-  char ch;
+  ushort limit;
+  short x;
+  char plain;
   
-  ch = *str;
-  if (ch == '~') {
+  if (*str == '~') {
     str++;
+    plain = 0;
+  }
+  else {
+    plain = 1;
   }
   x = 0;
   limit = 20 - (short)(g_text_x + 4) / 6;
@@ -952,7 +955,7 @@ void wrap_text(char *str)
       else {
         for (; (str[i] != ' ' && (i != 0)); i--) {
         }
-        for (str = str + i; *str == ' '; str++) {
+        for (str += i; *str == ' '; str++) {
         }
       }
       g_wrap_line[i] = 0;
@@ -964,20 +967,17 @@ void wrap_text(char *str)
     }
     else {
       g_wrap_line[i] = str[i];
-      x = (g_font_offsets[(ushort)((byte)str[i] - 0x1f)] -
-                g_font_offsets[(ushort)((byte)str[i] - 0x20)]) + -5 + x;
-      limit = 20 - (short)(x + g_text_x + 4) / 6;
+      x += g_font_offsets[(ushort)(((byte *)str)[i] - 0x1f)] -
+                g_font_offsets[(ushort)(((byte *)str)[i] - 0x20)] + 0xfffb;
+      limit = 20 - (short)(g_text_x + x + 4) / 6;
       i++;
     }
   }
   g_wrap_line[i] = 0;
-  if (((((((ushort)(g_text_col + i) < limit) || (i == 0)) || (ch == '~')) ||
-       ((i = i + -1, g_wrap_line[i] == ' ' || (g_wrap_line[i] == '.')))) ||
-      ((g_wrap_line[i] == ',' || ((g_wrap_line[i] == '!' || (g_wrap_line[i] == '?')))))) ||
-     (g_wrap_line[i] == '<')) {
-    i = 0;
-  }
-  else {
+  if (((limit <= (ushort)(g_text_col + i)) && (i != 0)) && (plain != 0) &&
+      ((i--, g_wrap_line[i] != ' ')) && (g_wrap_line[i] != '.') &&
+      (g_wrap_line[i] != ',') && (g_wrap_line[i] != '!') &&
+      (g_wrap_line[i] != '?') && (g_wrap_line[i] != '<')) {
     for (; (str[i] != ' ' && (i != 0)); i--) {
     }
     if (i != 0) {
@@ -989,6 +989,9 @@ void wrap_text(char *str)
       i++;
     }
     newline();
+  }
+  else {
+    i = 0;
   }
   draw_text_at_cursor(g_wrap_line + i);
 }
