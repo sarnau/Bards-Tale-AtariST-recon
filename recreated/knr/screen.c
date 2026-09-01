@@ -326,8 +326,8 @@ LAB_0001cecc:
 
 void party_needs_sp_restore()
 {
-  register short n;
   register short slot;
+  register short n;
   
   n = 0;
   for (slot = 1; slot < 7; slot++) {
@@ -335,8 +335,7 @@ void party_needs_sp_restore()
          (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
        (g_characters[g_party_slot_to_char[slot]].wSp !=
         g_characters[g_party_slot_to_char[slot]].wSp_max)) {
-      g_characters[g_party_slot_to_char[slot]].wSp =
-           g_characters[g_party_slot_to_char[slot]].wSp + 1;
+      g_characters[g_party_slot_to_char[slot]].wSp += 1;
       n++;
     }
   }

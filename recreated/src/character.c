@@ -2261,7 +2261,6 @@ void add_gold(short party_slot,long amount)
 void play_you_sample(void)
 
 {
-  BT_PANEL panel;
   char cmd_pause [2];
   char cmd_resume [2];
   short k;
@@ -2272,9 +2271,8 @@ void play_you_sample(void)
   if (g_sound_enabled) {
     g_pDigi_sample = g_pYou_sample;
     j = PANEL_LIGHT;
-    while (panel = j, (short)j < 5) {
-      j += PANEL_LEVITATION;
-      redraw_panel(panel);
+    while ((short)j < 5) {
+      redraw_panel(j++);
     }
     mouse_visibility(FALSE);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */

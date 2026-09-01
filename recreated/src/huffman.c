@@ -228,23 +228,16 @@ byte huffman_read_byte(void)
 HUFF_NODE * huffman_alloc_node(void)
 
 {
-  long a;
   HUFF_NODE *pNode;
-  ulong off;
   
-  a = g_huff_node_count;
-  if (g_huff_node_count < 0x300) {
-    g_huff_node_count++;
-    off = a * 10;
-    pNode = (HUFF_NODE *)((long)&g_huff_nodes[0].pLeft + off);
-    *(uint *)((long)&g_huff_nodes[0].pRight + off) = 0;
-    pNode->pLeft = (void *)0x0;
-  }
-  else {
-    print_string("\nout of nodes for Huffman");
                     /* long Cconin(void)   [GEMDOS $01] */
+  if (0x300 <= g_huff_node_count) {
+    print_string("\nout of nodes for Huffman");
     Cconin();
-    pNode = (HUFF_NODE *)0x0;
+    return (HUFF_NODE *)0x0;
   }
+  pNode = &g_huff_nodes[g_huff_node_count++];
+  pNode->pRight = (void *)0x0;
+  pNode->pLeft = (void *)0x0;
   return pNode;
 }

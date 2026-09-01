@@ -143,7 +143,6 @@ void draw_icon_row(void)
 
 {
   short n;
-  short i;
   byte *dest;
   short len;
   
@@ -151,16 +150,15 @@ void draw_icon_row(void)
   n = 0;
   while( true ) {
     huffman_decompress(&len,2);
-    if (len < 1) break;
+    if (len <= 0) break;
     huffman_decompress(dest,(long)len);
-    g_anim_base[n] = dest;
-    dest += (len / 2) * 2;
-    n++;
+    g_anim_base[n++] = dest;
+    dest += (long)(len / 2) * 2;
   }
   g_anim_count = n;
-  for (i = 0; i < g_anim_count; i++) {
-    g_anim_frames[i] = 0;
-    g_anim_pos[i] = g_anim_base[i];
+  for (n = 0; n < g_anim_count; n++) {
+    g_anim_frames[n] = 0;
+    g_anim_pos[n] = g_anim_base[n];
   }
 }
 

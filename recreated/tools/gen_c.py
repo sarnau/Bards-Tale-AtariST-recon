@@ -4265,6 +4265,163 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  long a;
+  HUFF_NODE *pNode;
+  ulong off;
+  
+  a = g_huff_node_count;
+  if (g_huff_node_count < 0x300) {
+    g_huff_node_count++;
+    off = a * 10;
+    pNode = (HUFF_NODE *)((long)&g_huff_nodes[0].pLeft + off);
+    *(uint *)((long)&g_huff_nodes[0].pRight + off) = 0;
+    pNode->pLeft = (void *)0x0;
+  }
+  else {
+    print_string("\\nout of nodes for Huffman");
+                    /* long Cconin(void)   [GEMDOS $01] */
+    Cconin();
+    pNode = (HUFF_NODE *)0x0;
+  }
+  return pNode;
+}""",
+     """  HUFF_NODE *pNode;
+  
+                    /* long Cconin(void)   [GEMDOS $01] */
+  if (0x300 <= g_huff_node_count) {
+    print_string("\\nout of nodes for Huffman");
+    Cconin();
+    return (HUFF_NODE *)0x0;
+  }
+  pNode = &g_huff_nodes[g_huff_node_count++];
+  pNode->pRight = (void *)0x0;
+  pNode->pLeft = (void *)0x0;
+  return pNode;
+}"""),
+    ("""  ushort *pLevel;
+  
+  if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_CONJURER) {
+    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 1;
+  }
+  else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_MAGICIAN) {
+    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 2;
+  }
+  else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_SORCERER) {
+    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level;
+  }
+  else {
+    if (g_characters[g_party_slot_to_char[party_slot]].cls != CLASS_WIZARD) {
+      return;
+    }
+    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 3;
+  }
+  *pLevel = *pLevel + 1;
+}""",
+     """  if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_CONJURER) {
+    g_characters[g_party_slot_to_char[party_slot]].pSpell_level[1]++;
+  }
+  else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_MAGICIAN) {
+    g_characters[g_party_slot_to_char[party_slot]].pSpell_level[2]++;
+  }
+  else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_SORCERER) {
+    g_characters[g_party_slot_to_char[party_slot]].pSpell_level[0]++;
+  }
+  else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_WIZARD) {
+    g_characters[g_party_slot_to_char[party_slot]].pSpell_level[3]++;
+  }
+}"""),
+    ("""      g_characters[g_party_slot_to_char[slot]].wSp =
+           g_characters[g_party_slot_to_char[slot]].wSp + 1;
+      n++;""",
+     """      g_characters[g_party_slot_to_char[slot]].wSp += 1;
+      n++;"""),
+    ("""  byte min;
+  short value;
+  
+  min = (&g_race_attr_min[race].bSt)[attrib];
+  value = roll_dice(7,2,1);
+  value += (char)min;
+  if (0x12 < value) {""",
+     """  char min;
+  short value;
+  
+  min = ((char (*)[5])g_race_attr_min)[race][attrib];
+  value = roll_dice(7,2,1) + min;
+  if (0x12 < value) {"""),
+    ("""  long rand;
+  ushort type;
+  
+  type = g_monster_group_type[(short)(monster & 0x7f)];
+  if (type == 0) {
+    type = 0x20;
+  }
+                    /* long Random(void)   [XBIOS $11] */
+  rand = Random();
+  return ((ushort)rand & 7) + ((short)type >> 3);
+}""",
+     """  short type;
+  
+  monster &= 0x7f;
+  type = g_monster_group_type[(short)monster];
+  if (type == 0) {
+    type = 0x20;
+  }
+  type = type >> 3;
+                    /* long Random(void)   [XBIOS $11] */
+  type += Random() & 7;
+  return type;
+}"""),
+    ("""  gate = 0;
+  while ((gate < 0x15 &&
+         ((mirror_row != (char)g_gate_id[gate] ||
+          (col != (char)g_gate_id[(short)(gate + 1)]))))) {
+    gate += 2;
+  }
+  if (0x14 < gate) {
+    gate = 0;
+  }
+  gate = gate >> 1;
+  if (g_city_facing != (short)(char)g_gate_facing[gate]) {""",
+     """  gate = 0;
+  while ((gate < 0x15 &&
+         ((mirror_row != ((char *)g_gate_id)[gate] ||
+          (col != ((char *)g_gate_id)[(short)(gate + 1)]))))) {
+    gate += 2;
+  }
+  if (0x15 <= gate) {
+    gate = 0;
+  }
+  gate >>= 1;
+  if (g_city_facing != ((char *)g_gate_facing)[gate]) {"""),
+    ("""    huffman_decompress(&len,2);
+    if (len < 1) break;""",
+     """    huffman_decompress(&len,2);
+    if (len <= 0) break;"""),
+    ("""    g_anim_base[n] = dest;
+    dest += (len / 2) * 2;
+    n++;""",
+     """    g_anim_base[n++] = dest;
+    dest += (long)(len / 2) * 2;"""),
+    ("""  BT_PANEL panel;
+  char cmd_pause [2];
+  char cmd_resume [2];
+  short k;
+  BT_PANEL j;
+""",
+     """  char cmd_pause [2];
+  char cmd_resume [2];
+  short k;
+  BT_PANEL j;
+"""),
+    ("""    j = PANEL_LIGHT;
+    while (panel = j, (short)j < 5) {
+      j += PANEL_LEVITATION;
+      redraw_panel(panel);
+    }""",
+     """    j = PANEL_LIGHT;
+    while ((short)j < 5) {
+      redraw_panel(j++);
+    }"""),
     ("""  short at;
   char *pSrc;
   
@@ -5981,6 +6138,8 @@ def step_operators(text):
 # checked for interleaving before it is applied, so a pair whose live ranges
 # overlap fails the build rather than quietly becoming wrong C.
 LOCAL_MERGE = {
+    # D7 counts the icons while they decompress and again while they reset.
+    "void draw_icon_row(void)": (("i", "n"),),
     # One word at -0x2 is both the panel counter and what the city and
     # dungeon loops hand back; the panels are done before the first call.
     "void game_main_loop(void)": (("i", "action"),),
@@ -10073,6 +10232,13 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # The counters lead, the two keyboard commands trail, resume above pause.
+    "play_you_sample": ("j", "k", "cmd_resume", "cmd_pause"),
+    # The section length is the one framed word; the counter and the walker
+    # live in D7 and A5.
+    "draw_icon_row": ("len", "n", "i", "dest"),
+    # The slot walks in D7, the count in D6.
+    "party_needs_sp_restore": ("slot", "n"),
     # The screen pointer leads the frame, the palette and its counter trail.
     "load_compressed_image": ("img", "res", "palette", "i"),
     # Both tower entries frame the key at -0x2 and the menu row below it.

@@ -567,12 +567,11 @@ LAB_0001b0ae:
 short roll_attribute(short race,short attrib)
 
 {
-  byte min;
+  char min;
   short value;
   
-  min = (&g_race_attr_min[race].bSt)[attrib];
-  value = roll_dice(7,2,1);
-  value += (char)min;
+  min = ((char (*)[5])g_race_attr_min)[race][attrib];
+  value = roll_dice(7,2,1) + min;
   if (0x12 < value) {
     value = 0x12;
   }

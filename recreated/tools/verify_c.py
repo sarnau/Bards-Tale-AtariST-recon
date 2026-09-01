@@ -116,6 +116,8 @@ def norm_mwc(line):
         return "movem " + "/".join(sorted(mask_regs(int(m.group(1))).split("/"))) if m else "movem ?"
     rest = regs(rest)
     rest = re.sub(r"\$(-?\d+)", r"#\1", rest)
+    if op in ("asr", "asl", "lsr", "lsl", "asr.w", "asl.w", "lsr.w", "lsl.w", "ror", "rol", "ror.w", "rol.w"):
+        rest = re.sub(r"^#1,\s*(-?\d+\(a[0-7]\))$", r"\1", rest.strip())
     rest = re.sub(r"\$0x([0-9a-f]+)", lambda m: "#%d" % int(m.group(1), 16), rest)
     if op.endswith(".b"):
         rest = re.sub(r"#(-?\d+)",

@@ -2228,20 +2228,18 @@ register long amount;
 
 void play_you_sample()
 {
-  BT_PANEL panel;
-  char cmd_pause [2];
-  char cmd_resume [2];
-  short k;
   BT_PANEL j;
+  short k;
+  char cmd_resume [2];
+  char cmd_pause [2];
   
   cmd_resume[0] = 0x13;
   cmd_pause[0] = 0x11;
   if (g_sound_enabled) {
     g_pDigi_sample = g_pYou_sample;
     j = PANEL_LIGHT;
-    while (panel = j, (short)j < 5) {
-      j += PANEL_LEVITATION;
-      redraw_panel(panel);
+    while ((short)j < 5) {
+      redraw_panel(j++);
     }
     mouse_visibility(FALSE);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */

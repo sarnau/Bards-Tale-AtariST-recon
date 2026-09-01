@@ -137,25 +137,23 @@ short pic;
 
 void draw_icon_row()
 {
-  register short n;
-  short i;
-  register byte *dest;
   short len;
+  register short n;
+  register byte *dest;
   
   dest = g_pPanel_icons;
   n = 0;
   while( true ) {
     huffman_decompress(&len,(long)2);
-    if (len < 1) break;
+    if (len <= 0) break;
     huffman_decompress(dest,(long)len);
-    g_anim_base[n] = dest;
-    dest += (len / 2) * 2;
-    n++;
+    g_anim_base[n++] = dest;
+    dest += (long)(len / 2) * 2;
   }
   g_anim_count = n;
-  for (i = 0; i < g_anim_count; i++) {
-    g_anim_frames[i] = 0;
-    g_anim_pos[i] = g_anim_base[i];
+  for (n = 0; n < g_anim_count; n++) {
+    g_anim_frames[n] = 0;
+    g_anim_pos[n] = g_anim_base[n];
   }
 }
 

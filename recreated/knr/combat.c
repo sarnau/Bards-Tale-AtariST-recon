@@ -1989,14 +1989,17 @@ short resolve_hit_check()
 short roll_monster_initiative(monster)
 ushort monster;
 {
-  ushort type;
+  short type;
   
-  type = g_monster_group_type[(short)(monster & 0x7f)];
+  monster &= 0x7f;
+  type = g_monster_group_type[(short)monster];
   if (type == 0) {
     type = 0x20;
   }
+  type = type >> 3;
                     /* long Random(void)   [XBIOS $11] */
-  return ((ushort)(Random()) & 7) + ((short)type >> 3);
+  type += Random() & 7;
+  return type;
 }
 
 

@@ -352,8 +352,7 @@ void party_needs_sp_restore(void)
          (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
        (g_characters[g_party_slot_to_char[slot]].wSp !=
         g_characters[g_party_slot_to_char[slot]].wSp_max)) {
-      g_characters[g_party_slot_to_char[slot]].wSp =
-           g_characters[g_party_slot_to_char[slot]].wSp + 1;
+      g_characters[g_party_slot_to_char[slot]].wSp += 1;
       n++;
     }
   }

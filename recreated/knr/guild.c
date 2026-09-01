@@ -558,12 +558,9 @@ short roll_attribute(race, attrib)
 short race;
 short attrib;
 {
-  byte min;
   short value;
   
-  min = (&g_race_attr_min[race].bSt)[attrib];
-  value = roll_dice(7,2,1);
-  value += (char)min;
+  value = roll_dice(7,2,1) + (((char (*)[5])g_race_attr_min)[race][attrib]);
   if (0x12 < value) {
     value = 0x12;
   }

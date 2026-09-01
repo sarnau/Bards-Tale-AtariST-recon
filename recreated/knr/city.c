@@ -1273,15 +1273,15 @@ short col;
   
   gate = 0;
   while ((gate < 0x15 &&
-         ((mirror_row != (char)g_gate_id[gate] ||
-          (col != (char)g_gate_id[(short)(gate + 1)]))))) {
+         ((mirror_row != ((char *)g_gate_id)[gate] ||
+          (col != ((char *)g_gate_id)[(short)(gate + 1)]))))) {
     gate += 2;
   }
-  if (0x14 < gate) {
+  if (0x15 <= gate) {
     gate = 0;
   }
-  gate = gate >> 1;
-  if (g_city_facing != (short)(char)g_gate_facing[gate]) {
+  gate >>= 1;
+  if (g_city_facing != ((char *)g_gate_facing)[gate]) {
     load_bpics(BPIC_GUARDED_GATE);
     apply_time_of_day_color();
     print_string("\nYou stand before a gate, which is guarded by ");
@@ -2386,22 +2386,16 @@ void show_title()
 void learn_next_spell_level(party_slot)
 short party_slot;
 {
-  ushort *pLevel;
-  
   if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_CONJURER) {
-    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 1;
+    g_characters[g_party_slot_to_char[party_slot]].pSpell_level[1]++;
   }
   else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_MAGICIAN) {
-    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 2;
+    g_characters[g_party_slot_to_char[party_slot]].pSpell_level[2]++;
   }
   else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_SORCERER) {
-    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level;
+    g_characters[g_party_slot_to_char[party_slot]].pSpell_level[0]++;
   }
-  else {
-    if (g_characters[g_party_slot_to_char[party_slot]].cls != CLASS_WIZARD) {
-      return;
-    }
-    pLevel = g_characters[g_party_slot_to_char[party_slot]].pSpell_level + 3;
+  else if (g_characters[g_party_slot_to_char[party_slot]].cls == CLASS_WIZARD) {
+    g_characters[g_party_slot_to_char[party_slot]].pSpell_level[3]++;
   }
-  *pLevel = *pLevel + 1;
 }
