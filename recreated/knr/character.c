@@ -1230,38 +1230,39 @@ ulong magic_class;
 
 BOOL16 prompt_spell_code()
 {
-  char *s;
+
   
   clear_requester();
   print_string("\nSpell to cast:\n");
-  if ((prompt_name_input()) == 4) {
-    if ((lookup_spell_by_code()) == FALSE) {
-      s = "No spell by that name.";
-    }
-    else {
-      if (((((g_magic_class == 0) &&
-            (g_bSpell_level_req <=
-             g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-             pSpell_level[0])) ||
-           ((g_magic_class == 1 &&
-            (g_bSpell_level_req <=
-             g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-             pSpell_level[1])))) ||
-          ((g_magic_class == 2 &&
-           (g_bSpell_level_req <=
-            g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-            pSpell_level[2])))) ||
-         ((g_magic_class == 3 &&
-          (g_bSpell_level_req <=
-           g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-           pSpell_level[3])))) {
-        return TRUE;
-      }
-      s = "You don\'t know this spell";
-    }
-    print_line_delay(s);
+  if (prompt_name_input() != 4) {
+    return FALSE;
   }
+  if (lookup_spell_by_code() == FALSE) {
+    print_line_delay("No spell by that name.");
+    return FALSE;
+  }
+  if (((((g_magic_class == 0) &&
+        (g_bSpell_level_req <=
+         g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+         pSpell_level[0])) ||
+       ((g_magic_class == 1 &&
+        (g_bSpell_level_req <=
+         g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+         pSpell_level[1])))) ||
+      ((g_magic_class == 2 &&
+       (g_bSpell_level_req <=
+        g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+        pSpell_level[2])))) ||
+     ((g_magic_class == 3 &&
+      (g_bSpell_level_req <=
+       g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+       pSpell_level[3])))) {
+    goto knows;
+  }
+  print_line_delay("You don\'t know this spell");
   return FALSE;
+knows:
+  return TRUE;
 }
 
 
@@ -1542,7 +1543,6 @@ void reorder_marching_order()
 short bard_choose_tune()
 {
   BT_INPUT key;
-  short tune;
   
   clear_requester();
   print_string("Play tune #\n");
@@ -1558,18 +1558,13 @@ short bard_choose_tune()
   set_valid_choices(2,7);
   key = wait_for_input();
   clear_valid_choices();
-  if (((short)key < 0x31) || (0x36 < (short)key)) {
-    if (((short)key < 0x110) || (0x115 < (short)key)) {
-      tune = -1;
-    }
-    else {
-      tune = key - INPUT_MENU_3;
-    }
-  }
-  else {
-    tune = key - INPUT_PARTY_1;
-  }
-  return tune;
+  if (((short)key < 0x31) || (0x36 < (short)key)) goto menu_keys;
+  return (short)key - INPUT_PARTY_1;
+no_tune:
+  return -1;
+menu_keys:
+  if (((short)key < 0x110) || (0x115 < (short)key)) goto no_tune;
+  return (short)key - INPUT_MENU_3;
 }
 
 

@@ -2323,48 +2323,48 @@ WHOLE = {
     wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    if (((&g_view_cells[0])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
-      (&g_view_cells[0])[depth * 7] = wall;
+    if ((((char (*)[7])&g_view_cells[0])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
+      ((char (*)[7])&g_view_cells[0])[depth][0] = wall;
     }
     wall = get_wall_type_flagged(row,col,shift_ahead);
     wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    if (((&g_view_cells[1])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
-      (&g_view_cells[1])[depth * 7] = wall;
+    if ((((char (*)[7])&g_view_cells[1])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
+      ((char (*)[7])&g_view_cells[1])[depth][0] = wall;
     }
     wall = get_wall_type_flagged(row,col,shift_ahead);
     wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    if (((&g_view_cells[2])[depth * 7] = get_wall_type(row,col,shift_left)) == 0) {
-      (&g_view_cells[2])[depth * 7] = wall;
+    if ((((char (*)[7])&g_view_cells[2])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
+      ((char (*)[7])&g_view_cells[2])[depth][0] = wall;
     }
-    (&g_view_cells[3])[depth * 7] = get_wall_type(row,col,shift_ahead) |
+    ((char (*)[7])&g_view_cells[3])[depth][0] = get_wall_type(row,col,shift_ahead) |
          get_maze_cell(row,col) & 0x60;
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    (&g_view_cells[4])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+    ((char (*)[7])&g_view_cells[4])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
          get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      (&g_view_cells[4])[depth * 7] = wall;
+      ((char (*)[7])&g_view_cells[4])[depth][0] = wall;
     }
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    (&g_view_cells[5])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+    ((char (*)[7])&g_view_cells[5])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
          get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      (&g_view_cells[5])[depth * 7] = wall;
+      ((char (*)[7])&g_view_cells[5])[depth][0] = wall;
     }
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    (&g_view_cells[6])[depth * 7] = get_wall_type_flagged(row,col,shift_ahead) |
+    ((char (*)[7])&g_view_cells[6])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
          get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      (&g_view_cells[6])[depth * 7] = wall;
+      ((char (*)[7])&g_view_cells[6])[depth][0] = wall;
     }
     row = wrap_maze_coord(row + dy * 3);
     col = wrap_maze_coord(col - dx * 3);
@@ -4263,6 +4263,193 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  short len;
+  BOOL16 found;
+  char *s;
+  
+  clear_requester();
+  print_string("\\nSpell to cast:\\n");
+  len = prompt_name_input();
+  if (len == 4) {
+    found = lookup_spell_by_code();
+    if (found == FALSE) {
+      s = "No spell by that name.";
+    }
+    else {
+      if (((((g_magic_class == 0) &&
+            (g_bSpell_level_req <=
+             g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+             pSpell_level[0])) ||
+           ((g_magic_class == 1 &&
+            (g_bSpell_level_req <=
+             g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+             pSpell_level[1])))) ||
+          ((g_magic_class == 2 &&
+           (g_bSpell_level_req <=
+            g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+            pSpell_level[2])))) ||
+         ((g_magic_class == 3 &&
+          (g_bSpell_level_req <=
+           g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+           pSpell_level[3])))) {
+        return TRUE;
+      }
+      s = "You don\\'t know this spell";
+    }
+    print_line_delay(s);
+  }
+  return FALSE;
+}""",
+     """
+  
+  clear_requester();
+  print_string("\\nSpell to cast:\\n");
+  if (prompt_name_input() != 4) {
+    return FALSE;
+  }
+  if (lookup_spell_by_code() == FALSE) {
+    print_line_delay("No spell by that name.");
+    return FALSE;
+  }
+  if (((((g_magic_class == 0) &&
+        (g_bSpell_level_req <=
+         g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+         pSpell_level[0])) ||
+       ((g_magic_class == 1 &&
+        (g_bSpell_level_req <=
+         g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+         pSpell_level[1])))) ||
+      ((g_magic_class == 2 &&
+       (g_bSpell_level_req <=
+        g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+        pSpell_level[2])))) ||
+     ((g_magic_class == 3 &&
+      (g_bSpell_level_req <=
+       g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+       pSpell_level[3])))) {
+    goto knows;
+  }
+  print_line_delay("You don\\'t know this spell");
+  return FALSE;
+knows:
+  return TRUE;
+}"""),
+    ("""    match = strcmp(g_pInput_text,"TARJAN");
+    if ((short)match == 0) {
+                    /* The password is TARJAN -- the name of the game's own final enemy, which the
+                       priest immediately tells you not to say so loudly.  Sets g_dungeon_number 1
+                       and PICSET_MAD_GOD and returns TRUE, which city_building_dispatch turns into
+                       3: leave the city for the catacombs. */
+      print_line_delay(
+                      "\\n\\"Speak not the name of the High One so loudly, lest he awaken,\\" the priest says. \\"Enter the catacombs, believer.\\""
+                      );
+      g_dungeon_number = 1;
+      g_picture_set = PICSET_MAD_GOD;
+      return TRUE;
+    }
+                    /* Any other answer: "Quit thy babbling," a six-tick delay, and back to the
+                       prompt.  Unlimited attempts, no penalty. */
+    print_string("\\n\\"Quit thy babbling,\\" the priest says.");
+    scroll_delay(6);
+  } while( true );
+}""",
+     """    match = strcmp(g_pInput_text,"TARJAN");
+    if ((short)match == 0) goto believer;
+                    /* Any other answer: "Quit thy babbling," a six-tick delay, and back to the
+                       prompt.  Unlimited attempts, no penalty. */
+    print_string("\\n\\"Quit thy babbling,\\" the priest says.");
+    scroll_delay(6);
+  } while( true );
+believer:
+                  /* The password is TARJAN -- the name of the game's own final enemy, which the
+                     priest immediately tells you not to say so loudly.  Sets g_dungeon_number 1
+                     and PICSET_MAD_GOD and returns TRUE, which city_building_dispatch turns into
+                     3: leave the city for the catacombs. */
+    print_line_delay(
+                    "\\n\\"Speak not the name of the High One so loudly, lest he awaken,\\" the priest says. \\"Enter the catacombs, believer.\\""
+                    );
+    g_dungeon_number = 1;
+    g_picture_set = PICSET_MAD_GOD;
+  return TRUE;
+}"""),
+    ("""  found = find_party_member_by_name(a1->pName);
+  if ((short)found == 0) {
+    if (a1->type == DIRENT_CHARACTER) {
+      load_member_from_disk(a1->pName,6);
+    }
+    else {
+      load_party_roster(a1);
+    }
+  }
+  else {
+    clear_requester();
+    print_string("\\n\\nThat member is already in the party.");
+    prompt_continue2(1);
+  }""",
+     """  found = find_party_member_by_name(a1->pName);
+  if ((short)found != 0) {
+    clear_requester();
+    print_string("\\n\\nThat member is already in the party.");
+    prompt_continue2(1);
+  }
+  else if (a1->type == DIRENT_CHARACTER) {
+    load_member_from_disk(a1->pName,6);
+  }
+  else {
+    load_party_roster(a1);
+  }"""),
+    ("""    if (g_city_facing != 1) {
+      sample_city_view(1,0,0,-1);""",
+     """    if (g_city_facing == 1) {
+      sample_city_view(-1,0,0,1);
+    }
+    else {
+      sample_city_view(1,0,0,-1);"""),
+    ("""      clear_city_view_row(2);
+      return;
+    }
+    sample_city_view(-1,0,0,1);
+  }""",
+     """      clear_city_view_row(2);
+      return;
+    }
+  }"""),
+    ("""  BT_INPUT key;
+  short tune;
+""",
+     """  BT_INPUT key;
+"""),
+    ("""  if (((short)key < 0x31) || (0x36 < (short)key)) {
+    if (((short)key < 0x110) || (0x115 < (short)key)) {
+      tune = -1;
+    }
+    else {
+      tune = key - INPUT_MENU_3;
+    }
+  }
+  else {
+    tune = key - INPUT_PARTY_1;
+  }
+  return tune;
+}""",
+     """  if (((short)key < 0x31) || (0x36 < (short)key)) goto menu_keys;
+  return (short)key - INPUT_PARTY_1;
+no_tune:
+  return -1;
+menu_keys:
+  if (((short)key < 0x110) || (0x115 < (short)key)) goto no_tune;
+  return (short)key - INPUT_MENU_3;
+}"""),
+    ("""        if ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status &
+            ST_EMPTY) == 0) {
+          view_character(key - 0x30);
+          goto mad_god_redraw;
+        }""",
+     """        if ((g_characters[g_party_slot_to_char[(short)key - 0x30]].status &
+            ST_EMPTY) == 0) {
+          view_character((short)key - 0x30);
+          goto mad_god_redraw;
+        }"""),
     ("""  short chosen;
   short i;
   

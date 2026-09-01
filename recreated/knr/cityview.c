@@ -239,7 +239,10 @@ void build_city_view()
       g_city_view[4][2] = 4;
       return;
     }
-    if (g_city_facing != 1) {
+    if (g_city_facing == 1) {
+      sample_city_view(-1,0,0,1);
+    }
+    else {
       sample_city_view(1,0,0,-1);
       if (g_city_row != 14) {
         return;
@@ -258,7 +261,6 @@ void build_city_view()
       clear_city_view_row(2);
       return;
     }
-    sample_city_view(-1,0,0,1);
   }
 }
 

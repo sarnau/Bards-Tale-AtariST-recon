@@ -1642,9 +1642,9 @@ mad_god_redraw:
         g_fMember_prompt = FALSE;
         clear_valid_choices();
         if (((short)key < 0x31) || (0x36 < (short)key)) break;
-        if ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status &
+        if ((g_characters[g_party_slot_to_char[(short)key - 0x30]].status &
             ST_EMPTY) == 0) {
-          view_character(key - 0x30);
+          view_character((short)key - 0x30);
           goto mad_god_redraw;
         }
       }
@@ -1660,23 +1660,23 @@ mad_god_redraw:
                 "\nOnly those who know the name of the Mad One are welcome.\nWhat wilt thou say?\n\n"
                 );
     prompt_name_input();
-    if ((short)(strcmp(g_pInput_text,"TARJAN")) == 0) {
-                    /* The password is TARJAN -- the name of the game's own final enemy, which the
-                       priest immediately tells you not to say so loudly.  Sets g_dungeon_number 1
-                       and PICSET_MAD_GOD and returns TRUE, which city_building_dispatch turns into
-                       3: leave the city for the catacombs. */
-      print_line_delay(
-                      "\n\"Speak not the name of the High One so loudly, lest he awaken,\" the priest says. \"Enter the catacombs, believer.\""
-                      );
-      g_dungeon_number = 1;
-      g_picture_set = PICSET_MAD_GOD;
-      return TRUE;
-    }
+    if ((short)(strcmp(g_pInput_text,"TARJAN")) == 0) goto believer;
                     /* Any other answer: "Quit thy babbling," a six-tick delay, and back to the
                        prompt.  Unlimited attempts, no penalty. */
     print_string("\n\"Quit thy babbling,\" the priest says.");
     scroll_delay(6);
   } while( true );
+believer:
+                  /* The password is TARJAN -- the name of the game's own final enemy, which the
+                     priest immediately tells you not to say so loudly.  Sets g_dungeon_number 1
+                     and PICSET_MAD_GOD and returns TRUE, which city_building_dispatch turns into
+                     3: leave the city for the catacombs. */
+    print_line_delay(
+                    "\n\"Speak not the name of the High One so loudly, lest he awaken,\" the priest says. \"Enter the catacombs, believer.\""
+                    );
+    g_dungeon_number = 1;
+    g_picture_set = PICSET_MAD_GOD;
+  return TRUE;
 }
 
 

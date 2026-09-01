@@ -225,18 +225,16 @@ void add_dir_entry_to_party(BT_DIRENT *a1)
   uint found;
   
   found = find_party_member_by_name(a1->pName);
-  if ((short)found == 0) {
-    if (a1->type == DIRENT_CHARACTER) {
-      load_member_from_disk(a1->pName,6);
-    }
-    else {
-      load_party_roster(a1);
-    }
-  }
-  else {
+  if ((short)found != 0) {
     clear_requester();
     print_string("\n\nThat member is already in the party.");
     prompt_continue2(1);
+  }
+  else if (a1->type == DIRENT_CHARACTER) {
+    load_member_from_disk(a1->pName,6);
+  }
+  else {
+    load_party_roster(a1);
   }
 }
 

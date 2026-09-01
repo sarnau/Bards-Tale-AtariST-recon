@@ -218,18 +218,16 @@ void add_dir_entry_to_party(a1)
 BT_DIRENT *a1;
 {
   
-  if ((short)(find_party_member_by_name(a1->pName)) == 0) {
-    if (a1->type == DIRENT_CHARACTER) {
-      load_member_from_disk(a1->pName,6);
-    }
-    else {
-      load_party_roster(a1);
-    }
-  }
-  else {
+  if ((short)(find_party_member_by_name(a1->pName)) != 0) {
     clear_requester();
     print_string("\n\nThat member is already in the party.");
     prompt_continue2(1);
+  }
+  else if (a1->type == DIRENT_CHARACTER) {
+    load_member_from_disk(a1->pName,6);
+  }
+  else {
+    load_party_roster(a1);
   }
 }
 
