@@ -1289,7 +1289,6 @@ BOOL16 iron_gate(row, col)
 short row;
 short col;
 {
-  char *pcMsg;
   short at;
   
                     /* Walks all six party members and all eight inventory slots looking for the
@@ -1305,6 +1304,7 @@ short col;
       for (at = 0; at < 8; at++) {
         if (g_characters[g_party_slot_to_char[g_current_actor]].pItems
             [at] == 0x8078) {
+open:
           return TRUE;
         }
       }
@@ -1314,35 +1314,24 @@ short col;
                        holds four (row, column) pairs -- (2,25), (4,27), (25,2), (27,4) -- and
                        g_iron_gate_facing, indexed by the pair number, the direction the party must
                        be facing: 3, 2, 0, 1. */
-  at = 0;
-  while( true ) {
-    if (7 < at) {
+  for (at = 0; at < 8; at += 2) {
+    if (((row == ((char *)g_iron_gate_pos)[at]) &&
+        (col == ((char *)g_iron_gate_pos)[at + 1])) &&
+       ((long)((char *)g_iron_gate_facing)[at >> 1] == g_city_facing)) goto open;
+  }
                     /* Draws the gate and says whose tower is beyond it -- "Kylearan's" for a row
                        below 11, "Mangar's" otherwise, which is exactly the split between the two
                        gate pairs at rows 2 and 4 and the two at rows 25 and 27.  Returns FALSE and
                        the party stays put. */
-      draw_picture_by_name("Iron Gate");
-      load_bpics(BPIC_IRON_GATE);
-      apply_time_of_day_color();
-      clear_requester();
-      print_string("\nYou stand before an iron gate, beyond which stands ");
-      if (row < 11) {
-        pcMsg = "Kylearan's";
-      }
-      else {
-        pcMsg = "Mangar's";
-      }
-      print_string(pcMsg);
-      print_string(" tower.");
-      prompt_continue();
-      return FALSE;
-    }
-    if (((row == (char)g_iron_gate_pos[at]) &&
-        (col == (char)g_iron_gate_pos[(short)(at + 1)])) &&
-       ((short)(char)g_iron_gate_facing[at >> 1] == g_city_facing)) break;
-    at += 2;
-  }
-  return TRUE;
+  draw_picture_by_name("Iron Gate");
+  load_bpics(BPIC_IRON_GATE);
+  apply_time_of_day_color();
+  clear_requester();
+  print_string("\nYou stand before an iron gate, beyond which stands ");
+  print_string((10 < row) ? "Mangar's" : "Kylearan's");
+  print_string(" tower.");
+  prompt_continue();
+  return FALSE;
 }
 
 

@@ -718,39 +718,35 @@ void load_compressed_image(short fhandle)
 void fade_palette_to(short *pal,short delay)
 
 {
-  ushort from;
-  ushort to;
-  short cur;
-  ushort mix;
-  short j;
   short i;
+  short j;
+  short mix;
+  short to;
   
   for (i = 0; i < 0x10; i++) {
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-    cur = Setcolor(i, -1);
-    g_palette_saved[i] = cur;
+    g_palette_saved[i] = Setcolor(i, -1);
   }
   for (i = 0; i < 8; i++) {
     for (j = 0; j < 0x10; j++) {
-      from = g_palette_saved[j];
-      mix = from & 0x777;
-      to = pal[j];
-      if ((from & 0x700) < (to & 0x700)) {
+      mix = g_palette_saved[j] & 0x777;
+      to = pal[j] & 0x777;
+      if ((mix & 0x700) - (to & 0x700) < 0) {
         mix += 0x100;
       }
-      else if ((to & 0x700) < (from & 0x700)) {
+      else if (0 < (mix & 0x700) - (to & 0x700)) {
         mix -= 0x100;
       }
-      if ((mix & 0x70) < (to & 0x70)) {
+      if ((mix & 0x70) - (to & 0x70) < 0) {
         mix += 0x10;
       }
-      else if ((to & 0x70) < (mix & 0x70)) {
+      else if (0 < (mix & 0x70) - (to & 0x70)) {
         mix -= 0x10;
       }
-      if ((mix & 7) < (to & 7)) {
+      if ((mix & 7) - (to & 7) < 0) {
         mix++;
       }
-      else if ((to & 7) < (mix & 7)) {
+      else if (0 < (mix & 7) - (to & 7)) {
         mix--;
       }
       g_palette_saved[j] = mix;
