@@ -47,15 +47,13 @@
 short main(short argc,char **argv,char **envp)
 
 {
-  short res;
-  char ikbd_cmd [2];
-  short fhandle;
   short i;
+  short fhandle;
+  char ikbd_cmd [2];
   
   ikbd_cmd[0] = 0x13;
                     /* void * Malloc(long amount)   [GEMDOS $48] */
-  g_pHeap_next = Malloc(186000);
-  if (g_pHeap_next == (void *)0x0) {
+  if ((g_pHeap_next = Malloc(186000)) == (void *)0x0) {
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
     Ikbdws(0, ikbd_cmd);
     clear_screen();
@@ -65,8 +63,7 @@ short main(short argc,char **argv,char **envp)
     } while( true );
   }
                     /* short Getrez(void)   [XBIOS $04] */
-  res = Getrez();
-  if (res != 0) {
+  if ((short)(Getrez()) != 0) {
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
     Ikbdws(0, ikbd_cmd);
     clear_screen();
@@ -81,10 +78,13 @@ short main(short argc,char **argv,char **envp)
   start_bard_song(TUNE_FALKENS_FURY,0x14);
   load_and_show_picture("cover");
   g_pHeap_base = g_pHeap_next;
-  g_pView_buf = (void *)((long)g_pHeap_next + 90000);
-  g_maze_data = (BT_MAZE *)((long)g_pHeap_next + 95320);
-  g_pChant_data = (void *)((long)g_pHeap_next + 97368);
-  *(long *)&g_pHeap_next += 124368;
+  *(long *)&g_pHeap_next += 90000;
+  g_pView_buf = g_pHeap_next;
+  *(long *)&g_pHeap_next += 5320;
+  g_maze_data = (BT_MAZE *)g_pHeap_next;
+  *(long *)&g_pHeap_next += 2048;
+  g_pChant_data = g_pHeap_next;
+  *(long *)&g_pHeap_next += 27000;
   fhandle = open_file_with_disk_prompt("stchant",DISK_PROGRAM);
   open_compressed_file(fhandle);
   huffman_decompress(g_pChant_data,27000);
@@ -129,7 +129,6 @@ short main(short argc,char **argv,char **envp)
   clear_screen();
   linea_show_mouse();
   g_fVbl_palette_enable = TRUE;
-  return 1;
 }
 
 

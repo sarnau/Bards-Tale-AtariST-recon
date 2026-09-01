@@ -285,38 +285,25 @@ city_cmd_where_am_i:
 BT_CITY_ACTION city_building_dispatch(short row,short col)
 
 {
-  char *pcMsg;
   byte cell;                      /* BT_BUILDING << 3 | wall bits */
-  uint roll;
-  BT_CITY_ACTION action;
-  BOOL16 entered;
   BT_PANEL panel;
   
-  cell = g_city_map[row][col];
-  if (((short)(char)cell & 0xf8U) == 0) {
+  if (((cell = (short)((char (*)[30])g_city_map)[row][col]) & 0xf8U) == 0) {
                     /* long Random(void)   [XBIOS $11] */
-    roll = Random();
-    if ((roll & 3) == 0) {
+    if ((Random() & 3) == 0) {
       g_scripted_fight = 0;
       g_fixed_encounter = 0;
-      action = combat_round();
-      if (action == CITY_PARTY_LOST) {
+      if ((combat_round()) == CITY_PARTY_LOST) {
         return CITY_PARTY_LOST;
       }
     }
     load_bpics(BPIC_BUILDING_ALT);
     draw_picture_by_name("Empty building");
     clear_requester();
-    if ((col == 4) && ((row == 13 || (row == 14)))) {
-      pcMsg = "\nSorry, friends, all the horses have been eaten by creatures!";
-    }
-    else {
-      pcMsg = "\nYou're in an empty building.";
-    }
-    print_string(pcMsg);
-LAB_00021e92:
-    prompt_exit();
-    return CITY_STAY;
+    print_string((col == 4) && ((row == 13 || (row == 14))) ?
+                 "\nSorry, friends, all the horses have been eaten by creatures!" :
+                 "\nYou're in an empty building.");
+    goto shown;
   }
   switch(cell >> 3) {
   case BUILDING_EXIT_CITY:
@@ -335,8 +322,7 @@ LAB_00021e92:
                        covers them. */
     panel = PANEL_LIGHT;
     while ((short)panel < 5) {
-      redraw_panel(panel);
-      panel += PANEL_LEVITATION;
+      redraw_panel(panel++);
     }
     temple_healing(row,col);
     if (g_cLight_turns != '\0') {
@@ -359,17 +345,6 @@ LAB_00021e92:
                     /* code 5 -- the Review Board. */
     review_board();
     break;
-  default:
-                    /* codes 6 to 11, and anything past 21.
-                       
-                       Prints "I don't know. code == " and the number.  Six of the twenty-one slots
-                       in
-                       the table point here, so those codes were never used -- and a developer's
-                       message
-                       for them shipped in the retail binary. */
-    print_string("\n\nI don\'t know. code == ");
-    print_number((long)cell >> 3,2);
-    goto LAB_00021e92;
   case BUILDING_GUARDIAN_STATUE:
                     /* code 12 -- the guardian statue. */
     return guardian_statue(row,col);
@@ -378,12 +353,16 @@ LAB_00021e92:
     return iron_gate(row,col);
   case BUILDING_MAD_GOD:
                     /* code 14 -- the Mad God's temple. */
-    entered = mad_god_temple();
-    goto LAB_00021e02;
+    if ((mad_god_temple()) != FALSE) {
+      return CITY_DUNGEON;
+    }
+    break;
   case BUILDING_SEWER_ENTRANCE:
                     /* code 15 -- down into the sewers. */
-    entered = sewer_entrance();
-    goto LAB_00021e02;
+    if ((sewer_entrance()) != FALSE) {
+      return CITY_DUNGEON;
+    }
+    break;
   case BUILDING_TITLE:
                     /* code 16 -- shows the title screen. */
     show_title();
@@ -394,17 +373,19 @@ LAB_00021e92:
     break;
   case BUILDING_KYLEARANS_TOWER:
                     /* code 18 -- Kylearan's Tower. */
-    entered = kylearans_tower_entry();
-    goto LAB_00021e02;
+    if ((kylearans_tower_entry()) != FALSE) {
+      return CITY_DUNGEON;
+    }
+    break;
   case BUILDING_HARKYNS_CASTLE:
                     /* code 19 -- Harkyn's Castle. */
-    entered = harkyns_castle_entry();
-    goto LAB_00021e02;
+    if ((harkyns_castle_entry()) != FALSE) {
+      return CITY_DUNGEON;
+    }
+    break;
   case BUILDING_MANGARS_TOWER:
                     /* code 20 -- Mangar's Tower. */
-    entered = mangars_tower_entry();
-LAB_00021e02:
-    if (entered != FALSE) {
+    if ((mangars_tower_entry()) != FALSE) {
       return CITY_DUNGEON;
     }
     break;
@@ -416,6 +397,20 @@ LAB_00021e02:
     apply_time_of_day_color();
     draw_picture_by_name("City Gate");
     print_and_wait_continue(g_msg_building_shut);
+    break;
+  default:
+                    /* codes 6 to 11, and anything past 21.
+                       
+                       Prints "I don't know. code == " and the number.  Six of the twenty-one slots
+                       in
+                       the table point here, so those codes were never used -- and a developer's
+                       message
+                       for them shipped in the retail binary. */
+    print_string("\n\nI don\'t know. code == ");
+    print_number((long)cell >> 3,2);
+shown:
+    prompt_exit();
+    return CITY_STAY;
   }
   return CITY_STAY;
 }
