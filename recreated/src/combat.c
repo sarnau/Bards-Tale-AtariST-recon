@@ -3810,59 +3810,36 @@ BOOL16 has_enough_xp(uint *exp)
 void regen_spell_points_tick(void)
 
 {
-  BT_STATUS st;
-  uint rate;
-  short regen;
-  ushort item;
+  short slot;
   short n;
-  ushort slot;
   
   n = 0;
-  rate = 1;
-  slot = 1;
-  do {
-    if (6 < (short)slot) {
-      if (n != 0) {
-        redraw_status_area();
-      }
-      return;
-    }
+  for (slot = 1; slot <= 6; slot++) {
     if (g_characters[g_party_slot_to_char[(short)slot]].dwEffect_timer != 0) {
-      g_characters[g_party_slot_to_char[(short)slot]].dwEffect_timer =
-           g_characters[g_party_slot_to_char[(short)slot]].dwEffect_timer - 1;
+      g_characters[g_party_slot_to_char[(short)slot]].dwEffect_timer -= 1;
     }
-    regen = find_equipped_item_of_power(slot,2);
-    if ((regen != 0) &&
-       (g_characters[g_party_slot_to_char[(short)slot]].wSp <
-        g_characters[g_party_slot_to_char[(short)slot]].wSp_max)) {
-      g_characters[g_party_slot_to_char[(short)slot]].wSp =
-           g_characters[g_party_slot_to_char[(short)slot]].wSp + 1;
+    if (((find_equipped_item_of_power(slot,2)) != 0) &&
+       (g_characters[g_party_slot_to_char[(short)slot]].wSp_max >
+        g_characters[g_party_slot_to_char[(short)slot]].wSp)) {
+      g_characters[g_party_slot_to_char[(short)slot]].wSp += 1;
       n++;
     }
     if (((g_song_active == false) || (slot != g_song_bard_slot)) ||
        (g_song_tune != TUNE_BADHR_KILNFEST)) {
-      item = find_equipped_item_of_power(slot,1);
-      rate = (uint)item;
-      if (item != 0) goto LAB_00019930;
+      if ((find_equipped_item_of_power(slot,1)) == 0) goto next;
     }
-    else {
-LAB_00019930:
-      st = g_characters[g_party_slot_to_char[(short)slot]].status &
-              (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY);
-      rate = (uint)st;
-      if ((st == 0) &&
-         (rate = (uint)(ushort)g_characters[g_party_slot_to_char[(short)slot]].
-                                nHp_max,
-         g_characters[g_party_slot_to_char[(short)slot]].nHp <
-         g_characters[g_party_slot_to_char[(short)slot]].nHp_max)) {
-        rate = g_party_slot_to_char[(short)slot] * 100;
-        g_characters[g_party_slot_to_char[(short)slot]].nHp =
-             g_characters[g_party_slot_to_char[(short)slot]].nHp + 1;
-        n++;
-      }
+    if ((g_characters[g_party_slot_to_char[(short)slot]].status &
+        (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto next;
+    if (g_characters[g_party_slot_to_char[(short)slot]].nHp_max >
+        g_characters[g_party_slot_to_char[(short)slot]].nHp) {
+      g_characters[g_party_slot_to_char[(short)slot]].nHp += 1;
+      n++;
     }
-    slot++;
-  } while( true );
+next: ;
+  }
+  if (n != 0) {
+    redraw_status_area();
+  }
 }
 
 
