@@ -237,23 +237,17 @@ register char *name;
   linea_fill_rect();
   for (i = 0; i < 16; i++) {
     if (*name == '^') {
-      if (g_fPlural == 0) {
-        while ((name = name + 1, *name != '^' && (i < 0x10))) {
-          g_title_element.pText[i] = *name;
-          i++;
+      if (g_fPlural != 0) {
+        while (*++name != '^') ;
+        while ((*++name != '^') && (i < 0x10)) {
+          g_title_element.pText[i++] = *name;
         }
-        do {
-          name++;
-        } while (*name != '^');
       }
       else {
-        do {
-          name++;
-        } while (*name != '^');
-        while ((name = name + 1, *name != '^' && (i < 0x10))) {
-          g_title_element.pText[i] = *name;
-          i++;
+        while ((*++name != '^') && (i < 0x10)) {
+          g_title_element.pText[i++] = *name;
         }
+        while (*++name != '^') ;
       }
       name++;
       i--;
@@ -261,7 +255,7 @@ register char *name;
     else if ((g_title_element.pText[i] = *name++) == '\0') break;
   }
   g_title_element.pText[i] = '\0';
-  draw_element_list(&g_title_element,(short)(i * -6 + 0x66) >> 1,0);
+  draw_element_list(&g_title_element,(short)(0x66 - i * 6) >> 1,0);
   mouse_visibility(TRUE);
 }
 

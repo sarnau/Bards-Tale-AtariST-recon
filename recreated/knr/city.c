@@ -2280,9 +2280,8 @@ BOOL16 harkyns_castle_entry()
 
 BOOL16 mangars_tower_entry()
 {
-  BOOL16 entered;
-  ushort first;
   BT_INPUT key;
+  ushort first;
   
   clear_requester();
                     /* Walks the party for an equipped item of power 14 -- the Onyx Key, item 112,
@@ -2291,31 +2290,7 @@ BOOL16 mangars_tower_entry()
   for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
     if ((find_equipped_item_of_power(g_current_actor,0xe)) != 0) break;
   }
-  if (g_current_actor < 7) {
-                    /* With the key: the tower picture, the entry text and the one-line menu. */
-    load_bpics(BPIC_TOWER);
-    draw_picture_by_name("The Tower");
-    print_string("This is the entry chamber to Mangar\'s Tower. A stairwell leads up to the ");
-    print_string("first level of traps and terrors. You can:\n\nTake stairs");
-    first = g_text_row;
-    g_text_row = 10;
-    print_string("~\n     (EXIT)   ");
-    do {
-                    /* The menu.  Anything but 'T' or 'E' comes back here. */
-      set_valid_choices(first,first);
-      set_valid_choices(0xb,0xb);
-      key = wait_for_input();
-      clear_valid_choices();
-      if ((key == 'E') || (key == INPUT_MENU_12)) goto mangar_leave;
-    } while ((key != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != key));
-                    /* 'T' or the menu line -- PICSET_MANGAR and g_dungeon_number 1, then 1, which
-                       city_building_dispatch turns into 3. */
-    clear_requester();
-    g_picture_set = PICSET_MANGAR;
-    g_dungeon_number = 1;
-    entered = TRUE;
-  }
-  else {
+  if (7 <= g_current_actor) {
                     /* Without the key a magic mouth says "Despised ones, none save Mangar may enter
                        his demesne" and the party is turned away.  Falls into the same zero return
                        as the (EXIT) line. */
@@ -2324,11 +2299,34 @@ BOOL16 mangars_tower_entry()
     print_string("A magic mouth on the wall speaks to you: \"Depised ");
     print_string("ones, none save Mangar may enter his demesne.\"");
     prompt_continue();
+    goto mangar_leave;
+  }
+                    /* With the key: the tower picture, the entry text and the one-line menu. */
+  load_bpics(BPIC_TOWER);
+  draw_picture_by_name("The Tower");
+  print_string("This is the entry chamber to Mangar\'s Tower. A stairwell leads up to the ");
+  print_string("first level of traps and terrors. You can:\n\nTake stairs");
+  first = g_text_row;
+  g_text_row = 10;
+  print_string("~\n     (EXIT)   ");
+  do {
+                    /* The menu.  Anything but 'T' or 'E' comes back here. */
+    set_valid_choices(first,first);
+    set_valid_choices(0xb,0xb);
+    key = wait_for_input();
+    clear_valid_choices();
+    if ((key == 'E') || (key == INPUT_MENU_12)) {
 mangar_leave:
                     /* Return 0 -- reached by 'E', by menu line 12, and by mangar_refused. */
-    entered = FALSE;
-  }
-  return entered;
+      return FALSE;
+    }
+  } while ((key != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != key));
+                    /* 'T' or the menu line -- PICSET_MANGAR and g_dungeon_number 1, then 1, which
+                       city_building_dispatch turns into 3. */
+  clear_requester();
+  g_picture_set = PICSET_MANGAR;
+  g_dungeon_number = 1;
+  return TRUE;
 }
 
 

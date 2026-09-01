@@ -4271,6 +4271,242 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # mangars_tower_entry: the mouth leads under 7 <= actor, the key
+    # test rides the loop's if, the leave label lives in the menu's
+    # exit arm, and both returns go straight out -- no entered local.
+    ('  BOOL16 entered;\n  ushort first;\n  BT_INPUT key;\n  \n  clear_requester();\n                    /* Walks the party for an equipped item of power 14',
+     '  BT_INPUT key;\n  ushort first;\n  \n  clear_requester();\n                    /* Walks the party for an equipped item of power 14'),
+    ('  clear_requester();\n                    /* Walks the party for an equipped item of power 14 -- the Onyx Key, item 112,\n                       the only item in g_item_power_by_id with that power.  It has to be equipped,\n                       not just carried. */\n  for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {\n    entered = find_equipped_item_of_power(g_current_actor,0xe);\n    if (entered != 0) break;\n  }\n  if (g_current_actor < 7) {\n                    /* With the key: the tower picture, the entry text and the one-line menu. */\n    load_bpics(BPIC_TOWER);\n    draw_picture_by_name("The Tower");\n    print_string("This is the entry chamber to Mangar\\\'s Tower. A stairwell leads up to the ");\n    print_string("first level of traps and terrors. You can:\\n\\nTake stairs");\n    first = g_text_row;\n    g_text_row = 10;\n    print_string("~\\n     (EXIT)   ");\n    do {\n                    /* The menu.  Anything but \'T\' or \'E\' comes back here. */\n      set_valid_choices(first,first);\n      set_valid_choices(0xb,0xb);\n      key = wait_for_input();\n      clear_valid_choices();\n      if ((key == L\'E\') || (key == INPUT_MENU_12)) goto mangar_leave;\n    } while ((key != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != key));\n                    /* \'T\' or the menu line -- PICSET_MANGAR and g_dungeon_number 1, then 1, which\n                       city_building_dispatch turns into 3. */\n    clear_requester();\n    g_picture_set = PICSET_MANGAR;\n    g_dungeon_number = 1;\n    entered = TRUE;\n  }\n  else {\n                    /* Without the key a magic mouth says "Despised ones, none save Mangar may enter\n                       his demesne" and the party is turned away.  Falls into the same zero return\n                       as the (EXIT) line. */\n    load_bpics(BPIC_MAGIC_MOUTH);\n    draw_picture_by_name("Magic mouth");\n    print_string("A magic mouth on the wall speaks to you: \\"Depised ");\n    print_string("ones, none save Mangar may enter his demesne.\\"");\n    prompt_continue();\nmangar_leave:\n                    /* Return 0 -- reached by \'E\', by menu line 12, and by mangar_refused. */\n    entered = FALSE;\n  }\n  return entered;\n}',
+     '  clear_requester();\n                    /* Walks the party for an equipped item of power 14 -- the Onyx Key, item 112,\n                       the only item in g_item_power_by_id with that power.  It has to be equipped,\n                       not just carried. */\n  for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {\n    if ((find_equipped_item_of_power(g_current_actor,0xe)) != 0) break;\n  }\n  if (7 <= g_current_actor) {\n                    /* Without the key a magic mouth says "Despised ones, none save Mangar may enter\n                       his demesne" and the party is turned away.  Falls into the same zero return\n                       as the (EXIT) line. */\n    load_bpics(BPIC_MAGIC_MOUTH);\n    draw_picture_by_name("Magic mouth");\n    print_string("A magic mouth on the wall speaks to you: \\"Depised ");\n    print_string("ones, none save Mangar may enter his demesne.\\"");\n    prompt_continue();\n    goto mangar_leave;\n  }\n                    /* With the key: the tower picture, the entry text and the one-line menu. */\n  load_bpics(BPIC_TOWER);\n  draw_picture_by_name("The Tower");\n  print_string("This is the entry chamber to Mangar\\\'s Tower. A stairwell leads up to the ");\n  print_string("first level of traps and terrors. You can:\\n\\nTake stairs");\n  first = g_text_row;\n  g_text_row = 10;\n  print_string("~\\n     (EXIT)   ");\n  do {\n                    /* The menu.  Anything but \'T\' or \'E\' comes back here. */\n    set_valid_choices(first,first);\n    set_valid_choices(0xb,0xb);\n    key = wait_for_input();\n    clear_valid_choices();\n    if ((key == L\'E\') || (key == INPUT_MENU_12)) {\nmangar_leave:\n                    /* Return 0 -- reached by \'E\', by menu line 12, and by mangar_refused. */\n      return FALSE;\n    }\n  } while ((key != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != key));\n                    /* \'T\' or the menu line -- PICSET_MANGAR and g_dungeon_number 1, then 1, which\n                       city_building_dispatch turns into 3. */\n  clear_requester();\n  g_picture_set = PICSET_MANGAR;\n  g_dungeon_number = 1;\n  return TRUE;\n}'),
+    # The wall drawers: the sprite lookup tests inside its if, the
+    # door discount is a ternary joining in d0, the feature flags
+    # lead with their set arm, and every offset add puts the walker
+    # first -- MWC commutes the simple operand into d0 either way,
+    # and only this order gives the program's registers.
+    ("""  sprite = g_feature_sprite[col][depth];
+  if (sprite < 0) {
+    return;
+  }""",
+     """  if ((sprite = g_feature_sprite[col][depth]) < 0) {
+    return;
+  }"""),
+    ("""  sprite = g_side_wall_sprite[col][depth];
+  if (sprite < 0) {
+    return;
+  }""",
+     """  if ((sprite = g_side_wall_sprite[col][depth]) < 0) {
+    return;
+  }"""),
+    ("""  sprite = g_ahead_wall_sprite[col][depth];
+  if (sprite < 0) {
+    return;
+  }""",
+     """  if ((sprite = g_ahead_wall_sprite[col][depth]) < 0) {
+    return;
+  }"""),
+    ("""  if ((cell & 0x40) == 0) {
+    dst_dy = 0;
+    src_dx = 0;
+  }
+  else {
+    src_dx = g_feature_src_dx[sprite];
+    dst_dy = g_feature_dst_dy[sprite];
+  }""",
+     """  if ((cell & 0x40) != 0) {
+    src_dx = g_feature_src_dx[sprite];
+    dst_dy = g_feature_dst_dy[sprite];
+  }
+  else {
+    dst_dy = 0;
+    src_dx = 0;
+  }"""),
+    ("""  if (is_door) {
+    src_dx = 0;
+  }
+  else {
+    src_dx = g_side_wall_src_dx[sprite];
+  }""",
+     """  src_dx = is_door ? 0 : g_side_wall_src_dx[sprite];"""),
+    ("""  if (is_door) {
+    src_dx = 0;
+  }
+  else {
+    src_dx = g_ahead_wall_src_dx[sprite];
+  }""",
+     """  src_dx = is_door ? 0 : g_ahead_wall_src_dx[sprite];"""),
+    ("""  pDst = pxy;
+  pSrc = &g_feature_src[sprite].nX1;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc;
+  pSrc = &g_feature_dst[sprite].nX1;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++ - dst_dy;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst = *pSrc - dst_dy;""",
+     """  pDst = pxy;
+  pSrc = &g_feature_src[sprite].nX1;
+  *pDst++ = *pSrc++ + src_dx;
+  *pDst++ = *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
+  *pDst++ = *pSrc;
+  pSrc = &g_feature_dst[sprite].nX1;
+  *pDst++ = *pSrc++ + dst_dx;
+  *pDst++ = *pSrc++ - dst_dy;
+  *pDst++ = *pSrc++ + dst_dx;
+  *pDst = *pSrc - dst_dy;"""),
+    ("""  pDst = pxy;
+  pSrc = &g_side_wall_src[sprite].nX1;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc;
+  pSrc = &g_side_wall_dst[sprite].nX1;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst = *pSrc;""",
+     """  pDst = pxy;
+  pSrc = &g_side_wall_src[sprite].nX1;
+  *pDst++ = *pSrc++ + src_dx;
+  *pDst++ = *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
+  *pDst++ = *pSrc;
+  pSrc = &g_side_wall_dst[sprite].nX1;
+  *pDst++ = *pSrc++ + dst_dx;
+  *pDst++ = *pSrc++;
+  *pDst++ = *pSrc++ + dst_dx;
+  *pDst = *pSrc;"""),
+    ("""  pDst = pxy;
+  pSrc = &g_ahead_wall_src[sprite].nX1;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc;
+  pSrc = &g_ahead_wall_dst[sprite].nX1;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++;
+  *pDst++ = dst_dx + *pSrc++;
+  *pDst = *pSrc;""",
+     """  pDst = pxy;
+  pSrc = &g_ahead_wall_src[sprite].nX1;
+  *pDst++ = *pSrc++ + src_dx;
+  *pDst++ = *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
+  *pDst++ = *pSrc;
+  pSrc = &g_ahead_wall_dst[sprite].nX1;
+  *pDst++ = *pSrc++ + dst_dx;
+  *pDst++ = *pSrc++;
+  *pDst++ = *pSrc++ + dst_dx;
+  *pDst = *pSrc;"""),
+    # draw_picture_by_name: the plural arm leads, both scans ride *++name
+    # through the assignment's value register, and the copy index bumps in
+    # the subscript.
+    ("""    if (*name == '^') {
+      if (g_fPlural == 0) {
+        while ((name = name + 1, *name != '^' && (i < 0x10))) {
+          g_title_element.pText[i] = *name;
+          i++;
+        }
+        do {
+          name++;
+        } while (*name != '^');
+      }
+      else {
+        do {
+          name++;
+        } while (*name != '^');
+        while ((name = name + 1, *name != '^' && (i < 0x10))) {
+          g_title_element.pText[i] = *name;
+          i++;
+        }
+      }
+      name++;
+      i--;
+    }""",
+     """    if (*name == '^') {
+      if (g_fPlural != 0) {
+        while (*++name != '^') ;
+        while ((*++name != '^') && (i < 0x10)) {
+          g_title_element.pText[i++] = *name;
+        }
+      }
+      else {
+        while ((*++name != '^') && (i < 0x10)) {
+          g_title_element.pText[i++] = *name;
+        }
+        while (*++name != '^') ;
+      }
+      name++;
+      i--;
+    }"""),
+    # draw_picture_by_name: the width comes off 0x66, not onto it.
+    ("""  draw_element_list(&g_title_element,(short)(i * -6 + 0x66) >> 1,0);""",
+     """  draw_element_list(&g_title_element,(short)(0x66 - i * 6) >> 1,0);"""),
+    # trap_triggered: the mask rides the long before the byte store.
+    ("""  rand = Random();
+  g_trap_type = (BT_CHEST_TRAP)rand & CHEST_MINDTRAP;""",
+     """  rand = Random();
+  g_trap_type = rand & CHEST_MINDTRAP;"""),
+    # trap_triggered: the die roll stays long until the add.
+    ("""    rand = Random();
+    damage += ((ushort)rand & 3) + 1;""",
+     """    rand = Random();
+    damage += (rand & 3) + 1;"""),
+    # trap_triggered: a dead store the decompiler dropped -- the trap's
+    # attack effect goes in before the loop overwrites it -- the damage
+    # rides signed, the hit test leads with its nonzero arm, the miss
+    # returns inline, and the round closes as a do-while under seven.
+    ("""  while( true ) {
+    g_caster_slot = 0x80;
+    g_damage_total = (uint)damage;
+    g_monster_group_type[0] = g_dungeon_level * '\\x10' + 1;
+    g_monster_special = MATK_NONE;
+    hit = resolve_hit_check();
+    if ((short)hit == 0) {
+      if (g_close_call != 0) {
+        g_damage_total = (long)g_damage_total >> 1;
+      }
+    }
+    else {
+      g_damage_total = 0;
+    }
+    result = apply_status_effect(g_current_actor);
+    if (result == 0xff) break;
+    if ((g_trap_is_area[(short)g_trap_type] == 0) ||
+       (g_current_actor = g_current_actor + 1, 6 < g_current_actor)) {
+      redraw_status_area();
+      clear_requester();
+      return 0;
+    }
+  }
+  return 0xff;
+}""",
+     """  g_monster_special = g_floor_trap_effect[(short)g_trap_type];
+  do {
+    g_caster_slot = 0x80;
+    g_damage_total = (long)damage;
+    g_monster_group_type[0] = g_dungeon_level * '\\x10' + 1;
+    g_monster_special = MATK_NONE;
+    hit = resolve_hit_check();
+    if ((short)hit != 0) {
+      g_damage_total = 0;
+    }
+    else if (g_close_call != 0) {
+      g_damage_total = (long)g_damage_total >> 1;
+    }
+    result = apply_status_effect(g_current_actor);
+    if (result == 0xff) {
+      return 0xff;
+    }
+    if (g_trap_is_area[(short)g_trap_type] == 0) break;
+    g_current_actor++;
+  } while (g_current_actor < 7);
+  redraw_status_area();
+  clear_requester();
+  return 0;
+}"""),
     ("""  pHp = g_monster_hp;
   for (i = 0; i < 400; i++) {
     *pHp = 0;
@@ -11545,6 +11781,8 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # The damage word at -0x2, the dice counter below it.
+    "trap_triggered": ("damage", "n"),
     # The list count at -0x2, the key sharing the item's word below it.
     "prompt_which_item": ("nItems", "key"),
     # The chosen tune at -0x2, the instrument slot below it.

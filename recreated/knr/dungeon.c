@@ -1349,28 +1349,27 @@ ushort cell;
   else {
     dst_dx = 0;
   }
-  sprite = g_feature_sprite[col][depth];
-  if (sprite < 0) {
+  if ((sprite = g_feature_sprite[col][depth]) < 0) {
     return;
   }
-  if ((cell & 0x40) == 0) {
-    dst_dy = 0;
-    src_dx = 0;
-  }
-  else {
+  if ((cell & 0x40) != 0) {
     src_dx = g_feature_src_dx[sprite];
     dst_dy = g_feature_dst_dy[sprite];
   }
+  else {
+    dst_dy = 0;
+    src_dx = 0;
+  }
   pDst = pxy;
   pSrc = &g_feature_src[sprite].nX1;
-  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
   *pDst++ = *pSrc++;
-  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
   *pDst++ = *pSrc;
   pSrc = &g_feature_dst[sprite].nX1;
-  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++ + dst_dx;
   *pDst++ = *pSrc++ - dst_dy;
-  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++ + dst_dx;
   *pDst = *pSrc - dst_dy;
   vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb2 + sprite,&g_view_mfdb);
 }
@@ -1417,26 +1416,20 @@ BOOL16 is_door;
   else {
     dst_dx = 0;
   }
-  sprite = g_side_wall_sprite[col][depth];
-  if (sprite < 0) {
+  if ((sprite = g_side_wall_sprite[col][depth]) < 0) {
     return;
   }
-  if (is_door) {
-    src_dx = 0;
-  }
-  else {
-    src_dx = g_side_wall_src_dx[sprite];
-  }
+  src_dx = is_door ? 0 : g_side_wall_src_dx[sprite];
   pDst = pxy;
   pSrc = &g_side_wall_src[sprite].nX1;
-  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
   *pDst++ = *pSrc++;
-  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
   *pDst++ = *pSrc;
   pSrc = &g_side_wall_dst[sprite].nX1;
-  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++ + dst_dx;
   *pDst++ = *pSrc++;
-  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++ + dst_dx;
   *pDst = *pSrc;
   vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb + sprite,&g_view_mfdb);
 }
@@ -1481,26 +1474,20 @@ BOOL16 is_door;
   else {
     dst_dx = 0;
   }
-  sprite = g_ahead_wall_sprite[col][depth];
-  if (sprite < 0) {
+  if ((sprite = g_ahead_wall_sprite[col][depth]) < 0) {
     return;
   }
-  if (is_door) {
-    src_dx = 0;
-  }
-  else {
-    src_dx = g_ahead_wall_src_dx[sprite];
-  }
+  src_dx = is_door ? 0 : g_ahead_wall_src_dx[sprite];
   pDst = pxy;
   pSrc = &g_ahead_wall_src[sprite].nX1;
-  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
   *pDst++ = *pSrc++;
-  *pDst++ = src_dx + *pSrc++;
+  *pDst++ = *pSrc++ + src_dx;
   *pDst++ = *pSrc;
   pSrc = &g_ahead_wall_dst[sprite].nX1;
-  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++ + dst_dx;
   *pDst++ = *pSrc++;
-  *pDst++ = dst_dx + *pSrc++;
+  *pDst++ = *pSrc++ + dst_dx;
   *pDst = *pSrc;
   vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb3 + sprite,&g_view_mfdb);
 }
@@ -2744,12 +2731,12 @@ BT_ITEM item_id;
 
 short trap_triggered()
 {
-  short n;
   short damage;
+  short n;
   
   clear_requester();
                     /* long Random(void)   [XBIOS $11] */
-  g_trap_type = (BT_CHEST_TRAP)(Random()) & CHEST_MINDTRAP;
+  g_trap_type = (Random()) & CHEST_MINDTRAP;
   print_string("TRAP! You\'ve hit a ");
   print_string(g_trap_name_ptrs[(short)g_trap_type]);
   scroll_delay(4);
@@ -2757,34 +2744,33 @@ short trap_triggered()
   for (n = g_trap_damage_dice[(short)g_trap_type] * g_dungeon_level +
                  1; 0 < n; n--) {
                     /* long Random(void)   [XBIOS $11] */
-    damage += ((ushort)(Random()) & 3) + 1;
+    damage += ((Random()) & 3) + 1;
   }
   g_current_actor = 0;
   if (g_trap_is_area[(short)g_trap_type] == 0) {
     g_current_actor = pick_random_front_target();
   }
-  while( true ) {
+  g_monster_special = g_floor_trap_effect[(short)g_trap_type];
+  do {
     g_caster_slot = 0x80;
-    g_damage_total = (uint)damage;
+    g_damage_total = (long)damage;
     g_monster_group_type[0] = g_dungeon_level * '\020' + 1;
     g_monster_special = MATK_NONE;
-    if ((short)(resolve_hit_check()) == 0) {
-      if (g_close_call != 0) {
-        g_damage_total = (long)g_damage_total >> 1;
-      }
-    }
-    else {
+    if ((short)(resolve_hit_check()) != 0) {
       g_damage_total = 0;
     }
-    if ((apply_status_effect(g_current_actor)) == 0xff) break;
-    if ((g_trap_is_area[(short)g_trap_type] == 0) ||
-       (g_current_actor = g_current_actor + 1, 6 < g_current_actor)) {
-      redraw_status_area();
-      clear_requester();
-      return 0;
+    else if (g_close_call != 0) {
+      g_damage_total = (long)g_damage_total >> 1;
     }
-  }
-  return 0xff;
+    if ((apply_status_effect(g_current_actor)) == 0xff) {
+      return 0xff;
+    }
+    if (g_trap_is_area[(short)g_trap_type] == 0) break;
+    g_current_actor++;
+  } while (g_current_actor < 7);
+  redraw_status_area();
+  clear_requester();
+  return 0;
 }
 
 
