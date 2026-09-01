@@ -175,31 +175,26 @@ void step_icon_anim()
   register short i;
   register short *pStep;
   register byte *pDst;
-  register short *pFrame;
-  char *pScreen;
-  char **pSlot;
+  register char *pScreen;
   
-  pScreen = g_screen_base;
-  g_anim_tick++;
-  if ((6 < g_anim_tick) && (g_view_flag != FALSE)) {
+  if ((6 < ++g_anim_tick) && (g_view_flag != FALSE)) {
     g_anim_tick = 0;
+    pScreen = g_screen_base;
     for (i = 0; i < g_anim_count; i++) {
-      pStep = g_anim_pos[i];
-      pFrame = g_anim_frames + i;
-      *pFrame = *pFrame + 1;
-      if ((*pFrame) == *pStep) {
-        *pSlot = (char *)((long)*pSlot + 2);
-        for (pStep = *(g_anim_pos + i); 0 < *pStep; pStep += 3) {
-          pDst = (byte *)((long)*pStep + (long)pScreen);
-          *pDst = *(byte *)(pStep + 1) ^ *pDst;
-          pDst[2] = *(byte *)((long)pStep + 3) ^ pDst[2];
-          pDst[4] = *(byte *)(pStep + 2) ^ pDst[4];
-          pDst[6] = *(byte *)((long)pStep + 5) ^ pDst[6];
+      if (g_anim_frames[i]++ == *g_anim_pos[i]) {
+        for (pStep = ++g_anim_pos[i]; 0 < *pStep; pStep += 3) {
+          pDst = (byte *)((long)pScreen + *pStep);
+          *pDst ^= ((byte *)pStep)[2];
+          pDst += 2;
+          *pDst ^= ((byte *)pStep)[3];
+          pDst += 2;
+          *pDst ^= ((byte *)pStep)[4];
+          pDst += 2;
+          *pDst ^= ((byte *)pStep)[5];
         }
         g_anim_pos[i] = pStep;
         g_anim_frames[i] = 0;
-        *pSlot = (char *)((long)*pSlot + 2);
-        if (*(short *)*(g_anim_pos + i) < 0) {
+        if (*++g_anim_pos[i] < 0) {
           g_anim_pos[i] = g_anim_base[i];
         }
       }

@@ -1135,6 +1135,10 @@ GLOBAL_TYPE = {
     # all, so the decompiler cast it to long and back and the compiler needed a
     # register in between.
     "g_pHeap_next": ("void *g_pHeap_next", "byte *g_pHeap_next", None),
+    # addq.l #2,(0x...).l twice per animation -- the position steps in place,
+    # which is what ++ on a short pointer gives.
+    "g_anim_pos": ("void *g_anim_pos[20]", "short *g_anim_pos[20]", None),
+    "g_anim_base": ("void *g_anim_base[20]", "short *g_anim_base[20]", None),
     # Four rows of five, not twenty.  All three wall drawers index them with
     # col * 10 + depth * 2 -- a row of five shorts -- and the decompiler, which
     # only ever saw the flat arithmetic, wrote [20].
@@ -4280,6 +4284,12 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # step_icon_anim: i in d7, the walker in a5, the target in a4,
+    # the screen base in a3. The tick tests its own pre-increment,
+    # the frame counter bumps in memory, the positions step by ++ on
+    # short pointers, and the four plane xors walk pDst by twos.
+    ('{\n  short i;\n  short *pStep;\n  byte *pDst;\n  short *pFrame;\n  short due;\n  void *pScreen;\n  void **pSlot;\n  \n  pScreen = g_screen_base;\n  g_anim_tick++;\n  if ((6 < g_anim_tick) && (g_view_flag != FALSE)) {\n    g_anim_tick = 0;\n    for (i = 0; i < g_anim_count; i++) {\n      pStep = g_anim_pos[i];\n      pFrame = g_anim_frames + i;\n      due = *pFrame;\n      *pFrame = *pFrame + 1;\n      if (due == *pStep) {\n        pSlot = g_anim_pos + i;\n        *pSlot = (void *)((long)*pSlot + 2);\n        for (pStep = *pSlot; 0 < *pStep; pStep += 3) {\n          pDst = (byte *)((long)*pStep + (long)pScreen);\n          *pDst = *(byte *)(pStep + 1) ^ *pDst;\n          pDst[2] = *(byte *)((long)pStep + 3) ^ pDst[2];\n          pDst[4] = *(byte *)(pStep + 2) ^ pDst[4];\n          pDst[6] = *(byte *)((long)pStep + 5) ^ pDst[6];\n        }\n        g_anim_pos[i] = pStep;\n        g_anim_frames[i] = 0;\n        pSlot = g_anim_pos + i;\n        *pSlot = (void *)((long)*pSlot + 2);\n        if (*(short *)*pSlot < 0) {\n          g_anim_pos[i] = g_anim_base[i];\n        }\n      }\n    }\n  }\n}',
+     '{\n  short i;\n  short *pStep;\n  byte *pDst;\n  void *pScreen;\n  \n  if ((6 < ++g_anim_tick) && (g_view_flag != FALSE)) {\n    g_anim_tick = 0;\n    pScreen = g_screen_base;\n    for (i = 0; i < g_anim_count; i++) {\n      if (g_anim_frames[i]++ == *g_anim_pos[i]) {\n        for (pStep = ++g_anim_pos[i]; 0 < *pStep; pStep += 3) {\n          pDst = (byte *)((long)pScreen + *pStep);\n          *pDst ^= ((byte *)pStep)[2];\n          pDst += 2;\n          *pDst ^= ((byte *)pStep)[3];\n          pDst += 2;\n          *pDst ^= ((byte *)pStep)[4];\n          pDst += 2;\n          *pDst ^= ((byte *)pStep)[5];\n        }\n        g_anim_pos[i] = pStep;\n        g_anim_frames[i] = 0;\n        if (*++g_anim_pos[i] < 0) {\n          g_anim_pos[i] = g_anim_base[i];\n        }\n      }\n    }\n  }\n}'),
     # input_string: no key, no pText -- the slot's address rides a3
     # across wait_for_input and the raw word compares against 13,
     # the reject chain is an || whose limit arm leads, the special
