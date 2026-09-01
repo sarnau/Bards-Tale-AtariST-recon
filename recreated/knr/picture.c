@@ -62,40 +62,38 @@ BT_BPIC2 pic;
 void draw_city_scene(handle)
 short handle;
 {
-  register byte *pBits;
   register short i;
-  register SCENE_ROW *pRow;
-  uint *pDst;
+  register uint *pDst;
+  register uint *pSrc;
   short colors [10];
   
-  pRow = g_scene_buf;
+  pSrc = (uint *)g_scene_buf;
   pDst = (uint *)((long)g_screen_base + 0x968);
   load_citytree(handle);
   huffman_decompress(colors,(long)20);
-  huffman_decompress(g_scene_buf,(long)0x1340);
+  huffman_decompress((char *)pSrc,(long)0x1340);
   draw_icon_row();
-  for (i = 0; i < 9; i++) {
-    g_dungeon_palette[i] = 0;
+  i = 0;
+  while (i < 9) {
+    g_dungeon_palette[i++] = 0;
   }
   mouse_visibility(FALSE);
   for (i = 0; i < 88; i++) {
-    *pDst = *(uint *)pRow->pPlanes;
-    pDst[1] = *(uint *)(pRow->pPlanes + 4);
-    pDst[2] = *(uint *)(pRow->pPlanes + 8);
-    pDst[3] = *(uint *)(pRow->pPlanes + 0xc);
-    pDst[4] = *(uint *)(pRow->pPlanes + 0x10);
-    pDst[5] = *(uint *)(pRow->pPlanes + 0x14);
-    pDst[6] = *(uint *)(pRow->pPlanes + 0x18);
-    pDst[7] = *(uint *)(pRow->pPlanes + 0x1c);
-    pDst[8] = *(uint *)(pRow->pPlanes + 0x20);
-    pDst[9] = *(uint *)(pRow->pPlanes + 0x24);
-    pDst[10] = *(uint *)(pRow->pPlanes + 0x28);
-    pDst[0xb] = *(uint *)(pRow->pPlanes + 0x2c);
-    pBits = pRow->pPlanes;
-    pDst[0xc] = *(uint *)(pRow->pPlanes + 0x30);
-    pRow++;
-    pDst[0xd] = *(uint *)(pBits + 0x34);
-    pDst += 0x28;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    *pDst++ = *pSrc++;
+    pDst += 0x1a;
   }
   mouse_visibility(TRUE);
   g_dungeon_palette[0] = colors[0];
@@ -109,7 +107,7 @@ short handle;
   g_dungeon_palette[8] = colors[8];
   g_sky_colour = colors[9];
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  Setcolor(6, colors[9]);
+  Setcolor(6, g_sky_colour);
   g_view_flag = TRUE;
 }
 

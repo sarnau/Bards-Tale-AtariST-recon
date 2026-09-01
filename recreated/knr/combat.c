@@ -983,11 +983,11 @@ LAB_00015292:
 
 short check_special_slot()
 {
-  byte *pSrc;
-  byte *pDst;
-  short n;
-  short dst_group;
   short src_group;
+  short dst_group;
+  short n;
+  byte *pDst;
+  byte *pSrc;
   
   if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
      ((((g_summon_expired != 0 ||
@@ -1007,33 +1007,30 @@ short check_special_slot()
       g_characters[g_party_slot_to_char[src_group]].status = ST_EMPTY;
     }
   }
-  if ((find_last_active_member()) != 0) {
-    redraw_screen();
-    while( true ) {
-      for (src_group = 3; (0 < src_group && (g_monster_group_count[src_group] == 0));
-          src_group = src_group + -1) {
-      }
-      if (src_group == 0) break;
-      for (dst_group = 0; (dst_group != src_group && (g_monster_group_count[dst_group] != 0));
-          dst_group = dst_group + 1) {
-      }
-      if (dst_group == src_group) {
-        return 0;
-      }
-      pSrc = g_monster_hp + src_group * 100;
-      pDst = g_monster_hp + dst_group * 100;
-      for (n = 0; n < 100; n++) {
-        *pDst = *pSrc;
-        pSrc++;
-        pDst++;
-      }
-      g_monster_group_count[dst_group] = g_monster_group_count[src_group];
-      g_monster_group_type[dst_group] = g_monster_group_type[src_group];
-      g_monster_group_count[src_group] = 0;
-      g_monster_group_type[src_group] = 0;
-    }
+  if ((find_last_active_member()) == 0) {
+none:
+    return 0;
   }
-  return 0;
+  redraw_screen();
+  while( true ) {
+    for (src_group = 3; (0 < src_group && (g_monster_group_count[src_group] == 0));
+        src_group--) {
+    }
+    if (src_group == 0) goto none;
+    for (dst_group = 0; (dst_group != src_group && (g_monster_group_count[dst_group] != 0));
+        dst_group++) {
+    }
+    if (dst_group == src_group) goto none;
+    pDst = ((byte (*)[100])g_monster_hp)[dst_group];
+    pSrc = ((byte (*)[100])g_monster_hp)[src_group];
+    for (n = 0; n < 100; n++) {
+      *pDst++ = *pSrc++;
+    }
+    g_monster_group_count[dst_group] = g_monster_group_count[src_group];
+    g_monster_group_type[dst_group] = g_monster_group_type[src_group];
+    g_monster_group_count[src_group] = 0;
+    g_monster_group_type[src_group] = 0;
+  }
 }
 
 
