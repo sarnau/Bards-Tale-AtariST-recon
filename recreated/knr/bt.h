@@ -2462,7 +2462,7 @@ long bios();              /* 0002B27A */
 long xbios();            /* 0002B28A */
 void linea_init();                   /* 0002B29A */
 void linea_fill_rect();              /* 0002B2B0 */
-void linea_text_blt();      /* 0002B2B4 */
+void linea_text_blt();               /* 0002B2B4 */
 void linea_show_mouse();             /* 0002B2B8 */
 void linea_hide_mouse();             /* 0002B2BC */
 long _ldiv_p(); /* 0002B2C0 */

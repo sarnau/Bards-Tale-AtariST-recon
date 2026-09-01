@@ -555,6 +555,8 @@ SIG_OVERRIDE = {
     "identify_item": "short identify_item(short party_slot)",
     "save_member_to_disk": "short save_member_to_disk(char *name,BT_CHARACTER *ch)",
     "garths_shoppe": "short garths_shoppe(void)",
+    "linea_text_blt": "void linea_text_blt(void)",
+    "blit_glyph": "void blit_glyph(short x,short y,byte *text,long spacing)",
     "huffman_decompress": "short huffman_decompress(char *dest,long count)",
     "bard_play_tune_combat": "short bard_play_tune_combat(void)",
     "disarm_traps_ahead": "short disarm_traps_ahead(void)",
@@ -1341,6 +1343,7 @@ FIXUPS = [
     ("void identify_item(short party_slot)", "short identify_item(short party_slot)"),
     ("void save_member_to_disk(char *name,BT_CHARACTER *ch)", "short save_member_to_disk(char *name,BT_CHARACTER *ch)"),
     ("void garths_shoppe(void)", "short garths_shoppe(void)"),
+    ("void blit_glyph(short x,short y,char *text,long spacing)", "void blit_glyph(short x,short y,byte *text,long spacing)"),
     ("short huffman_decompress(void *dest,long count)", "short huffman_decompress(char *dest,long count)"),
     ("void bard_play_tune_combat(void)", "short bard_play_tune_combat(void)"),
     ("void disarm_traps_ahead(void)", "short disarm_traps_ahead(void)"),
@@ -4277,6 +4280,13 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # blit_glyph: everything in registers -- x in d7, text in a5,
+    # lineav and font in a4/a3, glyph in d6. The face picks itself
+    # by ternary, the width chains through the sourcex assignment,
+    # the text walks with a fused post-increment, and the Line-A
+    # blitter takes no argument at all.
+    ('{\n  ushort *pOff;\n  ushort srcx;\n  ushort glyph;\n  FONT_HDR *font;\n  LINEA *lineav;\n  \n  lineav = linea_regs.pLa_vars;\n  if (spacing == 0) {\n    font = linea_regs.pLa_fontbase[1];\n  }\n  else {\n    font = &g_game_font;\n  }\n  (linea_regs.pLa_vars)->pFbase = (short *)font->pDat_table;\n  (linea_regs.pLa_vars)->nFwidth = font->wForm_width;\n  (linea_regs.pLa_vars)->nSourcey = 0;\n  (linea_regs.pLa_vars)->nDely = font->wForm_height;\n  lineav->nClip = 0;\n  lineav->nDesty = y;\n  lineav->nWmode = 7;\n  for (; *text != 0; text++) {\n    glyph = (ushort)(byte)*text - font->wFirst_ade;\n    srcx = font->pOff_table[glyph];\n    lineav->nSourcex = srcx;\n    pOff = font->pOff_table;\n    lineav->nDelx = ((LINEA *)(pOff + (ushort)(glyph + 1)))->nV_planes - srcx;\n    lineav->nDestx = x;\n    linea_text_blt((LINEA *)(pOff + (ushort)(glyph + 1)));\n    x += (short)spacing + lineav->nDelx;\n  }\n}',
+     '{\n  LINEA *lineav;\n  FONT_HDR *font;\n  ushort glyph;\n  \n  lineav = linea_regs.pLa_vars;\n  font = spacing != 0 ? &g_game_font : linea_regs.pLa_fontbase[1];\n  (linea_regs.pLa_vars)->pFbase = (short *)font->pDat_table;\n  (linea_regs.pLa_vars)->nFwidth = font->wForm_width;\n  (linea_regs.pLa_vars)->nSourcey = 0;\n  (linea_regs.pLa_vars)->nDely = font->wForm_height;\n  lineav->nClip = 0;\n  lineav->nDesty = y;\n  lineav->nWmode = 7;\n  while (*text != 0) {\n    glyph = (ushort)*text++ - font->wFirst_ade;\n    lineav->nDelx = font->pOff_table[(ushort)(glyph + 1)] -\n         (lineav->nSourcex = font->pOff_table[glyph]);\n    lineav->nDestx = x;\n    linea_text_blt();\n    x += lineav->nDelx + spacing;\n  }\n}'),
     # iron_gate: the Master Key hit owns the TRUE return under an
     # open label the position scan jumps into, the gate table reads
     # as signed chars, and the refusal picks its tower by ternary.
@@ -10340,7 +10350,7 @@ MORE_LOCALS = [
      [('lVar1', 'price')]),
     ('void load_font(void)',
      [('lVar1', 'res'), ('pbVar3', 'pFont')]),
-    ('void blit_glyph(short x,short y,char *text,long spacing)',
+    ('void blit_glyph(short x,short y,byte *text,long spacing)',
      [('puVar1', 'pOff'), ('uVar2', 'srcx'), ('uVar3', 'glyph')]),
     ('void sound_driver_tick(void)',
      [('pbVar1', 'pNote'), ('bVar3', 'done'), ('sVar4', 'phase'), ('uVar5', 'octave'), ('bVar6', 'cmd'), ('uVar7', 'op')]),

@@ -2350,7 +2350,7 @@ void chain_prev_handler_b(void);         /* 0002048C */
 void mfp_timerb_isr(void);               /* 00020496 */
 void vbl_isr(void);                      /* 0002052C */
 void load_font(void);                    /* 000214BE */
-void blit_glyph(short x, short y, char * text, long spacing); /* 000215E4 */
+void blit_glyph(short x,short y,byte *text,long spacing); /* 000215E4 */
 void draw_element_list(TEXT_ELEMENT * list, short dx, short dy); /* 000216B2 */
 short city_main_loop(void);              /* 00021742 */
 BT_CITY_ACTION city_building_dispatch(short row, short col); /* 00021C3E */
@@ -2464,7 +2464,7 @@ long bios(BIOS_FN op, ...);              /* 0002B27A */
 long xbios(XBIOS_FN op, ...);            /* 0002B28A */
 void linea_init(void);                   /* 0002B29A */
 void linea_fill_rect(void);              /* 0002B2B0 */
-void linea_text_blt(LINEA * linea);      /* 0002B2B4 */
+void linea_text_blt(void);               /* 0002B2B4 */
 void linea_show_mouse(void);             /* 0002B2B8 */
 void linea_hide_mouse(void);             /* 0002B2BC */
 long _ldiv_p(long dividend, long * pdivisor); /* 0002B2C0 */

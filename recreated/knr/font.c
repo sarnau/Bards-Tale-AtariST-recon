@@ -91,22 +91,15 @@ void load_font()
 void blit_glyph(x, y, text, spacing)
 register short x;
 short y;
-register char *text;
+register byte *text;
 long spacing;
 {
-  register ushort *pOff;
-  register ushort srcx;
-  ushort glyph;
+  register LINEA *lineav;
   register FONT_HDR *font;
-  LINEA *lineav;
+  register ushort glyph;
   
   lineav = linea_regs.pLa_vars;
-  if (spacing == 0) {
-    font = linea_regs.pLa_fontbase[1];
-  }
-  else {
-    font = &g_game_font;
-  }
+  font = spacing != 0 ? &g_game_font : linea_regs.pLa_fontbase[1];
   (linea_regs.pLa_vars)->pFbase = (short *)font->pDat_table;
   (linea_regs.pLa_vars)->nFwidth = font->wForm_width;
   (linea_regs.pLa_vars)->nSourcey = 0;
@@ -114,15 +107,13 @@ long spacing;
   lineav->nClip = 0;
   lineav->nDesty = y;
   lineav->nWmode = 7;
-  for (; *text != 0; text++) {
-    glyph = (ushort)(byte)*text - font->wFirst_ade;
-    srcx = font->pOff_table[glyph];
-    lineav->nSourcex = srcx;
-    pOff = font->pOff_table;
-    lineav->nDelx = ((LINEA *)(pOff + (ushort)(glyph + 1)))->nV_planes - srcx;
+  while (*text != 0) {
+    glyph = (ushort)*text++ - font->wFirst_ade;
+    lineav->nDelx = font->pOff_table[(ushort)(glyph + 1)] -
+         (lineav->nSourcex = font->pOff_table[glyph]);
     lineav->nDestx = x;
-    linea_text_blt((LINEA *)(pOff + (ushort)(glyph + 1)));
-    x += (short)spacing + lineav->nDelx;
+    linea_text_blt();
+    x += lineav->nDelx + spacing;
   }
 }
 
