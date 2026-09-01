@@ -125,23 +125,16 @@ void read_char_record(short handle,short index,byte *buf)
 void game_main_loop(void)
 
 {
-  BOOL16 played;
   short action;
-  BT_PANEL i;
   
   do {
     g_spell_blocked = false;
     g_pfnRead_record = read_char_record;
     g_pfnWrite_record = write_char_record;
-    for (i = PANEL_LIGHT; (short)i < 5; i = i + PANEL_LEVITATION) {
-      close_panel(i);
+    for (action = PANEL_LIGHT; action < 5; action++) {
+      close_panel(action);
     }
-    played = adventurers_guild_menu();
-    if (played == TRUE) {
-      g_view_flag = FALSE;
-      stop_song();
-      return;
-    }
+    if (adventurers_guild_menu() == TRUE) break;
     g_picture_set = PICSET_CITY;
     stop_song();
     g_city_row = 14;
@@ -150,8 +143,7 @@ void game_main_loop(void)
     g_fNight = false;
     g_hour = 7;
     do {
-      action = city_main_loop();
-      if ((action == 0) || (action == 0xff)) break;
+      if (((action = city_main_loop()) == 0) || (action == 0xff)) break;
       action = dungeon_loop();
       g_bAntimagic = 0;
       g_view_flag = FALSE;
@@ -162,6 +154,8 @@ void game_main_loop(void)
     music_restore_vibrato();
     start_bard_song(TUNE_FALKENS_FURY,0x14);
   } while( true );
+  g_view_flag = FALSE;
+  stop_song();
 }
 
 

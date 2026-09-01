@@ -182,16 +182,14 @@ BOOL16 huffman_read_bit()
 
 byte huffman_read_byte()
 {
-  register BOOL16 bit;
-  register char n;
+  register byte acc;
+  register byte n;
                     /* Deliberately not initialised: eight shifts displace whatever
                        the caller left in D7, and the original clears only the
                        counter. */
-  byte acc;
   
-  for (n = '\0'; n != '\b'; n = n + '\001') {
-    bit = huffman_read_bit();
-    acc = (byte)bit | acc << 1;
+  for (n = '\0'; n != '\b'; n++) {
+    acc = acc << 1 | huffman_read_bit();
   }
   return acc;
 }

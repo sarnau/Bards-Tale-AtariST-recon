@@ -1577,29 +1577,26 @@ void get_temple_name(city_row, a2)
 short city_row;
 short a2;
 {
-  char *pcMsg;
-  
   load_bpics(BPIC_TEMPLE);
   switch (city_row) {
   case 4:
-    pcMsg = "1OO Blessings";
+    draw_picture_by_name("1OO Blessings");
     break;
   case 11:
-    pcMsg = "Great gods";
+    draw_picture_by_name("Great gods");
     break;
   case 17:
-    pcMsg = "Greater gods";
+    draw_picture_by_name("Greater gods");
     break;
   case 20:
-    pcMsg = "Thief Temple";
+    draw_picture_by_name("Thief Temple");
     break;
   case 26:
-    pcMsg = "Tmpl of Kiosk";
+    draw_picture_by_name("Tmpl of Kiosk");
     break;
   default:
-    pcMsg = "Greatest gods";
+    draw_picture_by_name("Greatest gods");
   }
-  draw_picture_by_name(pcMsg);
 }
 
 

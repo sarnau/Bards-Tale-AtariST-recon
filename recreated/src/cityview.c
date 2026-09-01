@@ -459,21 +459,16 @@ void clear_view_buffer(void)
 
 {
   short n;
-  uint *pOdd;
   uint *pRow;
   
   pRow = g_pView_buf;
   for (n = 0; n < 0x13b; n++) {
-    pOdd = pRow + 1;
-    *pRow = 0xffff;
-    pRow += 2;
-    *pOdd = 0xffff0000;
+    *pRow++ = 0xffffL;
+    *pRow++ = 0xffff0000;
   }
   for (n = 0; n < 0x12d; n++) {
-    pOdd = pRow + 1;
-    *pRow = 0xffffffff;
-    pRow += 2;
-    *pOdd = 0xffff0000;
+    *pRow++ = 0xffffffff;
+    *pRow++ = 0xffff0000;
   }
 }
 

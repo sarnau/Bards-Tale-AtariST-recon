@@ -4267,6 +4267,219 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  BOOL16 played;
+  short action;
+  
+  do {
+    g_spell_blocked = false;
+    g_pfnRead_record = read_char_record;
+    g_pfnWrite_record = write_char_record;
+    for (action = PANEL_LIGHT; (short)action < 5; action = action + PANEL_LEVITATION) {
+      close_panel(action);
+    }
+    played = adventurers_guild_menu();
+    if (played == TRUE) {
+      g_view_flag = FALSE;
+      stop_song();
+      return;
+    }""",
+     """  short action;
+  
+  do {
+    g_spell_blocked = false;
+    g_pfnRead_record = read_char_record;
+    g_pfnWrite_record = write_char_record;
+    for (action = PANEL_LIGHT; action < 5; action++) {
+      close_panel(action);
+    }
+    if (adventurers_guild_menu() == TRUE) break;"""),
+    ("""    do {
+      action = city_main_loop();
+      if ((action == 0) || (action == 0xff)) break;
+      action = dungeon_loop();""",
+     """    do {
+      if (((action = city_main_loop()) == 0) || (action == 0xff)) break;
+      action = dungeon_loop();"""),
+    ("""    start_bard_song(TUNE_FALKENS_FURY,0x14);
+  } while( true );
+}""",
+     """    start_bard_song(TUNE_FALKENS_FURY,0x14);
+  } while( true );
+  g_view_flag = FALSE;
+  stop_song();
+}"""),
+    ("""  char *pcMsg;
+  
+  load_bpics(BPIC_TEMPLE);
+  switch (city_row) {
+  case 4:
+    pcMsg = "1OO Blessings";
+    break;
+  case 11:
+    pcMsg = "Great gods";
+    break;
+  case 17:
+    pcMsg = "Greater gods";
+    break;
+  case 20:
+    pcMsg = "Thief Temple";
+    break;
+  case 26:
+    pcMsg = "Tmpl of Kiosk";
+    break;
+  default:
+    pcMsg = "Greatest gods";
+  }
+  draw_picture_by_name(pcMsg);
+}""",
+     """  load_bpics(BPIC_TEMPLE);
+  switch (city_row) {
+  case 4:
+    draw_picture_by_name("1OO Blessings");
+    break;
+  case 11:
+    draw_picture_by_name("Great gods");
+    break;
+  case 17:
+    draw_picture_by_name("Greater gods");
+    break;
+  case 20:
+    draw_picture_by_name("Thief Temple");
+    break;
+  case 26:
+    draw_picture_by_name("Tmpl of Kiosk");
+    break;
+  default:
+    draw_picture_by_name("Greatest gods");
+  }
+}"""),
+    ("""  BOOL16 bit;
+  char n;""",
+     """  byte acc;
+  byte n;"""),
+    ("""  byte acc;
+  
+  for (n = '\\0'; n != '\\b'; n = n + '\\x01') {
+    bit = huffman_read_bit();
+    acc = (byte)bit | acc << 1;
+  }
+  return acc;
+}""",
+     """  
+  for (n = '\\0'; n != '\\b'; n++) {
+    acc = acc << 1 | huffman_read_bit();
+  }
+  return acc;
+}"""),
+    ("""  if (g_light_turns[param] == 0xff) {
+    g_cLight_turns = -1;
+  }
+  else {
+    turns = g_light_turns[param];
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cLight_turns = turns + ((byte)rand & 0xf) + 1;
+  }""",
+     """  if (g_light_turns[param] != 0xff) {
+    turns = g_light_turns[param];
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cLight_turns = (rand & 0xf) + 1 + turns;
+  }
+  else {
+    g_cLight_turns = 0xff;
+  }"""),
+    ("""  long start;
+  long now;
+  
+  start = read_system_timer();
+  do {
+    now = read_system_timer();
+  } while (now < (short)(n * 7) + start);
+}""",
+     """  short ticks;
+  long deadline;
+  
+  ticks = n * 7;
+  deadline = read_system_timer() + ticks;
+  do {
+  } while (read_system_timer() < deadline);
+}"""),
+    ("""  ushort uVar1;
+  short local_6;
+  long iVar2;
+  
+  uVar1 = 0;
+  iVar2 = 0;
+  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
+    for (local_6 = 0; uVar1 = (ushort)((uint)iVar2 >> 0x10), local_6 < 8; local_6++) {
+      iVar2 = local_6 * 2 + g_party_slot_to_char[party_slot] * 100;
+      if (g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] == 0) {
+        g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] = item;
+        return 1;
+      }
+    }
+  }
+  return 0;
+}""",
+     """  short at;
+  
+  if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
+    for (at = 0; at < 8; at++) {
+      if (g_characters[g_party_slot_to_char[party_slot]].pItems[at] == 0) {
+        g_characters[g_party_slot_to_char[party_slot]].pItems[at] = item;
+        return 1;
+      }
+    }
+  }
+  return 0;
+}"""),
+    ("""  short n;
+  uint *pOdd;
+  uint *pRow;
+  
+  pRow = g_pView_buf;
+  for (n = 0; n < 0x13b; n++) {
+    pOdd = pRow + 1;
+    *pRow = 0xffff;
+    pRow += 2;
+    *pOdd = 0xffff0000;
+  }
+  for (n = 0; n < 0x12d; n++) {
+    pOdd = pRow + 1;
+    *pRow = 0xffffffff;
+    pRow += 2;
+    *pOdd = 0xffff0000;
+  }
+}""",
+     """  short n;
+  uint *pRow;
+  
+  pRow = g_pView_buf;
+  for (n = 0; n < 0x13b; n++) {
+    *pRow++ = 0xffffL;
+    *pRow++ = 0xffff0000;
+  }
+  for (n = 0; n < 0x12d; n++) {
+    *pRow++ = 0xffffffff;
+    *pRow++ = 0xffff0000;
+  }
+}"""),
+    ("""      g_characters[g_party_slot_to_char[slot]].nHp =
+           g_characters[g_party_slot_to_char[slot]].nHp -
+           g_level_poison[g_dungeon_level];
+      fAny = true;
+      if (g_characters[g_party_slot_to_char[slot]].nHp < 1) {
+        g_characters[g_party_slot_to_char[slot]].nHp = 0;
+        g_characters[g_party_slot_to_char[slot]].status =
+             g_characters[g_party_slot_to_char[slot]].status | ST_DEAD;
+      }""",
+     """      g_characters[g_party_slot_to_char[slot]].nHp -= g_level_poison[g_dungeon_level];
+      fAny = true;
+      if (g_characters[g_party_slot_to_char[slot]].nHp <= 0) {
+        g_characters[g_party_slot_to_char[slot]].nHp = 0;
+        g_characters[g_party_slot_to_char[slot]].status |= ST_DEAD;
+      }"""),
     ("""  do {
     if (7 <= g_current_actor) {
       redraw_status_area();
@@ -4847,6 +5060,9 @@ def step_operators(text):
 # checked for interleaving before it is applied, so a pair whose live ranges
 # overlap fails the build rather than quietly becoming wrong C.
 LOCAL_MERGE = {
+    # One word at -0x2 is both the panel counter and what the city and
+    # dungeon loops hand back; the panels are done before the first call.
+    "void game_main_loop(void)": (("i", "action"),),
     # -0xe is read sixteen times; conBonus is eight of them and at is six, and
     # at's every use falls between conBonus being finished with and being set
     # again.  ch is the remaining two and cannot join them: line 154 reads ch

@@ -91,7 +91,7 @@ def norm_program(line):
                   lambda m: "%d(%s)" % (int(m.group(1), 16), m.group(2)), regs(rest))
     # an immediate that large is an address the linker chose, not a number
     rest = re.sub(r"#(-?0x[0-9a-f]+)",
-                  lambda m: "G" if abs(int(m.group(1), 16)) >= 0x10000
+                  lambda m: "G" if int(m.group(1), 16) >= 0x10000
                   else "#%d" % int(m.group(1), 16), rest)
     # a byte immediate is the same byte either way round: Ghidra writes
     # move.b #-128 where the assembler spells #128
@@ -100,8 +100,8 @@ def norm_program(line):
                       lambda m: "#%d" % (int(m.group(1)) & 0xff), rest)
     rest = re.sub(r"\(0x[0-9a-f]+\)(\.l)?", "G", rest)         # absolute, (0x2ca02).l
     rest = re.sub(r"\b0x[0-9a-f]+\.l\b", "G", rest)
-    if op[0] == "b" and op not in ("bset", "bclr", "btst", "bchg"):
-        rest = re.sub(r"\b0x[0-9a-f]+\b", "L", rest)          # branch target
+    if (op[0] == "b" and op not in ("bset", "bclr", "btst", "bchg")) or op.startswith("db"):
+        rest = re.sub(r"#?\b-?0x[0-9a-f]+\b", "L", rest)      # branch target
     rest = re.sub(r"(^|,)(-?0x[0-9a-f]+)($|,)",                 # bare immediate: moveq
                   lambda m: "%s#%d%s" % (m.group(1), int(m.group(2), 16), m.group(3)), rest)
     rest = re.sub(r"\b0x[0-9a-f]+\b", "G", rest)              # anything left is an address

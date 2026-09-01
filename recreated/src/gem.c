@@ -325,13 +325,13 @@ long read_system_timer(void)
 void delay_ticks(short n)
 
 {
-  long start;
-  long now;
+  short ticks;
+  long deadline;
   
-  start = read_system_timer();
+  ticks = n * 7;
+  deadline = read_system_timer() + ticks;
   do {
-    now = read_system_timer();
-  } while (now < (short)(n * 7) + start);
+  } while (read_system_timer() < deadline);
 }
 
 

@@ -2135,14 +2135,11 @@ void apply_poison_damage(void)
   for (slot = 0; slot < 8; slot++) {
     if (((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) &&
        ((g_characters[g_party_slot_to_char[slot]].status & ST_POISONED) != 0)) {
-      g_characters[g_party_slot_to_char[slot]].nHp =
-           g_characters[g_party_slot_to_char[slot]].nHp -
-           g_level_poison[g_dungeon_level];
+      g_characters[g_party_slot_to_char[slot]].nHp -= g_level_poison[g_dungeon_level];
       fAny = true;
-      if (g_characters[g_party_slot_to_char[slot]].nHp < 1) {
+      if (g_characters[g_party_slot_to_char[slot]].nHp <= 0) {
         g_characters[g_party_slot_to_char[slot]].nHp = 0;
-        g_characters[g_party_slot_to_char[slot]].status =
-             g_characters[g_party_slot_to_char[slot]].status | ST_DEAD;
+        g_characters[g_party_slot_to_char[slot]].status |= ST_DEAD;
       }
     }
   }
@@ -2594,14 +2591,14 @@ void start_light(void)
   }
   param = g_spell_param[(short)g_spell_index];
   g_light_radius = g_light_radius_by_spell[param];
-  if (g_light_turns[param] == 0xff) {
-    g_cLight_turns = -1;
-  }
-  else {
+  if (g_light_turns[param] != 0xff) {
     turns = g_light_turns[param];
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
-    g_cLight_turns = turns + ((byte)rand & 0xf) + 1;
+    g_cLight_turns = (rand & 0xf) + 1 + turns;
+  }
+  else {
+    g_cLight_turns = 0xff;
   }
   g_bSee_secret_doors = g_light_detect[param];
   show_panel(PANEL_LIGHT);
@@ -3683,17 +3680,12 @@ LAB_00019382:
 short find_item_slot(short party_slot,BT_ITEM item)
 
 {
-  ushort uVar1;
-  short local_6;
-  long iVar2;
+  short at;
   
-  uVar1 = 0;
-  iVar2 = 0;
   if ((g_characters[g_party_slot_to_char[party_slot]].status & ST_EMPTY) == 0) {
-    for (local_6 = 0; uVar1 = (ushort)((uint)iVar2 >> 0x10), local_6 < 8; local_6++) {
-      iVar2 = local_6 * 2 + g_party_slot_to_char[party_slot] * 100;
-      if (g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] == 0) {
-        g_characters[g_party_slot_to_char[party_slot]].pItems[local_6] = item;
+    for (at = 0; at < 8; at++) {
+      if (g_characters[g_party_slot_to_char[party_slot]].pItems[at] == 0) {
+        g_characters[g_party_slot_to_char[party_slot]].pItems[at] = item;
         return 1;
       }
     }
