@@ -612,20 +612,15 @@ switchD_00014112_default:
 short roll_spell_damage(void)
 
 {
-  byte who;
   short sides;
-  uint roll;
   
   g_damage_total = 0;
   sides = g_spell_param[(short)g_spell_index] & 0xf;
   if (sides != 0) {
-    roll = (uint)roll_dice(4,sides,0);
-    g_damage_total += roll;
+    g_damage_total += roll_dice(4,sides,0);
   }
   if (sides != 0xf) {
-    g_characters[g_party_slot_to_char[g_current_actor]].nHp =
-         (ushort)g_damage_total +
-         g_characters[g_party_slot_to_char[g_current_actor]].nHp;
+    g_characters[g_party_slot_to_char[g_current_actor]].nHp += g_damage_total;
     if (g_characters[g_party_slot_to_char[g_current_actor]].nHp <=
         g_characters[g_party_slot_to_char[g_current_actor]].nHp_max)
     goto LAB_000146a2;
@@ -634,37 +629,28 @@ short roll_spell_damage(void)
        g_characters[g_party_slot_to_char[g_current_actor]].nHp_max;
 LAB_000146a2:
   g_spell_variant = g_spell_flags[(short)g_spell_index] & 0xe0;
-  if (g_spell_variant == 0xc0) {
-    if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
-        ST_POSSESSED) == 0) {
-      return 0;
-    }
-    g_characters[g_party_slot_to_char[g_current_actor]].status =
-         g_characters[g_party_slot_to_char[g_current_actor]].status &
-         ~ST_POSSESSED;
+  if (g_spell_variant != 0xc0) goto LAB_00014712;
+  if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
+      ST_POSSESSED) != 0) {
+    g_characters[g_party_slot_to_char[g_current_actor]].status &= ~ST_POSSESSED;
+LAB_000146f4:
+    g_characters[g_party_slot_to_char[g_current_actor]].nHp = 1;
+    g_party_action[g_current_actor] = ACT_NONE;
+    g_characters[g_party_slot_to_char[g_current_actor]].wIsHostile = 0;
   }
-  else {
-    if (g_spell_variant != 0xe0) {
-      if (g_spell_variant == 0x80) {
-        who = g_party_slot_to_char[g_current_actor];
-        g_characters[(short)who].status =
-             g_characters[(short)who].status & ~(ST_INSANE|ST_PARALYSED|ST_POISONED);
-        return (short)who * 100;
-      }
-      return g_spell_variant;
-    }
+  return 0;
+LAB_00014712:
+  if (g_spell_variant == 0xe0) {
     if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_DEAD) == 0) {
       return 0;
     }
-    g_characters[g_party_slot_to_char[g_current_actor]].status =
-         g_characters[g_party_slot_to_char[g_current_actor]].status &
-         ~ST_DEAD;
+    g_characters[g_party_slot_to_char[g_current_actor]].status &= ~ST_DEAD;
+    goto LAB_000146f4;
   }
-  g_characters[g_party_slot_to_char[g_current_actor]].nHp = 1;
-  g_party_action[g_current_actor] = ACT_NONE;
-  g_characters[g_party_slot_to_char[g_current_actor]].wIsHostile = 0;
-  return 0;
+  if (g_spell_variant == 0x80) {
+    g_characters[g_party_slot_to_char[g_current_actor]].status &= ~(ST_INSANE|ST_PARALYSED|ST_POISONED);
+  }
 }
 
 
