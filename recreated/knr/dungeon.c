@@ -1520,12 +1520,11 @@ BOOL16 is_door;
 
 void load_dungeon_pics()
 {
+  register short i;
+  register short bytes;
+  register long dpOffset;
   short fh;
   char fname_char;
-  long offset;
-  register short wall_words;
-  register short feature_words;
-  register short i;
   
   g_pDpics_base = g_pDpics_data;
   g_dungeon_palette_ptr = g_anDpics_header;
@@ -1566,11 +1565,11 @@ void load_dungeon_pics()
     Fclose(fh);
   }
   g_view_mfdb.pFd_addr = g_pView_buf;
-  offset = 2520;
+  dpOffset = 2520;
   for (i = 0; i < 11; i++) {
-    wall_words = (short)(g_side_wall_src_dx[i] + g_side_wall_src[i].nX2 + 0xf) / 0x10;
-    g_pic_mfdb[i].nFd_wdwidth = wall_words;
-    g_pic_mfdb[i].nFd_w = wall_words << 4;
+    bytes = (g_pic_mfdb[i].nFd_wdwidth =
+                  (short)(g_side_wall_src[i].nX2 + g_side_wall_src_dx[i] + 0xf) / 0x10) * 8;
+    g_pic_mfdb[i].nFd_w = bytes << 1;
     g_pic_mfdb[i].nFd_nplanes = 4;
     g_pic_mfdb[i].nFd_stand = 1;
     g_pic_mfdb[i].nFd_r1 = 0;
@@ -1578,32 +1577,30 @@ void load_dungeon_pics()
     g_pic_mfdb[i].nFd_r3 = 0;
     g_pic_mfdb[i].nFd_h = g_side_wall_src[i].nY2 + 1;
     if (i < 4) {
-      g_pic_mfdb[(short)(i + 4)].pFd_addr = g_pDpics_base + offset;
-      g_pic_mfdb[i].pFd_addr = g_pDpics_base + offset;
-      offset += (short)(wall_words * 8 * g_pic_mfdb[i].nFd_h);
+      g_pic_mfdb[i + 4].pFd_addr = g_pDpics_base + dpOffset;
+      g_pic_mfdb[i].pFd_addr = g_pDpics_base + dpOffset;
+      dpOffset += bytes * g_pic_mfdb[i].nFd_h;
     }
   }
   g_pic_mfdb[8].pFd_addr = g_pic_mfdb[2].pFd_addr;
   g_pic_mfdb[9].pFd_addr = g_pic_mfdb[3].pFd_addr;
   g_pic_mfdb[10].pFd_addr = g_pic_mfdb[3].pFd_addr;
   for (i = 0; i < 6; i++) {
-    feature_words = (short)(g_feature_src_dx[i] + g_feature_src[i].nX2 + 0xf) / 0x10;
-    g_pic_mfdb2[i].nFd_wdwidth = feature_words;
-    g_pic_mfdb2[i].nFd_w = feature_words << 4;
+    bytes = (g_pic_mfdb2[i].nFd_wdwidth =
+                  (short)(g_feature_src[i].nX2 + g_feature_src_dx[i] + 0xf) / 0x10) * 8;
+    g_pic_mfdb2[i].nFd_w = bytes << 1;
     g_pic_mfdb2[i].nFd_nplanes = 4;
     g_pic_mfdb2[i].nFd_stand = 1;
     g_pic_mfdb2[i].nFd_r1 = 0;
     g_pic_mfdb2[i].nFd_r2 = 0;
     g_pic_mfdb2[i].nFd_r3 = 0;
-    g_pic_mfdb2[i].pFd_addr = g_pDpics_base + offset;
-    wall_words = g_feature_src[i].nY2 + 1;
-    g_pic_mfdb2[i].nFd_h = wall_words;
-    offset += (short)(feature_words * 8 * wall_words);
+    g_pic_mfdb2[i].pFd_addr = g_pDpics_base + dpOffset;
+    dpOffset += (g_pic_mfdb2[i].nFd_h = g_feature_src[i].nY2 + 1) * bytes;
   }
   for (i = 0; i < 10; i++) {
-    wall_words = (short)(g_ahead_wall_src_dx[i] + g_ahead_wall_src[i].nX2 + 0xf) / 0x10;
-    g_pic_mfdb3[i].nFd_wdwidth = wall_words;
-    g_pic_mfdb3[i].nFd_w = wall_words << 4;
+    bytes = (g_pic_mfdb3[i].nFd_wdwidth =
+                  (short)(g_ahead_wall_src[i].nX2 + g_ahead_wall_src_dx[i] + 0xf) / 0x10) * 8;
+    g_pic_mfdb3[i].nFd_w = bytes << 1;
     g_pic_mfdb3[i].nFd_nplanes = 4;
     g_pic_mfdb3[i].nFd_stand = 1;
     g_pic_mfdb3[i].nFd_r1 = 0;
@@ -1611,8 +1608,8 @@ void load_dungeon_pics()
     g_pic_mfdb3[i].nFd_r3 = 0;
     g_pic_mfdb3[i].nFd_h = g_ahead_wall_src[i].nY2 + 1;
     if (i < 8) {
-      g_pic_mfdb3[i].pFd_addr = g_pDpics_base + offset;
-      offset += (short)(wall_words * 8 * g_pic_mfdb3[i].nFd_h);
+      g_pic_mfdb3[i].pFd_addr = g_pDpics_base + dpOffset;
+      dpOffset += bytes * g_pic_mfdb3[i].nFd_h;
     }
   }
   g_pic_mfdb3[8].pFd_addr = g_pic_mfdb3[5].pFd_addr;
