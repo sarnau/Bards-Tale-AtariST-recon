@@ -4265,6 +4265,68 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  short dy;
+  short dx;
+  BT_WALL_DIR shift_left;
+  BT_WALL_DIR shift_ahead;
+  BT_WALL_DIR shift_right;
+  
+  if (g_facing == FACE_NORTH) {
+    shift_right = WALLDIR_EAST;
+    shift_ahead = WALLDIR_NORTH;
+    shift_left = WALLDIR_WEST;
+    dx = 1;
+LAB_000268ec:
+    dy = 0;
+  }
+  else {
+    if (g_facing == FACE_SOUTH) {
+      shift_right = WALLDIR_WEST;
+      shift_ahead = WALLDIR_SOUTH;
+      shift_left = WALLDIR_EAST;
+      dx = -1;
+      goto LAB_000268ec;
+    }
+    if (g_facing == FACE_EAST) {
+      shift_right = WALLDIR_SOUTH;
+      shift_ahead = WALLDIR_EAST;
+      shift_left = WALLDIR_NORTH;
+      dy = 1;
+    }
+    else {
+      if (g_facing != FACE_WEST) goto LAB_00026948;
+      shift_right = WALLDIR_NORTH;
+      shift_ahead = WALLDIR_WEST;
+      shift_left = WALLDIR_SOUTH;
+      dy = -1;
+    }
+    dx = 0;
+  }
+  draw_dungeon_view(dx,dy,shift_left,shift_ahead,shift_right);
+LAB_00026948:
+  if (g_bPhase_door != false) {
+    g_view_cells[3] = 0;
+  }
+}""",
+     """  short dy;
+  short dx;
+  
+  if (g_facing == FACE_NORTH) {
+    draw_dungeon_view(1,0,WALLDIR_WEST,WALLDIR_NORTH,WALLDIR_EAST);
+  }
+  else if (g_facing == FACE_SOUTH) {
+    draw_dungeon_view(-1,0,WALLDIR_EAST,WALLDIR_SOUTH,WALLDIR_WEST);
+  }
+  else if (g_facing == FACE_EAST) {
+    draw_dungeon_view(0,1,WALLDIR_NORTH,WALLDIR_EAST,WALLDIR_SOUTH);
+  }
+  else if (g_facing == FACE_WEST) {
+    draw_dungeon_view(0,-1,WALLDIR_SOUTH,WALLDIR_WEST,WALLDIR_NORTH);
+  }
+  if (g_bPhase_door != false) {
+    g_view_cells[3] = 0;
+  }
+}"""),
     ("""  byte bit;
   long res;
   BOOL16 retry;
