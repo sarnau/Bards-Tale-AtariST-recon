@@ -780,56 +780,57 @@ void set_maze_cell(short row,short col,byte value)
 void prepare_dungeon_view(void)
 
 {
-  ushort cell;
-  ushort depth;
-  short col;
   ushort far;
+  short col;
+  ushort depth;
+  ushort cell;
   
   g_view_flag = FALSE;
   reset_dungeon_view();
   if (g_light_radius != 0) {
     far = 0;
-    while (((short)far < 4 && (((short)(char)g_view_cells[(short)far * 7 + 3] & 0x9fU) == 0)
-           )) {
+    while (((short)far < 4 &&
+           ((((char (*)[7])g_view_cells)[(short)far][3] & 0x9f) == 0))) {
       far++;
     }
-    if (g_light_radius <= far) {
+    if (far >= g_light_radius) {
       far = g_light_radius - 1;
     }
-    for (depth = far; -1 < (short)depth; depth--) {
-      for (col = 2; -1 < col; col--) {
-        cell = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
-        if (cell != 0) {
+    for (depth = far; 0 <= (short)depth; depth--) {
+      for (col = 2; 0 <= col; col--) {
+        if ((cell = ((char (*)[7])g_view_cells)[(short)depth][col]) != 0) {
           if ((cell & 0x60) != 0) {
             draw_wall_feature(depth,col,cell);
           }
           if ((cell & 0x9f) != 0) {
-            if ((cell & 0x80) == 0) {
+            if ((cell & 0x80) != 0) {
+              draw_wall_side(depth,col,(ushort)((cell & 0xf) == 2));
+            }
+            else {
               draw_wall_ahead(depth,col,(ushort)(cell == 2));
               break;
             }
-            draw_wall_side(depth,col,(ushort)((cell & 0xf) == 2));
           }
         }
       }
-      for (col = 4; col < 7; col++) {
-        cell = (ushort)(char)g_view_cells[(long)col + (short)depth * 7];
-        if (cell != 0) {
+      for (col = 4; col <= 6; col++) {
+        if ((cell = ((char (*)[7])g_view_cells)[(short)depth][col]) != 0) {
           if ((cell & 0x60) != 0) {
             draw_wall_feature(depth,col,cell);
           }
-          if ((cell & 0x80) == 0) {
+          if ((cell & 0x80) != 0) {
+            draw_wall_side(depth,col,(ushort)((cell & 0xf) == 2));
+          }
+          else {
             draw_wall_ahead(depth,col,(ushort)(cell == 2));
             break;
           }
-          draw_wall_side(depth,col,(ushort)((cell & 0xf) == 2));
         }
       }
     }
     mirror_view_rows();
-    for (depth = far; -1 < (short)depth; depth--) {
-      cell = (ushort)(char)g_view_cells[(short)depth * 7 + 3];
-      if (cell != 0) {
+    for (depth = far; 0 <= (short)depth; depth--) {
+      if ((cell = ((char (*)[7])g_view_cells)[(short)depth][3]) != 0) {
         if ((cell & 0x60) != 0) {
           draw_wall_feature(depth,3,cell);
         }
