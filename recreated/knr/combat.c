@@ -926,49 +926,34 @@ short party_slot;
 void roll_attributes_for_race(race)
 BT_RACE race;
 {
-  register char next;
-  short at;
+  register short at;
+  register byte *pRow;
   register char *pName;
-  register char *pRow;
-  char *pDst;
-  byte *pSpell;
-  BOOL8 done;
   char n;
   
-  pName = g_monster_name_ptrs[(short)(race - RACE_ELF)];
+  pRow = (byte *)g_cast_rows[g_party_slot_to_char[0]].pText;
+  pName = g_monster_name_ptrs[(short)race - RACE_ELF];
   n = '\0';
-  at = 0;
-  pRow = g_cast_rows[g_party_slot_to_char[0]].pText;
-  do {
-    if (0x21 < at) break;
-    if (*pName == '\0') {
-LAB_00015292:
-      pDst = pRow + 1;
-      *pRow = ' ';
-    }
-    else if (*pName == '^') {
-      next = n + '\001';
-      done = n != '\0';
-      n = next;
-      if (done) goto LAB_00015292;
-      pName++;
-      at--;
-      pDst = pRow;
+  for (at = 0; at < 0x22; at++) {
+    if (*pName == '\0') goto put_space;
+    if (*pName != '^') {
+      *pRow++ = *pName++;
     }
     else {
-      *pRow = *pName;
+      if (n++ != 0) goto put_space;
       pName++;
-      pDst = pRow + 1;
+      at--;
     }
-    at++;
-    pRow = pDst;
-  } while( true );
+    goto inc;
+put_space:
+    *pRow++ = ' ';
+inc: ;
+  }
+  *pRow++ = '?';
   *pRow = '?';
-  pRow[1] = '?';
-  pSpell = g_race_attack_spell + (short)(race << 2);
+  pRow = g_race_attack_spell + (short)(race << 2);
   for (at = 0; at < 4; at++) {
-    g_characters[g_party_slot_to_char[0]].pItems[at] = (ushort)*pSpell;
-    pSpell++;
+    g_characters[g_party_slot_to_char[0]].pItems[at] = *pRow++;
   }
   g_characters[g_party_slot_to_char[0]].wSt = g_monster_hd[(short)race];
   g_characters[g_party_slot_to_char[0]].race = race;
