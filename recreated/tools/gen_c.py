@@ -553,6 +553,7 @@ SIG_OVERRIDE = {
     "next_animation_frame": "short next_animation_frame(void)",
     "find_party_member_by_name": "short find_party_member_by_name(char *name)",
     "identify_item": "short identify_item(short party_slot)",
+    "save_member_to_disk": "short save_member_to_disk(char *name,BT_CHARACTER *ch)",
     "bard_play_tune_combat": "short bard_play_tune_combat(void)",
     "disarm_traps_ahead": "short disarm_traps_ahead(void)",
     "print_obfuscated_message": "void print_obfuscated_message(char *msg)",
@@ -1336,6 +1337,7 @@ FIXUPS = [
     ("void next_animation_frame(void)", "short next_animation_frame(void)"),
     ("uint find_party_member_by_name(char *name)", "short find_party_member_by_name(char *name)"),
     ("void identify_item(short party_slot)", "short identify_item(short party_slot)"),
+    ("void save_member_to_disk(char *name,BT_CHARACTER *ch)", "short save_member_to_disk(char *name,BT_CHARACTER *ch)"),
     ("void bard_play_tune_combat(void)", "short bard_play_tune_combat(void)"),
     ("void disarm_traps_ahead(void)", "short disarm_traps_ahead(void)"),
     ("void print_obfuscated_message(byte *msg)", "void print_obfuscated_message(char *msg)"),
@@ -4271,6 +4273,22 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # save_member_to_disk: short, not void -- the empty slot returns
+    # zero inline. Both lookups test their own assignment, the found
+    # arm passes bSlot straight to the writer, and MWC merges the
+    # write tails and the two message tails -- no pcMsg, no goto.
+    ('{\n  char *pcMsg;\n  BT_DIRENT *pFound;\n  short slot;\n  short handle;\n  \n  if ((ch->status & ST_EMPTY) != 0) {\n    return;\n  }\n  pFound = find_dir_entry_by_name(name);\n  if (pFound == (BT_DIRENT *)0x0) {\n    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;\n    slot = read_name_list((BT_DIRENT *)name);\n    if (-1 < slot) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      goto LAB_0001c1fa;\n    }\n    clear_requester();\n    pcMsg = "No room left";\n  }\n  else {\n    if (pFound->type == DIRENT_CHARACTER) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      slot = (short)(char)pFound->bSlot;\nLAB_0001c1fa:\n      ((long (*)())g_pfnWrite_record)(handle,slot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    pcMsg = "\\n\\nSame name as party";\n  }\n  print_and_wait_continue(pcMsg);\n}',
+     '{\n  short slot;\n  short handle;\n  BT_DIRENT *pFound;\n  \n  if ((ch->status & ST_EMPTY) != 0) {\n    return 0;\n  }\n  if ((pFound = find_dir_entry_by_name(name)) != (BT_DIRENT *)0x0) {\n    if (pFound->type == DIRENT_CHARACTER) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      ((long (*)())g_pfnWrite_record)(handle,*(char *)&pFound->bSlot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    print_and_wait_continue("\\n\\nSame name as party");\n  }\n  else {\n    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;\n    if (0 <= (slot = read_name_list((BT_DIRENT *)name))) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      ((long (*)())g_pfnWrite_record)(handle,slot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    print_and_wait_continue("No room left");\n  }\n}'),
+    # roll_dice: the array leads the frame, and each roll lands in
+    # one chained statement -- the slot's address rides a3 across
+    # the Random call, the total takes the value straight off d0.
+    ('{\n  /* asStackY_10194: not a local, a stack address the decompiler\n     could not place.  See gen_c.py. */\n  long divisor;\n  uint rand;\n  long roll;\n  short value;\n  short lowest;\n  short j;\n  short i;\n  short diceValue;\n  short rolls [200];\n  \n  diceValue = 0;\n  if (199 < sides) {\n    sides = 199;\n  }\n  for (i = 0; i < sides; i++) {\n    divisor = (long)count;\n                    /* long Random(void)   [XBIOS $11] */\n    rand = Random();\n    roll = (rand & 0x7fff) % divisor;\n    value = (short)roll + 1;\n    rolls[i] = value;\n    diceValue += value;\n  }\n  for (j = 0; j < bonus; j++) {\n    lowest = 0;\n    for (i = 1; i < sides; i++) {\n      if (rolls[i] < rolls[lowest]) {\n        lowest = i;\n      }\n    }\n    diceValue -= rolls[lowest];\n    rolls[lowest] = 0xff;\n  }\n  return diceValue;\n}',
+     '{\n  /* asStackY_10194: not a local, a stack address the decompiler\n     could not place.  See gen_c.py. */\n  short rolls [200];\n  short diceValue;\n  short i;\n  short j;\n  short lowest;\n  long divisor;\n  uint rand;\n  \n  diceValue = 0;\n  if (199 < sides) {\n    sides = 199;\n  }\n  for (i = 0; i < sides; i++) {\n    divisor = (long)count;\n                    /* long Random(void)   [XBIOS $11] */\n    rand = Random();\n    diceValue += rolls[i] = (rand & 0x7fff) % divisor + 1;\n  }\n  for (j = 0; j < bonus; j++) {\n    lowest = 0;\n    for (i = 1; i < sides; i++) {\n      if (rolls[i] < rolls[lowest]) {\n        lowest = i;\n      }\n    }\n    diceValue -= rolls[lowest];\n    rolls[lowest] = 0xff;\n  }\n  return diceValue;\n}'),
+    # format_number: no digit or ok local -- the remainder rides d0
+    # long into its store through a3, the digit arm leads, at - 1 is
+    # a subq, and the overflow test is an || returning inline.
+    ("{\n  long digit;\n  BOOL16 ok;\n  char pad;\n  long at;\n  \n  pad = ' ';\n  if (width == 0) {\n    width = number_width(value);\n  }\n  if (value < 0) {\n    value = -value;\n    pad = '-';\n  }\n  if (terminate != 0) {\n    buf[width] = '\\0';\n  }\n  digit = value % 10;\n  buf[(short)(width + -1)] = (char)digit + '0';\n  for (at = (long)(short)(width + -1); 0 < at; at--) {\n    value = value / 10;\n    if (value == 0) {\n      buf[at + -1] = pad;\n      pad = ' ';\n    }\n    else {\n      digit = value % 10;\n      buf[at + -1] = (char)digit + '0';\n    }\n  }\n  if ((value < 10) && (pad != '-')) {\n    ok = FALSE;\n  }\n  else {\n    for (at = 0; at < width; at++) {\n      *buf = '*';\n      buf++;\n    }\n    ok = TRUE;\n  }\n  return ok;\n}",
+     "{\n  long at;\n  char pad;\n  \n  pad = ' ';\n  if (width == 0) {\n    width = number_width(value);\n  }\n  if (value < 0) {\n    value = -value;\n    pad = '-';\n  }\n  if (terminate != 0) {\n    buf[width] = '\\0';\n  }\n  buf[(short)(width + -1)] = value % 10 + '0';\n  for (at = (long)(short)(width + -1); 0 < at; at--) {\n    value = value / 10;\n    if (value != 0) {\n      buf[at - 1] = value % 10 + '0';\n    }\n    else {\n      buf[at - 1] = pad;\n      pad = ' ';\n    }\n  }\n  if ((10 <= value) || (pad == '-')) {\n    for (at = 0; at < width; at++) {\n      *buf++ = '*';\n    }\n    return TRUE;\n  }\n  return FALSE;\n}"),
     # msg_not_a_spellcaster: the refusal leads under a negated class
     # chain and returns -1 inline; each arm reads its level straight
     # into the local -- no pLevel -- and MWC merges the deref tails.
@@ -9859,7 +9877,7 @@ MORE_LOCALS = [
      [('BVar1', 'st')]),
     ('short read_name_list(BT_DIRENT *entry)',
      [('BVar2', 'retry')]),
-    ('void save_member_to_disk(char *name,BT_CHARACTER *ch)',
+    ('short save_member_to_disk(char *name,BT_CHARACTER *ch)',
      [('pBVar1', 'pFound')]),
     ('void save_party_roster(BT_DIRENT *entry)',
      [('BVar2', 'retry')]),
@@ -9921,7 +9939,7 @@ MORE_LOCALS = [
      [('acStack_18', 'name')]),
     ('short read_name_list(BT_DIRENT *entry)',
      [('lVar1', 'res'), ('local_1a', 'rec'), ('local_8', 'n'), ('local_6', 'handle')]),
-    ('void save_member_to_disk(char *name,BT_CHARACTER *ch)',
+    ('short save_member_to_disk(char *name,BT_CHARACTER *ch)',
      [('sVar2', 'slot'), ('local_8', 'handle')]),
     ('void add_dir_entry_to_party(BT_DIRENT *a1)',
      [('uVar1', 'found')]),

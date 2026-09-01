@@ -172,42 +172,39 @@ short read_name_list(BT_DIRENT *entry)
 
 /* ---- save_member_to_disk  0001C1A0 ---- */
 
-void save_member_to_disk(char *name,BT_CHARACTER *ch)
+short save_member_to_disk(char *name,BT_CHARACTER *ch)
 
 {
-  char *pcMsg;
-  BT_DIRENT *pFound;
   short slot;
   short handle;
+  BT_DIRENT *pFound;
   
   if ((ch->status & ST_EMPTY) != 0) {
-    return;
+    return 0;
   }
-  pFound = find_dir_entry_by_name(name);
-  if (pFound == (BT_DIRENT *)0x0) {
-    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;
-    slot = read_name_list((BT_DIRENT *)name);
-    if (-1 < slot) {
-      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-      goto LAB_0001c1fa;
-    }
-    clear_requester();
-    pcMsg = "No room left";
-  }
-  else {
+  if ((pFound = find_dir_entry_by_name(name)) != (BT_DIRENT *)0x0) {
     if (pFound->type == DIRENT_CHARACTER) {
       handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-      slot = (short)(char)pFound->bSlot;
-LAB_0001c1fa:
+      ((long (*)())g_pfnWrite_record)(handle,*(char *)&pFound->bSlot,ch);
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+      Fclose(handle);
+      return;
+    }
+    clear_requester();
+    print_and_wait_continue("\n\nSame name as party");
+  }
+  else {
+    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;
+    if (0 <= (slot = read_name_list((BT_DIRENT *)name))) {
+      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
       ((long (*)())g_pfnWrite_record)(handle,slot,ch);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
       Fclose(handle);
       return;
     }
     clear_requester();
-    pcMsg = "\n\nSame name as party";
+    print_and_wait_continue("No room left");
   }
-  print_and_wait_continue(pcMsg);
 }
 
 

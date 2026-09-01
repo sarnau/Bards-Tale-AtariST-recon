@@ -2264,7 +2264,7 @@ short open_file_with_disk_prompt(); /* 0001BDC8 */
 void save_member_wrapper(); /* 0001C05E */
 void save_party_members();       /* 0001C076 */
 short read_name_list();  /* 0001C0B4 */
-void save_member_to_disk(); /* 0001C1A0 */
+short save_member_to_disk(); /* 0001C1A0 */
 void add_dir_entry_to_party(); /* 0001C27A */
 void save_party_roster(); /* 0001C2DE */
 void check_duplicate_name(); /* 0001C398 */

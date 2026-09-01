@@ -714,10 +714,8 @@ void load_and_show_picture(char *filename)
 BOOL16 format_number(long value,char *buf,short width,short terminate)
 
 {
-  long digit;
-  BOOL16 ok;
-  char pad;
   long at;
+  char pad;
   
   pad = ' ';
   if (width == 0) {
@@ -730,30 +728,24 @@ BOOL16 format_number(long value,char *buf,short width,short terminate)
   if (terminate != 0) {
     buf[width] = '\0';
   }
-  digit = value % 10;
-  buf[(short)(width + -1)] = (char)digit + '0';
+  buf[(short)(width + -1)] = value % 10 + '0';
   for (at = (long)(short)(width + -1); 0 < at; at--) {
     value = value / 10;
-    if (value == 0) {
-      buf[at + -1] = pad;
-      pad = ' ';
+    if (value != 0) {
+      buf[at - 1] = value % 10 + '0';
     }
     else {
-      digit = value % 10;
-      buf[at + -1] = (char)digit + '0';
+      buf[at - 1] = pad;
+      pad = ' ';
     }
   }
-  if ((value < 10) && (pad != '-')) {
-    ok = FALSE;
-  }
-  else {
+  if ((10 <= value) || (pad == '-')) {
     for (at = 0; at < width; at++) {
-      *buf = '*';
-      buf++;
+      *buf++ = '*';
     }
-    ok = TRUE;
+    return TRUE;
   }
-  return ok;
+  return FALSE;
 }
 
 
@@ -827,15 +819,13 @@ short roll_dice(short count,short sides,short bonus)
 {
   /* asStackY_10194: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
+  short rolls [200];
+  short diceValue;
+  short i;
+  short j;
+  short lowest;
   long divisor;
   uint rand;
-  long roll;
-  short value;
-  short lowest;
-  short j;
-  short i;
-  short diceValue;
-  short rolls [200];
   
   diceValue = 0;
   if (199 < sides) {
@@ -845,10 +835,7 @@ short roll_dice(short count,short sides,short bonus)
     divisor = (long)count;
                     /* long Random(void)   [XBIOS $11] */
     rand = Random();
-    roll = (rand & 0x7fff) % divisor;
-    value = (short)roll + 1;
-    rolls[i] = value;
-    diceValue += value;
+    diceValue += rolls[i] = (rand & 0x7fff) % divisor + 1;
   }
   for (j = 0; j < bonus; j++) {
     lowest = 0;

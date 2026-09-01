@@ -717,9 +717,8 @@ char *buf;
 short width;
 short terminate;
 {
-  BOOL16 ok;
-  char pad;
   long at;
+  char pad;
   
   pad = ' ';
   if (width == 0) {
@@ -732,28 +731,24 @@ short terminate;
   if (terminate != 0) {
     buf[width] = '\0';
   }
-  buf[(short)(width + -1)] = (char)(value % 10) + '0';
+  buf[(short)(width + -1)] = value % 10 + '0';
   for (at = (long)(short)(width + -1); 0 < at; at--) {
     value = value / 10;
-    if (value == 0) {
-      buf[at + -1] = pad;
-      pad = ' ';
+    if (value != 0) {
+      buf[at - 1] = value % 10 + '0';
     }
     else {
-      buf[at + -1] = (char)(value % 10) + '0';
+      buf[at - 1] = pad;
+      pad = ' ';
     }
   }
-  if ((value < 10) && (pad != '-')) {
-    ok = FALSE;
-  }
-  else {
+  if ((10 <= value) || (pad == '-')) {
     for (at = 0; at < width; at++) {
-      *buf = '*';
-      buf++;
+      *buf++ = '*';
     }
-    ok = TRUE;
+    return TRUE;
   }
-  return ok;
+  return FALSE;
 }
 
 
@@ -828,12 +823,11 @@ short bonus;
 {
   /* asStackY_10194: not a local, a stack address the decompiler
      could not place.  See gen_c.py. */
-  short value;
-  short lowest;
-  short j;
-  short i;
-  short diceValue;
   short rolls [200];
+  short diceValue;
+  short i;
+  short j;
+  short lowest;
   
   diceValue = 0;
   if (199 < sides) {
@@ -841,9 +835,7 @@ short bonus;
   }
   for (i = 0; i < sides; i++) {
                     /* long Random(void)   [XBIOS $11] */
-    value = (short)(((Random()) & 0x7fff) % ((long)count)) + 1;
-    rolls[i] = value;
-    diceValue += value;
+    diceValue += rolls[i] = ((Random()) & 0x7fff) % ((long)count) + 1;
   }
   for (j = 0; j < bonus; j++) {
     lowest = 0;

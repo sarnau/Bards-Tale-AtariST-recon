@@ -2266,7 +2266,7 @@ short open_file_with_disk_prompt(char * filename, short flags); /* 0001BDC8 */
 void save_member_wrapper(char * name, BT_CHARACTER * ch); /* 0001C05E */
 void save_party_members(short a1);       /* 0001C076 */
 short read_name_list(BT_DIRENT *entry);  /* 0001C0B4 */
-void save_member_to_disk(char * name, BT_CHARACTER * ch); /* 0001C1A0 */
+short save_member_to_disk(char *name,BT_CHARACTER *ch); /* 0001C1A0 */
 void add_dir_entry_to_party(BT_DIRENT * a1); /* 0001C27A */
 void save_party_roster(BT_DIRENT * entry); /* 0001C2DE */
 void check_duplicate_name(BT_DIRENT * a1); /* 0001C398 */
