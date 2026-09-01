@@ -4280,6 +4280,11 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    # read_char_record: the four checksum bytes fold into one running
+    # xor and the expected sum assembles itself by copying straight
+    # into the long -- no shifts, no b0..b3, no registers at all.
+    ('{\n  byte b0;\n  byte b1;\n  byte b2;\n  byte b3;\n  long res;\n  BOOL16 retry;\n  long sum;\n  uint want;\n  byte *pSrc;\n  byte *pDst;\n  short at;\n  \n  res = (long)index * 100;\n                    /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */\n  Fseek(res, handle, 0);\n  do {\n                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */\n    res = Fread(handle, 100, g_record_buf);\n    if (0 <= res) break;\n    retry = disk_error_retry();\n  } while (retry == FALSE);\n  pDst = buf;\n  pSrc = g_record_buf;\n  for (at = 0; at < 0x60; at++) {\n    *pDst = *pSrc;\n    pSrc++;\n    pDst++;\n  }\n  b0 = pSrc[0];\n  b1 = pSrc[1];\n  b2 = pSrc[2];\n  b3 = pSrc[3];\n  want = ((uint)b0 << 24) | ((uint)b1 << 16) |\n             ((uint)b2 << 8) | (uint)b3;\n  pDst = buf;\n  for (at = 0; at < 0x60; at++) {\n    *pDst = (char)at * 3 ^ (byte)index ^ b3 ^ b2 ^ b1 ^ b0 ^ *pDst;\n    pDst++;\n  }\n  pDst = buf;\n  sum = 0;\n  for (at = 0; at < 0x60; at++) {\n    sum += (uint)*pDst;\n    pDst++;\n  }\n  if (sum != want) {\n    g_fTamper_detected = TRUE;\n  }\n}',
+     '{\n  short at;\n  byte *pDst;\n  byte *pSrc;\n  byte chk;\n  uint want;\n  long sum;\n  \n                    /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */\n  Fseek((long)index * 100, handle, 0);\n  do {\n                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */\n    if (0 <= Fread(handle, 100, g_record_buf)) break;\n  } while (disk_error_retry() == FALSE);\n  pDst = buf;\n  pSrc = g_record_buf;\n  for (at = 0; at < 0x60; at++) {\n    *pDst++ = *pSrc++;\n  }\n  pDst = (byte *)&want;\n  chk = *pSrc;\n  *pDst++ = *pSrc++;\n  chk ^= *pSrc;\n  *pDst++ = *pSrc++;\n  chk ^= *pSrc;\n  *pDst++ = *pSrc++;\n  chk ^= *pSrc;\n  *pDst++ = *pSrc++;\n  pDst = buf;\n  for (at = 0; at < 0x60; at++) {\n    *pDst++ ^= (byte)(chk ^ index ^ at * 3);\n  }\n  pDst = buf;\n  sum = 0;\n  for (at = 0; at < 0x60; at++) {\n    sum += *pDst++;\n  }\n  if (sum != want) {\n    g_fTamper_detected = TRUE;\n  }\n}'),
     # move_status_to_back: slot, next and who ride d7, d6 and d5 --
     # no prev -- the donor scan is a while with the swap inline on
     # the first clean slot, and the bard slot moves without a cast.
@@ -12079,7 +12084,7 @@ LOCAL_ORDER = {
     # read_char_record: the counter, the two walking pointers, one checksum
     # byte -- the four b's are a single slot, see LOCAL_MERGE -- the wanted
     # sum and the running sum.
-    "read_char_record": ("at", "pSrc", "pDst", "b0", "want", "sum"),
+    "read_char_record": ("at", "pDst", "pSrc", "chk", "want", "sum"),
     "resolve_melee_attack": ("type", "tries", "pick", "rand"),
     "prompt_member_number": ("key", "n", "fMember", "top"),
     "use_item": ("key", "party_slot", "at", "item"),

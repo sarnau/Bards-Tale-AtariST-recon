@@ -55,50 +55,41 @@ void write_char_record(ushort handle,short index,byte *buf)
 void read_char_record(short handle,short index,byte *buf)
 
 {
-  byte b0;
-  byte b1;
-  byte b2;
-  byte b3;
-  long res;
-  BOOL16 retry;
-  long sum;
-  uint want;
-  byte *pSrc;
-  byte *pDst;
   short at;
+  byte *pDst;
+  byte *pSrc;
+  byte chk;
+  uint want;
+  long sum;
   
-  res = (long)index * 100;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
-  Fseek(res, handle, 0);
+  Fseek((long)index * 100, handle, 0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    res = Fread(handle, 100, g_record_buf);
-    if (0 <= res) break;
-    retry = disk_error_retry();
-  } while (retry == FALSE);
+    if (0 <= Fread(handle, 100, g_record_buf)) break;
+  } while (disk_error_retry() == FALSE);
   pDst = buf;
   pSrc = g_record_buf;
   for (at = 0; at < 0x60; at++) {
-    *pDst = *pSrc;
-    pSrc++;
-    pDst++;
+    *pDst++ = *pSrc++;
   }
-  b0 = pSrc[0];
-  b1 = pSrc[1];
-  b2 = pSrc[2];
-  b3 = pSrc[3];
-  want = ((uint)b0 << 24) | ((uint)b1 << 16) |
-             ((uint)b2 << 8) | (uint)b3;
+  pDst = (byte *)&want;
+  chk = *pSrc;
+  *pDst++ = *pSrc++;
+  chk ^= *pSrc;
+  *pDst++ = *pSrc++;
+  chk ^= *pSrc;
+  *pDst++ = *pSrc++;
+  chk ^= *pSrc;
+  *pDst++ = *pSrc++;
   pDst = buf;
   for (at = 0; at < 0x60; at++) {
-    *pDst = (char)at * 3 ^ (byte)index ^ b3 ^ b2 ^ b1 ^ b0 ^ *pDst;
-    pDst++;
+    *pDst++ ^= (byte)(chk ^ index ^ at * 3);
   }
   pDst = buf;
   sum = 0;
   for (at = 0; at < 0x60; at++) {
-    sum += (uint)*pDst;
-    pDst++;
+    sum += *pDst++;
   }
   if (sum != want) {
     g_fTamper_detected = TRUE;
