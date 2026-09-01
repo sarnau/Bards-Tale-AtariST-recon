@@ -3625,20 +3625,17 @@ long restore_level_xp(party_slot)
 ushort party_slot;
 {
   byte bVar2;
-  BOOL16 BVar1;
   
-  bVar2 = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
+  bVar2 = g_characters[g_party_slot_to_char[party_slot]].wLevel;
   if (bVar2 < 0xd) {
                     /* Levels 1 to 12 come straight from the packed table at class * 13 + level. */
-    BVar1 = check_xp_threshold(g_class_row
-                                       [(ushort)((g_characters
-                                                  [g_party_slot_to_char[party_slot]].
-                                                  wLevel & 0xff) +
-                                                g_characters
-                                                [g_party_slot_to_char[party_slot]].
-                                                cls * 0xd) + 10],
-                               &g_characters[g_party_slot_to_char[party_slot]].
-                                dwExperience);
+    return (long)(short)check_xp_threshold
+                        ((&g_class_row[10])
+                         [(ushort)(bVar2 +
+                                  g_characters[g_party_slot_to_char[party_slot]].
+                                  cls * 0xd)],
+                         &g_characters[g_party_slot_to_char[party_slot]].
+                          dwExperience);
   }
   else {
                     /* Level 13 and up, where the table runs out.  It takes the level 12 entry --
@@ -3649,18 +3646,17 @@ ushort party_slot;
                        The multiply reads and writes the same global, which is what g_number_acc is
                        for. */
     bVar2 -= 0xb;
-    check_xp_threshold(g_class_row
-                               [(ushort)(g_characters
-                                         [g_party_slot_to_char[party_slot]].cls * 0xd
-                                        + 0xc) + 10],
+    check_xp_threshold((&g_class_row[10])
+                       [(ushort)(g_characters
+                                 [g_party_slot_to_char[party_slot]].cls * 0xd + 0xc)],
                        &g_characters[g_party_slot_to_char[party_slot]].dwExperience);
     g_number_acc = ((ulong)bVar2) * ((ulong)(g_number_acc));
                     /* Then has_enough_xp against the character's own experience, using the scaled
                        value still sitting in g_number_acc. */
-    BVar1 = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
-                           dwExperience);
+    return (long)(short)has_enough_xp
+                        (&g_characters[g_party_slot_to_char[party_slot]].
+                          dwExperience);
   }
-  return (long)(short)BVar1;
 }
 
 

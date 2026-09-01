@@ -345,23 +345,23 @@ short prompt_cancel_only(short count,void *printer,long a,short a1)
         g_view_flag2 = FALSE;
         clear_requester();
         clear_valid_choices();
-        return BVar2 + g_list_sel - 0x10e;
+        return g_list_sel + (short)BVar2 - 0x10e;
       }
     } while (BVar2 != INPUT_WIND_MSG);
     clear_valid_choices();
     if (g_wind_msg_arg < 0) {
       switch(g_wind_msg_arg) {
-      case -4:
-        g_list_sel++;
-        break;
-      case -3:
-        g_list_sel--;
+      case -1:
+        g_list_sel -= 9;
         break;
       case -2:
         g_list_sel += 9;
         break;
-      case -1:
-        g_list_sel -= 9;
+      case -3:
+        g_list_sel--;
+        break;
+      case -4:
+        g_list_sel++;
       }
       if ((short)(count + -0xb) < g_list_sel) {
         g_list_sel = count + -0xb;

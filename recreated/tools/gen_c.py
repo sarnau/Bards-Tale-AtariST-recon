@@ -4267,6 +4267,86 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""    *pSrc++ ^= (char)at * 3 ^ (byte)index ^ check;""",
+     """    *pSrc++ ^= (check ^ index ^ at * 3) & 0xff;"""),
+    ("""        return BVar2 + g_list_sel - 0x10e;""",
+     """        return g_list_sel + (short)BVar2 - 0x10e;"""),
+    ("""      switch(g_wind_msg_arg) {
+      case -4:
+        g_list_sel++;
+        break;
+      case -3:
+        g_list_sel--;
+        break;
+      case -2:
+        g_list_sel += 9;
+        break;
+      case -1:
+        g_list_sel -= 9;
+      }""",
+     """      switch(g_wind_msg_arg) {
+      case -1:
+        g_list_sel -= 9;
+        break;
+      case -2:
+        g_list_sel += 9;
+        break;
+      case -3:
+        g_list_sel--;
+        break;
+      case -4:
+        g_list_sel++;
+      }"""),
+    ("""  byte bVar2;
+  BOOL16 BVar1;
+  
+  bVar2 = (byte)g_characters[g_party_slot_to_char[party_slot]].wLevel;
+  if (bVar2 < 0xd) {
+                    /* Levels 1 to 12 come straight from the packed table at class * 13 + level. */
+    BVar1 = check_xp_threshold(g_class_row
+                                       [(ushort)((g_characters
+                                                  [g_party_slot_to_char[party_slot]].
+                                                  wLevel & 0xff) +
+                                                g_characters
+                                                [g_party_slot_to_char[party_slot]].
+                                                cls * 0xd) + 10],
+                               &g_characters[g_party_slot_to_char[party_slot]].
+                                dwExperience);
+  }
+  else {""",
+     """  byte bVar2;
+  
+  bVar2 = g_characters[g_party_slot_to_char[party_slot]].wLevel;
+  if (bVar2 < 0xd) {
+                    /* Levels 1 to 12 come straight from the packed table at class * 13 + level. */
+    return (long)(short)check_xp_threshold
+                        ((&g_class_row[10])
+                         [(ushort)(bVar2 +
+                                  g_characters[g_party_slot_to_char[party_slot]].
+                                  cls * 0xd)],
+                         &g_characters[g_party_slot_to_char[party_slot]].
+                          dwExperience);
+  }
+  else {"""),
+    ("""    check_xp_threshold(g_class_row
+                               [(ushort)(g_characters
+                                         [g_party_slot_to_char[party_slot]].cls * 0xd
+                                        + 0xc) + 10],
+                       &g_characters[g_party_slot_to_char[party_slot]].dwExperience);""",
+     """    check_xp_threshold((&g_class_row[10])
+                       [(ushort)(g_characters
+                                 [g_party_slot_to_char[party_slot]].cls * 0xd + 0xc)],
+                       &g_characters[g_party_slot_to_char[party_slot]].dwExperience);"""),
+    ("""    BVar1 = has_enough_xp(&g_characters[g_party_slot_to_char[party_slot]].
+                           dwExperience);
+  }
+  return (long)(short)BVar1;
+}""",
+     """    return (long)(short)has_enough_xp
+                        (&g_characters[g_party_slot_to_char[party_slot]].
+                          dwExperience);
+  }
+}"""),
     ("""  BOOL16 played;
   short action;
   

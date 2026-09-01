@@ -37,7 +37,7 @@ byte *buf;
   *pDst++ = *pSrc++;
   pSrc = g_record_buf;
   for (at = 0; at < 0x60; at++) {
-    *pSrc++ ^= (char)at * 3 ^ (byte)idx ^ check;
+    *pSrc++ ^= (check ^ idx ^ at * 3) & 0xff;
   }
   if (g_fTamper_detected == FALSE) {
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */

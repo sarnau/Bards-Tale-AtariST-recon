@@ -122,7 +122,7 @@ def norm_mwc(line):
                       lambda m: "#%d" % (int(m.group(1)) & 0xff), rest)
     if op[0] == "b" and op not in ("bset", "bclr", "btst", "bchg"):
         rest = re.sub(r"\bl\d+\b", "L", rest)
-    if op in ("jsr", "bsr"):
+    if op in ("jsr", "bsr") and "(a" not in rest:
         rest = "G"          # every call is to a symbol; lrmul has no underscore
     rest = re.sub(r"\$l\d+\b", "G", rest)                 # address of a string literal
     rest = re.sub(r"\$?\b[a-z_][\w]*_(?:\+\d+)?\b", "G", rest)   # symbol, maybe +offset
