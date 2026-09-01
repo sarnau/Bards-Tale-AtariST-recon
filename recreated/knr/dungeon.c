@@ -438,13 +438,11 @@ void detect_nearby_features(a1, a2)
 short a1;
 short a2;
 {
-  BOOL8 fStairs;
-  BOOL8 fTrap;
-  BOOL8 fSpecial;
-  BT_MAZE_CELL cell;
-  short n;
-  short dcol;
   short drow;
+  short dcol;
+  short n;
+  short flags;
+  BT_MAZE_CELL cell;
   
   dcol = 0;
   drow = 0;
@@ -460,32 +458,30 @@ short a2;
   else if (g_facing == FACE_WEST) {
     dcol = -1;
   }
-  fSpecial = false;
-  fTrap = false;
-  fStairs = false;
-  for (n = 0; n < 3; n++) {
+  n = 0;
+  flags = 0;
+  for (; n < 3; n++) {
     a1 = wrap_maze_coord(a1 + drow);
     a2 = wrap_maze_coord(a2 + dcol);
-    cell = get_maze_cell(a1,a2);
-    if (cell != 0) {
+    if ((cell = get_maze_cell(a1,a2)) != 0) {
       if (((cell & MC_STAIRS_MASK) != 0) && (g_bDetect_level != 0)) {
-        fStairs = true;
+        flags |= 1;
       }
       if (((cell & MC_TRAP) != 0) && (g_bDetect_level != 1)) {
-        fTrap = true;
+        flags |= 2;
       }
       if (((cell & MC_SPECIAL) != 0) && (g_bDetect_level == 2)) {
-        fSpecial = true;
+        flags |= 4;
       }
     }
   }
-  if (fStairs) {
+  if ((flags & 1) != 0) {
     print_string("\nThere are stairs near.\n");
   }
-  if (fTrap) {
+  if ((flags & 2) != 0) {
     print_string("\nThere is a trap near.\n");
   }
-  if (fSpecial) {
+  if ((flags & 4) != 0) {
     print_string("\nThere is something special near.\n");
   }
 }

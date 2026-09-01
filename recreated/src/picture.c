@@ -655,41 +655,35 @@ void draw_status_strip(void)
 short adjust_scroll_speed(short ticks)
 
 {
-  char *pcMsg;
-  long got;
+  long i;
   short c;
-  uint i;
-  long ready;
   
   i = 0;
   do {
-    if (ticks < i) {
-LAB_0001f434:
-      return (short)i;
-    }
+    if (i > ticks) break;
     delay_ticks(3);
-    while( true ) {
                     /* long Bconstat(short dev)   [BIOS $01] */
-      ready = Bconstat(2);
-      if (ready == 0) break;
+    while (Bconstat(2) != 0) {
                     /* long Bconin(short dev)   [BIOS $02] */
-      got = Bconin(2);
-      c = (short)got;
+      c = Bconin(2);
       if ((c == '>') || (c == '.')) {
-        if (g_scroll_speed != 0) {
-          g_scroll_speed--;
+        if (g_scroll_speed-- == 0) {
+          g_scroll_speed = 0;
+        }
+        else {
           print_string("\n<Faster...>\n");
         }
       }
-      else {
-        if ((c != '<') && (c != ',')) {
-          i = 0;
-          goto LAB_0001f434;
+      else if ((c == '<') || (c == ',')) {
+        if (9 <= g_scroll_speed++) {
+          g_scroll_speed = 9;
         }
-        if (g_scroll_speed < 9) {
-          g_scroll_speed++;
+        else {
           print_string("\n<Slower...>\n");
         }
+      }
+      else {
+        return 0;
       }
     }
     i++;

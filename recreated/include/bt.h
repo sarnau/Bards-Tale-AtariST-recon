@@ -2043,7 +2043,7 @@ extern byte g_group_blind[4];
 extern byte g_slot_attr_bonus[7];
 extern byte g_view_cells[35];
 extern short g_nGem_hbox;
-extern CITY_VIEW_ROW g_city_view[5];
+extern byte g_city_view[5][3];
 extern byte g_monster_init[400];
 extern byte g_party_cast_spell[7];
 extern byte g_abBit_reverse[256];
@@ -2121,7 +2121,7 @@ short msg_not_a_spellcaster(short a1, short a2); /* 0001282C */
 void print_line_delay(char * s);         /* 000129BE */
 void print_and_wait_continue(char * s);  /* 000129DE */
 short bard_prompt_who_plays(void);       /* 00012A04 */
-void bard_play_tune_combat(void);        /* 00012AA4 */
+short bard_play_tune_combat(void);       /* 00012AA4 */
 void music_restore_vibrato(void);        /* 00012C60 */
 void music_set_deep_vibrato(void);       /* 00012CC2 */
 void msg_attribute_increase(BT_ATTRIB attr); /* 00012D04 */
@@ -2129,7 +2129,7 @@ void start_tune(BT_TUNE2 tune, short slot); /* 00012D34 */
 void play_song_tune(BT_TUNE2 tune, short slot); /* 00012D5E */
 void start_bard_song(BT_TUNE2 tune, ushort bard_slot); /* 00012D84 */
 void stop_song(void);                    /* 00012DD2 */
-void stop_bard_song(void);               /* 00012DE6 */
+short stop_bard_song(void);              /* 00012DE6 */
 short iabs(short v);                     /* 00012E56 */
 short restore_scroll_speed(void);        /* 00012E70 */
 short scroll_delay(short units);         /* 00012E96 */
@@ -2221,7 +2221,7 @@ BOOL16 check_xp_threshold(ushort packed, uint * exp); /* 000197F4 */
 BOOL16 has_enough_xp(uint * exp);        /* 0001981A */
 void regen_spell_points_tick(void);      /* 00019836 */
 short print_monster_groups(void);        /* 000199C4 */
-void maybe_break_item(ushort item_index); /* 00019ADC */
+short maybe_break_item(ushort item_index); /* 00019ADC */
 void remove_item_at(short item_index);   /* 00019B64 */
 void set_experience_from_acc(ushort party_slot); /* 00019BFC */
 short find_last_able_member(void);       /* 00019C28 */
@@ -2237,21 +2237,21 @@ void list_hostile_party_members(void);   /* 0001A380 */
 BOOL16 adventurers_guild_menu(void);     /* 0001A488 */
 void show_guild_title(void);             /* 0001AB44 */
 void delete_dir_entry(short index);      /* 0001AB66 */
-void add_dir_entry(BT_DIRENT *entry);    /* 0001ABCE */
+void add_dir_entry(char *name);          /* 0001ABCE */
 void print_dir_entry(short index);       /* 0001AC22 */
-short choose_dir_entry(BT_DIRENT *out);  /* 0001AC82 */
+short choose_dir_entry(char *out);       /* 0001AC82 */
 void guild_add_members(void);            /* 0001ACF4 */
 void remove_member_to_disk(void);        /* 0001AD80 */
 short create_character(void);            /* 0001AE32 */
 short roll_attribute(short race, short attrib); /* 0001B2E6 */
 void prompt_continue2(short a1);         /* 0001B344 */
 BT_DIRENT * find_dir_entry_by_name(char * name); /* 0001B384 */
-uint find_party_member_by_name(char * name); /* 0001B3D4 */
+short find_party_member_by_name(char *name); /* 0001B3D4 */
 void gem_init(void);                     /* 0001B41A */
 void draw_panel(BT_PANEL panel, short frame); /* 0001B4A4 */
 void show_panel(BT_PANEL panel);         /* 0001B546 */
 void redraw_panel(BT_PANEL panel);       /* 0001B5AC */
-void next_animation_frame(void);         /* 0001B6BA */
+short next_animation_frame(void);        /* 0001B6BA */
 void update_compass_panel(BT_FACING facing); /* 0001B84C */
 BT_MOUSE_EVENT poll_mouse_buttons(void); /* 0001B882 */
 void gem_shutdown(void);                 /* 0001B91C */
@@ -2309,7 +2309,7 @@ void reorder_party_by_status(void);      /* 0001E516 */
 void move_status_to_back(BT_STATUS mask); /* 0001E54E */
 void load_bpics(BT_BPIC2 pic);           /* 0001E67E */
 void draw_city_scene(short handle);      /* 0001E71C */
-void load_bpics_wrapper(BT_BPIC2 pic);   /* 0001E840 */
+void load_bpics_wrapper(short pic);      /* 0001E840 */
 void draw_icon_row(void);                /* 0001E854 */
 void step_icon_anim(void);               /* 0001E8FE */
 void draw_picture_by_name(char * name);  /* 0001EA12 */
@@ -2361,7 +2361,7 @@ long get_item_price(BT_ITEM item_id);    /* 00022516 */
 void garths_shoppe(void);                /* 0002253C */
 short prompt_which_item(short party_slot); /* 0002281E */
 short sell_item(short party_slot);       /* 0002296A */
-void identify_item(short party_slot);    /* 00022A28 */
+short identify_item(short party_slot);   /* 00022A28 */
 void show_item_line(short a1, long a2, short a3); /* 00022B36 */
 short buy_item(short party_slot);        /* 00022B8E */
 BT_CITY_ACTION guardian_statue(short row, short col); /* 00022D34 */
@@ -2411,10 +2411,10 @@ void prepare_dungeon_view(void);         /* 00026EF6 */
 void clear_view_on_screen(void);         /* 0002717E */
 void reset_dungeon_view(void);           /* 000271DC */
 short dungeon_move(short row, short col, BT_MAZE_CELL cell); /* 00027318 */
-void print_obfuscated_message(byte * msg); /* 0002784A */
+void print_obfuscated_message(char *msg); /* 0002784A */
 short find_maze_trigger(short offset, short count); /* 00027892 */
 short damage_party_by_level(void);       /* 000278F0 */
-void disarm_traps_ahead(void);           /* 00027954 */
+short disarm_traps_ahead(void);          /* 00027954 */
 void draw_wall_feature(short depth, short col, ushort cell); /* 00027A18 */
 void draw_wall_side(short depth, short col, BOOL16 is_door); /* 00027BA8 */
 void draw_wall_ahead(short depth, short col, BOOL16 is_door); /* 00027D10 */

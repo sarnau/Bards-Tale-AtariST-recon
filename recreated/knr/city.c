@@ -897,10 +897,8 @@ void garths_shoppe()
 short prompt_which_item(party_slot)
 short party_slot;
 {
-  BT_ITEM item_id;
-  BT_INPUT key;
-  short chosen;
   short nItems;
+  BT_INPUT key;
   
   clear_valid_choices();
   clear_requester();
@@ -910,19 +908,19 @@ short party_slot;
                        nine columns wide rather than the 0x28 the full sheet uses. */
   for (nItems = 0; nItems < 8; nItems++) {
     print_char(10);
-    item_id = g_characters[g_party_slot_to_char[party_slot]].pItems[nItems];
-    if (item_id == ITEMID_NONE) break;
-    print_item_entry(item_id,party_slot,9);
+    if ((key = g_characters[g_party_slot_to_char[party_slot]].pItems[nItems]) ==
+        ITEMID_NONE) break;
+    print_item_entry(key,party_slot,9);
     reset_text_x();
     g_text_col = 0xb;
                     /* The price beside each name is halved, asr.l #1, so this list shows what Garth
                        will pay rather than what the item is worth.  show_item_line, the buying
                        list, prints the same call unhalved. */
-    print_number((long)((get_item_price(item_id)) >> 1),7);
+    print_number((long)(get_item_price(key) >> 1),7);
   }
                     /* Clamp the count to seven, arm the digit keys and the menu lines, and add the
                        (CANCEL) line. */
-  if (7 < nItems) {
+  if (8 <= nItems) {
     nItems = 7;
   }
   set_valid_choices(2,nItems + 2);
@@ -933,21 +931,13 @@ short party_slot;
   clear_valid_choices();
   clear_requester();
                     /* '1' upward for as many items as were listed. */
-  if (((short)key < 0x31) || ((short)(nItems + 0x31) < (short)key)) {
-    if (((short)key < 0x110) || ((short)(nItems + 0x110) < (short)key)) {
-                    /* -1 for anything else, which is what sell_item and identify_item read as a
-                       cancel. */
-      chosen = -1;
-    }
-    else {
-                    /* Or the equivalent menu line, folded to the same 0-based index. */
-      chosen = key - INPUT_MENU_3;
-    }
-  }
-  else {
-    chosen = key - INPUT_PARTY_1;
-  }
-  return chosen;
+  if (((short)key < 0x31) || ((short)(nItems + 0x31) < (short)key)) goto menu_keys;
+  return (short)key - INPUT_PARTY_1;
+menu_keys:
+  if (((short)key < 0x110) || ((short)(nItems + 0x110) < (short)key)) goto no_item;
+  return (short)key - INPUT_MENU_3;
+no_item:
+  return -1;
 }
 
 

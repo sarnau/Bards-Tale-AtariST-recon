@@ -376,25 +376,17 @@ void reset_combat_state()
   
   pHp = g_monster_hp;
   for (i = 0; i < 400; i++) {
-    *pHp = 0;
-    pHp++;
+    *pHp++ = '\0';
   }
   for (i = 0; i < 7; i++) {
-    g_slot_weapon_bonus[i] = 0;
-    g_slot_attr_bonus[i] = 0;
-    g_slot_protection[i] = 0;
+    g_slot_weapon_bonus[i] = g_slot_attr_bonus[i] = g_slot_protection[i] = '\0';
   }
   for (i = 0; i < 4; i++) {
-    g_actor_effect[1] = 0;
-    g_group_song_effect[i] = 0;
-    g_monster_ac_mod[i] = 0;
-    g_group_blind[i] = 0;
-    g_monster_hit_bonus[i] = 0;
-    g_group_summoned[i] = 0;
+    g_group_song_effect[i] = g_monster_ac_mod[i] = g_group_blind[i] =
+         g_monster_hit_bonus[i] = g_group_summoned[i] = (g_actor_effect[1] = '\0');
   }
   for (i = 0; i < 0x10; i++) {
-    g_kill_count[i] = 0;
-    g_kill_type[i] = 0;
+    g_kill_count[i] = g_kill_type[i] = '\0';
   }
   g_eff_fear = 0;
   g_eff_party_ac = 0;

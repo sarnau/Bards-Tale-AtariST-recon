@@ -4271,6 +4271,223 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  pHp = g_monster_hp;
+  for (i = 0; i < 400; i++) {
+    *pHp = 0;
+    pHp++;
+  }
+  for (i = 0; i < 7; i++) {
+    g_slot_weapon_bonus[i] = 0;
+    g_slot_attr_bonus[i] = 0;
+    g_slot_protection[i] = 0;
+  }
+  for (i = 0; i < 4; i++) {
+    g_actor_effect[1] = 0;
+    g_group_song_effect[i] = 0;
+    g_monster_ac_mod[i] = 0;
+    g_group_blind[i] = 0;
+    g_monster_hit_bonus[i] = 0;
+    g_group_summoned[i] = 0;
+  }
+  for (i = 0; i < 0x10; i++) {
+    g_kill_count[i] = 0;
+    g_kill_type[i] = 0;
+  }""",
+     """  pHp = g_monster_hp;
+  for (i = 0; i < 400; i++) {
+    *pHp++ = '\\0';
+  }
+  for (i = 0; i < 7; i++) {
+    g_slot_weapon_bonus[i] = g_slot_attr_bonus[i] = g_slot_protection[i] = '\\0';
+  }
+  for (i = 0; i < 4; i++) {
+    g_group_song_effect[i] = g_monster_ac_mod[i] = g_group_blind[i] =
+         g_monster_hit_bonus[i] = g_group_summoned[i] = (g_actor_effect[1] = '\\0');
+  }
+  for (i = 0; i < 0x10; i++) {
+    g_kill_count[i] = g_kill_type[i] = '\\0';
+  }"""),
+    ("""  BOOL8 fStairs;
+  BOOL8 fTrap;
+  BOOL8 fSpecial;
+  BT_MAZE_CELL cell;
+  short n;
+  short dcol;
+  short drow;
+  
+  dcol = 0;
+  drow = 0;""",
+     """  short drow;
+  short dcol;
+  short n;
+  short flags;
+  BT_MAZE_CELL cell;
+  
+  dcol = 0;
+  drow = 0;"""),
+    ("""  fSpecial = false;
+  fTrap = false;
+  fStairs = false;
+  for (n = 0; n < 3; n++) {
+    a1 = wrap_maze_coord(a1 + drow);
+    a2 = wrap_maze_coord(a2 + dcol);
+    cell = get_maze_cell(a1,a2);
+    if (cell != 0) {
+      if (((cell & MC_STAIRS_MASK) != 0) && (g_bDetect_level != 0)) {
+        fStairs = true;
+      }
+      if (((cell & MC_TRAP) != 0) && (g_bDetect_level != 1)) {
+        fTrap = true;
+      }
+      if (((cell & MC_SPECIAL) != 0) && (g_bDetect_level == 2)) {
+        fSpecial = true;
+      }
+    }
+  }""",
+     """  n = 0;
+  flags = 0;
+  for (; n < 3; n++) {
+    a1 = wrap_maze_coord(a1 + drow);
+    a2 = wrap_maze_coord(a2 + dcol);
+    if ((cell = get_maze_cell(a1,a2)) != 0) {
+      if (((cell & MC_STAIRS_MASK) != 0) && (g_bDetect_level != 0)) {
+        flags |= 1;
+      }
+      if (((cell & MC_TRAP) != 0) && (g_bDetect_level != 1)) {
+        flags |= 2;
+      }
+      if (((cell & MC_SPECIAL) != 0) && (g_bDetect_level == 2)) {
+        flags |= 4;
+      }
+    }
+  }"""),
+    ("""  if (fStairs) {""",
+     """  if ((flags & 1) != 0) {"""),
+    ("""  if (fTrap) {""",
+     """  if ((flags & 2) != 0) {"""),
+    ("""  if (fSpecial) {""",
+     """  if ((flags & 4) != 0) {"""),
+    ("""  char *pcMsg;
+  long got;
+  short c;
+  uint i;
+  long ready;
+  
+  i = 0;
+  do {
+    if (ticks < i) {
+LAB_0001f434:
+      return (short)i;
+    }
+    delay_ticks(3);
+    while( true ) {
+                    /* long Bconstat(short dev)   [BIOS $01] */
+      ready = Bconstat(2);
+      if (ready == 0) break;
+                    /* long Bconin(short dev)   [BIOS $02] */
+      got = Bconin(2);
+      c = (short)got;
+      if ((c == '>') || (c == '.')) {
+        if (g_scroll_speed != 0) {
+          g_scroll_speed--;
+          print_string("\\n<Faster...>\\n");
+        }
+      }
+      else {
+        if ((c != '<') && (c != ',')) {
+          i = 0;
+          goto LAB_0001f434;
+        }
+        if (g_scroll_speed < 9) {
+          g_scroll_speed++;
+          print_string("\\n<Slower...>\\n");
+        }
+      }
+    }
+    i++;
+  } while( true );
+}""",
+     """  long i;
+  short c;
+  
+  i = 0;
+  do {
+    if (i > ticks) break;
+    delay_ticks(3);
+                    /* long Bconstat(short dev)   [BIOS $01] */
+    while (Bconstat(2) != 0) {
+                    /* long Bconin(short dev)   [BIOS $02] */
+      c = Bconin(2);
+      if ((c == '>') || (c == '.')) {
+        if (g_scroll_speed-- == 0) {
+          g_scroll_speed = 0;
+        }
+        else {
+          print_string("\\n<Faster...>\\n");
+        }
+      }
+      else if ((c == '<') || (c == ',')) {
+        if (9 <= g_scroll_speed++) {
+          g_scroll_speed = 9;
+        }
+        else {
+          print_string("\\n<Slower...>\\n");
+        }
+      }
+      else {
+        return 0;
+      }
+    }
+    i++;
+  } while( true );
+}"""),
+    ("""    print_char(10);
+    key = g_characters[g_party_slot_to_char[party_slot]].pItems[nItems];
+    if (key == ITEMID_NONE) break;
+    print_item_entry(key,party_slot,9);
+    reset_text_x();
+    g_text_col = 0xb;""",
+     """    print_char(10);
+    if ((key = g_characters[g_party_slot_to_char[party_slot]].pItems[nItems]) ==
+        ITEMID_NONE) break;
+    print_item_entry(key,party_slot,9);
+    reset_text_x();
+    g_text_col = 0xb;"""),
+    ("""    price = get_item_price(key);
+    print_number(price >> 1,7);
+  }""",
+     """    print_number(get_item_price(key) >> 1,7);
+  }"""),
+    ("""  if (7 < nItems) {
+    nItems = 7;
+  }""",
+     """  if (8 <= nItems) {
+    nItems = 7;
+  }"""),
+    ("""  if (((short)key < 0x31) || ((short)(nItems + 0x31) < (short)key)) {
+    if (((short)key < 0x110) || ((short)(nItems + 0x110) < (short)key)) {
+                    /* -1 for anything else, which is what sell_item and identify_item read as a
+                       cancel. */
+      chosen = -1;
+    }
+    else {
+                    /* Or the equivalent menu line, folded to the same 0-based index. */
+      chosen = key - INPUT_MENU_3;
+    }
+  }
+  else {
+    chosen = key - INPUT_PARTY_1;
+  }
+  return chosen;
+}""",
+     """  if (((short)key < 0x31) || ((short)(nItems + 0x31) < (short)key)) goto menu_keys;
+  return (short)key - INPUT_PARTY_1;
+menu_keys:
+  if (((short)key < 0x110) || ((short)(nItems + 0x110) < (short)key)) goto no_item;
+  return (short)key - INPUT_MENU_3;
+no_item:
+  return -1;
+}"""),
     ("""  short res;
   BT_RACE kind;
   short at;
@@ -7230,6 +7447,8 @@ def step_operators(text):
 # checked for interleaving before it is applied, so a pair whose live ranges
 # overlap fails the build rather than quietly becoming wrong C.
 LOCAL_MERGE = {
+    # The item is finished with before the key arrives.
+    "short prompt_which_item(short party_slot)": (("item_id", "key"),),
     # The gate is finished with before the key arrives, every pass round.
     "BT_CITY_ACTION guardian_statue(short row,short col)": (("gate", "key"),),
     # D7 counts the icons while they decompress and again while they reset.
@@ -11326,6 +11545,8 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # The list count at -0x2, the key sharing the item's word below it.
+    "prompt_which_item": ("nItems", "key"),
     # The chosen tune at -0x2, the instrument slot below it.
     "bard_play_tune_combat": ("tune", "bard_slot"),
     # The handle leads the frame, the counter next, the record last.
