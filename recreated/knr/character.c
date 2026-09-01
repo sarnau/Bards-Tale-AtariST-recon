@@ -137,14 +137,16 @@ char **envp;
 
 void clear_screen()
 {
+  register ulong zero;
   register short n;
   register uint *pDst;
   
                     /* char * Physbase(void)   [XBIOS $02] */
-  pDst = Physbase();
+  g_screen_base = Physbase();
+  pDst = g_screen_base;
+  zero = 0;
   for (n = 0; n < 32000; n++) {
-    *pDst = 0;
-    pDst++;
+    *pDst++ = zero;
   }
 }
 

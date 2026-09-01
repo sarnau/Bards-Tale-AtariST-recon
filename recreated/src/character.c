@@ -138,14 +138,16 @@ short main(short argc,char **argv,char **envp)
 void clear_screen(void)
 
 {
+  ulong zero;
   short n;
   uint *pDst;
   
                     /* void * Physbase(void)   [XBIOS $02] */
-  pDst = Physbase();
+  g_screen_base = Physbase();
+  pDst = g_screen_base;
+  zero = 0;
   for (n = 0; n < 32000; n++) {
-    *pDst = 0;
-    pDst++;
+    *pDst++ = zero;
   }
 }
 

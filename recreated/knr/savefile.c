@@ -133,10 +133,9 @@ short a1;
 short read_name_list(ent)
 BT_DIRENT *ent;
 {
-  BOOL16 retry;
-  char rec [18];
-  short n;
   short handle;
+  short n;
+  char rec [18];
   
   handle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);
   n = 0;
@@ -144,30 +143,26 @@ BT_DIRENT *ent;
     n++;
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-      if (0 <= (Fread(handle, 0x11, rec))) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (0 <= Fread(handle, 0x11, rec)) break;
+    } while (disk_error_retry() == FALSE);
   } while ((n < 100) && (rec[0] != '\0'));
   if (rec[0] == '\0') {
     n--;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
     Fseek(-0x11, handle, 1);
-    ent->bSlot = (byte)n;
+    ent->bSlot = (char)n;
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      if (0 <= (Fwrite(handle, 0x11, ent))) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (0 <= Fwrite(handle, 0x11, ent)) break;
+    } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
     Fclose(handle);
     add_dir_entry(ent);
+    return n;
   }
-  else {
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-    Fclose(handle);
-    n = -1;
-  }
-  return n;
+  Fclose(handle);
+  return -1;
 }
 
 

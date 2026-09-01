@@ -487,9 +487,11 @@ void set_valid_choices(first, last)
 register short first;
 register short last;
 {
-  g_valid_choice_mask =
-       (ushort)(0xffff << (first & 0x3f)) & (ushort)(0xffff >> (0xf - last & 0x3f)) |
-       g_valid_choice_mask;
+  register ushort a;
+  
+  a = 0xffffL >> (0xf - last);
+  a &= 0xffffL << first;
+  g_valid_choice_mask |= a;
 }
 
 

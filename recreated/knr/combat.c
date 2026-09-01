@@ -1939,21 +1939,17 @@ short msg_spell_fizzles()
 
 BOOL16 deduct_spell_points()
 {
-  BOOL8 enough;
-  ushort cost;
+  short cost;
   
   cost = g_spell_cost[(short)g_spell_index];
-  if ((find_equipped_item_of_power(g_caster_slot,4)) != 0) {
-    cost = (short)cost >> 1;
+  if (find_equipped_item_of_power(g_caster_slot,4) != 0) {
+    cost >>= 1;
   }
-  enough = cost <=
-          g_characters[g_party_slot_to_char[g_caster_slot]].wSp;
-  if (enough) {
-    g_characters[g_party_slot_to_char[g_caster_slot]].wSp =
-         g_characters[g_party_slot_to_char[g_caster_slot]].wSp -
-         cost;
-  }
-  return (ushort)enough;
+  if (g_characters[g_party_slot_to_char[g_caster_slot]].wSp >= cost) goto enough;
+  return 0;
+enough:
+  g_characters[g_party_slot_to_char[g_caster_slot]].wSp -= cost;
+  return 1;
 }
 
 
@@ -2349,22 +2345,14 @@ void spell_weapon_enchant()
 
 void start_compass()
 {
-  byte turns;
+  short turns;
   BT_FACING facing;
   
   turns = g_spell_param[(short)g_spell_index];
-  if (turns == 0xff) {
-    g_cCompass_turns = -1;
-  }
-  else {
                     /* long Random(void)   [XBIOS $11] */
-    g_cCompass_turns = turns + ((byte)(Random()) & 0xf) + '\001';
-  }
+  g_cCompass_turns = turns != 0xff ? (Random() & 0xf) + turns + 1 : -1;
   show_panel(PANEL_COMPASS);
-  facing = g_city_facing;
-  if (g_picture_set != PICSET_CITY) {
-    facing = g_facing;
-  }
+  facing = g_picture_set != PICSET_CITY ? g_facing : g_city_facing;
   update_compass_panel(facing);
   redraw_status_area2();
 }

@@ -4265,6 +4265,215 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  show_panel(PANEL_COMPASS);
+  facing = g_city_facing;
+  if (g_picture_set != PICSET_CITY) {
+    facing = g_facing;
+  }
+  update_compass_panel(facing);""",
+     """  show_panel(PANEL_COMPASS);
+  facing = g_picture_set != PICSET_CITY ? g_facing : g_city_facing;
+  update_compass_panel(facing);"""),
+    ("""  n = 0;
+  do {
+    n++;
+    do {
+                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
+      res = Fread(handle, 0x11, rec);
+      if (0 <= res) break;
+      retry = disk_error_retry();
+    } while (retry == FALSE);
+  } while ((n < 100) && (rec[0] != '\\0'));
+  if (rec[0] == '\\0') {
+    n--;
+                    /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
+    Fseek(-0x11, handle, 1);
+    entry->bSlot = (byte)n;
+    do {
+                    /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
+      res = Fwrite(handle, 0x11, entry);
+      if (0 <= res) break;
+      retry = disk_error_retry();
+    } while (retry == FALSE);
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+    Fclose(handle);
+    add_dir_entry(entry);
+  }
+  else {
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+    Fclose(handle);
+    n = -1;
+  }
+  return n;
+}""",
+     """  n = 0;
+  do {
+    n++;
+    do {
+                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
+      if (0 <= Fread(handle, 0x11, rec)) break;
+    } while (disk_error_retry() == FALSE);
+  } while ((n < 100) && (rec[0] != '\\0'));
+  if (rec[0] == '\\0') {
+    n--;
+                    /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
+    Fseek(-0x11, handle, 1);
+    entry->bSlot = (char)n;
+    do {
+                    /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
+      if (0 <= Fwrite(handle, 0x11, entry)) break;
+    } while (disk_error_retry() == FALSE);
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+    Fclose(handle);
+    add_dir_entry(entry);
+    return n;
+  }
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+  Fclose(handle);
+  return -1;
+}"""),
+    ("""  short n;
+  uint *pDst;
+  
+                    /* void * Physbase(void)   [XBIOS $02] */
+  pDst = Physbase();
+  for (n = 0; n < 32000; n++) {
+    *pDst = 0;
+    pDst++;
+  }
+}""",
+     """  ulong zero;
+  short n;
+  uint *pDst;
+  
+                    /* void * Physbase(void)   [XBIOS $02] */
+  g_screen_base = Physbase();
+  pDst = g_screen_base;
+  zero = 0;
+  for (n = 0; n < 32000; n++) {
+    *pDst++ = zero;
+  }
+}"""),
+    ("""  g_valid_choice_mask =
+       (ushort)(0xffff << (first & 0x3f)) & (ushort)(0xffff >> (0xf - last & 0x3f)) |
+       g_valid_choice_mask;""",
+     """  ushort a;
+  
+  a = 0xffffL >> (0xf - last);
+  a &= 0xffffL << first;
+  g_valid_choice_mask |= a;"""),
+    ("""  short item;
+  BOOL8 enough;
+  ushort cost;
+  
+  cost = g_spell_cost[(short)g_spell_index];
+  item = find_equipped_item_of_power(g_caster_slot,4);
+  if (item != 0) {
+    cost = (short)cost >> 1;
+  }
+  enough = cost <=
+          g_characters[g_party_slot_to_char[g_caster_slot]].wSp;
+  if (enough) {
+    g_characters[g_party_slot_to_char[g_caster_slot]].wSp =
+         g_characters[g_party_slot_to_char[g_caster_slot]].wSp -
+         cost;
+  }
+  return (ushort)enough;
+}""",
+     """  short cost;
+  
+  cost = g_spell_cost[(short)g_spell_index];
+  if (find_equipped_item_of_power(g_caster_slot,4) != 0) {
+    cost >>= 1;
+  }
+  if (g_characters[g_party_slot_to_char[g_caster_slot]].wSp >= cost) goto enough;
+  return 0;
+enough:
+  g_characters[g_party_slot_to_char[g_caster_slot]].wSp -= cost;
+  return 1;
+}"""),
+    ("""  byte who;
+  uint at;
+  ushort i;
+  
+  at = (uint)from;
+  who = g_party_slot_to_char[at];
+  if (from < to) {
+    for (i = from; i != to; i++) {
+      g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i + 1)];
+    }
+  }
+  else {
+    for (i = from; i != to; i--) {
+      g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i - 1)];
+    }
+  }
+  at = (uint)to;
+  g_party_slot_to_char[at] = who;
+  redraw_screen();
+}""",
+     """  ushort i;
+  ushort who;
+  
+  who = g_party_slot_to_char[from];
+  if (from < to) {
+    for (i = from; i != to; i++) {
+      g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)i + 1];
+    }
+  }
+  else {
+    for (i = from; i != to; i--) {
+      g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)i - 1];
+    }
+  }
+  g_party_slot_to_char[to] = who;
+  redraw_screen();
+}"""),
+    ("""  TEXT_ELEMENT *list;
+  short slot;
+  
+  refresh_cast_list();
+  for (slot = 0; slot < 7; slot++) {
+    if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
+      list = g_cast_rows + g_party_slot_to_char[slot];
+    }
+    else {
+      list = g_text_elements;
+    }
+    draw_element_list(list,0,slot << 3);
+  }
+}""",
+     """  short slot;
+  
+  refresh_cast_list();
+  for (slot = 0; slot < 7; slot++) {
+    if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) != 0) {
+      draw_element_list(g_text_elements,0,slot << 3);
+    }
+    else {
+      draw_element_list(g_cast_rows + g_party_slot_to_char[slot],0,slot << 3);
+    }
+  }
+}"""),
+    ("""  byte turns;
+  long rand;
+  BT_FACING facing;
+  
+  turns = g_spell_param[(short)g_spell_index];
+  if (turns == 0xff) {
+    g_cCompass_turns = -1;
+  }
+  else {
+                    /* long Random(void)   [XBIOS $11] */
+    rand = Random();
+    g_cCompass_turns = turns + ((byte)rand & 0xf) + '\\x01';
+  }""",
+     """  short turns;
+  BT_FACING facing;
+  
+  turns = g_spell_param[(short)g_spell_index];
+                    /* long Random(void)   [XBIOS $11] */
+  g_cCompass_turns = turns != 0xff ? (Random() & 0xf) + turns + 1 : -1;"""),
     ("""  short dy;
   short dx;
   BT_WALL_DIR shift_left;
@@ -10402,6 +10611,8 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # The handle leads the frame, the counter next, the record last.
+    "read_name_list": ("handle", "n", "rec"),
     # The padded name sits highest, its counter and source below.
     "print_spell_name_padded": ("str", "i", "pName"),
     # The counters lead, the two keyboard commands trail, resume above pause.

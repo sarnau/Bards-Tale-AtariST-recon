@@ -147,32 +147,26 @@ short read_name_list(BT_DIRENT *entry)
     n++;
     do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      res = Fread(handle, 0x11, rec);
-      if (0 <= res) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (0 <= Fread(handle, 0x11, rec)) break;
+    } while (disk_error_retry() == FALSE);
   } while ((n < 100) && (rec[0] != '\0'));
   if (rec[0] == '\0') {
     n--;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
     Fseek(-0x11, handle, 1);
-    entry->bSlot = (byte)n;
+    entry->bSlot = (char)n;
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
-      res = Fwrite(handle, 0x11, entry);
-      if (0 <= res) break;
-      retry = disk_error_retry();
-    } while (retry == FALSE);
+      if (0 <= Fwrite(handle, 0x11, entry)) break;
+    } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
     Fclose(handle);
     add_dir_entry(entry);
+    return n;
   }
-  else {
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-    Fclose(handle);
-    n = -1;
-  }
-  return n;
+  Fclose(handle);
+  return -1;
 }
 
 

@@ -485,18 +485,16 @@ void refresh_cast_row(ushort party_slot)
 void redraw_cast_area(void)
 
 {
-  TEXT_ELEMENT *list;
   short slot;
   
   refresh_cast_list();
   for (slot = 0; slot < 7; slot++) {
-    if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
-      list = g_cast_rows + g_party_slot_to_char[slot];
+    if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) != 0) {
+      draw_element_list(g_text_elements,0,slot << 3);
     }
     else {
-      list = g_text_elements;
+      draw_element_list(g_cast_rows + g_party_slot_to_char[slot],0,slot << 3);
     }
-    draw_element_list(list,0,slot << 3);
   }
 }
 
@@ -672,24 +670,21 @@ void set_cast_row_color(short slot1)
 void move_party_member(ushort from,ushort to)
 
 {
-  byte who;
-  uint at;
   ushort i;
+  ushort who;
   
-  at = (uint)from;
-  who = g_party_slot_to_char[at];
+  who = g_party_slot_to_char[from];
   if (from < to) {
     for (i = from; i != to; i++) {
-      g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i + 1)];
+      g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)i + 1];
     }
   }
   else {
     for (i = from; i != to; i--) {
-      g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)(i - 1)];
+      g_party_slot_to_char[(short)i] = g_party_slot_to_char[(short)i - 1];
     }
   }
-  at = (uint)to;
-  g_party_slot_to_char[at] = who;
+  g_party_slot_to_char[to] = who;
   redraw_screen();
 }
 
