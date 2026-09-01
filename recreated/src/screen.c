@@ -620,7 +620,8 @@ LAB_0001d7c2:
 void strcpy(char *dst,char *src)
 
 {
-  while ((*dst++ = *src++) != '\0') {
+  while (*src != '\0') {
+    *dst++ = *src++;
   }
 }
 

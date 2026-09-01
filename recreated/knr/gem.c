@@ -128,43 +128,43 @@ BT_PANEL panel;
 
 /* ---- next_animation_frame  0001B6BA ---- */
 
-void next_animation_frame()
+short next_animation_frame()
 {
   short frame;
   
-  g_anim_frame++;
-  if (0xb < g_anim_frame) {
-    g_anim_frame = 0;
-    if (g_anPanel_active[0] != 0) {
-      frame = g_anPanel_frame[0] + 1;
-      if (g_anim_seq_light[frame] < 0) {
-        frame = 0;
-      }
-      if (g_anim_seq_light[frame] != g_anim_seq_light[g_anPanel_frame[0]]) {
-        draw_panel(PANEL_LIGHT,g_anim_seq_light[frame]);
-      }
-      g_anPanel_frame[0] = frame;
+  if ((g_anim_frame += 1) < 12) {
+    return 0;
+  }
+  g_anim_frame = 0;
+  if (g_anPanel_active[0] != 0) {
+    frame = g_anPanel_frame[0] + 1;
+    if (g_anim_seq_light[frame] < 0) {
+      frame = 0;
     }
-    if (g_anPanel_active[1] != 0) {
-      frame = g_anPanel_frame[1] + 1;
-      if (g_anim_seq_levit[frame] < 0) {
-        frame = 0;
-      }
-      if (g_anim_seq_levit[frame] != g_anim_seq_levit[g_anPanel_frame[1]]) {
-        draw_panel(PANEL_LEVITATION,g_anim_seq_levit[frame]);
-      }
-      g_anPanel_frame[1] = frame;
+    if (g_anim_seq_light[frame] != g_anim_seq_light[g_anPanel_frame[0]]) {
+      draw_panel(PANEL_LIGHT,g_anim_seq_light[frame]);
     }
-    if (g_anPanel_active[3] != 0) {
-      frame = g_anPanel_frame[3] + 1;
-      if (g_anim_seq_detect[frame] < 0) {
-        frame = 0;
-      }
-      if (g_anim_seq_detect[frame] != g_anim_seq_detect[g_anPanel_frame[3]]) {
-        draw_panel(PANEL_DETECT,g_anim_seq_detect[frame]);
-      }
-      g_anPanel_frame[3] = frame;
+    g_anPanel_frame[0] = frame;
+  }
+  if (g_anPanel_active[1] != 0) {
+    frame = g_anPanel_frame[1] + 1;
+    if (g_anim_seq_levit[frame] < 0) {
+      frame = 0;
     }
+    if (g_anim_seq_levit[frame] != g_anim_seq_levit[g_anPanel_frame[1]]) {
+      draw_panel(PANEL_LEVITATION,g_anim_seq_levit[frame]);
+    }
+    g_anPanel_frame[1] = frame;
+  }
+  if (g_anPanel_active[3] != 0) {
+    frame = g_anPanel_frame[3] + 1;
+    if (g_anim_seq_detect[frame] < 0) {
+      frame = 0;
+    }
+    if (g_anim_seq_detect[frame] != g_anim_seq_detect[g_anPanel_frame[3]]) {
+      draw_panel(PANEL_DETECT,g_anim_seq_detect[frame]);
+    }
+    g_anPanel_frame[3] = frame;
   }
 }
 

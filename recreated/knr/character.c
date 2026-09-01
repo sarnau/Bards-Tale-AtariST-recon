@@ -1106,11 +1106,11 @@ byte party_slot;
   char kind;
   
   g_spell_caster_slot = party_slot;
-  kind = (char)g_characters[g_party_slot_to_char[(short)party_slot]].cls;
+  kind = g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls;
   if (kind == '\003') {
     bard_play_tune_combat();
   }
-  else if (('\005' < kind) && (kind < '\n')) {
+  else if (('\006' <= kind) && (kind <= '\t')) {
     return check_can_cast_spell();
   }
   return 0;
@@ -1886,23 +1886,19 @@ short bard_prompt_who_plays()
   
   clear_requester();
   print_string("Who will play?");
-  g_spell_caster_slot = (byte)prompt_cancel();
-  if (g_spell_caster_slot == 0) {
-    clear_requester();
+  if ((g_spell_caster_slot = prompt_cancel()) == 0) goto cancelled;
+  clear_requester();
+  if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls
+       != CLASS_BARD) ||
+     ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+       status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) {
+    print_line_delay("\n\nHe can\'t sing.");
+    return 0;
   }
-  else {
-    clear_requester();
-    if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls
-         == CLASS_BARD) &&
-       ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-         status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0)) {
-      bard_play_tune_combat();
-    }
-    else {
-      print_line_delay("\n\nHe can\'t sing.");
-      return 0;
-    }
-  }
+  bard_play_tune_combat();
+  return;
+cancelled:
+  clear_requester();
 }
 
 

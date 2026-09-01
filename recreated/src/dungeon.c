@@ -1243,26 +1243,20 @@ LAB_000273fa:
    (0x5C) and turning embedded NULs into newlines, then prints the result. The high
    bit keeps the text out of a plain strings dump of the data files. */
 
-void print_obfuscated_message(byte *msg)
+void print_obfuscated_message(char *msg)
 
 {
-  byte ch;
-  byte *pDst;
-  byte buf [200];
+  char ch;
+  char *pDst;
+  char buf [200];
   
   pDst = buf;
   while( true ) {
-    ch = *msg & 0x7f;
-    if (ch == 0x5c) break;
-    if (ch == 0) {
-      ch = 10;
-    }
-    *pDst = ch;
-    pDst++;
-    msg++;
+    if ((ch = *msg++ & 0x7f) == 0x5c) break;
+    *pDst++ = ch != '\0' ? ch : '\n';
   }
-  *pDst = 0;
-  print_string((char *)buf);
+  *pDst = '\0';
+  print_string(buf);
 }
 
 
@@ -1306,12 +1300,12 @@ short damage_party_by_level(void)
   g_current_actor = 0;
   g_damage_total = (uint)(ushort)(g_dungeon_level + 1);
   do {
-    if (7 <= g_current_actor) {
-      redraw_status_area();
-      return 0;
-    }
+    if (7 <= g_current_actor) goto done;
   } while (apply_status_effect(g_current_actor++) != 0xff);
   return 0xff;
+done:
+  redraw_status_area();
+  return 0;
 }
 
 

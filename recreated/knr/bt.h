@@ -2235,7 +2235,7 @@ void list_hostile_party_members();   /* 0001A380 */
 BOOL16 adventurers_guild_menu();     /* 0001A488 */
 void show_guild_title();             /* 0001AB44 */
 void delete_dir_entry();      /* 0001AB66 */
-void add_dir_entry();    /* 0001ABCE */
+void add_dir_entry();          /* 0001ABCE */
 void print_dir_entry();       /* 0001AC22 */
 short choose_dir_entry();  /* 0001AC82 */
 void guild_add_members();            /* 0001ACF4 */
@@ -2249,7 +2249,7 @@ void gem_init();                     /* 0001B41A */
 void draw_panel(); /* 0001B4A4 */
 void show_panel();         /* 0001B546 */
 void redraw_panel();       /* 0001B5AC */
-void next_animation_frame();         /* 0001B6BA */
+short next_animation_frame();        /* 0001B6BA */
 void update_compass_panel(); /* 0001B84C */
 BT_MOUSE_EVENT poll_mouse_buttons(); /* 0001B882 */
 void gem_shutdown();                 /* 0001B91C */

@@ -550,6 +550,8 @@ SIG_OVERRIDE = {
     # move.w -2(a6),-(sp) with no mask: the picture argument is a word.
     "load_bpics_wrapper": "void load_bpics_wrapper(short pic)",
     "maybe_break_item": "short maybe_break_item(ushort item_index)",
+    "next_animation_frame": "short next_animation_frame(void)",
+    "print_obfuscated_message": "void print_obfuscated_message(char *msg)",
     # Twelve bytes of arguments in four, not twelve in five.  The callee reads
     # 0x8 as a word, 0xa as a long pointer, 0xe as a long and 0x12 as a word,
     # and hands the last two straight to the printer -- which show_item_line
@@ -594,7 +596,7 @@ SIG_OVERRIDE = {
     "wind_get": "short wind_get(short handle, WIND_FIELD what, ...)",
     # These four move whole directory records about, not names: each copies or
     # fills all seventeen bytes, which is pName[15] plus bSlot and type.
-    "add_dir_entry": "void add_dir_entry(BT_DIRENT *entry)",
+    "add_dir_entry": "void add_dir_entry(char *name)",
     "choose_dir_entry": "short choose_dir_entry(BT_DIRENT *out)",
     "read_name_list": "short read_name_list(BT_DIRENT *entry)",
     "delete_dir_entry": "void delete_dir_entry(short index)",
@@ -1327,6 +1329,8 @@ FIXUPS = [
     ("void stop_bard_song(void)", "short stop_bard_song(void)"),
     ("void load_bpics_wrapper(BT_BPIC2 pic)", "void load_bpics_wrapper(short pic)"),
     ("void maybe_break_item(ushort item_index)", "short maybe_break_item(ushort item_index)"),
+    ("void next_animation_frame(void)", "short next_animation_frame(void)"),
+    ("void print_obfuscated_message(byte *msg)", "void print_obfuscated_message(char *msg)"),
     ("void get_temple_name(short city_row)", "void get_temple_name(short city_row,short a2)"),
     ("short temple_healing(short a1)", "short temple_healing(short a1,short a2)"),
     # The call sites the signatures above belong to.  Each argument here is one
@@ -1588,12 +1592,6 @@ FIXUPS = [
     ("  print_char(10);\n  strlen(g_pInput_text);\n  return;",
      "  print_char(10);\n  return strlen(g_pInput_text);"),
     # add_dir_entry copies seventeen bytes -- the whole record, not the name.
-    ("void add_dir_entry(char *name)\n\n{\n  short i;\n  \n  if (g_dir_count < 100) {\n"
-     "    i = 0;\n    while (i < 17) {\n      g_dir_entries[g_dir_count].pName[i] = *name;\n"
-     "      name = name + 1;\n      i = i + 1;\n    }",
-     "void add_dir_entry(BT_DIRENT *entry)\n\n{\n  short i;\n  \n  if (g_dir_count < 100) {\n"
-     "    i = 0;\n    while (i < 17) {\n"
-     "      g_dir_entries[g_dir_count].pName[i] = entry->pName[i];\n      i = i + 1;\n    }"),
     # choose_dir_entry fills one out, the same seventeen bytes
     ("short choose_dir_entry(char *out)", "short choose_dir_entry(BT_DIRENT *out)"),
     ("      *out = g_dir_entries[sVar1].pName[i];\n      out = out + 1;\n      i = i + 1;",
@@ -4024,7 +4022,8 @@ LAB_00026626:""",
     dst = dst + 1;
     src = src + 1;
   }""",
-     """  while ((*dst++ = *src++) != '\\0') {
+     """  while (*src != '\\0') {
+    *dst++ = *src++;
   }"""),
     # The test post-increments the pointer itself: tst.b (a5)+.
     ("""  n = 0;
@@ -4268,6 +4267,280 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  do {
+    if (7 <= g_current_actor) {
+      redraw_status_area();
+      return 0;
+    }
+  } while (apply_status_effect(g_current_actor++) != 0xff);
+  return 0xff;
+}""",
+     """  do {
+    if (7 <= g_current_actor) goto done;
+  } while (apply_status_effect(g_current_actor++) != 0xff);
+  return 0xff;
+done:
+  redraw_status_area();
+  return 0;
+}"""),
+    ("""  g_spell_caster_slot = party_slot;
+  kind = (char)g_characters[g_party_slot_to_char[(short)party_slot]].cls;
+  if (kind == '\\x03') {
+    bard_play_tune_combat();
+  }
+  else if (('\\x05' < kind) && (kind < '\\n')) {
+    return check_can_cast_spell();
+  }
+  return 0;
+}""",
+     """  g_spell_caster_slot = party_slot;
+  kind = g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls;
+  if (kind == '\\x03') {
+    bard_play_tune_combat();
+  }
+  else if (('\\x06' <= kind) && (kind <= '\\t')) {
+    return check_can_cast_spell();
+  }
+  return 0;
+}"""),
+    ("""  if ((0x30 < key) && (key < 0x37)) {
+    clear_requester();
+    save_party_members(key - 0x30);
+    g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status =
+         g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status | ST_EMPTY
+    ;
+    redraw_screen();
+  }""",
+     """  if ((0x31 <= key) && (key <= 0x36)) {
+    clear_requester();
+    save_party_members(key - 0x30);
+    g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status |= ST_EMPTY;
+    redraw_screen();
+  }"""),
+    ("""  short c;
+  
+  if (g_dir_entries[index].type == DIRENT_CHARACTER) {
+    c = L' ';
+  }
+  else if (g_dir_entries[index].type == DIRENT_PARTY) {
+    c = L'*';
+  }
+  else {
+    c = L'@';
+  }
+  print_char(c);
+  print_string(g_dir_entries[index].pName);
+}""",
+     """  print_char(((char (*)[17])g_dir_entries)[index][0x10] == DIRENT_CHARACTER ? L' ' :
+             ((char (*)[17])g_dir_entries)[index][0x10] == DIRENT_PARTY ? L'*' : L'@');
+  print_string(((char (*)[17])g_dir_entries)[index]);
+}"""),
+    ("""  clear_requester();
+  print_string("Who will play?");
+  g_spell_caster_slot = (byte)prompt_cancel();
+  if (g_spell_caster_slot == 0) {
+    clear_requester();
+  }
+  else {
+    clear_requester();
+    if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls
+         == CLASS_BARD) &&
+       ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+         status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0)) {
+      bard_play_tune_combat();
+    }
+    else {
+      print_line_delay("\\n\\nHe can\\'t sing.");
+      return 0;
+    }
+  }
+}""",
+     """  clear_requester();
+  print_string("Who will play?");
+  if ((g_spell_caster_slot = prompt_cancel()) == 0) goto cancelled;
+  clear_requester();
+  if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls
+       != CLASS_BARD) ||
+     ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].
+       status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) {
+    print_line_delay("\\n\\nHe can\\'t sing.");
+    return 0;
+  }
+  bard_play_tune_combat();
+  return;
+cancelled:
+  clear_requester();
+}"""),
+    ("""  ushort level;
+  short res;
+  ushort n;
+  
+  if ((g_caster_slot == 0) || (0x7f < g_caster_slot)) {
+    spell_spectre_touch();
+    if (g_spell_blocked == false) {
+      return 0;
+    }
+  }
+  else {
+    g_damage_total = 0;
+    g_monster_special = MATK_NONE;
+    level = g_characters[g_party_slot_to_char[g_caster_slot]].wLevel;
+    for (n = 1; n <= g_spell_param[(short)g_spell_index]; n++)
+    {
+      res = roll_dice(4,level + 1,0);
+      g_damage_total += (long)res;
+    }
+    res = report_attack_damage();
+    if (g_spell_blocked == false) {
+      return res;
+    }
+  }
+  return 0xff;
+}""",
+     """  ushort level;
+  ushort n;
+  
+  if ((g_caster_slot == 0) || (0x7f < g_caster_slot)) {
+    spell_spectre_touch();
+    if (g_spell_blocked != false) goto blocked_ff;
+    return 0;
+  }
+  g_damage_total = 0;
+  g_monster_special = MATK_NONE;
+  level = g_characters[g_party_slot_to_char[g_caster_slot]].wLevel;
+  for (n = 1; n <= g_spell_param[(short)g_spell_index]; n++)
+  {
+    g_damage_total += (long)roll_dice(4,level + 1,0);
+  }
+  report_attack_damage();
+  if (g_spell_blocked == false) goto answered;
+blocked_ff:
+  return 0xff;
+answered:
+  return;
+}"""),
+    ("""  short i;
+  
+  if (g_dir_count < 100) {
+    i = 0;
+    while (i < 17) {
+      g_dir_entries[g_dir_count].pName[i] = *name;
+      name++;
+      i++;
+    }
+    g_dir_count++;
+  }
+}""",
+     """  short i;
+  
+  if (g_dir_count < 100) {
+    i = 0;
+    while (i < 17) {
+      ((char (*)[17])g_dir_entries)[g_dir_count][i++] = *name++;
+    }
+    g_dir_count++;
+  }
+}"""),
+    ("""  g_anim_frame++;
+  if (0xb < g_anim_frame) {
+    g_anim_frame = 0;
+    if (g_anPanel_active[0] != 0) {
+      frame = g_anPanel_frame[0] + 1;
+      if (g_anim_seq_light[frame] < 0) {
+        frame = 0;
+      }
+      if (g_anim_seq_light[frame] != g_anim_seq_light[g_anPanel_frame[0]]) {
+        draw_panel(PANEL_LIGHT,g_anim_seq_light[frame]);
+      }
+      g_anPanel_frame[0] = frame;
+    }
+    if (g_anPanel_active[1] != 0) {
+      frame = g_anPanel_frame[1] + 1;
+      if (g_anim_seq_levit[frame] < 0) {
+        frame = 0;
+      }
+      if (g_anim_seq_levit[frame] != g_anim_seq_levit[g_anPanel_frame[1]]) {
+        draw_panel(PANEL_LEVITATION,g_anim_seq_levit[frame]);
+      }
+      g_anPanel_frame[1] = frame;
+    }
+    if (g_anPanel_active[3] != 0) {
+      frame = g_anPanel_frame[3] + 1;
+      if (g_anim_seq_detect[frame] < 0) {
+        frame = 0;
+      }
+      if (g_anim_seq_detect[frame] != g_anim_seq_detect[g_anPanel_frame[3]]) {
+        draw_panel(PANEL_DETECT,g_anim_seq_detect[frame]);
+      }
+      g_anPanel_frame[3] = frame;
+    }
+  }
+}""",
+     """  if ((g_anim_frame += 1) < 12) {
+    return 0;
+  }
+  g_anim_frame = 0;
+  if (g_anPanel_active[0] != 0) {
+    frame = g_anPanel_frame[0] + 1;
+    if (g_anim_seq_light[frame] < 0) {
+      frame = 0;
+    }
+    if (g_anim_seq_light[frame] != g_anim_seq_light[g_anPanel_frame[0]]) {
+      draw_panel(PANEL_LIGHT,g_anim_seq_light[frame]);
+    }
+    g_anPanel_frame[0] = frame;
+  }
+  if (g_anPanel_active[1] != 0) {
+    frame = g_anPanel_frame[1] + 1;
+    if (g_anim_seq_levit[frame] < 0) {
+      frame = 0;
+    }
+    if (g_anim_seq_levit[frame] != g_anim_seq_levit[g_anPanel_frame[1]]) {
+      draw_panel(PANEL_LEVITATION,g_anim_seq_levit[frame]);
+    }
+    g_anPanel_frame[1] = frame;
+  }
+  if (g_anPanel_active[3] != 0) {
+    frame = g_anPanel_frame[3] + 1;
+    if (g_anim_seq_detect[frame] < 0) {
+      frame = 0;
+    }
+    if (g_anim_seq_detect[frame] != g_anim_seq_detect[g_anPanel_frame[3]]) {
+      draw_panel(PANEL_DETECT,g_anim_seq_detect[frame]);
+    }
+    g_anPanel_frame[3] = frame;
+  }
+}"""),
+    ("""  byte ch;
+  byte *pDst;
+  byte buf [200];
+  
+  pDst = buf;
+  while( true ) {
+    ch = *msg & 0x7f;
+    if (ch == 0x5c) break;
+    if (ch == 0) {
+      ch = 10;
+    }
+    *pDst = ch;
+    pDst++;
+    msg++;
+  }
+  *pDst = 0;
+  print_string((char *)buf);
+}""",
+     """  char ch;
+  char *pDst;
+  char buf [200];
+  
+  pDst = buf;
+  while( true ) {
+    if ((ch = *msg++ & 0x7f) == 0x5c) break;
+    *pDst++ = ch != '\\0' ? ch : '\\n';
+  }
+  *pDst = '\\0';
+  print_string(buf);
+}"""),
     # Spellings the earlier passes rewrite out from under LATE: these are
     # matched against the finished text, after step_operators and the rest.
     ("""  short result;
@@ -7004,7 +7277,7 @@ MORE_LOCALS = [
      [('bVar1', 'last'), ('pbVar4', 'pRow'), ('pbVar2', 'pEven'), ('local_8', 'pOdd'), ('pbVar6', 'pSrc'), ('pbVar3', 'pTmp'), ('pbVar5', 'pSrc7'), ('puVar7', 'pClip')]),
     ('short dungeon_move(short row,short col,BT_MAZE_CELL cell)',
      [('sVar2', 'res'), ('uVar1', 'rand'), ('local_a', 'action')]),
-    ('void print_obfuscated_message(byte *msg)',
+    ('void print_obfuscated_message(char *msg)',
      [('bVar1', 'ch'), ('pbVar2', 'pDst'), ('abStack_cc', 'buf')]),
     ('short damage_party_by_level(void)',
      [('sVar1', 'result')]),
@@ -7064,7 +7337,7 @@ MORE_LOCALS = [
      [('puVar1', 'pDst'), ('puVar2', 'pSrc'), ('puVar3', 'pTail')]),
     ('void redraw_panel(BT_PANEL panel)',
      [('local_8', 'pattern')]),
-    ('void next_animation_frame(void)',
+    ('short next_animation_frame(void)',
      [('local_6', 'frame')]),
     ('BT_MOUSE_EVENT poll_mouse_buttons(void)',
      [('uVar1', 'pressed'), ('uVar3', 'wanted'), ('local_a', 'buttons'), ('sStack_6', 'mx'), ('sStack_8', 'my')]),

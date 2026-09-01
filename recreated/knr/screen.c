@@ -599,7 +599,8 @@ void strcpy(dst, src)
 char *dst;
 char *src;
 {
-  while ((*dst++ = *src++) != '\0') {
+  while (*src != '\0') {
+    *dst++ = *src++;
   }
 }
 

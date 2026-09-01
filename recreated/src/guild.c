@@ -310,7 +310,7 @@ void delete_dir_entry(short index)
 
 /* ---- add_dir_entry  0001ABCE ---- */
 
-void add_dir_entry(BT_DIRENT *entry)
+void add_dir_entry(char *name)
 
 {
   short i;
@@ -318,8 +318,7 @@ void add_dir_entry(BT_DIRENT *entry)
   if (g_dir_count < 100) {
     i = 0;
     while (i < 17) {
-      g_dir_entries[g_dir_count].pName[i] = entry->pName[i];
-      i++;
+      ((char (*)[17])g_dir_entries)[g_dir_count][i++] = *name++;
     }
     g_dir_count++;
   }
@@ -331,19 +330,9 @@ void add_dir_entry(BT_DIRENT *entry)
 void print_dir_entry(short index)
 
 {
-  short c;
-  
-  if (g_dir_entries[index].type == DIRENT_CHARACTER) {
-    c = L' ';
-  }
-  else if (g_dir_entries[index].type == DIRENT_PARTY) {
-    c = L'*';
-  }
-  else {
-    c = L'@';
-  }
-  print_char(c);
-  print_string(g_dir_entries[index].pName);
+  print_char(((char (*)[17])g_dir_entries)[index][0x10] == DIRENT_CHARACTER ? L' ' :
+             ((char (*)[17])g_dir_entries)[index][0x10] == DIRENT_PARTY ? L'*' : L'@');
+  print_string(((char (*)[17])g_dir_entries)[index]);
 }
 
 
@@ -410,12 +399,10 @@ void remove_member_to_disk(void)
   g_fMember_prompt = TRUE;
   key = wait_for_input();
   g_fMember_prompt = FALSE;
-  if ((0x30 < key) && (key < 0x37)) {
+  if ((0x31 <= key) && (key <= 0x36)) {
     clear_requester();
     save_party_members(key - 0x30);
-    g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status =
-         g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status | ST_EMPTY
-    ;
+    g_characters[g_party_slot_to_char[(ushort)(key - 0x30)]].status |= ST_EMPTY;
     redraw_screen();
   }
 }

@@ -2569,29 +2569,26 @@ LAB_00017bae:
 short spell_damage_one_foe()
 {
   ushort level;
-  short res;
   ushort n;
   
   if ((g_caster_slot == 0) || (0x7f < g_caster_slot)) {
     spell_spectre_touch();
-    if (g_spell_blocked == false) {
-      return 0;
-    }
+    if (g_spell_blocked != false) goto blocked_ff;
+    return 0;
   }
-  else {
-    g_damage_total = 0;
-    g_monster_special = MATK_NONE;
-    level = g_characters[g_party_slot_to_char[g_caster_slot]].wLevel;
-    for (n = 1; n <= g_spell_param[(short)g_spell_index]; n++)
-    {
-      g_damage_total += (long)(roll_dice(4,level + 1,0));
-    }
-    res = report_attack_damage();
-    if (g_spell_blocked == false) {
-      return res;
-    }
+  g_damage_total = 0;
+  g_monster_special = MATK_NONE;
+  level = g_characters[g_party_slot_to_char[g_caster_slot]].wLevel;
+  for (n = 1; n <= g_spell_param[(short)g_spell_index]; n++)
+  {
+    g_damage_total += (long)roll_dice(4,level + 1,0);
   }
+  report_attack_damage();
+  if (g_spell_blocked == false) goto answered;
+blocked_ff:
   return 0xff;
+answered:
+  return;
 }
 
 
