@@ -4267,6 +4267,201 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  char *name;
+  
+  switch(tavern_index) {
+  case 1:
+                    /* index 1, city row 28 -- "Archmage Inn" */
+    name = "Archmage Inn";
+    break;
+  default:
+                    /* The default -- "Tavern".  Twelve of the nineteen indices land here, and so
+                       does anything out of range, so an unnamed tavern is the common case and the
+                       seven named ones are the exception. */
+    name = "Tavern";
+    break;
+  case 5:
+                    /* index 5, city row 24 -- "Scarlet Bard" */
+    name = "Scarlet Bard";
+    break;
+  case 6:
+                    /* index 6, city row 23 -- "Ask Y'Mother" */
+    name = "Ask Y\\'Mother";
+    break;
+  case 7:
+                    /* index 7, city row 22 -- "Dragonbreath" */
+    name = "Dragonbreath";
+    break;
+  case 8:
+                    /* index 8, city row 21 -- "Skull Tavern" */
+    name = "Skull Tavern";
+    break;
+  case 0x12:
+                    /* index 18, city row 11 -- "Drawnblade" */
+    name = "Drawnblade";
+    break;
+  case 0x13:
+                    /* index 19, city row 10 -- "Sinister Inn" */
+    name = "Sinister Inn";
+  }
+  draw_picture_by_name(name);
+}""",
+     """  switch(tavern_index) {
+  case 1:
+                    /* index 1, city row 28 -- "Archmage Inn" */
+    draw_picture_by_name("Archmage Inn");
+    break;
+  default:
+                    /* The default -- "Tavern".  Twelve of the nineteen indices land here, and so
+                       does anything out of range, so an unnamed tavern is the common case and the
+                       seven named ones are the exception. */
+    draw_picture_by_name("Tavern");
+    break;
+  case 5:
+                    /* index 5, city row 24 -- "Scarlet Bard" */
+    draw_picture_by_name("Scarlet Bard");
+    break;
+  case 6:
+                    /* index 6, city row 23 -- "Ask Y'Mother" */
+    draw_picture_by_name("Ask Y\\'Mother");
+    break;
+  case 7:
+                    /* index 7, city row 22 -- "Dragonbreath" */
+    draw_picture_by_name("Dragonbreath");
+    break;
+  case 8:
+                    /* index 8, city row 21 -- "Skull Tavern" */
+    draw_picture_by_name("Skull Tavern");
+    break;
+  case 0x12:
+                    /* index 18, city row 11 -- "Drawnblade" */
+    draw_picture_by_name("Drawnblade");
+    break;
+  case 0x13:
+                    /* index 19, city row 10 -- "Sinister Inn" */
+    draw_picture_by_name("Sinister Inn");
+  }
+}"""),
+    ("""  clear_requester();
+  g_dungeon_number = 1;
+  g_picture_set = PICSET_HARKYN;
+  return TRUE;
+}""",
+     """  clear_requester();
+  g_picture_set = PICSET_HARKYN;
+  g_dungeon_number = 1;
+  return TRUE;
+}"""),
+    ("""  index = a1 + (char)g_picset_level_base[(short)g_picture_set] + -1;""",
+     """  index = ((char *)g_picset_level_base)[(short)g_picture_set] + a1 + -1;"""),
+    ("""  short res;
+  ushort at;
+  
+  at = (ushort)g_spell_index;
+  if (0x4e < at) {
+    at -= 0xb;
+  }
+  if (0x50 < (short)at) {
+    at = 0x51;
+  }
+  res = ((long (*)())g_spell_handlers[(short)at])();
+  if (g_spell_blocked != false) {
+    res = 0xff;
+  }
+  return res;
+}""",
+     """  short at;
+  
+  at = g_spell_index;
+  if (0x4f <= at) {
+    at -= 0xb;
+  }
+  if (0x51 <= at) {
+    at = 0x51;
+  }
+  ((long (*)())g_spell_handlers[at])();
+  if (g_spell_blocked != false) {
+    return 0xff;
+  }
+}"""),
+    ("""  short result;
+  short i;
+  
+  clear_requester();
+  load_bpics_wrapper(BPIC_ROBED_MEN);""",
+     """  short i;
+  
+  clear_requester();
+  load_bpics_wrapper(BPIC_ROBED_MEN);"""),
+    ("""  g_fixed_encounter = 1;
+  g_group_count = 3;
+  result = combat_round();
+  if (result == 0xff) {
+    result = 0xff;
+  }
+  else if (g_combat_over == 0) {
+    clear_current_cell_bits(0xfb);
+    result = 1;
+  }
+  else {
+    result = 6;
+  }
+  return result;
+}""",
+     """  g_fixed_encounter = 1;
+  g_group_count = 3;
+  if (combat_round() == 0xff) {
+    return 0xff;
+  }
+  if (g_combat_over != 0) {
+    return 6;
+  }
+  clear_current_cell_bits(0xfb);
+  return 1;
+}"""),
+    ("""  char *pcMsg;
+  short group;
+  
+  if (g_monster_group_count[0] == 0) {
+    pcMsg = "\\nhostile party members!\\n\\n";
+  }
+  else {""",
+     """  short group;
+  
+  if (g_monster_group_count[0] == 0) {
+    print_string("\\nhostile party members!\\n\\n");
+  }
+  else {"""),
+    ("""      if (group != 0) {
+        if ((group == 3) || (g_monster_group_count[(short)(group + 1)] == 0)) {
+          pcMsg = ", and ";
+        }
+        else {
+          pcMsg = ", ";
+        }
+        print_string(pcMsg);
+      }""",
+     """      if (group != 0) {
+        if ((group == 3) || (g_monster_group_count[(short)(group + 1)] == 0)) {
+          print_string(", and ");
+        }
+        else {
+          print_string(", ");
+        }
+      }"""),
+    ("""    if (group < 4) {
+      return;
+    }
+    pcMsg = ".\\n\\n";
+  }
+  print_string(pcMsg);
+}""",
+     """    if (group < 4) {
+      return;
+    }
+    print_string(".\\n\\n");
+  }
+}"""),
     ("""    *pSrc++ ^= (char)at * 3 ^ (byte)index ^ check;""",
      """    *pSrc++ ^= (check ^ index ^ at * 3) & 0xff;"""),
     ("""        return BVar2 + g_list_sel - 0x10e;""",
@@ -9232,6 +9427,14 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # Both tower entries frame the key at -0x2 and the menu row below it.
+    "kylearans_tower_entry": ("key", "first"),
+    "harkyns_castle_entry": ("key", "first"),
+    # The byte counter walks -0x2, the delay counter -0x4, the two keyboard
+    # commands below them.
+    "play_chant_sample": ("j", "k", "cmd_resume", "cmd_pause"),
+    # The lev index at -0x2, the handle at -0x4, the seek offset at -0x8.
+    "load_levs": ("idx", "handle", "offset"),
     # The program reads the x it compares out of -0x2: the mouse point comes
     # first, the buttons last.
     "mouse_in_area": ("mx", "my", "buttons"),

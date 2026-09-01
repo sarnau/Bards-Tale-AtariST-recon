@@ -528,11 +528,11 @@ void load_dungeon_level()
 void load_levs(a1)
 short a1;
 {
-  long offset;
-  short handle;
   short idx;
+  short handle;
+  long offset;
   
-  idx = a1 + (char)g_picset_level_base[(short)g_picture_set] + -1;
+  idx = ((char *)g_picset_level_base)[(short)g_picture_set] + a1 + -1;
   handle = open_file_with_disk_prompt("levs",DISK_PICTURE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek((long)(short)(idx << 2), (short)handle, (short)0);
@@ -2709,7 +2709,6 @@ LAB_00029f42:
 
 short robed_men_encounter()
 {
-  short result;
   short i;
   
   clear_requester();
@@ -2725,17 +2724,14 @@ short robed_men_encounter()
   }
   g_fixed_encounter = 1;
   g_group_count = 3;
-  if ((combat_round()) == 0xff) {
-    result = 0xff;
+  if (combat_round() == 0xff) {
+    return 0xff;
   }
-  else if (g_combat_over == 0) {
-    clear_current_cell_bits(0xfb);
-    result = 1;
+  if (g_combat_over != 0) {
+    return 6;
   }
-  else {
-    result = 6;
-  }
-  return result;
+  clear_current_cell_bits(0xfb);
+  return 1;
 }
 
 

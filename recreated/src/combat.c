@@ -2525,21 +2525,19 @@ short refresh_after_message(void)
 short dispatch_spell(void)
 
 {
-  short res;
-  ushort at;
+  short at;
   
-  at = (ushort)g_spell_index;
-  if (0x4e < at) {
+  at = g_spell_index;
+  if (0x4f <= at) {
     at -= 0xb;
   }
-  if (0x50 < (short)at) {
+  if (0x51 <= at) {
     at = 0x51;
   }
-  res = ((long (*)())g_spell_handlers[(short)at])();
+  ((long (*)())g_spell_handlers[at])();
   if (g_spell_blocked != false) {
-    res = 0xff;
+    return 0xff;
   }
-  return res;
 }
 
 
@@ -4392,11 +4390,10 @@ ushort roll_monster_hp(ushort type)
 void list_hostile_party_members(void)
 
 {
-  char *pcMsg;
   short group;
   
   if (g_monster_group_count[0] == 0) {
-    pcMsg = "\nhostile party members!\n\n";
+    print_string("\nhostile party members!\n\n");
   }
   else {
     for (group = 0; group < 4; group++) {
@@ -4406,12 +4403,11 @@ void list_hostile_party_members(void)
       }
       if (group != 0) {
         if ((group == 3) || (g_monster_group_count[(short)(group + 1)] == 0)) {
-          pcMsg = ", and ";
+          print_string(", and ");
         }
         else {
-          pcMsg = ", ";
+          print_string(", ");
         }
-        print_string(pcMsg);
       }
       print_number((uint)g_monster_group_count[group],0);
       print_string(" ");
@@ -4421,7 +4417,6 @@ void list_hostile_party_members(void)
     if (group < 4) {
       return;
     }
-    pcMsg = ".\n\n";
+    print_string(".\n\n");
   }
-  print_string(pcMsg);
 }

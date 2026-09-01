@@ -571,10 +571,10 @@ void load_citypics()
 
 void play_chant_sample()
 {
-  char cmd_pause [2];
-  char cmd_resume [2];
-  short k;
   short j;
+  short k;
+  char cmd_resume [2];
+  char cmd_pause [2];
   
   cmd_resume[0] = 0x13;
   cmd_pause[0] = 0x11;

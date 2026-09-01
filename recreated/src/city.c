@@ -686,44 +686,41 @@ LAB_0002247e:
 void get_tavern_name(short tavern_index)
 
 {
-  char *name;
-  
   switch(tavern_index) {
   case 1:
                     /* index 1, city row 28 -- "Archmage Inn" */
-    name = "Archmage Inn";
+    draw_picture_by_name("Archmage Inn");
     break;
   default:
                     /* The default -- "Tavern".  Twelve of the nineteen indices land here, and so
                        does anything out of range, so an unnamed tavern is the common case and the
                        seven named ones are the exception. */
-    name = "Tavern";
+    draw_picture_by_name("Tavern");
     break;
   case 5:
                     /* index 5, city row 24 -- "Scarlet Bard" */
-    name = "Scarlet Bard";
+    draw_picture_by_name("Scarlet Bard");
     break;
   case 6:
                     /* index 6, city row 23 -- "Ask Y'Mother" */
-    name = "Ask Y\'Mother";
+    draw_picture_by_name("Ask Y\'Mother");
     break;
   case 7:
                     /* index 7, city row 22 -- "Dragonbreath" */
-    name = "Dragonbreath";
+    draw_picture_by_name("Dragonbreath");
     break;
   case 8:
                     /* index 8, city row 21 -- "Skull Tavern" */
-    name = "Skull Tavern";
+    draw_picture_by_name("Skull Tavern");
     break;
   case 0x12:
                     /* index 18, city row 11 -- "Drawnblade" */
-    name = "Drawnblade";
+    draw_picture_by_name("Drawnblade");
     break;
   case 0x13:
                     /* index 19, city row 10 -- "Sinister Inn" */
-    name = "Sinister Inn";
+    draw_picture_by_name("Sinister Inn");
   }
-  draw_picture_by_name(name);
 }
 
 
@@ -2309,8 +2306,8 @@ BOOL16 harkyns_castle_entry(void)
     }
   } while ((key != INPUT_T) && ((BT_INPUT)(first + INPUT_MENU_1) != key));
   clear_requester();
-  g_dungeon_number = 1;
   g_picture_set = PICSET_HARKYN;
+  g_dungeon_number = 1;
   return TRUE;
 }
 
