@@ -285,17 +285,17 @@ void gem_selftest()
 
 short mouse_in_area()
 {
-  short buttons;
-  short my;
   short mx;
+  short my;
+  short buttons;
   
   vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
-  if ((mx == g_nMouse_x) && (my == g_nMouse_y)) {
-    return 0;
-  }
+  if ((mx == g_nMouse_x) && (my == g_nMouse_y)) goto no_move;
   g_nMouse_x = mx;
   g_nMouse_y = my;
   return -1;
+no_move:
+  return 0;
 }
 
 
@@ -331,7 +331,6 @@ short n;
 
 short timer_expired()
 {
-  short result;
   long timer;
   
                     /* long Super(char *stack)   [GEMDOS $20] */
@@ -339,14 +338,11 @@ short timer_expired()
   timer = *g_pHz200;
                     /* long Super(char *stack)   [GEMDOS $20] */
   Super(g_pSuper_ssp);
-  if (timer < g_next_poll_tick) {
-    result = 0;
-  }
-  else {
-    g_next_poll_tick = timer + 20;
-    result = -1;
-  }
-  return result;
+  if (timer < g_next_poll_tick) goto not_yet;
+  g_next_poll_tick = timer + 20;
+  return -1;
+not_yet:
+  return 0;
 }
 
 

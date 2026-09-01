@@ -1486,15 +1486,17 @@ void prompt_continue()
 long unpack_number(packed)
 ushort packed;
 {
-  long mulValue;
   uint i;
+  long mulValue;
   
+  i = 0;
   mulValue = 1;
                     /* Build 10 to the power of the low three bits by repeated multiplication -- no
                        table, and one _lmul per step, so the largest exponent costs seven long
                        multiplies. */
-  for (i = 0; i < (packed & 7); i++) {
+  while (i < (packed & 7)) {
     mulValue = mulValue * 10;
+    i++;
   }
                     /* Multiply by the top five bits, through the by-address _lmul_p entry point.
                        This is where the packed byte becomes a number. */
@@ -1801,7 +1803,6 @@ use_item_done:
 short prompt_cancel()
 {
   BT_INPUT key;
-  short slot;
   
   g_text_row = 10;
   print_string("~\n    (CANCEL)");
@@ -1811,14 +1812,11 @@ short prompt_cancel()
   g_fMember_prompt = FALSE;
   clear_choice_bit(0xb);
   if ((((short)key < 0x31) || (0x36 < (short)key)) ||
-     ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status & ST_EMPTY)
-      != 0)) {
-    slot = 0;
-  }
-  else {
-    slot = key - 0x30;
-  }
-  return slot;
+     ((g_characters[g_party_slot_to_char[(short)key - 0x30]].status & ST_EMPTY)
+      != 0)) goto no_member;
+  return (short)key - 0x30;
+no_member:
+  return 0;
 }
 
 

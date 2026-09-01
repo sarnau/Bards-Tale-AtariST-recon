@@ -4265,6 +4265,248 @@ def city_view_rows(text):
     return text
 
 
+FINAL_SEEN = set()
+
+FINAL = [
+    # Spellings the earlier passes rewrite out from under LATE: these are
+    # matched against the finished text, after step_operators and the rest.
+    ("""  short result;
+  long timer;
+  
+                    /* long Super(void *stack)   [GEMDOS $20] */
+  g_pSuper_ssp = (void *)Super(0x0);
+  timer = *g_pHz200;
+                    /* long Super(void *stack)   [GEMDOS $20] */
+  Super(g_pSuper_ssp);
+  if (timer < g_next_poll_tick) {
+    result = 0;
+  }
+  else {
+    g_next_poll_tick = timer + 20;
+    result = -1;
+  }
+  return result;
+}""",
+     """  long timer;
+  
+                    /* long Super(void *stack)   [GEMDOS $20] */
+  g_pSuper_ssp = (void *)Super(0x0);
+  timer = *g_pHz200;
+                    /* long Super(void *stack)   [GEMDOS $20] */
+  Super(g_pSuper_ssp);
+  if (timer < g_next_poll_tick) goto not_yet;
+  g_next_poll_tick = timer + 20;
+  return -1;
+not_yet:
+  return 0;
+}"""),
+    ("""  short res;
+  BOOL16 ok;
+  
+  print_string(" casts a spell");
+  ok = TRUE;
+  if ((g_caster_slot != 0) && (g_caster_slot < 0x80)) {
+    ok = deduct_spell_points();
+  }
+  if ((ok == FALSE) || (g_bAntimagic != 0)) {
+    print_string(" but it fizzles!\\n\\n");
+    refresh_cast_row(g_caster_slot);
+    res = restore_scroll_speed();
+  }
+  else {
+    res = dispatch_spell();
+    if (g_spell_blocked != false) {
+      res = 0xff;
+    }
+  }
+  return res;
+}""",
+     """  short res;
+  
+  print_string(" casts a spell");
+  res = TRUE;
+  if ((g_caster_slot != 0) && (g_caster_slot < 0x80)) {
+    res = deduct_spell_points();
+  }
+  if ((res == FALSE) || (g_bAntimagic != 0)) {
+    print_string(" but it fizzles!\\n\\n");
+    refresh_cast_row(g_caster_slot);
+    return restore_scroll_speed();
+  }
+  dispatch_spell();
+  if (g_spell_blocked != false) {
+    return 0xff;
+  }
+}"""),
+    ("""  short fCanAct;
+  short i;
+  
+  if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
+     ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0)) {
+LAB_00015acc:
+    fCanAct = 1;
+  }
+  else {
+    for (i = 1; i < 7; i++) {
+      if (((g_characters[g_party_slot_to_char[i]].status &
+           (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
+         ((g_characters[g_party_slot_to_char[i]].wIsHostile != 0 ||
+          (g_characters[g_party_slot_to_char[i]].wIsDoppleganger != 0))))
+      goto LAB_00015acc;
+    }
+    fCanAct = 0;
+  }
+  return fCanAct;
+}""",
+     """  short i;
+  
+  if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
+     ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0)) {
+LAB_00015acc:
+    return 1;
+  }
+  for (i = 1; i < 7; i++) {
+    if (((g_characters[g_party_slot_to_char[i]].status &
+         (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
+       ((g_characters[g_party_slot_to_char[i]].wIsHostile != 0 ||
+        (g_characters[g_party_slot_to_char[i]].wIsDoppleganger != 0))))
+    goto LAB_00015acc;
+  }
+  return 0;
+}"""),
+    ("""  BT_INPUT key;
+  short slot;
+  
+  g_text_row = 10;
+  print_string("~\\n    (CANCEL)");
+  set_valid_choices(0xb,0xb);
+  g_fMember_prompt = TRUE;
+  key = wait_for_input();
+  g_fMember_prompt = FALSE;
+  clear_choice_bit(0xb);
+  if ((((short)key < 0x31) || (0x36 < (short)key)) ||
+     ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status & ST_EMPTY)
+      != 0)) {
+    slot = 0;
+  }
+  else {
+    slot = key - 0x30;
+  }
+  return slot;
+}""",
+     """  BT_INPUT key;
+  
+  g_text_row = 10;
+  print_string("~\\n    (CANCEL)");
+  set_valid_choices(0xb,0xb);
+  g_fMember_prompt = TRUE;
+  key = wait_for_input();
+  g_fMember_prompt = FALSE;
+  clear_choice_bit(0xb);
+  if ((((short)key < 0x31) || (0x36 < (short)key)) ||
+     ((g_characters[g_party_slot_to_char[(short)key - 0x30]].status & ST_EMPTY)
+      != 0)) goto no_member;
+  return (short)key - 0x30;
+no_member:
+  return 0;
+}"""),
+    ("""  if ((mx == g_nMouse_x) && (my == g_nMouse_y)) {
+    return 0;
+  }
+  g_nMouse_x = mx;
+  g_nMouse_y = my;
+  return -1;
+}""",
+     """  if ((mx == g_nMouse_x) && (my == g_nMouse_y)) goto no_move;
+  g_nMouse_x = mx;
+  g_nMouse_y = my;
+  return -1;
+no_move:
+  return 0;
+}"""),
+    ("""  g_slot_protection[g_caster_slot] =
+       g_selfprot_amount[g_spell_param[(short)g_spell_index]] +
+       g_slot_protection[g_caster_slot];""",
+     """  g_slot_protection[g_caster_slot] +=
+       g_selfprot_amount[g_spell_param[(short)g_spell_index]];"""),
+    ("""  g_slot_weapon_bonus[g_current_actor] =
+       g_spell_param[(short)g_spell_index] +
+       g_slot_weapon_bonus[g_current_actor];""",
+     """  g_slot_weapon_bonus[g_current_actor] +=
+       g_spell_param[(short)g_spell_index];"""),
+    ("""    g_actor_effect[g_caster_slot & 0x7f] =
+         g_actor_effect[g_caster_slot & 0x7f] - g_partydef_amount[param];""",
+     """    g_actor_effect[g_caster_slot & 0x7f] -= g_partydef_amount[param];"""),
+    ("""  long value;
+  long mulValue;
+  uint i;
+  
+  mulValue = 1;
+                    /* Build 10 to the power of the low three bits by repeated multiplication -- no
+                       table, and one _lmul per step, so the largest exponent costs seven long
+                       multiplies. */
+  for (i = 0; i < (packed & 7); i++) {""",
+     """  uint i;
+  long mulValue;
+  long value;
+  
+  i = 0;
+  mulValue = 1;
+                    /* Build 10 to the power of the low three bits by repeated multiplication -- no
+                       table, and one _lmul per step, so the largest exponent costs seven long
+                       multiplies. */
+  while (i < (packed & 7)) {"""),
+    ("""    mulValue = mulValue * 10;
+  }""",
+     """    mulValue = mulValue * 10;
+    i++;
+  }"""),
+    ("""  long fh;
+  long res;
+  BOOL16 retry;
+  
+                    /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
+  fh = Fopen("instrums", 2);
+  do {
+                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
+    res = Fread((short)fh, 0x58, g_instruments);
+    if (0 <= res) break;
+    retry = disk_error_retry();
+  } while (retry == FALSE);
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+  Fclose((short)fh);""",
+     """  short fh;
+  long res;
+  BOOL16 retry;
+  
+                    /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
+  fh = Fopen("instrums", 2);
+  do {
+                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
+    res = Fread(fh, 0x58, g_instruments);
+    if (0 <= res) break;
+    retry = disk_error_retry();
+  } while (retry == FALSE);
+                    /* long Fclose(short handle)   [GEMDOS $3E] */
+  Fclose(fh);"""),
+]
+
+
+def final_fixups(text):
+    """Replacements in the very last spelling, after every other pass."""
+    for old, new in FINAL:
+        if old in text:
+            FINAL_SEEN.add(old)
+            text = text.replace(old, new, 1)
+    return text
+
+
+def check_final_used():
+    dead = [old for old, _ in FINAL if old not in FINAL_SEEN]
+    assert not dead, "%d final fixups never matched:\n%s" % (
+        len(dead), "\n".join("  " + repr(d[:90]) for d in dead))
+
+
 def late_fixups(text):
     """Replacements in the finished spelling, after long_operators and the rest
     have had their say -- these anchors do not exist in the decompiler's own
@@ -7142,9 +7384,9 @@ def fixups(text):
     # the hit die is its own table, not the tail of the gate directions
     text = re.sub(r"\bg_gate_facing\[((?:[^\[\]]|\[[^\]]*\])*?) \+ 10\]",
                   r"g_class_hp_die[\1]", text)
-    return accumulate(step_operators(sign_tests(wait_input_timers(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(city_view_rows(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
+    return final_fixups(accumulate(step_operators(sign_tests(wait_input_timers(combat_round_layout(temple_healing_layout(spidergod_layout(dungeon_loop_layout(roll_attributes_layout(choose_actions_layout(guild_menu_layout(review_board_layout(guild_menu_frame(sound_tick_channel(summon_special_arms(dungeon_view_walk(merge_locals(spidergod_slots(status_effect_locals(only_the_answer(frame_tick_spin(heap_bump(city_view_rows(late_fixups(whole_functions(linea_pattern(drop_linea_local(clean_wall_drawers(clean_monsters_attack_party(
         name_input_length(note_huffman_accumulator(whole_long(picked_class_array(city_src_pairs(blit_corners_array(maze_pointer(split_reused_slots(split_initiative(split_summon_special(split_cast_spell(split_choose_actions(
-            split_award_treasure(collapse_temp_return(bool_locals(text))))))))))))))))))))))))))))))))))))))))))))
+            split_award_treasure(collapse_temp_return(bool_locals(text)))))))))))))))))))))))))))))))))))))))))))))
 
 
 
@@ -8112,6 +8354,7 @@ def main():
     check_slots_used()
     check_fixups_used()
     check_late_used()
+    check_final_used()
     check_whole_used()
 
 
@@ -8420,6 +8663,13 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # The program reads the x it compares out of -0x2: the mouse point comes
+    # first, the buttons last.
+    "mouse_in_area": ("mx", "my", "buttons"),
+    # The counter walks -0x2 and the item lands at -0x4.
+    "find_equipped_item_of_power": ("at", "item"),
+    # The handle is the word at -0x2, the seek offset the long below it.
+    "load_bpics": ("fhandle", "offset"),
     # -0x4 takes g_text_row straight off the global, nineteen times, and -0x2
     # takes what wait_for_input hands back.  Those are row and key, and between
     # them they are ninety-one of this routine's local references.

@@ -1284,25 +1284,21 @@ byte pick_random_front_target(void)
 short party_can_act(void)
 
 {
-  short fCanAct;
   short i;
   
   if (((g_characters[g_party_slot_to_char[0]].status & ST_EMPTY) == 0) &&
      ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0)) {
 LAB_00015acc:
-    fCanAct = 1;
+    return 1;
   }
-  else {
-    for (i = 1; i < 7; i++) {
-      if (((g_characters[g_party_slot_to_char[i]].status &
-           (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
-         ((g_characters[g_party_slot_to_char[i]].wIsHostile != 0 ||
-          (g_characters[g_party_slot_to_char[i]].wIsDoppleganger != 0))))
-      goto LAB_00015acc;
-    }
-    fCanAct = 0;
+  for (i = 1; i < 7; i++) {
+    if (((g_characters[g_party_slot_to_char[i]].status &
+         (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) &&
+       ((g_characters[g_party_slot_to_char[i]].wIsHostile != 0 ||
+        (g_characters[g_party_slot_to_char[i]].wIsDoppleganger != 0))))
+    goto LAB_00015acc;
   }
-  return fCanAct;
+  return 0;
 }
 
 
@@ -2003,25 +1999,21 @@ short msg_spell_fizzles(void)
 
 {
   short res;
-  BOOL16 ok;
   
   print_string(" casts a spell");
-  ok = TRUE;
+  res = TRUE;
   if ((g_caster_slot != 0) && (g_caster_slot < 0x80)) {
-    ok = deduct_spell_points();
+    res = deduct_spell_points();
   }
-  if ((ok == FALSE) || (g_bAntimagic != 0)) {
+  if ((res == FALSE) || (g_bAntimagic != 0)) {
     print_string(" but it fizzles!\n\n");
     refresh_cast_row(g_caster_slot);
-    res = restore_scroll_speed();
+    return restore_scroll_speed();
   }
-  else {
-    res = dispatch_spell();
-    if (g_spell_blocked != false) {
-      res = 0xff;
-    }
+  dispatch_spell();
+  if (g_spell_blocked != false) {
+    return 0xff;
   }
-  return res;
 }
 
 
@@ -2447,9 +2439,8 @@ void start_levitation(void)
 void spell_weapon_enchant(void)
 
 {
-  g_slot_weapon_bonus[g_current_actor] =
-       g_spell_param[(short)g_spell_index] +
-       g_slot_weapon_bonus[g_current_actor];
+  g_slot_weapon_bonus[g_current_actor] +=
+       g_spell_param[(short)g_spell_index];
   redraw_status_area2();
 }
 
@@ -3181,9 +3172,8 @@ short spell_freeze_foes(void)
 void spell_self_protection(void)
 
 {
-  g_slot_protection[g_caster_slot] =
-       g_selfprot_amount[g_spell_param[(short)g_spell_index]] +
-       g_slot_protection[g_caster_slot];
+  g_slot_protection[g_caster_slot] +=
+       g_selfprot_amount[g_spell_param[(short)g_spell_index]];
   refresh_all_cast_rows();
   redraw_status_area2();
 }
@@ -3209,8 +3199,7 @@ void spell_party_defence(void)
     refresh_all_cast_rows();
   }
   else {
-    g_actor_effect[g_caster_slot & 0x7f] =
-         g_actor_effect[g_caster_slot & 0x7f] - g_partydef_amount[param];
+    g_actor_effect[g_caster_slot & 0x7f] -= g_partydef_amount[param];
   }
   redraw_status_area2();
 }

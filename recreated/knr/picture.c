@@ -21,8 +21,8 @@
 void load_bpics(pic)
 BT_BPIC2 pic;
 {
-  long offset;
   short fhandle;
+  long offset;
   
   fhandle = open_file_with_disk_prompt("BPICS",DISK_PICTURE);
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
