@@ -787,80 +787,80 @@ BOOL16 bard_play_tune_travel()
 
 void roll_combat_initiative()
 {
-  short dxBonus;
-  ushort levelBonus;
-  ushort group;
-  ushort n;
-  ushort raw;
-  byte hd;
-  long roll;
-  byte mInit;
+  short bonus;
+  short init;
   ushort slot;
-  ushort init;
+  ushort n;
+  short mInit;
   
-  if (g_eff_blind == '\0') {
+  if (g_eff_blind != '\0') {
+    for (slot = 0; (short)slot < 7; slot++) {
+      g_party_init[(short)slot] = 0;
+    }
+    g_eff_blind = '\0';
+  }
+  else {
     slot = 1;
     while (((short)slot < 7 &&
            ((g_characters[g_party_slot_to_char[(short)slot]].status & ST_EMPTY) ==
             0))) {
       init = g_characters[g_party_slot_to_char[(short)slot]].wBattles >> 9;
-      dxBonus = g_characters[g_party_slot_to_char[(short)slot]].wDx - 0xe;
-      if (0 < dxBonus) {
-        init += dxBonus * 8;
+      bonus = g_characters[g_party_slot_to_char[(short)slot]].wDx - 0xe;
+      if (0 < bonus) {
+        bonus <<= 3;
+        init += bonus;
       }
                     /* long Random(void)   [XBIOS $11] */
-      roll = Random();
-      levelBonus = g_characters[g_party_slot_to_char[(short)slot]].wLevel >> 1;
+      init += Random() & 0x1f;
+      bonus = g_characters[g_party_slot_to_char[(short)slot]].wLevel >> 1;
       if ((((g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_CONJURER
             ) || (g_characters[g_party_slot_to_char[(short)slot]].cls ==
                   CLASS_MAGICIAN)) ||
           (g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_SORCERER))
          || (g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_WIZARD))
       {
-        levelBonus = (short)levelBonus >> 1;
+        bonus >>= 1;
 LAB_00014efc:
-        levelBonus = (short)levelBonus >> 1;
+        bonus >>= 1;
       }
       else {
         if ((g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_ROGUE)
            || (g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_BARD))
         goto LAB_00014efc;
         if (g_characters[g_party_slot_to_char[(short)slot]].cls == CLASS_MONK) {
-          levelBonus = levelBonus << 1;
+          bonus <<= 1;
         }
       }
-      init += levelBonus + ((ushort)roll & 0x1f);
+      init += bonus;
       if (init == 0) {
         init = 1;
       }
-      if (0xff < (short)init) {
+      if (0xff < init) {
         init = 0xff;
       }
-      g_party_init[(short)slot] = (byte)init;
+      g_party_init[(short)slot] = init;
       slot++;
     }
   }
-  else {
-    for (slot = 0; (short)slot < 7; slot++) {
-      g_party_init[(short)slot] = 0;
-    }
-    g_eff_blind = '\0';
-  }
   if (g_fSummon_acts == 0) {
+    init = (g_characters[g_party_slot_to_char[0]].wSt & 0x1f) << 2;
                     /* long Random(void)   [XBIOS $11] */
-    g_party_init[0] = ((byte)(Random()) & 0x1f) + ((byte)(g_characters[g_party_slot_to_char[0]].wSt) & 0x1f) * '\004';
+    init += Random() & 0x1f;
+    g_party_init[0] = init;
   }
-  for (group = 0; group <= g_group_count; group++) {
-    if (g_monster_group_type[(short)group] != 0) {
-      hd = g_monster_hd[g_monster_group_type[(short)group]];
-      for (n = 0; n < g_monster_group_count[(short)group]; n++) {
+  for (slot = 0; (short)slot <= g_group_count; slot++) {
+    if (g_monster_group_type[(short)slot] != 0) {
+      init = g_monster_hd[g_monster_group_type[(short)slot]] & 0x1f;
+      init <<= 1;
+      init <<= 1;
+      for (n = 0; n < g_monster_group_count[(short)slot]; n++) {
                     /* long Random(void)   [XBIOS $11] */
-        raw = (hd & 0x1f) * 4 + ((ushort)(Random()) & 0x1f);
-        mInit = (byte)raw;
-        if (0xff < raw) {
+        mInit = (Random() & 0x1f) + init;
+        if (0xff < mInit) {
           mInit = 0xff;
         }
-        g_monster_init[(long)(short)n + (short)group * 100] = mInit | 1;
+        mInit |= 1;
+        ((byte (*)[100])g_monster_init)[(short)slot][(short)n] = mInit;
       }
     }
   }
