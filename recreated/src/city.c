@@ -48,21 +48,19 @@
 short city_main_loop(void)
 
 {
-  char *pcMsg;
-  char *pcWhere;
-  short scratch;
-  BT_INPUT key;
-  uint to_facing;
-  short to_col;
   short to_row;
+  short to_col;
+  short key;
+  short spare;
+  short fh;
   
   restore_mouse_form();
-  scratch = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
-  open_compressed_file(scratch);
+  fh = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
+  open_compressed_file(fh);
   huffman_decompress(g_city_map,900);
   huffman_decompress(g_city_map2,900);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
-  Fclose(scratch);
+  Fclose(fh);
   restore_mouse_form();
   clear_requester();
   g_view_flag = FALSE;
@@ -83,12 +81,7 @@ LAB_000217ea:
   g_fExploring = 1;
   key = wait_for_input();
   g_fExploring = 0;
-  if (key == INPUT_PARTY_WIPED) {
-    g_fExploring = 0;
-    return 0;
-  }
-  scratch = 0x19;
-  to_row = (short)g_city_row;
+  if (key == INPUT_PARTY_WIPED) goto ret0;
   switch (key) {
   default:
     goto city_loop_top;
@@ -99,24 +92,27 @@ LAB_000217ea:
   case INPUT_PARTY_5:
   case INPUT_PARTY_6:
     clear_requester();
-    if ((g_characters[g_party_slot_to_char[(short)(key - 0x30)]].status & ST_EMPTY)
+    if ((g_characters[g_party_slot_to_char[key - 0x30]].status & ST_EMPTY)
         != 0) goto city_loop_top;
     view_character(key - 0x30);
-    pcMsg = "Skara Brae";
-    break;
+    draw_picture_by_name("Skara Brae");
+LAB_00021878:
+    select_city_view_variant();
+    goto city_loop_top;
   case INPUT_KEY_UP:
-    to_col = g_city_col;
+    to_row = (short)g_city_row;
+    to_col = (short)g_city_col;
     if (g_city_facing == 0) {
-      to_row--;
+      to_row = g_city_row - 1;
     }
     else if (g_city_facing == 2) {
-      to_row++;
+      to_row = g_city_row + 1;
     }
     else if (g_city_facing == 1) {
       to_col = g_city_col + 1;
     }
     else if (g_city_facing == 3) {
-      to_col = g_city_col + -1;
+      to_col = g_city_col - 1;
     }
     if (g_city_map[to_row][to_col] == 0) {
       redraw_all_city_views();
@@ -124,73 +120,67 @@ LAB_000217ea:
         g_city_row = 22;
       }
       else {
-        g_city_row = (long)to_row;
-        g_city_col = (long)to_col;
+        g_city_row = to_row;
+        g_city_col = to_col;
       }
       goto LAB_00021878;
     }
-    if ((g_city_map[to_row][to_col] & 7) == 0) {
+    if ((((char (*)[30])g_city_map)[to_row][to_col] & 7) == 0) {
       redraw_all_city_views();
     }
-    scratch = city_building_dispatch(to_row,to_col);
                     /* 3 and 0xFF are the two that leave the city view. */
-    if (CITY_ENTER < scratch) {
-      if (scratch == CITY_PARTY_LOST) {
+    if (CITY_ENTER + 1 < (key = city_building_dispatch(to_row,to_col))) {
+      if (key == CITY_PARTY_LOST) {
         return 0;
       }
       return 1;
     }
-    if (scratch == CITY_ENTER) {
-      g_city_row = (long)to_row;
-      g_city_col = (long)to_col;
+    if (key == CITY_ENTER) {
+      g_city_row = to_row;
+      g_city_col = to_col;
     }
     else {
-      g_city_facing += 2U & 3;
+      g_city_facing = g_city_facing + 2 & 3;
     }
     select_city_view_variant();
     draw_picture_by_name("Skara Brae");
     goto city_loop_top;
   case INPUT_KEY_DOWN:
-    to_facing = g_city_facing + 2;
-    goto LAB_000219fa;
+    g_city_facing = g_city_facing + 2 & 3;
+    goto LAB_00021878;
   case INPUT_KEY_RIGHT:
-    to_facing = g_city_facing + 1;
-    goto LAB_000219fa;
+    g_city_facing = g_city_facing + 1 & 3;
+    goto LAB_00021878;
   case INPUT_KEY_LEFT:
-    to_facing = g_city_facing + 3;
-LAB_000219fa:
-    g_city_facing = to_facing & 3;
+    g_city_facing = g_city_facing + 3 & 3;
     goto LAB_00021878;
   case 'C':
-    scratch = prompt_spell_target();
-    goto LAB_00021a24;
+    if ((prompt_spell_target()) == 0xff) {
+      return 0;
+    }
+    clear_requester();
+    goto city_loop_top;
   case INPUT_KEY_F1:
   case INPUT_KEY_F2:
   case INPUT_KEY_F3:
   case INPUT_KEY_F4:
   case INPUT_KEY_F5:
   case INPUT_KEY_F6:
-    scratch = do_class_action((char)key - 0x3a);
-LAB_00021a24:
-    if (scratch == 0xff) {
-      return 0;
-    }
-    clear_requester();
+    do_class_action(key - 0x103a);
     goto city_loop_top;
   case INPUT_P:
     g_scripted_fight = 1;
-    scratch = combat_round();
-    if (scratch == 0xff) {
+    if ((combat_round()) == 0xff) {
       return 0;
     }
     clear_requester();
-    pcMsg = "Skara Brae";
-    break;
+    draw_picture_by_name("Skara Brae");
+    goto LAB_00021878;
   case INPUT_N:
     reorder_marching_order();
     goto city_loop_top;
   case 'B':
-    if (bard_prompt_who_plays() == 0xff) {
+    if ((bard_prompt_who_plays()) == 0xff) {
       return 0;
     }
     goto city_loop_top;
@@ -205,49 +195,45 @@ LAB_00021a24:
     g_fPause_upkeep = 0;
     goto city_loop_top;
   case '?':
-    goto city_cmd_where_am_i;
+    if (('\0' <= ((char *)g_city_map2)[g_city_row * 30 + g_city_col]) &&
+       (((char *)g_city_map2)[g_city_row * 30 + g_city_col] <= '\x13')) {
+      clear_requester();
+      print_string("\n\nYou are on ");
+      print_string(g_apszStreet_names
+                   [((char *)g_city_map2)[g_city_row * 30 + g_city_col]]);
+      print_string(" facing ");
+      print_string(g_apszFacing_names[g_city_facing]);
+    }
+    else {
+      print_string("\n\nYou're in the Grand Plaz.");
+    }
+    print_string("\n\nIt\'s now ");
+    print_string(g_apszTime_of_day[((char *)g_hour_phrase)[g_hour]]);
+    goto LAB_000217ea;
   case 'V':
-    if (g_sound_enabled == false) {
+    if (g_sound_enabled != false) {
+      wait_for_sound_driver();
+      g_sound_enabled = false;
+    }
+    else {
       g_sound_enabled = true;
       if (g_song_active != false) {
         play_song_tune((ushort)g_song_tune,g_song_arg);
       }
     }
-    else {
-      wait_for_sound_driver();
-      g_sound_enabled = false;
-    }
     goto city_loop_top;
   case INPUT_ENCOUNTER:
     g_scripted_fight = 0;
     g_fixed_encounter = 0;
-    scratch = combat_round();
-    if (scratch == 0xff) {
+    if ((combat_round()) == 0xff) {
       return 0;
     }
     clear_requester();
-    pcMsg = "Skara Brae";
+    draw_picture_by_name("Skara Brae");
+    goto LAB_00021878;
   }
-  draw_picture_by_name(pcMsg);
-LAB_00021878:
-  select_city_view_variant();
-  goto city_loop_top;
-city_cmd_where_am_i:
-  if (((char)g_city_map2[g_city_row][g_city_col] < '\0') ||
-     ('\x13' < (char)g_city_map2[g_city_row][g_city_col])) {
-    pcWhere = "\n\nYou're in the Grand Plaz.";
-  }
-  else {
-    clear_requester();
-    print_string("\n\nYou are on ");
-    print_string(g_apszStreet_names[(short)(char)g_city_map2[g_city_row][g_city_col]]);
-    print_string(" facing ");
-    pcWhere = g_apszFacing_names[g_city_facing];
-  }
-  print_string(pcWhere);
-  print_string("\n\nIt\'s now ");
-  print_string(g_apszTime_of_day[(short)(char)g_hour_phrase[g_hour]]);
-  goto LAB_000217ea;
+ret0:
+  return 0;
 }
 
 
