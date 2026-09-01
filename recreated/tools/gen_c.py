@@ -4265,6 +4265,114 @@ def city_view_rows(text):
 FINAL_SEEN = set()
 
 FINAL = [
+    ("""  byte bit;
+  long res;
+  BOOL16 retry;
+""",
+     """  BOOL16 bit;
+  long res;
+  BOOL16 retry;
+"""),
+    ("""  bit = *g_res.pBit_pos & g_res.bBit_mask;
+  g_res.bBit_mask = g_res.bBit_mask >> 1;
+  if (g_res.bBit_mask == 0) {
+    g_res.bBit_mask = 0x80;
+    g_res.pBit_pos++;
+  }
+  return (ushort)(bit != 0);
+}""",
+     """  bit = (*g_res.pBit_pos & g_res.bBit_mask) != 0;
+  if ((g_res.bBit_mask >>= 1) == 0) {
+    g_res.bBit_mask = 0x80;
+    g_res.pBit_pos++;
+  }
+  return bit;
+}"""),
+    ("""        g_monster_special = MATK_STONE;
+        apply_status_effect(group | 0x80);""",
+     """        g_monster_special = MATK_STONE;
+        apply_status_effect(chance);"""),
+    ("""  byte ch;
+  short len;
+  long scaled;
+  long at;
+  long value;
+  
+  print_char(10);
+  len = prompt_name_input();
+  if (len == 0) {
+LAB_00012f66:
+    value = 0;
+  }
+  else {
+    value = 0;
+    for (at = 0; g_pInput_text[at] != '\\0'; at++) {
+      if (((byte)g_pInput_text[at] < 0x30) || (0x39 < (byte)g_pInput_text[at]))
+      goto LAB_00012f66;
+      ch = g_pInput_text[at];
+      scaled = value * 10;
+      value = (ulong)ch + scaled + -0x30;
+    }
+  }
+  return value;
+}""",
+     """  long value;
+  short at;
+  
+  print_char(10);
+  if (prompt_name_input() == 0) goto no_number;
+  value = 0;
+  for (at = 0; g_pInput_text[at] != '\\0'; at++) {
+    if ((((byte *)g_pInput_text)[at] < 0x30) || (0x39 < ((byte *)g_pInput_text)[at]))
+    goto no_number;
+    value = ((byte *)g_pInput_text)[at] + value * 10 - 0x30;
+  }
+  return value;
+no_number:
+  return 0;
+}"""),
+    ("""    str[(short)i] = *pName;
+    pName++;""",
+     """    str[(short)i] = *pName++;"""),
+    ("""  group = 3;
+  do {
+    if ((short)group < 0) {
+      chance = (ushort)(byte)g_eff_disbelieve;
+      if (0x80 < chance) {
+        g_eff_disbelieve = '\\0';
+      }
+      return chance;
+    }""",
+     """  group = 3;
+  do {
+    if ((short)group < 0) goto settle;
+    chance = group | 0x80;"""),
+    ("""      g_caster_slot = 1;
+      g_current_actor = (byte)(group | 0x80);
+      g_random_target = (byte)resolve_hit_check();""",
+     """      g_caster_slot = 1;
+      g_current_actor = chance;
+      g_random_target = resolve_hit_check();"""),
+    ("""    group--;
+  } while( true );
+}""",
+     """    group--;
+  } while( true );
+settle:
+  if (0x80 < (ushort)(byte)g_eff_disbelieve) {
+    g_eff_disbelieve = '\\0';
+  }
+}"""),
+    ("""  row = g_text_row;
+  (linea_regs.pLa_vars)->nX1 = g_text_x + 0xaf + g_text_col * 6;
+  (linea_regs.pLa_vars)->nY1 = row * 8 + 0xf;
+  (linea_regs.pLa_vars)->nX2 = 0x130;
+  (linea_regs.pLa_vars)->nY2 = row * 8 + 0x17;""",
+     """  row = g_text_row * 8 + 0xf;
+  (linea_regs.pLa_vars)->nX1 = g_text_col * 6 + ((short)(0xad + g_text_x) + 2);
+  (linea_regs.pLa_vars)->nY1 = row;
+  (linea_regs.pLa_vars)->nX2 = 0x130;
+  (linea_regs.pLa_vars)->nY2 = row + 8;"""),
     ("""  long a;
   HUFF_NODE *pNode;
   ulong off;
@@ -10232,6 +10340,8 @@ def mark_registers(lines, at, ndata, naddr):
 # few puts them on the program's own offsets even when the frame as a whole is
 # still too big -- every reference to them then reads the same.
 LOCAL_ORDER = {
+    # The padded name sits highest, its counter and source below.
+    "print_spell_name_padded": ("str", "i", "pName"),
     # The counters lead, the two keyboard commands trail, resume above pause.
     "play_you_sample": ("j", "k", "cmd_resume", "cmd_pause"),
     # The section length is the one framed word; the counter and the walker

@@ -2102,22 +2102,17 @@ short party_disbelieves()
   
   group = 3;
   do {
-    if ((short)group < 0) {
-      chance = (ushort)(byte)g_eff_disbelieve;
-      if (0x80 < chance) {
-        g_eff_disbelieve = '\0';
-      }
-      return chance;
-    }
+    if ((short)group < 0) goto settle;
+    chance = group | 0x80;
     if (((g_monster_group_count[(short)group] != 0) && (g_group_summoned[(short)group] != 0)) &&
        (g_eff_disbelieve == '\0')) {
       g_caster_slot = 1;
-      g_current_actor = (byte)(group | 0x80);
-      g_random_target = (byte)resolve_hit_check();
+      g_current_actor = chance;
+      g_random_target = resolve_hit_check();
       if (g_random_target == 0) {
         g_monster_group_count[(short)group] = 1;
         g_monster_special = MATK_STONE;
-        apply_status_effect(group | 0x80);
+        apply_status_effect(chance);
         if (g_spell_blocked != false) {
           return 0xff;
         }
@@ -2127,6 +2122,10 @@ short party_disbelieves()
     }
     group--;
   } while( true );
+settle:
+  if (0x80 < (ushort)(byte)g_eff_disbelieve) {
+    g_eff_disbelieve = '\0';
+  }
 }
 
 

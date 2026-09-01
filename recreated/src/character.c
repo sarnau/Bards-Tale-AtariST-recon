@@ -1214,8 +1214,7 @@ void print_spell_name_padded(short spell_idx,ulong magic_class)
   
   pName = g_spell_names_by_class[magic_class][spell_idx];
   for (i = 1; i < 16; i++) {
-    str[(short)i] = *pName;
-    pName++;
+    str[(short)i] = *pName++;
   }
   str[0] = '~';
   str[0x10] = '\0';
@@ -1662,11 +1661,11 @@ void clear_to_end_of_line(char *str,short len)
   for (i = 0; i <= len; i++) {
     print_char((short)str[i]);
   }
-  row = g_text_row;
-  (linea_regs.pLa_vars)->nX1 = g_text_x + 0xaf + g_text_col * 6;
-  (linea_regs.pLa_vars)->nY1 = row * 8 + 0xf;
+  row = g_text_row * 8 + 0xf;
+  (linea_regs.pLa_vars)->nX1 = g_text_col * 6 + ((short)(0xad + g_text_x) + 2);
+  (linea_regs.pLa_vars)->nY1 = row;
   (linea_regs.pLa_vars)->nX2 = 0x130;
-  (linea_regs.pLa_vars)->nY2 = row * 8 + 0x17;
+  (linea_regs.pLa_vars)->nY2 = row + 8;
   (linea_regs.pLa_vars)->nColbit0 = 1;
   (linea_regs.pLa_vars)->nColbit1 = 1;
   (linea_regs.pLa_vars)->nColbit2 = 1;
@@ -2162,29 +2161,20 @@ short wrap_maze_coord(short coord)
 long input_number(void)
 
 {
-  byte ch;
-  short len;
-  long scaled;
-  long at;
   long value;
+  short at;
   
   print_char(10);
-  len = prompt_name_input();
-  if (len == 0) {
-LAB_00012f66:
-    value = 0;
-  }
-  else {
-    value = 0;
-    for (at = 0; g_pInput_text[at] != '\0'; at++) {
-      if (((byte)g_pInput_text[at] < 0x30) || (0x39 < (byte)g_pInput_text[at]))
-      goto LAB_00012f66;
-      ch = g_pInput_text[at];
-      scaled = value * 10;
-      value = (ulong)ch + scaled + -0x30;
-    }
+  if (prompt_name_input() == 0) goto no_number;
+  value = 0;
+  for (at = 0; g_pInput_text[at] != '\0'; at++) {
+    if ((((byte *)g_pInput_text)[at] < 0x30) || (0x39 < ((byte *)g_pInput_text)[at]))
+    goto no_number;
+    value = ((byte *)g_pInput_text)[at] + value * 10 - 0x30;
   }
   return value;
+no_number:
+  return 0;
 }
 
 
