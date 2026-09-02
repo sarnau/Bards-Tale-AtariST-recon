@@ -622,7 +622,7 @@ LAB_0002247e:
       drink = 4;
     }
     else {
-      if (699 < (long)amount) goto LAB_0002247e;
+      if (700 <= (long)amount) goto LAB_0002247e;
       drink = 5;
     }
     clear_requester();
