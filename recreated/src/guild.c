@@ -589,7 +589,7 @@ BT_DIRENT * find_dir_entry_by_name(char *name)
 
 {
   long cmp;
-  ushort i;
+  short i;
   
   for (i = 0; i < g_dir_count; i++) {
     cmp = strcmp(((char (*)[17])g_dir_entries)[(short)i],name);

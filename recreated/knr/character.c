@@ -905,7 +905,7 @@ void give_item_to(item_index, from_slot)
 short item_index;
 ushort from_slot;
 {
-  BT_INPUT key;
+  short key;
   
   clear_requester();
   print_string("\nWho does ");
@@ -1741,7 +1741,7 @@ checks:
 
 short prompt_cancel()
 {
-  BT_INPUT key;
+  short key;
   
   g_text_row = 10;
   print_string("~\n    (CANCEL)");

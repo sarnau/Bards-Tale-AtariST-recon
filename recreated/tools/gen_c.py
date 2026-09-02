@@ -8318,6 +8318,36 @@ no_move:
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
 
+    # More of the same seam.  The index into g_party_slot_to_char is written
+    # (short)key - 0x30, and key is an unsigned enum, so the cast on it is a
+    # same-size cast on an lvalue and does nothing: the subtraction comes out
+    # right but the result reaches the address register zero-extended through
+    # swap/clr.w/swap where the program sign-extends it in one movea.w.
+    # Casting the DIFFERENCE rather than the operand is honoured.  Three
+    # functions have it and all three want the same thing.
+    # key is the party digit the prompt read, and every one of these three
+    # subtracts 0x30 from it and indexes with the result.  Typed BT_INPUT it
+    # is an unsigned enum, so the (short) on it is a same-size cast on an
+    # lvalue and does nothing: the subtraction comes out addi.w #-48 and the
+    # index reaches the address register through swap/clr.w/swap.  The
+    # program tests key with blt and bgt and subtracts with subi.w, which is
+    # a signed short.  BT_INPUT key; appears all over the program, so each of
+    # these carries enough of its own function to match only there.
+    ('  BT_INPUT key;\n  \n  g_text_row = 10;\n  print_string("~\\n    (CANCEL)");',
+     '  short key;\n  \n  g_text_row = 10;\n  print_string("~\\n    (CANCEL)");'),
+    ('  BT_INPUT key;\n  \n  clear_requester();\n  print_string("\\nWho does ");',
+     '  short key;\n  \n  clear_requester();\n  print_string("\\nWho does ");'),
+    ("  ushort first;\n  BT_INPUT key;\n  long match;\n",
+     "  ushort first;\n  short key;\n  long match;\n"),
+
+    # find_dir_entry_by_name walks the directory with a ushort the program
+    # reads signed -- muls.w #17 against our mulu.w for the 17-byte record.
+    ("  long cmp;\n  ushort i;\n", "  long cmp;\n  short i;\n"),
+
+    # g_eff_hit_bonus is a byte already, so (byte) on it is two andi.w #255
+    # the program does not have: it just does clr.w D0 and move.b.
+    ("if (6 < (byte)g_eff_hit_bonus) {", "if (6 < g_eff_hit_bonus) {"),
+
     # Five slot indices the decompiler made unsigned that the program reads
     # signed.  Every use is already written through a (short) cast and the
     # cast is ignored -- the declared type wins -- so the index reaches an

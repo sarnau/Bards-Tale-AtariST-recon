@@ -582,7 +582,7 @@ short a1;
 BT_DIRENT * find_dir_entry_by_name(name)
 char *name;
 {
-  ushort i;
+  short i;
   
   for (i = 0; i < g_dir_count; i++) {
     if ((short)(strcmp(((char (*)[17])g_dir_entries)[(short)i],name)) == 0) {

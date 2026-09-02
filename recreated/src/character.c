@@ -901,7 +901,7 @@ short number_width(long value)
 void give_item_to(short item_index,ushort from_slot)
 
 {
-  BT_INPUT key;
+  short key;
   
   clear_requester();
   print_string("\nWho does ");
@@ -1747,7 +1747,7 @@ checks:
 short prompt_cancel(void)
 
 {
-  BT_INPUT key;
+  short key;
   
   g_text_row = 10;
   print_string("~\n    (CANCEL)");

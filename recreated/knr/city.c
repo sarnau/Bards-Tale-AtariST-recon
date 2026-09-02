@@ -1527,7 +1527,7 @@ short a2;
 BOOL16 mad_god_temple()
 {
   ushort first;
-  BT_INPUT key;
+  short key;
   
 mad_god_redraw:
                     /* Reloads the portrait and redraws the prompt.  Only re-entered after a party

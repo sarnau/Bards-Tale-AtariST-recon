@@ -2788,7 +2788,7 @@ void start_party_armor()
 void start_antimagic()
 {
   g_eff_hit_bonus += 2;
-  if (6 < (byte)g_eff_hit_bonus) {
+  if (6 < g_eff_hit_bonus) {
     g_eff_hit_bonus = '\006';
   }
   redraw_status2();

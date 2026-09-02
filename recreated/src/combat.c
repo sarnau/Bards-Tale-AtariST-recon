@@ -2855,7 +2855,7 @@ void start_antimagic(void)
 
 {
   g_eff_hit_bonus += 2;
-  if (6 < (byte)g_eff_hit_bonus) {
+  if (6 < g_eff_hit_bonus) {
     g_eff_hit_bonus = '\x06';
   }
   redraw_status_area2();

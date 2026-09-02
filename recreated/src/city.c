@@ -1532,7 +1532,7 @@ BOOL16 mad_god_temple(void)
 
 {
   ushort first;
-  BT_INPUT key;
+  short key;
   long match;
   
 mad_god_redraw:
