@@ -1062,9 +1062,7 @@ BT_MAZE_CELL cell;
   cell & MC_FEATURE_HIGH;
   if ((cell & MC_SPECIAL) != 0) {
     if ((res = find_maze_trigger(0x20,8)) != 0xff) {
-      a1 = *((byte *)g_maze_data + (res + 0x410));
-LAB_000273fa:
-      res = spidergod_statue_special(a1);
+      res = spidergod_statue_special(*((byte *)g_maze_data + (res + 0x410)));
       if (res != 0) {
         return res;
       }
@@ -1145,8 +1143,11 @@ LAB_000273fa:
     if (action == 1) {
       refresh_dungeon_view();
     }
-    a1 = 10;
-    goto LAB_000273fa;
+    res = spidergod_statue_special(10);
+    if (res != 0) {
+      return res;
+    }
+    return action;
   }
   if ((cell & MC_STAIRS_MASK) == 0) {
     return action;
