@@ -118,6 +118,14 @@ generate:
 	@python3 tools/gen_c.py
 	@python3 tools/gen_data.py
 	$(if $(KNR),@python3 tools/gen_c.py --knr-only)
+	@python3 tools/gen_mwc.py
+
+# What the assembler on the ST made of mwc/*.s, against the program.  Takes
+# the directory the .o files came back in.
+#
+#   make verify-mwc DIR=.../mw104
+verify-mwc:
+	@python3 tools/verify_mwc.py $(DIR)
 
 clean:
 	@rm -rf $(OBJDIR) BARD.PRG tools/__pycache__
