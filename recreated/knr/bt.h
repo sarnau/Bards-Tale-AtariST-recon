@@ -2147,7 +2147,7 @@ void roll_combat_initiative();       /* 00014D70 */
 short calc_hit_rating(); /* 000150C2 */
 void roll_attributes_for_race(); /* 0001522E */
 short check_special_slot();          /* 00015380 */
-void award_treasure_and_xp();        /* 00015598 */
+short award_treasure_and_xp();       /* 00015598 */
 void party_dissention();             /* 000159EA */
 short pick_random_party_target();    /* 00015A5C */
 byte pick_random_front_target();     /* 00015A76 */

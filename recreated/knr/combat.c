@@ -990,7 +990,7 @@ none:
    Outside the city it opens with chest_encounter, so the chest and its trap come
    before the reward. */
 
-void award_treasure_and_xp()
+short award_treasure_and_xp()
 {
   long gold_total;
   long xp_total;
@@ -1058,7 +1058,7 @@ void award_treasure_and_xp()
   print_string(" pieces of gold.\n\n");
   if (g_trap_type != CHEST_TRAP_NONE) {
     scroll_delay(10);
-    return;
+    return 0;
   }
   if ((nItems == 0) && (4 <= g_dungeon_level)) {
     nItems++;
@@ -1069,8 +1069,7 @@ void award_treasure_and_xp()
   for (; nItems != 0; nItems--) {
     scroll_delay(5);
                     /* long Random(void)   [XBIOS $11] */
-    item = (Random() & (ulong)g_level_type_mask[g_dungeon_level]) +
-           (ulong)g_level_type_base[g_dungeon_level];
+    item = (Random() & (ulong)g_level_type_mask[g_dungeon_level]) + (g_level_type_base[g_dungeon_level]);
     if (item == ITEMID_NONE) {
       item++;
     }
@@ -1674,7 +1673,7 @@ ushort check_hit_with_retry()
     if (resolve_hit_check() != 0) {
       return 1;
     }
-    g_mgroup_count[1] != 0;
+    g_mgroup_count[1];
     return 0;
   }
   return resolve_hit_check();
