@@ -446,15 +446,50 @@ short apply_status_effect(ushort target)
 {
   ushort at;
   
-  if ((target & 0x80) == 0) {
+  if ((target & 0x80) != 0) {
+    target &= 0x7f;
+    if (g_monster_group_count[target] == 0) {
+      return 0;
+    }
+    at = 0;
+    while ((at < g_monster_group_count[target] &&
+           ((((byte (*)[100])g_monster_init)[target][(short)at] & 1) == 0))) {
+      at++;
+    }
+    ((byte (*)[100])g_monster_init)[target][(short)at] &= 0xfe;
+    if ((g_monster_special <= 5) &&
+       (g_monster_special = MATK_NONE,
+       g_damage_total < ((byte (*)[100])g_monster_hp)[target][(short)at])) {
+      ((byte (*)[100])g_monster_hp)[target][(short)at] -= g_damage_total;
+      return 0;
+                    /* MATK_NONE -- nothing to apply; returns 0.  MATK_AGE also lands here when the
+                       target is slot 0, after clearing g_monster_special. */
+    }
+    for (; at < g_monster_group_count[target]; at++) {
+      ((byte (*)[100])g_monster_hp)[target][(short)at] =
+           ((byte (*)[100])g_monster_hp)[target][(short)at + 1];
+      ((byte (*)[100])g_monster_init)[target][(short)at] =
+           ((byte (*)[100])g_monster_init)[target][(short)at + 1];
+    }
+    if (--g_monster_group_count[target] == 0) {
+      g_group_summoned[target] = 0;
+    }
+    for (at = 0; (short)at < 0x10; at++) {
+      if ((g_kill_type[(short)at] == 0) ||
+         (g_kill_type[(short)at] == g_monster_group_type[target])) {
+        g_kill_type[(short)at] = g_monster_group_type[target];
+        g_kill_count[(short)at]++;
+        break;
+      }
+    }
+  }
+  else {
     if ((g_characters[g_party_slot_to_char[target]].status & ST_EMPTY) == 0) {
       if ((g_characters[g_party_slot_to_char[target]].status & ST_DEAD) == 0) {
         if ((g_characters[g_party_slot_to_char[target]].status & ST_STONED) != 0)
         goto LAB_0001459c;
-        if ((long)g_damage_total < (long)g_characters[g_party_slot_to_char[target]].nHp
-           ) {
-          g_characters[g_party_slot_to_char[target]].nHp =
-               g_characters[g_party_slot_to_char[target]].nHp - (ushort)g_damage_total;
+        if ((long)(short)g_characters[g_party_slot_to_char[target]].nHp > g_damage_total) {
+          g_characters[g_party_slot_to_char[target]].nHp -= g_damage_total;
           goto LAB_000140f6;
         }
 switchD_00014112_caseD_7:
@@ -464,8 +499,7 @@ switchD_00014112_caseD_7:
                        spell are the same few lines. */
         g_characters[g_party_slot_to_char[target]].nHp = 0;
         g_characters[g_party_slot_to_char[target]].wIsHostile = 0;
-        g_characters[g_party_slot_to_char[target]].status =
-             g_characters[g_party_slot_to_char[target]].status | ST_DEAD;
+        g_characters[g_party_slot_to_char[target]].status |= ST_DEAD;
         check_bard_interrupted();
         g_random_target = (byte)find_last_active_member();
       }
@@ -477,8 +511,7 @@ LAB_000140f6:
           return 0;
         case 1:
                     /* MATK_POISON -- sets ST_POISONED. */
-          g_characters[g_party_slot_to_char[target]].status =
-               g_characters[g_party_slot_to_char[target]].status | ST_POISONED;
+          g_characters[g_party_slot_to_char[target]].status |= ST_POISONED;
           break;
         case 2:
                     /* MATK_DRAIN -- one level, then restore_level_xp and set_experience_from_acc to
@@ -486,16 +519,14 @@ LAB_000140f6:
                        character, so the level never reaches zero. */
           if ((target != 0) &&
              (g_characters[g_party_slot_to_char[target]].wLevel != 1)) {
-            g_characters[g_party_slot_to_char[target]].wLevel =
-                 g_characters[g_party_slot_to_char[target]].wLevel - 1;
+            g_characters[g_party_slot_to_char[target]].wLevel--;
             restore_level_xp(target);
             set_experience_from_acc(target);
           }
           goto LAB_0001459c;
         case 3:
                     /* MATK_INSANE -- sets ST_INSANE. */
-          g_characters[g_party_slot_to_char[target]].status =
-               g_characters[g_party_slot_to_char[target]].status | ST_INSANE;
+          g_characters[g_party_slot_to_char[target]].status |= ST_INSANE;
           break;
         case 4:
                     /* MATK_AGE -- copies all five attributes into their _base backups and sets
@@ -522,8 +553,7 @@ LAB_000140f6:
             g_characters[g_party_slot_to_char[target]].wLk_base =
                  g_characters[g_party_slot_to_char[target]].wLk;
             g_characters[g_party_slot_to_char[target]].wLk = 1;
-            g_characters[g_party_slot_to_char[target]].status =
-                 g_characters[g_party_slot_to_char[target]].status | ST_OLD;
+            g_characters[g_party_slot_to_char[target]].status |= ST_OLD;
           }
           break;
         case 5:
@@ -535,18 +565,15 @@ LAB_000140f6:
           if ((g_caster_slot & 0x80) != 0) {
             g_characters[g_party_slot_to_char[target]].wIsHostile = 1;
           }
-          g_characters[g_party_slot_to_char[target]].status =
-               g_characters[g_party_slot_to_char[target]].status | ST_POSSESSED;
-          g_characters[g_party_slot_to_char[target]].status =
-               g_characters[g_party_slot_to_char[target]].status & ~ST_DEAD;
+          g_characters[g_party_slot_to_char[target]].status |= ST_POSSESSED;
+          g_characters[g_party_slot_to_char[target]].status &= ~ST_DEAD;
           break;
         case 6:
                     /* MATK_STONE -- hit points to 0 and ST_STONED, with check_bard_interrupted in
                        case the victim was the one playing. */
           g_characters[g_party_slot_to_char[target]].nHp = 0;
           check_bard_interrupted();
-          g_characters[g_party_slot_to_char[target]].status =
-               g_characters[g_party_slot_to_char[target]].status | ST_STONED;
+          g_characters[g_party_slot_to_char[target]].status |= ST_STONED;
           break;
         case 7:
           goto switchD_00014112_caseD_7;
@@ -558,45 +585,6 @@ LAB_000140f6:
       if (g_random_target == 0) {
         party_wiped_out();
         return 0xff;
-      }
-    }
-  }
-  else {
-    target &= 0x7f;
-    if (g_monster_group_count[target] == 0) {
-      return 0;
-    }
-    at = 0;
-    while ((at < g_monster_group_count[target] &&
-           ((g_monster_init[(long)(short)at + (uint)target * 100] & 1) == 0))) {
-      at++;
-    }
-    g_monster_init[(long)(short)at + (uint)target * 100] =
-         g_monster_init[(long)(short)at + (uint)target * 100] & 0xfe;
-    if ((g_monster_special < MATK_STONE) &&
-       (g_monster_special = MATK_NONE,
-       g_damage_total < g_monster_hp[(long)(short)at + (uint)target * 100])) {
-      g_monster_hp[(long)(short)at + (uint)target * 100] =
-           g_monster_hp[(long)(short)at + (uint)target * 100] - (char)g_damage_total;
-      return 0;
-                    /* MATK_NONE -- nothing to apply; returns 0.  MATK_AGE also lands here when the
-                       target is slot 0, after clearing g_monster_special. */
-    }
-    for (; at < g_monster_group_count[target]; at++) {
-      g_monster_hp[(long)(short)at + (uint)target * 100] =
-           g_monster_hp[(long)(short)(at + 1) + (uint)target * 100];
-      g_monster_init[(long)(short)at + (uint)target * 100] =
-           g_monster_init[(long)(short)(at + 1) + (uint)target * 100];
-    }
-    if (--g_monster_group_count[target] == 0) {
-      g_group_summoned[target] = 0;
-    }
-    for (at = 0; (short)at < 0x10; at++) {
-      if ((g_kill_type[(short)at] == 0) ||
-         (g_kill_type[(short)at] == g_monster_group_type[target])) {
-        g_kill_type[(short)at] = g_monster_group_type[target];
-        g_kill_count[(short)at] = g_kill_count[(short)at] + 1;
-        break;
       }
     }
   }
