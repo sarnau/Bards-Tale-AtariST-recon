@@ -404,20 +404,20 @@ void remove_member_to_disk()
 
 short create_character()
 {
-  char *name;
-  uint picked [8];
-  short nPicked;
-  BT_RACE race_at;
-  BT_RACE key;
   BT_CHARACTER ch;
+  BT_RACE key;
+  BT_RACE race_at;
+  short nPicked;
+  uint picked [8];
+  char *name;
   
 LAB_0001ae36:
   clear_requester();
   print_string("Select a race for your new character:");
   g_text_row = 3;
-  for (race_at = RACE_HUMAN; (short)race_at < 7; race_at = race_at + RACE_ELF) {
+  for (race_at = RACE_HUMAN; (short)race_at < 7; race_at++) {
     print_string("\n");
-    print_number((long)(short)(race_at + RACE_ELF),1);
+    print_number((long)((short)race_at + 1),1);
     print_string(") ");
     print_race_name(race_at);
   }
@@ -425,39 +425,23 @@ LAB_0001ae36:
   set_valid_choices(4,0xb);
   key = wait_for_input();
   clear_valid_choices();
-  if (((short)key < 0x112) || (0x118 < (short)key)) {
-    if ((short)key < 0x31) {
-      return 0;
-    }
-    if (0x37 < (short)key) {
-      return 0;
-    }
-    key -= 0x31;
-  }
-  else {
-    key -= 0x112;
-  }
+  if (((short)key < 0x112) || (0x118 < (short)key)) goto LAB_0001aecc;
+  key -= 0x112;
+LAB_0001aede:
   ch.race = key;
-  ch.wSt = roll_attribute(key,0);
-  ch.wSt_base = ch.wSt;
-  ch.wIq = roll_attribute(key,1);
-  ch.wIq_base = ch.wIq;
-  ch.wDx = roll_attribute(key,2);
-  ch.wDx_base = ch.wDx;
-  ch.wCn = roll_attribute(key,3);
-  ch.wCn_base = ch.wCn;
-  ch.wLk = roll_attribute(key,4);
-  ch.wLk_base = ch.wLk;
-  ch.nHp_max = roll_dice(0xf,2,1);
-  ch.nHp_max += 0xe;
+  ch.wSt_base = ch.wSt = roll_attribute(key,0);
+  ch.wIq_base = ch.wIq = roll_attribute(key,1);
+  ch.wDx_base = ch.wDx = roll_attribute(key,2);
+  ch.wCn_base = ch.wCn = roll_attribute(key,3);
+  ch.wLk_base = ch.wLk = roll_attribute(key,4);
+  ch.nHp_max = (roll_dice(0xf,2,1)) + 0xe;
   clear_requester();
   print_char_attributes(&ch);
   nPicked = 0;
-  for (race_at = CLASS_WARRIOR; (short)race_at < 8; race_at = race_at + CLASS_PALADIN) {
+  for (race_at = CLASS_WARRIOR; (short)race_at < 8; race_at++) {
     picked[(short)race_at] = 0xff;
-    if ((ushort)((short)(char)g_race_class_mask[ch.race] & 1 << (race_at & 0x3f)) != 0) {
-      picked[nPicked] = (long)(short)race_at;
-      nPicked++;
+    if ((((char *)g_race_class_mask)[ch.race] & 1 << race_at) != 0) {
+      picked[nPicked++] = (long)(short)race_at;
       print_string("\n");
       print_number((long)nPicked,1);
       print_string(") ");
@@ -474,7 +458,7 @@ LAB_0001ae36:
   key -= INPUT_MENU_4;
   goto LAB_0001b0ae;
 LAB_0001b094:
-  if ((0x30 < (short)key) && ((short)key < 0x39)) {
+  if ((0x31 <= (short)key) && ((short)key <= 0x38)) {
     key -= INPUT_PARTY_1;
 LAB_0001b0ae:
     if (picked[(short)key] != 0xff) {
@@ -488,9 +472,8 @@ LAB_0001b0ae:
         clear_requester();
         print_string("Enter the new member\'s name.\n");
         print_char(10);
-        name = input_string();
-        if ((name == (char *)0x0) ||
-           ((find_dir_entry_by_name(name)) == (BT_DIRENT *)0x0)) break;
+        if ((name = input_string()) == (char *)0x0) break;
+        if ((find_dir_entry_by_name(name)) == (BT_DIRENT *)0x0) break;
         clear_requester();
         print_string("\n\nThere is already a person by that name on the disk.");
         prompt_continue2(1);
@@ -503,8 +486,7 @@ LAB_0001b0ae:
         }
         ch.dwExperience = 0;
         ch.dwGold = (uint)(short)((roll_dice(0x3c,2,1)) + 0x6e);
-        ch.wLevel = 1;
-        ch.wLevel_base = 1;
+        ch.wLevel_base = ch.wLevel = 1;
         ch.nAc = 10;
         ch.wSp = 0;
         ch.wSp_max = 0;
@@ -525,18 +507,21 @@ LAB_0001b0ae:
         ch.wBattles = 0;
         ch.wUnused_5e = 0;
         if ((ch.cls == CLASS_CONJURER) || (ch.cls == CLASS_MAGICIAN)) {
-          ch.pSpell_level[2] = (ushort)(ch.cls != CLASS_CONJURER);
-          ch.pSpell_level[1] = (ushort)(ch.cls == CLASS_CONJURER);
+          if (ch.cls == CLASS_CONJURER) {
+            ch.pSpell_level[1] = 1;
+          }
+          else {
+            ch.pSpell_level[2] = 1;
+          }
                     /* long Random(void)   [XBIOS $11] */
-          ch.wSp_max = ((ushort)(Random()) & 7) + 10;
+          ch.wSp_max = ch.wSp = (Random() & 7) + 10;
           if (0xf < ch.wIq) {
-            ch.wSp_max = (ch.wIq + ch.wSp_max) - 0xf;
+            ch.wSp_max = ch.wSp = (ch.wSp + ch.wIq) - 0xf;
           }
         }
         else if (ch.cls == CLASS_BARD) {
           ch.wSongs_left = 1;
         }
-        ch.wSp = ch.wSp_max;
         save_member_wrapper(name,&ch);
         if (g_nMax_drive != 0) {
           show_guild_title();
@@ -549,6 +534,15 @@ LAB_0001b0ae:
     }
   }
   goto LAB_0001ae36;
+LAB_0001aecc:
+  if ((short)key < 0x31) {
+    return 0;
+  }
+  if (0x37 < (short)key) {
+    return 0;
+  }
+  key -= 0x31;
+  goto LAB_0001aede;
 }
 
 
