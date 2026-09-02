@@ -1661,18 +1661,14 @@ no:
 BOOL16 cast_spell(void)
 
 {
-  ushort item;
-  short roll;
-  short casterAc;
-  ushort chance;
-  uint rand;
-  byte *pEffect;
-  short toHit;
-  short targetAc;
-  ushort effect;
-  short stBonus;
-  short bonus;
   ushort blow;
+  short bonus;
+  short stBonus;
+  short effect;
+  short targetAc;
+  short casterAc;
+  byte diceIdx;
+  byte sides;
   
   g_monster_special = MATK_NONE;
   bonus = 0;
@@ -1680,8 +1676,8 @@ BOOL16 cast_spell(void)
     targetAc = g_characters[g_party_slot_to_char[g_current_actor]].nAc;
   }
   else {
-    targetAc = (g_monster_stats[g_monster_group_type[g_current_actor & 0x7f]] & 0x1f)
-              - g_actor_effect[g_current_actor & 0x7f];
+    targetAc = (g_monster_stats[g_monster_group_type[(uint)(g_current_actor & 0x7f)]] & 0x1f)
+              - g_actor_effect[(uint)(g_current_actor & 0x7f)];
     if (targetAc < 0) {
       targetAc = 0;
     }
@@ -1689,82 +1685,63 @@ BOOL16 cast_spell(void)
   }
   casterAc = g_characters[g_party_slot_to_char[g_spell_caster_slot]].nAc;
   if (g_spell_caster_slot != 0) {
-    stBonus = g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-              wSt - 0xf;
+    stBonus = g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSt - 0xf;
     if (stBonus < 0) {
       stBonus = 0;
     }
     bonus = stBonus;
-    item = find_item_of_class(1,g_spell_caster_slot);
-    g_random_target = (byte)item;
+    g_random_target = find_item_of_class(1,g_spell_caster_slot);
     if (g_random_target != 0) {
-      g_monster_special = g_item_type_by_id[(short)(item & 0xff)] >> 4;
-      bonus = (ushort)(g_level_bonus2[(short)(item & 0xff)] >> 4) + stBonus;
+      g_monster_special = g_item_type_by_id[g_random_target] >> 4;
+      bonus += g_level_bonus2[g_random_target] >> 4;
     }
   }
-  toHit = (ushort)(byte)g_eff_fear +
-             ((casterAc - g_class_spell_cost
-                               [g_class_row
-                                               [g_characters
-                                                [g_party_slot_to_char
-                                                                [g_spell_caster_slot]
-                                                ].cls]]) - (ushort)(byte)g_eff_song_misc);
-  if (toHit < 0xb) {
-    if (toHit < -10) {
-      toHit = -10;
-    }
+  casterAc -= g_class_spell_cost[g_class_row[g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls]];
+  casterAc -= g_eff_song_misc;
+  casterAc += g_eff_fear;
+  if (10 < casterAc) {
+    casterAc = 10;
   }
-  else {
-    toHit = 10;
+  else if (casterAc < -10) {
+    casterAc = -10;
   }
-  if (targetAc < toHit) {
+  if (casterAc > targetAc) {
     return FALSE;
   }
   if (g_spell_caster_slot == 0) {
-    g_monster_special =
-         (BT_MONSTER_ATTACK)(g_characters[g_party_slot_to_char[0]].wSt >> 5);
+    g_monster_special = g_characters[g_party_slot_to_char[0]].wSt >> 5;
     effect = g_characters[g_party_slot_to_char[0]].wSt & 0x1f | 0x20;
   }
   else {
-    item = find_item_of_class(1,g_spell_caster_slot);
-    g_random_target = (byte)item;
+    g_random_target = find_item_of_class(1,g_spell_caster_slot);
     if (g_random_target == 0) {
-      if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls
-          != CLASS_MONK) {
+      if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls == CLASS_MONK) {
+        effect = g_characters[g_party_slot_to_char[g_spell_caster_slot]].wLevel >> 1;
+        if (0x1f < effect) {
+          effect = 0x1f;
+        }
+        effect = g_monster_spell_effect[effect];
+      }
+      else {
         effect = 0;
-        goto LAB_00016b14;
       }
-      effect = g_characters
-                [g_party_slot_to_char[g_spell_caster_slot]].wLevel >>
-                1;
-      if (0x1f < effect) {
-        effect = 0x1f;
-      }
-      pEffect = g_monster_spell_effect + (short)effect;
     }
     else {
-      pEffect = g_spell_effect + (short)(item & 0xff);
+      effect = g_spell_effect[g_random_target];
     }
-    effect = (ushort)*pEffect;
   }
-LAB_00016b14:
+  diceIdx = effect >> 5;
+  sides = effect & 0x1f;
   g_damage_total = 0;
-  for (blow = 0;
-      blow <=
-      g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-      wPossessed_flag; blow++) {
-    roll = roll_dice(g_dice_mask[(short)effect >> 5] + 1,((byte)effect & 0x1f) + 1,0);
-    g_damage_total =
-         (long)(short)(g_slot_attr_bonus[g_spell_caster_slot] +
-                     (ushort)(byte)g_eff_song_spell + bonus) + (long)roll + g_damage_total;
-    roll = roll_dice(8,g_slot_weapon_bonus[g_spell_caster_slot],0);
-    g_damage_total = ((long)roll + g_damage_total) - (uint)(byte)g_eff_fear;
+  for (blow = 0; blow <= g_characters[g_party_slot_to_char[g_spell_caster_slot]].wPossessed_flag; blow++) {
+    g_damage_total += roll_dice(g_dice_mask[diceIdx] + 1,sides + 1,0);
+    g_damage_total += bonus + g_eff_song_spell + g_slot_attr_bonus[g_spell_caster_slot];
+    g_damage_total += roll_dice(8,g_slot_weapon_bonus[g_spell_caster_slot],0);
+    g_damage_total -= g_eff_fear;
   }
                     /* long Random(void)   [XBIOS $11] */
-  if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls ==
-       CLASS_HUNTER) &&
-     (chance = g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-              wCriticalChance, rand = Random(), (rand & 0xff) < (uint)chance)) {
+  if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].cls == CLASS_HUNTER) &&
+     ((Random() & 0xff) < (ulong)g_characters[g_party_slot_to_char[g_spell_caster_slot]].wCriticalChance)) {
     g_monster_special = MATK_DEATH;
   }
   return TRUE;
