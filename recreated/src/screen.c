@@ -187,13 +187,13 @@ LAB_0001ca5c:
           }
                     /* long Random(void)   [XBIOS $11] */
           if ((g_fExploring != 0) &&
-             (((secs = Random(), (secs & 0x7f >> g_fNight) == 2 ||
+             ((((Random() & 0x7f >> g_fNight) == 2 ||
                (g_fTamper_detected != FALSE)) && (over == 0)))) {
             expired = 0;
             return INPUT_ENCOUNTER;
           }
                     /* long Random(void)   [XBIOS $11] */
-          if (((g_fExploring != 0) && (secs = Random(), (secs & 0xff) == 2)) &&
+          if (((g_fExploring != 0) && ((Random() & 0xff) == 2)) &&
              (over == 0)) {
             expired = 0;
             return INPUT_ENCOUNTER_ALT;

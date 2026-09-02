@@ -8319,6 +8319,15 @@ no_move:
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
 
+    # wait_for_input has no movem, so it has no register variables at all and
+    # the d2 the program masks the Random() result in is a scratch temporary,
+    # not a variable.  secs is the system-timer value; binding the roll to it
+    # as well truncates a long to a word and spills it.  Used inline the
+    # arithmetic stays long -- and.l and cmpi.l -- and needs no slot.
+    ("(secs = Random(), (secs & 0x7f >> g_fNight) == 2",
+     "((Random() & 0x7f >> g_fNight) == 2"),
+    ("(secs = Random(), (secs & 0xff) == 2)", "((Random() & 0xff) == 2)"),
+
     # wait_for_input keeps the Random() result whole: the program masks and
     # compares it with and.l and cmpi.l and holds it in d2, where a ushort
     # truncates it to a word and spills it to -10(a6).  A seam the signature
