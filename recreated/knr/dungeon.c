@@ -1646,17 +1646,15 @@ void load_dungeon_pics()
 short spidergod_statue_special(a1)
 short a1;
 {
-  BT_INPUT key;
-  ushort row;
-  char *pcMsg2;
-  char *pcMsg;
+  short key;
+  short row;
   
   switch(a1) {
+  default:
+    return 0;
   case 10:
                     /* code 10 -- the square is trapped -- straight into trap_triggered */
     return trap_triggered();
-  default:
-    return 0;
   case 0x10:
                     /* code 16 -- stairs "which seem to go a long way up"; on yes it sets the city
                        position to row 28, column 1 and returns 5, which is how the dungeon hands
@@ -1694,9 +1692,10 @@ short a1;
     if ((combat_round()) == 0xff) {
       return 0xff;
     }
-    if (g_combat_over != 0) goto LAB_0002841a;
-    clear_current_cell_bits(0xfb);
-    return 1;
+    if (g_combat_over == 0) {
+      clear_current_cell_bits(0xfb);
+      return 1;
+    }
 LAB_0002841a:
     clear_requester();
     return 6;
@@ -1734,10 +1733,9 @@ LAB_0002841a:
     }
     redraw_status_area();
     clear_requester();
-    pcMsg = "\nYou try but are unable to pass through burning ray of light!";
+    print_line_delay("\nYou try but are unable to pass through burning ray of light!");
     goto LAB_00028504;
 LAB_00028504:
-    print_line_delay(pcMsg);
     goto LAB_0002841a;
   case 0x13:
                     /* code 19 -- magic mouth -- "Know this, that a man proclaimed himself a god in
@@ -1816,13 +1814,12 @@ LAB_000285e8:
       if ((short)(find_item_slot(g_current_actor,ITEMID_EYE)) != 0) {
         clear_requester();
         pick_party_member(g_current_actor);
-        pcMsg = " has found an eye.";
+        print_string(" has found an eye.");
         goto LAB_000286f4;
       }
     }
     break;
 LAB_000286f4:
-    print_string(pcMsg);
     scroll_delay(4);
     break;
   case 0x18:
@@ -1899,7 +1896,7 @@ LAB_000287a8:
     }
     if (key != 0) {
       clear_requester();
-      pcMsg = "You found some robes.";
+      print_string("You found some robes.");
       goto LAB_000286f4;
     }
     break;
@@ -1911,9 +1908,8 @@ LAB_000287a8:
         if ((short)(find_item_slot(g_current_actor,ITEMID_CRYSTAL_SWORD)) != 0) {
           clear_requester();
           pick_party_member(g_current_actor);
-          pcMsg = " has found a Crystal sword.";
+          print_string(" has found a Crystal sword.");
 LAB_0002898e:
-          print_string(pcMsg);
           scroll_delay(4);
           break;
         }
@@ -1962,10 +1958,9 @@ LAB_000289ac:
     }
     clear_requester();
     clear_current_cell_bits(0xfb);
-    pcMsg = "\"Pass at your leisure,\" the Master Sorcerer says.";
+    print_line_delay("\"Pass at your leisure,\" the Master Sorcerer says.");
     goto LAB_00028af6;
 LAB_00028af6:
-    print_line_delay(pcMsg);
     return 1;
   case 0x1d:
                     /* code 29 -- gives the silver square */
@@ -1977,7 +1972,7 @@ LAB_00028af6:
       if ((short)(find_item_slot(g_current_actor,ITEMID_SILVR_SQUARE)) != 0) {
         clear_requester();
         pick_party_member(g_current_actor);
-        pcMsg = " has found a silver square.";
+        print_string(" has found a silver square.");
         goto LAB_0002898e;
       }
     }
@@ -1997,7 +1992,7 @@ LAB_00028af6:
         if ((short)(find_item_slot(g_current_actor,ITEMID_YBARRASHIELD)) != 0) {
           clear_requester();
           pick_party_member(g_current_actor);
-          pcMsg = " found a shield.";
+          print_string(" found a shield.");
           goto LAB_000286f4;
         }
       }
@@ -2097,7 +2092,7 @@ LAB_00028af6:
     }
     clear_requester();
     clear_current_cell_bits(0xfb);
-    pcMsg = "\"Pass, oh learned ones,\" he says.";
+    print_line_delay("\"Pass, oh learned ones,\" he says.");
     goto LAB_00028af6;
   case 0x25:
                     /* code 37 -- magic mouth -- "Name the one of cold, foretold twofold", answer
@@ -2113,7 +2108,7 @@ LAB_00028af6:
       g_party_col = 9;
       goto LAB_00028ff2;
     }
-    pcMsg = "\n\"Wrong!\"";
+    print_line_delay("\n\"Wrong!\"");
     goto LAB_00028504;
 LAB_00028ff2:
     clear_requester();
@@ -2129,12 +2124,11 @@ LAB_00028ff2:
     if ((short)(strcmp(g_pInput_text,"SINISTER")) == 0) {
       print_line_delay("\n\"Right...\"");
       clear_requester();
-      pcMsg = "m^an^en^";
       row = 0x58;
       key = 6;
       goto LAB_000287a8;
     }
-    pcMsg = "\n\"Wrong...\"";
+    print_line_delay("\n\"Wrong...\"");
     goto LAB_00028504;
   case 0x27:
                     /* code 39 -- gives the silver triangle */
@@ -2146,7 +2140,7 @@ LAB_00028ff2:
       if ((short)(find_item_slot(g_current_actor,ITEMID_SILVR_TRIANG)) != 0) {
         clear_requester();
         pick_party_member(g_current_actor);
-        pcMsg = " has found a silver triangle.";
+        print_string(" has found a silver triangle.");
         goto LAB_0002898e;
       }
     }
@@ -2253,7 +2247,7 @@ LAB_00028ff2:
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       if ((short)(find_item_slot(g_current_actor,ITEMID_SILVR_CIRCLE)) != 0) {
         pick_party_member(g_current_actor);
-        pcMsg = " has found a silver circle.";
+        print_string(" has found a silver circle.");
         goto LAB_000286f4;
       }
     }
@@ -2324,15 +2318,14 @@ LAB_00028ff2:
           g_characters[g_party_slot_to_char[key]].dwGold =
                g_characters[g_party_slot_to_char[key]].dwGold - 50000;
           print_cast_list_entry(key);
-          pcMsg = " got a key.";
+          print_line_delay(" got a key.");
           goto LAB_00028af6;
         }
-        pcMsg2 = "Not enough gold.";
+        print_line_delay("Not enough gold.");
       }
       else {
-        pcMsg2 = "\nYour pockets are full.";
+        print_line_delay("\nYour pockets are full.");
       }
-      print_line_delay(pcMsg2);
     } while( true );
   case 0x2e:
                     /* code 46 -- magic mouth -- "Speak the seven of the One God, in Sequence".  The
@@ -2405,7 +2398,7 @@ LAB_00028ff2:
         if ((short)(find_item_slot(g_current_actor,ITEMID_THOR_FGN)) != 0) {
           clear_requester();
           pick_party_member(g_current_actor);
-          pcMsg = " has found a figurine.";
+          print_string(" has found a figurine.");
           goto LAB_000286f4;
         }
       }
@@ -2469,7 +2462,7 @@ LAB_00028ff2:
     }
     clear_requester();
     pick_party_member(g_current_actor);
-    pcMsg = " found something.";
+    print_line_delay(" found something.");
     goto LAB_00028af6;
   case 0x36:
                     /* code 54 -- a pool of boiling liquid: dive in, or not */
