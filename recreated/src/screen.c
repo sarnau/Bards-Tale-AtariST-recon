@@ -944,8 +944,8 @@ void wrap_text(char *str)
     }
     else {
       g_wrap_line[i] = str[i];
-      x += g_font_offsets[(ushort)(((byte *)str)[i] - 0x1f)] -
-                g_font_offsets[(ushort)(((byte *)str)[i] - 0x20)] + 0xfffb;
+      x += ((ushort *)g_font_offsets)[(ushort)(((byte *)str)[i] - 0x1f)] -
+                ((ushort *)g_font_offsets)[(ushort)(((byte *)str)[i] - 0x20)] - 5;
       limit = 20 - (short)(g_text_x + x + 4) / 6;
       i++;
     }
