@@ -171,7 +171,7 @@ LAB_0001ca5c:
           }
           if ((g_last_hour_tick != (g_tick >> 7 & 0xffffU)) &&
              (g_last_hour_tick = g_tick >> 7 & 0xffff, g_fPause_upkeep == 0)) {
-            if (22 < g_hour++) {
+            if (23 <= g_hour++) {
               g_hour = 0;
             }
             if ((g_hour < 6) || (18 < g_hour)) {

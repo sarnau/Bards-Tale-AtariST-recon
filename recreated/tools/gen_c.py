@@ -8319,6 +8319,14 @@ no_move:
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
 
+    # wait_for_input keeps the Random() result whole: the program masks and
+    # compares it with and.l and cmpi.l and holds it in d2, where a ushort
+    # truncates it to a word and spills it to -10(a6).  A seam the signature
+    # scan does not look for -- long arithmetic against word.
+    # ...and the hour rolls over at 23 tested from below: cmpi #23 with bcs,
+    # not cmpi #22 with bls.
+    ("if (22 < g_hour++)", "if (23 <= g_hour++)"),
+
     # Still more of the seam, found by scanning every remaining diff for its
     # signatures rather than reading them one at a time.
     #
