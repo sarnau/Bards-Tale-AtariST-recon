@@ -8319,6 +8319,19 @@ no_move:
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
 
+    # Still more of the seam, found by scanning every remaining diff for its
+    # signatures rather than reading them one at a time.
+    #
+    # combat_choose_actions: key is a BT_INPUT, so `key - 270` comes out
+    # addi.w #-270 where the program has subi.w, and it reaches an address
+    # register through the widen; power at -8 the same.
+    ("  BT_INPUT key;\n  short slot;\n  ushort mask;\n  ushort power;\n",
+     "  short key;\n  short slot;\n  ushort mask;\n  short power;\n"),
+    # combat_round: monster is multiplied by a hundred with muls.w.
+    # And two byte casts on values already going into byte globals, each of
+    # which costs two andi.w #255 the program does not have.
+    ("g_current_actor = (byte)key;", "g_current_actor = key;"),
+
     # combat_round's spell tests, in the program's spelling.  ~SPELL_C_MAFL is
     # ~0, which is -1, and the program compares the byte against 255 -- it is
     # read clr.w + move.b, so the constant is 0xff.  And the summon range is

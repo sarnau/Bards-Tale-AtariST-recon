@@ -1213,10 +1213,10 @@ register short n;
 
 void combat_choose_actions()
 {
-  BT_INPUT key;
+  short key;
   short slot;
   ushort mask;
-  ushort power;
+  short power;
   short next;
   ushort item;
   char keys [8];
