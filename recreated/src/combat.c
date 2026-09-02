@@ -1690,7 +1690,8 @@ ushort check_hit_with_retry(void)
     if (resolve_hit_check() != 0) {
       return 1;
     }
-    g_monster_group_count[1];
+    if (g_monster_group_count[1]) {
+    }
     return 0;
   }
   return resolve_hit_check();

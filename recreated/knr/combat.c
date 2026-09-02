@@ -1673,7 +1673,8 @@ ushort check_hit_with_retry()
     if (resolve_hit_check() != 0) {
       return 1;
     }
-    g_mgroup_count[1];
+    if (g_mgroup_count[1]) {
+    }
     return 0;
   }
   return resolve_hit_check();
