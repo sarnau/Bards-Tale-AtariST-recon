@@ -1374,7 +1374,7 @@ short choose_spell_class(void)
 LAB_00011eae:
     clear_input_flag();
     nMask = ((byte (*)[7])g_abSpells_thru_level)[g_magic_class / 3][(short)(nLevel + -1)];
-    g_spell_index = prompt_cancel_only(nMask,print_spell_name_padded,(long)g_magic_class,0L);
+    g_spell_index = prompt_cancel_only(nMask,print_spell_name_padded,0L + g_magic_class,0L);
     clear_requester();
     if (g_spell_index != 0xff) {
       g_bSpell_level_req =
