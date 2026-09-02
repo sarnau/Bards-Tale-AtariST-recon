@@ -33,19 +33,10 @@
 short combat_round(void)
 
 {
-  char *pcVerb;
-  char *pcMsg;
-  BT_TUNE2 tune;
-  short res;
-  long rand;
   ushort item;
-  BOOL16 ok;
-  long hit;
-  BT_INPUT key;
-  ushort verb_hi;
-  short group;
+  BT_TUNE2 tune;
   ushort monster;
-  short i;
+  short group;
   
   g_song_was_playing = g_song_active;
   tune = (BT_TUNE2)g_song_tune;
@@ -69,43 +60,35 @@ LAB_00013220:
     mouse_visibility(FALSE);
     roll_combat_initiative();
     g_text_row = 11;
-    for (g_init_step = -1; g_init_step != '\0'; g_init_step--) {
+    for (g_init_step = 0xff; g_init_step != 0; g_init_step--) {
       for (g_spell_caster_slot = 0; g_spell_caster_slot < 7;
           g_spell_caster_slot = g_spell_caster_slot + 1) {
         if ((g_party_init[g_spell_caster_slot] != g_init_step) ||
            ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].
-             status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) {
-          if (g_party_init[g_spell_caster_slot] == g_init_step) {
-            g_party_init[g_spell_caster_slot] = 0;
-          }
-          goto LAB_000139ea;
-        }
+             status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) goto LAB_000139e6;
         g_party_init[g_spell_caster_slot] = 0;
         if (g_spell_caster_slot != 0) goto LAB_00013400;
         if (((g_characters[g_party_slot_to_char[0]].status & 0x4000) != 0) &&
            (g_summon_expired != 0)) goto LAB_000139ea;
-          res = roll_dice(3,1,0);
-          item = g_characters[g_party_slot_to_char[0]].pItems[(short)(res + -1)];
+          item = g_characters[g_party_slot_to_char[0]].pItems[(short)((roll_dice(3,1,0)) + -1)];
           if (item == 0xff) goto LAB_000139ea;
           if (item != 0) {
             if ((short)item < 0x4f) {
-              g_spell_index = g_summon_monster_id[(short)item + 0x1e];
+              g_spell_index = ((byte (*)[1])g_summon_monster_id)[item][0x1e];
             }
             else {
-              g_spell_index = (BT_SPELL)item;
+              g_spell_index = item;
             }
             g_caster_slot = 0;
             g_current_actor = 0x80;
             if ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0) {
-              res = pick_random_party_target();
-              g_current_actor = (byte)res;
+              g_current_actor = pick_random_party_target();
             }
             goto LAB_00013470;
           }
           g_current_actor = 0x80;
           if ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0) {
-            res = pick_random_party_target();
-            g_current_actor = (byte)res;
+            g_current_actor = pick_random_party_target();
           }
           goto LAB_000136dc;
 LAB_00013400:
@@ -127,12 +110,11 @@ LAB_000134b4:
            (g_spell_index <= SPELL_ITEM_SUMMON_MONGO_WAND)) goto LAB_000134d0;
                 if ((g_spell_index == SPELL_ITEM_LIGHT_TORCH) ||
                    (g_spell_index == SPELL_ITEM_LIGHT_LAMP)) {
-                  pcMsg = " makes a light";
+                  print_string(" makes a light");
                 }
                 else {
-                  pcMsg = " casts a spell";
+                  print_string(" casts a spell");
                 }
-                print_string(pcMsg);
                 dispatch_spell();
                 goto LAB_00013cdc;
 LAB_000134d0:
@@ -168,8 +150,7 @@ LAB_000135c8:
                 }
                 else {
                     /* long Random(void)   [XBIOS $11] */
-                  rand = Random();
-                  item = (ushort)rand & 1;
+                  item = Random() & 1;
                 }
                 if (item == 0) {
                   if (g_monster_group_count[0] == 0) goto LAB_000139ea;
@@ -197,24 +178,17 @@ LAB_0001373e:
                      g_race_attack_msg[g_characters[g_party_slot_to_char[0]].race] <<
                      1;
                     /* long Random(void)   [XBIOS $11] */
-                rand = Random();
-                g_random_target += ((byte)rand & 1);
-                verb_hi = (ushort)
-                        ((uint)g_apszMelee_verbs[g_random_target] >> 0x10);
+                g_random_target += Random() & 1;
+                print_string(g_apszMelee_verbs[g_random_target]);
+              }
+              else if ((find_item_of_class(1,g_current_actor)) == 0) {
+                print_string(" swings at ");
               }
               else {
-                item = find_item_of_class(1,g_current_actor);
-                if (item == 0) {
-                  pcVerb = " swings at ";
-                }
-                else {
-                  pcVerb = " chops at ";
-                }
+                print_string(" chops at ");
               }
-              print_string(pcVerb);
               print_actor_name();
-              ok = cast_spell();
-              if (ok != FALSE) {
+              if ((cast_spell()) != FALSE) {
                 print_string(", and hits ");
                 if (g_characters
                     [g_party_slot_to_char[g_spell_caster_slot]].
@@ -230,9 +204,8 @@ LAB_0001373e:
                 g_fPlural = 1 < (long)g_damage_total;
                 print_string(" point^^s^ of damage");
                 g_random_target = g_current_actor;
-                res = apply_status_effect(g_current_actor);
-                if ((res == 0) && (g_monster_special == MATK_NONE)) {
-                  pcMsg = ".\n\n";
+                if (((apply_status_effect(g_current_actor)) == 0) && (g_monster_special == MATK_NONE)) {
+                  print_string(".\n\n");
                 }
                 else {
                   if (g_spell_blocked != false) {
@@ -244,22 +217,20 @@ LAB_0001373e:
                         [(short)g_portrait_by_type
                                         [g_monster_group_type
                                                         [(short)(g_current_actor & 0x7f)]]] == 0) {
-                      pcMsg = "it!\n\n";
+                      print_string("it!\n\n");
                     }
                     else {
-                      pcMsg = "him!\n\n";
+                      print_string("him!\n\n");
                     }
                   }
                   else {
-                    pcMsg = "him!\n\n";
+                    print_string("him!\n\n");
                   }
                 }
-                print_string(pcMsg);
                 if (g_current_actor < 0x80) {
                   refresh_cast_row(g_current_actor);
                 }
-                res = find_last_able_member();
-                if (res == 0) {
+                if ((find_last_able_member()) == 0) {
                   return 0xff;
                 }
                 goto LAB_00013538;
@@ -307,8 +278,7 @@ LAB_000139ea:
        (g_summon_expired == 0)) {
       g_caster_slot = 1;
       g_current_actor = 0x80;
-      hit = resolve_hit_check();
-      if ((short)hit == 0) {
+      if ((resolve_hit_check()) == 0) {
         g_summon_expired = 1;
         print_string("Your foes see through your illusion!\n\n");
         restore_scroll_speed();
@@ -316,8 +286,7 @@ LAB_000139ea:
     }
     apply_poison_damage();
     regen_spell_points_tick();
-    res = check_special_slot();
-    g_random_target = (byte)res;
+    g_random_target = check_special_slot();
     redraw_status_area();
     if (g_random_target != 0) {
       return 0xff;
@@ -325,18 +294,17 @@ LAB_000139ea:
     for (group = 0; group < 4; group++) {
       if (g_monster_group_count[group] != 0) goto LAB_00013220;
     }
-    res = party_can_act();
-    if (res == 0) {
+    if ((party_can_act()) == 0) {
       if (g_scripted_fight == 0) goto LAB_00013c2c;
       clear_requester();
       print_string("Do you wish to continue?\n\nYes\nNo");
       do {
         set_valid_choices(g_text_row - 1,g_text_row);
-        key = wait_for_input();
+        group = wait_for_input();
         clear_valid_choices();
-        if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key))
+        if ((group == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == group))
         goto LAB_00013c3a;
-      } while ((key != INPUT_Y) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != key));
+      } while ((group != INPUT_Y) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != group));
     }
     goto LAB_00013212;
 LAB_00013c2c:
@@ -355,9 +323,9 @@ LAB_00013c3a:
     start_bard_song(tune,g_song_arg);
   }
   redraw_status_area();
-  for (i = 0; i < 4; i++) {
-    g_monster_group_count[i] = 0;
-    g_monster_group_type[i] = 0;
+  for (group = 0; group < 4; group++) {
+    g_monster_group_count[group] = 0;
+    g_monster_group_type[group] = 0;
   }
   return 0;
 LAB_00013cd6:
@@ -365,6 +333,11 @@ LAB_00013cd6:
 LAB_00013cdc:
   if (g_spell_blocked == false) goto LAB_000134a4;
   return 0xff;
+LAB_000139e6:
+        if (g_party_init[g_spell_caster_slot] == g_init_step) {
+          g_party_init[g_spell_caster_slot] = 0;
+        }
+        goto LAB_000139ea;
 }
 
 

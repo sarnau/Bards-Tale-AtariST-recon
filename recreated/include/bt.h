@@ -1707,7 +1707,7 @@ extern byte g_attacker_group;
 extern byte g_song_was_playing;
 extern byte g_fSummon_acts;
 extern BOOL8 g_song_active;
-extern char g_init_step;
+extern byte g_init_step;
 extern byte g_combat_over;
 extern BT_MONSTER_ATTACK g_monster_special;
 extern BT_SPELL g_spell_index;
