@@ -194,6 +194,16 @@ def main():
                if not lo <= a < hi}
     names = {n for _, n, _ in gen_c.load_functions()}
     names |= {n for _, n, _, _, _ in gen_c.load_globals()} - set(literal)
+    # The shortened spellings too: the rename runs before the underscore is
+    # appended, so g_dungeon_palette is already g_dungeon_pal by then and the
+    # long name no longer matches.  Without this the assembly asks the linker
+    # for g_dungeon_pal and globals.o offers g_dungeon_pal_.
+    names |= set(LINK_NAMES.values())
+    # ...and anything the assembly exports, which it exports because the C
+    # calls it: p_00020170 is a slot inside an interrupt routine that gem.c
+    # patches, and it is a C identifier there like any other.
+    for f in (ROOT / "src").glob("*.s"):
+        names |= set(re.findall(r"^\t\.globl\t(\S+)$", f.read_text(), re.M))
     OUT.mkdir(exist_ok=True)
     for path in sorted((ROOT / "src").glob("*.s")):
         if path.name in SKIP:
