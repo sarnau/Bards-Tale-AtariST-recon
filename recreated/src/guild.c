@@ -52,19 +52,19 @@ BOOL16 adventurers_guild_menu(void)
   /* Stack slots the routine reaches by address rather than by
      name; the switch above left the frame open.  Each is given
      room either side, because the code writes around it. */
-  BOOL16 retry;
-  byte unused [8];
-  BT_INPUT key;
-  BT_DIRENT *pFound;
-  BT_DIRENT *pEntry;
-  byte checksum;
-  byte fChecksumValue [2];
-  short done;
-  short found;
-  BT_INPUT answer;
-  short n;
-  short fhandle;
   short i;
+  BOOL16 retry;
+  short fhandle;
+  short n;
+  BT_INPUT answer;
+  short found;
+  short done;
+  byte fChecksumValue [2];
+  byte checksum;
+  BT_DIRENT *pEntry;
+  BT_DIRENT *pFound;
+  BT_INPUT key;
+  byte unused [8];
   
   g_characters[g_party_slot_to_char[0]].status = ST_EMPTY;
   for (i = 0; i < 7; i++) {
@@ -75,34 +75,13 @@ BOOL16 adventurers_guild_menu(void)
   show_guild_title();
   if (g_fTamper_detected != FALSE) goto LAB_0001a6b4;
   fhandle = open_file_with_disk_prompt("items",DISK_CHARACTER);
-  if (g_fGarth_stock_read == false) {
-    checksum = 0;
-    do {
-                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      if (0 <= Fread(fhandle, 0x80, g_saved_items)) break;
-    } while (disk_error_retry() == FALSE);
-    do {
-                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-      if (0 <= Fread(fhandle, 1, fChecksumValue)) break;
-    } while (disk_error_retry() == FALSE);
-    for (i = 0; i < 0x80; i++) {
-      g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
-    }
-    for (i = 0; i < 0x80; i++) {
-      checksum = g_saved_items[i] ^ checksum;
-    }
-    if (fChecksumValue[0] != checksum) {
-      g_fTamper_detected = TRUE;
-    }
-    g_fGarth_stock_read = true;
-  }
-  else {
+  if (g_fGarth_stock_read != false) {
     fChecksumValue[0] = 0;
     for (i = 0; i < 0x80; i++) {
-      fChecksumValue[0] = g_saved_items[i] ^ fChecksumValue[0];
+      fChecksumValue[0] ^= g_saved_items[i];
     }
     for (i = 0; i < 0x80; i++) {
-      g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
+      g_saved_items[i] ^= i ^ fChecksumValue[0];
     }
     do {
                     /* long Fwrite(short handle, long count, void *buf)   [GEMDOS $40] */
@@ -113,8 +92,29 @@ BOOL16 adventurers_guild_menu(void)
       if (0 <= Fwrite(fhandle, 0x140, fChecksumValue)) break;
     } while (disk_error_retry() == FALSE);
     for (i = 0; i < 0x80; i++) {
-      g_saved_items[i] = fChecksumValue[0] ^ (byte)i ^ g_saved_items[i];
+      g_saved_items[i] ^= i ^ fChecksumValue[0];
     }
+  }
+  else {
+    checksum = 0;
+    do {
+                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
+      if (0 <= Fread(fhandle, 0x80, g_saved_items)) break;
+    } while (disk_error_retry() == FALSE);
+    do {
+                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
+      if (0 <= Fread(fhandle, 1, fChecksumValue)) break;
+    } while (disk_error_retry() == FALSE);
+    for (i = 0; i < 0x80; i++) {
+      g_saved_items[i] ^= i ^ fChecksumValue[0];
+    }
+    for (i = 0; i < 0x80; i++) {
+      checksum ^= g_saved_items[i];
+    }
+    if (fChecksumValue[0] != checksum) {
+      g_fTamper_detected = TRUE;
+    }
+    g_fGarth_stock_read = true;
   }
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
@@ -127,10 +127,10 @@ LAB_0001a6b4:
     n = 0;
     while (n < 100) {
       do {
-        if (0 <= Fread(fhandle, 0x11, g_dir_entries + g_dir_count)) break;
+        if (0 <= Fread(fhandle, 0x11, ((char (*)[17])g_dir_entries)[g_dir_count])) break;
       } while (disk_error_retry() == FALSE);
       n++;
-      if (g_dir_entries[g_dir_count].pName[0] != '\0') {
+      if (((char (*)[17])g_dir_entries)[g_dir_count][0] != '\0') {
         g_dir_count++;
       }
     }
