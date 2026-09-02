@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Per-function diff between what MWC compiled and what the program has.
+
+    python3 tools/measure_mwc.py <dir>                every mismatch, worst last
+    python3 tools/measure_mwc.py <dir> fn ...         the diff for those functions
+
+<dir> holds the .s files CC.TTP wrote with -S.
+
+IT REFUSES TO REPORT ON A SHORT FILE, which is the whole reason this exists
+rather than a script in a scratchpad.  A compile that has not finished leaves
+a .s with the functions written so far and nothing to say it is unfinished;
+measured, it reports only the mismatches among the functions that made it,
+and every function still missing looks like one that matches.  Waiting 6000
+frames for combat.c -- which needs closer to 9000 -- read as seven mismatches
+where there were fifteen, and made a change that improved a function by four
+instructions look like it had made it exact.
+
+So every module is checked against the number of functions its C defines
+before a single score is printed.
+"""
+import difflib
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import verify_c as V
+
+# what a .s is named after, so its function count can be checked against the C
+MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "savefile.c",
+           "screen.c", "picture.c", "mainloop.c", "huffman.c", "font.c",
+           "city.c", "cityview.c", "dungeon.c", "sound.c", "globals.c"]
+
+DEFINITION = re.compile(r"^[A-Za-z_][\w \*]*\w\([^;]*$", re.M)
+
+
+def complete(path):
+    """(found, wanted) functions for one .s, or None if it is not a C module."""
+    stem = path.stem
+    if not stem.isdigit() or int(stem) >= len(MODULES):
+        return None
+    src = ROOT / "knr" / MODULES[int(stem)]
+    if not src.exists():
+        return None
+    return len(V.mwc_functions(path)), len(DEFINITION.findall(src.read_text()))
+
+
+def load(where):
+    addr = V.addresses()
+    out, short = {}, []
+    for f in sorted(pathlib.Path(where).glob("*.s")):
+        n = complete(f)
+        if n and n[0] < n[1]:
+            short.append("  %s has %d of %s's %d functions -- the compile did not finish"
+                         % (f.name, n[0], MODULES[int(f.stem)], n[1]))
+        for name, body in V.mwc_functions(f).items():
+            a = addr.get(name)
+            src = V.ACACHE / ("%08x.s" % a) if a else None
+            if not src or not src.exists():
+                continue
+            P = [V.norm_program(l.split(":", 1)[1])
+                 for l in src.read_text().splitlines() if ":" in l and l.strip()]
+            out[name] = (P, [V.norm_mwc(l) for l in body])
+    if short:
+        print("REFUSING TO MEASURE: a short .s reports the functions it is missing")
+        print("as matching, which reads as progress.  Recompile and wait longer.")
+        print("\n".join(short))
+        raise SystemExit(2)
+    return out
+
+
+def score(P, M):
+    sm = difflib.SequenceMatcher(a=P, b=M, autojunk=False)
+    return sum(b.size for b in sm.get_matching_blocks()), max(len(P), len(M)), sm
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    fns = load(argv[1])
+    want = argv[2:]
+    if not want:
+        rows = [(score(P, M)[1] - score(P, M)[0], n) for n, (P, M) in fns.items() if P != M]
+        for d, n in sorted(rows):
+            same, tot, _ = score(*fns[n])
+            print("  %4d  %-32s %d/%d" % (d, n, same, tot))
+        print("\n  %d of %d functions exact, %d to go"
+              % (len(fns) - len(rows), len(fns), len(rows)))
+        return 0
+    for n in want:
+        if n not in fns:
+            print("== %s: not in these .s files" % n)
+            continue
+        P, M = fns[n]
+        same, tot, sm = score(P, M)
+        print("== %s  %d/%d%s" % (n, same, tot, "  EXACT" if P == M else ""))
+        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+            if tag != "equal":
+                print("  %-8s P[%d:%d]=%s  M[%d:%d]=%s"
+                      % (tag, i1, i2, P[i1:i2], j1, j2, M[j1:j2]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
