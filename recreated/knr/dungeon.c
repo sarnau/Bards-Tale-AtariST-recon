@@ -186,6 +186,7 @@ LAB_00026146:
           if (key != 2) goto LAB_00026392;
 LAB_000261bc:
           g_dungeon_number++;
+LAB_000261c2:
           if (g_dungeon_number != 0) goto LAB_00025e90;
 LAB_000261cc:
           return 0;
@@ -286,8 +287,7 @@ code_r0x000262cc:
     if ((g_maze_data->level[0x15] & 1) == 0) goto LAB_000261bc;
 LAB_00026392:
     g_dungeon_number--;
-    if (g_dungeon_number != 0) goto LAB_00025e90;
-    goto LAB_000261cc;
+    goto LAB_000261c2;
   case 85:
     use_item();
     goto LAB_00026230;
