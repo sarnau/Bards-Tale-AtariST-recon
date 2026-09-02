@@ -643,7 +643,7 @@ void set_cast_row_color(short slot1)
 void move_party_member(ushort from,ushort to)
 
 {
-  ushort i;
+  short i;
   ushort who;
   
   who = g_party_slot_to_char[from];

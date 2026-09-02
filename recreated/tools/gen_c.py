@@ -4725,7 +4725,7 @@ FINAL = [
     # scan reads 100-byte rows through the 2D cast, and both exits
     # chain nHp = nHp_max = hp and return the redraw's residue.
     ('{\n  char *pcMsg;\n  byte hp;\n  ushort group;\n  long hit;\n  ushort who;\n  short at;\n  \n  hit = resolve_hit_check();\n  if ((short)hit == 0) {\n    group = g_current_actor & 0x7f;\n    if ((g_monster_group_count[(short)group] != 0) && (g_group_summoned[(short)group] == 0)) {\n      g_monster_group_count[(short)group] = g_monster_group_count[(short)group] - 1;\n      roll_attributes_for_race(g_monster_group_type[(short)group]);\n      at = 0;\n      while( true ) {\n        if (99 < at) {\n          who = g_party_slot_to_char[0];\n          hp = g_monster_hp[(long)at + (short)group * 100];\n          g_characters[g_party_slot_to_char[0]].nHp_max = (ushort)hp;\n          g_characters[(short)who].nHp = (ushort)hp;\n          return redraw_status_area2();\n        }\n        if (g_monster_hp[(long)at + (short)group * 100] != 0) break;\n        at++;\n      }\n      who = g_party_slot_to_char[0];\n      hp = g_monster_hp[(long)at + (short)group * 100];\n      g_characters[g_party_slot_to_char[0]].nHp_max = (ushort)hp;\n      g_characters[(short)who].nHp = (ushort)hp;\n      redraw_status_area2();\n      return 0;\n    }\n    pcMsg = " but it had no effect!\\n\\n";\n  }\n  else {\n    pcMsg = " but it had no effect!\\n\\n";\n  }\n  print_string(pcMsg);\n  restore_scroll_speed();\n  return 0;\n}',
-     '{\n  ushort group;\n  short at;\n  \n  if ((resolve_hit_check()) != 0) {\n    print_string(" but it had no effect!\\n\\n");\n    restore_scroll_speed();\n    return 0;\n  }\n  group = g_current_actor & 0x7f;\n  if ((g_monster_group_count[(short)group] == 0) || (g_group_summoned[(short)group] != 0)) {\n    print_string(" but it had no effect!\\n\\n");\n    restore_scroll_speed();\n    return 0;\n  }\n  g_monster_group_count[(short)group]--;\n  roll_attributes_for_race(g_monster_group_type[(short)group]);\n  for (at = 0; at < 100; at++) {\n    if (((byte (*)[100])g_monster_hp)[(short)group][at] != 0) {\n      g_characters[g_party_slot_to_char[0]].nHp =\n           g_characters[g_party_slot_to_char[0]].nHp_max =\n           ((byte (*)[100])g_monster_hp)[(short)group][at];\n      redraw_status_area2();\n      return 0;\n    }\n  }\n  g_characters[g_party_slot_to_char[0]].nHp =\n       g_characters[g_party_slot_to_char[0]].nHp_max =\n       ((byte (*)[100])g_monster_hp)[(short)group][at];\n  redraw_status_area2();\n}'),
+     '{\n  short group;\n  short at;\n  \n  if ((resolve_hit_check()) != 0) {\n    print_string(" but it had no effect!\\n\\n");\n    restore_scroll_speed();\n    return 0;\n  }\n  group = g_current_actor & 0x7f;\n  if ((g_monster_group_count[(short)group] == 0) || (g_group_summoned[(short)group] != 0)) {\n    print_string(" but it had no effect!\\n\\n");\n    restore_scroll_speed();\n    return 0;\n  }\n  g_monster_group_count[(short)group]--;\n  roll_attributes_for_race(g_monster_group_type[(short)group]);\n  for (at = 0; at < 100; at++) {\n    if (((byte (*)[100])g_monster_hp)[(short)group][at] != 0) {\n      g_characters[g_party_slot_to_char[0]].nHp =\n           g_characters[g_party_slot_to_char[0]].nHp_max =\n           ((byte (*)[100])g_monster_hp)[(short)group][at];\n      redraw_status_area2();\n      return 0;\n    }\n  }\n  g_characters[g_party_slot_to_char[0]].nHp =\n       g_characters[g_party_slot_to_char[0]].nHp_max =\n       ((byte (*)[100])g_monster_hp)[(short)group][at];\n  redraw_status_area2();\n}'),
     # roscoes_energy_emporium: slot folds into key with a compound
     # subtract in the prompt's comma, missing and num are one ulong
     # that multiplies in place, and the two scroll_delay calls merge
@@ -4989,7 +4989,7 @@ FINAL = [
     # test is one negated if returning pick inline, --tries carries
     # its own flags, and the wrap clamps by > 6 and mask <= 3.
     ("{\n  long rand;\n  ushort pick;\n  short tries;\n  \n                    /* long Random(void)   [XBIOS $11] */\n  rand = Random();\n  pick = mask & (ushort)rand;\n  if (pick == 7) {\n    pick = 3;\n  }\n  tries = 7;\n  while (((((g_characters[g_party_slot_to_char[(short)pick]].status & ST_EMPTY) !=\n            0 || ((pick == 0 &&\n                  ((g_characters[g_party_slot_to_char[0]].status & 0x8000) != 0))))\n          || (((g_characters[g_party_slot_to_char[0]].status & 0x4000) != 0 &&\n              (g_summon_expired != 0)))) ||\n         (((*(char *)((long)vdi_ptsin + (short)pick + 0x100) != '\\0' ||\n           ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_DEAD) !=\n            0)) || ((g_characters[g_party_slot_to_char[(short)pick]].status &\n                    ST_STONED) != 0))))) {\n    tries--;\n    if (tries == 0) {\n      return 1;\n    }\n    pick++;\n    if ((6 < (short)pick) || ((mask < 4 && (3 < (short)pick)))) {\n      pick = 0;\n    }\n  }\n  return pick;\n}",
-     "{\n  short tries;\n  ushort pick;\n  \n                    /* long Random(void)   [XBIOS $11] */\n  pick = (ulong)mask & Random();\n  if (pick == 7) {\n    pick = 3;\n  }\n  tries = 7;\n  while( true ) {\n    if ((((g_characters[g_party_slot_to_char[(short)pick]].status & ST_EMPTY) == 0\n         && ((pick != 0) ||\n            ((g_characters[g_party_slot_to_char[0]].status & 0x8000) == 0)))\n        && (((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0) ||\n           (g_summon_expired == 0)))\n        && ((((char (*)[0x100])vdi_ptsin)[1][(short)pick] == '\\0'\n         && ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_DEAD) == 0))\n        && ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_STONED) == 0))) {\n      return pick;\n    }\n    if (--tries == 0) {\n      return 1;\n    }\n    pick++;\n    if ((short)pick > 6) {\n      pick = 0;\n    }\n    else if ((mask <= 3) && ((short)pick > 3)) {\n      pick = 0;\n    }\n  }\n}"),
+     "{\n  short tries;\n  short pick;\n  \n                    /* long Random(void)   [XBIOS $11] */\n  pick = (ulong)mask & Random();\n  if (pick == 7) {\n    pick = 3;\n  }\n  tries = 7;\n  while( true ) {\n    if ((((g_characters[g_party_slot_to_char[(short)pick]].status & ST_EMPTY) == 0\n         && ((pick != 0) ||\n            ((g_characters[g_party_slot_to_char[0]].status & 0x8000) == 0)))\n        && (((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0) ||\n           (g_summon_expired == 0)))\n        && ((((char (*)[0x100])vdi_ptsin)[1][(short)pick] == '\\0'\n         && ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_DEAD) == 0))\n        && ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_STONED) == 0))) {\n      return pick;\n    }\n    if (--tries == 0) {\n      return 1;\n    }\n    pick++;\n    if ((short)pick > 6) {\n      pick = 0;\n    }\n    else if ((mask <= 3) && ((short)pick > 3)) {\n      pick = 0;\n    }\n  }\n}"),
     # mangars_tower_entry: the mouth leads under 7 <= actor, the key
     # test rides the loop's if, the leave label lives in the menu's
     # exit arm, and both returns go straight out -- no entered local.
@@ -6515,7 +6515,7 @@ no_number:
      """    group--;
   } while( true );
 settle:
-  if (0x80 < (ushort)(byte)g_eff_disbelieve) {
+  if (0x80 < g_eff_disbelieve) {
     g_eff_disbelieve = '\\0';
   }
 }"""),
@@ -8317,6 +8317,21 @@ no_move:
   } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
+
+    # Five slot indices the decompiler made unsigned that the program reads
+    # signed.  Every use is already written through a (short) cast and the
+    # cast is ignored -- the declared type wins -- so the index reaches an
+    # address register through the zero-extending push/clr/pop where the
+    # program sign-extends it in one movea.w, and a multiply by 100 comes out
+    # mulu.w where the program has muls.w.  Retyping the declaration is the
+    # whole fix; the casts can stay, they say the same thing now.
+    #
+    # pool_gold's needs the loop line with it: "ushort i;" on its own is in
+    # half the functions in the program, and a fixup matches per function.
+    ("  ushort i;\n  \n  for (i = 1; (short)i < 7; i++) {\n    if ((i != party_slot) &&",
+     "  short i;\n  \n  for (i = 1; (short)i < 7; i++) {\n    if ((i != party_slot) &&"),
+    ("  ushort i;\n  ushort who;\n", "  short i;\n  ushort who;\n"),
+    ("  ushort chance;\n  ushort group;\n", "  ushort chance;\n  short group;\n"),
 ]
 
 

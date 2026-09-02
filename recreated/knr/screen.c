@@ -637,7 +637,7 @@ void move_party_member(from, to)
 ushort from;
 ushort to;
 {
-  ushort i;
+  short i;
   ushort who;
   
   who = g_party_slot_to_char[from];

@@ -621,7 +621,7 @@ ushort pick_random_target(ushort mask)
 
 {
   short tries;
-  ushort pick;
+  short pick;
   
                     /* long Random(void)   [XBIOS $11] */
   pick = (ulong)mask & Random();
@@ -1990,7 +1990,7 @@ short party_disbelieves(void)
 
 {
   ushort chance;
-  ushort group;
+  short group;
   
   group = 3;
   do {
@@ -2015,7 +2015,7 @@ short party_disbelieves(void)
     group--;
   } while( true );
 settle:
-  if (0x80 < (ushort)(byte)g_eff_disbelieve) {
+  if (0x80 < g_eff_disbelieve) {
     g_eff_disbelieve = '\0';
   }
 }
@@ -2031,7 +2031,7 @@ settle:
 short spell_spellbind(void)
 
 {
-  ushort group;
+  short group;
   short at;
   
   if ((resolve_hit_check()) != 0) {

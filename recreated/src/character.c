@@ -838,7 +838,7 @@ short roll_dice(short count,short sides,short bonus)
 void pool_gold(short party_slot)
 
 {
-  ushort i;
+  short i;
   
   for (i = 1; (short)i < 7; i++) {
     if ((i != party_slot) &&

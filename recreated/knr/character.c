@@ -841,7 +841,7 @@ short bonus;
 void pool_gold(party_slot)
 short party_slot;
 {
-  ushort i;
+  short i;
   
   for (i = 1; (short)i < 7; i++) {
     if ((i != party_slot) &&
