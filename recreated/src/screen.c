@@ -100,70 +100,61 @@ retry:
 BT_INPUT wait_for_input(void)
 
 {
-  char left;
-  long mark;
-  short res;
-  uint secs;
-  BT_INPUT hot;
   long keyCode;
-  ushort events;
-  BT_MOUSE_EVENT event;
-  BOOL8 expired;
-  ushort divisor;
-  short dragged;
-  short row;
+  /* the keyboard branch and the mouse branch never overlap, so one word
+     carries the decoded key and then the hotspot under the pointer */
+  BT_INPUT hot;
   short over;
-  BT_INPUT asciiKey;
+  ushort secs;
+  short dragged;
+  short expired;
+  BT_MOUSE_EVENT event;
   
+  expired = 1;
   over = 0;
   dragged = 0;
   g_bInput_was_mouse = false;
 LAB_0001ca5c:
   do {
     do {
-      res = timer_expired();
-      if (res != 0) {
+      if (((timer_expired()) != 0) && (expired != 0)) {
         update_mouse_shape(g_nMouse_x,g_nMouse_y,(short)(char)g_fExploring);
-        divisor = 200;
-        keyCode = read_system_timer();
-        secs = keyCode / divisor;
-        if (g_tick != (secs & 0xffff)) {
-          g_tick = secs & 0xffff;
-          mark = g_tick >> 4;
-          if (((mark != g_last_poison_tick) && (g_last_poison_tick = mark, g_fPause_upkeep == 0))
-             && (g_fExploring != 0)) {
+        secs = (read_system_timer()) / 200;
+        if (g_tick != secs) {
+          g_tick = secs;
+          if ((((g_tick >> 4) != g_last_poison_tick) &&
+              (g_last_poison_tick = g_tick >> 4, g_fPause_upkeep == 0)) &&
+             (g_fExploring != 0)) {
             apply_poison_damage();
-            res = find_last_active_member();
-            if (res == 0) {
+            if ((find_last_active_member()) == 0) {
               g_fExploring = 0;
               party_wiped_out();
               return INPUT_PARTY_WIPED;
             }
           }
-          mark = g_tick >> 5;
-          if ((mark != g_last_spell_tick) && (g_fPause_upkeep == 0)) {
-            g_last_spell_tick = mark;
+          if (((g_tick >> 5) != g_last_spell_tick) && (g_fPause_upkeep == 0)) {
+            g_last_spell_tick = g_tick >> 5;
             if ((g_cSong_turns != 0) &&
                (g_cSong_turns-- == 1)) {
               stop_bard_song();
             }
-            if (((g_cLight_turns != 0) && (g_cLight_turns != -1)) &&
+            if (((g_cLight_turns != 0) && (g_cLight_turns != 0xff)) &&
                (g_cLight_turns-- == 1)) {
               close_panel(PANEL_LIGHT);
             }
-            if (((g_cLevitation_turns != 0) && (g_cLevitation_turns != -1)) &&
+            if (((g_cLevitation_turns != 0) && (g_cLevitation_turns != 0xff)) &&
                (g_cLevitation_turns-- == 1)) {
               close_panel(PANEL_LEVITATION);
             }
-            if (((g_cCompass_turns != 0) && (g_cCompass_turns != -1)) &&
+            if (((g_cCompass_turns != 0) && (g_cCompass_turns != 0xff)) &&
                (g_cCompass_turns-- == 1)) {
               close_panel(PANEL_COMPASS);
             }
-            if (((g_cDetect_turns != 0) && (g_cDetect_turns != -1)) &&
+            if (((g_cDetect_turns != 0) && (g_cDetect_turns != 0xff)) &&
                (g_cDetect_turns-- == 1)) {
               close_panel(PANEL_DETECT);
             }
-            if (((g_cArmor_turns != 0) && (g_cArmor_turns != -1)) &&
+            if (((g_cArmor_turns != 0) && (g_cArmor_turns != 0xff)) &&
                (g_cArmor_turns-- == 1)) {
               close_panel(PANEL_ARMOR);
             }
@@ -173,7 +164,7 @@ LAB_0001ca5c:
                 party_needs_sp_restore();
               }
               regen_spell_points_tick();
-              if ((g_fDamage_square != false) && (res = damage_party_by_level(), res == 0xff)) {
+              if ((g_fDamage_square != false) && ((damage_party_by_level()) == 0xff)) {
                 return INPUT_PARTY_WIPED;
               }
             }
@@ -198,17 +189,18 @@ LAB_0001ca5c:
           if ((g_fExploring != 0) &&
              (((secs = Random(), (secs & 0x7f >> g_fNight) == 2 ||
                (g_fTamper_detected != FALSE)) && (over == 0)))) {
+            expired = 0;
             return INPUT_ENCOUNTER;
           }
                     /* long Random(void)   [XBIOS $11] */
           if (((g_fExploring != 0) && (secs = Random(), (secs & 0xff) == 2)) &&
              (over == 0)) {
+            expired = 0;
             return INPUT_ENCOUNTER_ALT;
           }
         }
       }
-      res = mouse_in_area();
-      if ((res != 0) && (dragged != 0)) {
+      if (((mouse_in_area()) != 0) && (dragged != 0)) {
         hot = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
         if ((hot < INPUT_PARTY_1) || (INPUT_PARTY_6 < hot)) {
           if (over != 0) {
@@ -222,8 +214,7 @@ LAB_0001ca5c:
           if ((g_fExploring == 0) && (g_fGuild_menu == 0)) {
             if ((BT_INPUT)(hot - 0x2f) == dragged) {
 LAB_0001ce7a:
-              row = hot - 0x2f;
-              set_cast_row_color(row);
+              set_cast_row_color(hot - 0x2f);
             }
             else {
               get_cast_row_elements(dragged);
@@ -237,36 +228,34 @@ LAB_0001ce7a:
             if ((g_characters[g_party_slot_to_char[(ushort)(hot - 0x30)]].status &
                 ST_EMPTY) == 0) goto LAB_0001ce7a;
           }
-          row = hot - 0x2f;
-          over = row;
+          over = hot - 0x2f;
         }
       }
 LAB_0001cecc:
                     /* long Bconstat(short dev)   [BIOS $01] */
-      keyCode = Bconstat(2);
-      if (keyCode != 0) {
+      if ((Bconstat(2)) != 0) {
                     /* long Bconin(short dev)   [BIOS $02] */
         keyCode = Bconin(2);
-        asciiKey = (BT_INPUT)keyCode;
-        if (asciiKey == INPUT_NONE) {
-          asciiKey = (BT_INPUT)((uint)keyCode >> 0x10) | 0x1000;
+        hot = (BT_INPUT)keyCode;
+        if (hot == INPUT_NONE) {
+          hot = (BT_INPUT)((uint)keyCode >> 0x10) | 0x1000;
         }
-        else if ((0x60 < asciiKey) && (asciiKey < 0x7b)) {
-          asciiKey -= 0x20;
+        else if ((0x60 < hot) && (hot < 0x7b)) {
+          hot -= 0x20;
         }
         if (dragged != 0) {
           get_cast_row_elements(dragged);
         }
         if (over != 0) {
           get_cast_row_elements(over);
-          return asciiKey;
+          return hot;
         }
-        return asciiKey;
+        return hot;
       }
       if (((g_fList_window != 0) || (g_fSlider_dialog != 0)) &&
-         (events = evnt_multi(0x30,0,0,0,0,0,0,0,0,0,0,0,0,0,g_aes_msgbuf,0x23,0,&g_evnt_mx,
-                             &g_evnt_my,&g_evnt_scratch,&g_evnt_scratch,&g_evnt_kstate,
-                             &g_evnt_scratch), (events & 0x10) != 0)) {
+         (((evnt_multi(0x30,0,0,0,0,0,0,0,0,0,0,0,0,0,g_aes_msgbuf,0x23,0,&g_evnt_mx,
+                       &g_evnt_my,&g_evnt_scratch,&g_evnt_scratch,&g_evnt_kstate,
+                       &g_evnt_scratch)) & 0x10) != 0)) {
         if ((g_aes_msgbuf[0] == 0x1a) || (g_aes_msgbuf[0] == 0x19)) {
           g_wind_msg_arg = g_aes_msgbuf[4];
           return INPUT_WIND_MSG;
