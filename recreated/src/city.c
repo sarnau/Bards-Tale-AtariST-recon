@@ -1625,7 +1625,7 @@ short review_board(void)
   ushort classMask;
   ushort cost;
   short menu_row;
-  ushort nClasses;
+  short nClasses;
   short conBonus;
   uint xp;
   byte classKeys [4];
@@ -1669,7 +1669,7 @@ review_cmd_exit:
     }
     if (((short)(menu_row + 0x10c) <= (short)key) && ((short)key <= (short)(menu_row + 0x10e))
        ) {
-      key = (key - (menu_row - 2)) - INPUT_ENCOUNTER_ALT;
+      key = ((key - INPUT_ENCOUNTER_ALT) - (menu_row - 2)) + 1;
     }
     switch (key) {
   case 'E':
@@ -1685,8 +1685,12 @@ review_cmd_exit:
   print_string("Who seeks knowledge of the mystic arts?\n\n");
   if ((slot = prompt_cancel()) == 0) goto LAB_00023a66;
   clear_requester();
-  if ((nClasses = msg_not_a_spellcaster(slot,1)) == 0xffff) goto LAB_00023a66;
-  if ((short)nClasses < 7) {
+  if ((nClasses = msg_not_a_spellcaster(slot,1)) == -1) goto LAB_00023a66;
+  if (7 <= nClasses) {
+    print_line_delay("\n\nThou art at highest level of spell ability!");
+    goto LAB_00023a64;
+  }
+  {
     if ((ushort)(g_characters[g_party_slot_to_char[slot]].wLevel + 1) >> 1 <=
         nClasses) {
       print_line_delay("\n\nThou cannot acquire new spells yet.");
@@ -1694,12 +1698,11 @@ review_cmd_exit:
     }
     print_class_name(g_characters[g_party_slot_to_char[slot]].cls);
     print_string(" spell level ");
-    print_number((short)nClasses + 1,0);
+    print_number(nClasses + 1,0);
     print_string(" will cost thee ");
-    cost = g_spell_level_cost[(short)(nClasses + 1)];
-    print_number((long)g_spell_level_cost[(short)(nClasses + 1)],0);
+    print_number((long)(short)(cost = g_spell_level_cost[nClasses + 1]),0);
     print_string(" in gold. ");
-    if (g_characters[g_party_slot_to_char[slot]].dwGold < (uint)cost) {
+    if ((uint)cost > g_characters[g_party_slot_to_char[slot]].dwGold) {
       print_line_delay("\n\nThe spell Sages refuse to teach you until you can pay!");
       goto LAB_00023a64;
     }
@@ -1711,8 +1714,7 @@ review_cmd_exit:
       if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) break;
       if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
         clear_requester();
-        g_characters[g_party_slot_to_char[slot]].dwGold =
-             g_characters[g_party_slot_to_char[slot]].dwGold - (uint)cost;
+        g_characters[g_party_slot_to_char[slot]].dwGold -= cost;
         learn_next_spell_level(slot);
         print_line_delay("\n\nThe Spell Sages have taught you the lore.\n");
         goto LAB_00023a64;
@@ -1730,8 +1732,8 @@ review_cmd_exit:
       clear_requester();
       print_string("Which mage seeks to change his class?");
       if ((slot = prompt_cancel()) == 0) goto LAB_00023a66;
-      if ((nClasses = msg_not_a_spellcaster(slot,1)) == 0xffff) goto LAB_00023a66;
-      if ((short)nClasses < 3) {
+      if ((nClasses = msg_not_a_spellcaster(slot,1)) == -1) goto LAB_00023a66;
+      if (nClasses < 3) {
         print_line_delay("\nThou must know at least 3 spell levels in your present art first.");
         goto LAB_00023a64;
       }
@@ -1742,31 +1744,24 @@ review_cmd_exit:
       classMask = 0;
       menu_row = g_text_row + 1;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[1] == 0) {
-        nClasses = 1;
-        classKeys[0] = 'C';
-        classMask = 1;
+        classKeys[nClasses++] = 'C';
+        classMask |= 1;
         print_string("\nConjurer");
       }
-      conBonus = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[2] == 0) {
-        nClasses++;
-        classKeys[(short)conBonus] = 'M';
-        classMask = classMask | 2;
+        classKeys[nClasses++] = 'M';
+        classMask |= 2;
         print_string("\nMagician");
       }
-      conBonus = nClasses;
       if (g_characters[g_party_slot_to_char[slot]].pSpell_level[0] == 0) {
-        nClasses++;
-        classKeys[(short)conBonus] = 'S';
-        classMask = classMask | 4;
+        classKeys[nClasses++] = 'S';
+        classMask |= 4;
         print_string("\nSorcerer");
       }
-      conBonus = nClasses;
       if ((g_characters[g_party_slot_to_char[slot]].pSpell_level[3] == 0) &&
-         ((short)nClasses < 2)) {
-        nClasses++;
-        classKeys[(short)conBonus] = 'W';
-        classMask = classMask | 8;
+         (nClasses < 2)) {
+        classKeys[nClasses++] = 'W';
+        classMask |= 8;
         print_string("\nWizard");
       }
       if (nClasses != 0) goto LAB_00023f5c;
@@ -1782,7 +1777,7 @@ LAB_00023f5c:
   clear_valid_choices();
   if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_00023a66;
   if (((short)(menu_row + 0x10e) <= (short)key) &&
-     ((short)key <= (short)(nClasses + menu_row + 0x10d))) {
+     ((short)key <= (short)(menu_row + nClasses + 0x10d))) {
     key = (ushort)classKeys[(short)((key - INPUT_MENU_1) - menu_row)];
   }
   nClasses = 0;
