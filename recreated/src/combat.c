@@ -3122,107 +3122,85 @@ short spell_disbelieve(void)
 short spell_summon_special(void)
 
 {
-  const BT_SUMMON_NPC *pNpc;
-  byte monster_id;
-  byte hpRandom;
-  long roll;
-  ushort ch;
-  ushort hp;
-  byte hpBase;
-  ushort hpRoll;
-  ushort at;
-  char *pRow;
   byte which;
+  const BT_SUMMON_NPC *pNpc;
+  char *pRow;
+  byte monster_id;
+  ushort at;
   
   which = g_spell_param[(short)g_spell_index] & 0x3f;
   if ((g_spell_param[(short)g_spell_index] & 0x40) != 0) {
                     /* long Random(void)   [XBIOS $11] */
-    roll = Random();
-    which += (roll & 1);
+    which += Random() & 1;
   }
   if (g_caster_slot == 0) {
     redraw_status_area2();
     return 0;
   }
-    if (0x7f < g_caster_slot) goto LAB_summon_group;
-      monster_id = g_summon_monster_id[(short)which];
-      if (monster_id < 6) {
-        pNpc = g_summon_npc_ptrs[monster_id >> 1];
-        pRow = g_cast_rows[g_party_slot_to_char[0]].pText;
-        for (at = 0; (short)at < 0x10; at++) {
-          *pRow = pNpc->pName[(short)at];
-          pRow++;
-        }
-        pRow[0x12] = '-';
-        pRow[0x13] = '-';
-        if (pNpc->fHostile == 0) {
-          g_characters[g_party_slot_to_char[0]].status = 0;
-        }
-        else {
-          g_characters[g_party_slot_to_char[0]].status = 0x8000;
-        }
-        for (at = 0; (short)at < 4; at++) {
-          g_characters[g_party_slot_to_char[0]].pItems[(short)at] =
-               (ushort)pNpc->pItems[(short)at];
-        }
-        g_characters[g_party_slot_to_char[0]].wSt =
-             (ushort)pNpc->bSt;
-        g_characters[g_party_slot_to_char[0]].race =
-             (ushort)pNpc->race;
-        g_characters[g_party_slot_to_char[0]].nAc =
-             10 - (ushort)pNpc->bAc_bonus;
-        hpBase = pNpc->bHp_base;
-        hpRandom = pNpc->bHp_random;
-                    /* long Random(void)   [XBIOS $11] */
-        roll = Random();
-        hpRoll = (ushort)hpBase + ((ushort)hpRandom & (ushort)roll);
-        if (0xff < hpRoll) {
-          hpRoll = 0xff;
-        }
-        g_characters[g_party_slot_to_char[0]].nHp = hpRoll;
-        g_characters[g_party_slot_to_char[0]].nHp_max = hpRoll;
-      }
-      else {
-        ch = g_party_slot_to_char[0];
-        hp = roll_monster_hp((ushort)monster_id);
-        g_characters[(short)ch].nHp_max = hp;
-        g_characters[(short)ch].nHp = hp;
-        roll_attributes_for_race((ushort)monster_id);
-      }
-      if (g_spell_param[(short)g_spell_index] < 0x80) {
-        g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
-      }
-      else {
-        g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_BARD;
-        g_characters[g_party_slot_to_char[0]].status =
-             g_characters[g_party_slot_to_char[0]].status | 0x4000;
-      }
-      for (at = 1; (short)at < 7; at++) {
-        if ((g_party_action[(short)at] == ACT_ATTACK_FOES) &&
-           (g_party_spell[(short)at] == 0)) {
-          g_party_action[(short)at] = ACT_DEFEND;
-        }
-      }
-      return redraw_status_area2();
-    for (at = 0; ((short)at < 4 && (g_monster_group_count[(short)at] != 0));
-        at = at + 1) {
-    }
-    if ((short)at < 4) {
-      monster_id = g_summon_monster_id[(short)which];
-      add_monster_to_group(monster_id,at);
-      if (0x7f < g_spell_param[(short)g_spell_index]) {
-        g_group_summoned[(short)at] = 1;
-      }
-      print_string(" and a ");
-      g_fPlural = 0;
-      print_string(g_monster_name_ptrs[(ushort)(monster_id - 1)]);
-      print_string(" appears!\n\n");
-      refresh_after_message();
-      return 0;
-    }
-LAB_summon_group:
-  redraw_status_area2();
+  if (g_caster_slot <= 0x7f) goto LAB_party;
+  for (at = 0; ((short)at <= 3 && (g_monster_group_count[(short)at] != 0)); at++) {
+  }
+  if (3 < (short)at) goto LAB_done;
+  monster_id = g_summon_monster_id[which];
+  add_monster_to_group(monster_id,at);
+  if (127 < ((byte *)g_spell_param)[(short)g_spell_index]) {
+    g_group_summoned[(short)at] = 1;
+  }
+  print_string(" and a ");
+  g_fPlural = 0;
+  print_string(g_monster_name_ptrs[(ushort)(monster_id + -1)]);
+  print_string(" appears!\n\n");
+  refresh_after_message();
   return 0;
+LAB_party:
+  which = g_summon_monster_id[which];
+  if (which <= 5) goto LAB_npc;
+  g_characters[g_party_slot_to_char[0]].nHp = g_characters[g_party_slot_to_char[0]].nHp_max = roll_monster_hp(which);
+  roll_attributes_for_race(which);
+  goto LAB_class;
+LAB_npc:
+  pNpc = g_summon_npc_ptrs[(ushort)(which >> 1)];
+  pRow = g_cast_rows[g_party_slot_to_char[0]].pText;
+  for (at = 0; (short)at < 0x10; at++) {
+    *pRow++ = pNpc->pName[(short)at];
+  }
+  pRow[0x12] = '-';
+  pRow[0x13] = '-';
+  if (pNpc->fHostile != 0) {
+    g_characters[g_party_slot_to_char[0]].status = 0x8000;
+  }
+  else {
+    g_characters[g_party_slot_to_char[0]].status = 0;
+  }
+  for (at = 0; (short)at <= 3; at++) {
+    g_characters[g_party_slot_to_char[0]].pItems[(short)at] = ((byte *)pNpc)[(short)at + 0x11];
+  }
+  g_characters[g_party_slot_to_char[0]].wSt = pNpc->bSt;
+  g_characters[g_party_slot_to_char[0]].race = pNpc->race;
+  g_characters[g_party_slot_to_char[0]].nAc = 10 - pNpc->bAc_bonus;
+                    /* long Random(void)   [XBIOS $11] */
+  at = (Random() & (ulong)pNpc->bHp_random) + (ulong)pNpc->bHp_base;
+  if (0xff < (short)at) {
+    at = 0xff;
+  }
+  g_characters[g_party_slot_to_char[0]].nHp = at;
+  g_characters[g_party_slot_to_char[0]].nHp_max = at;
+LAB_class:
+  if (127 < ((byte *)g_spell_param)[(short)g_spell_index]) {
+    g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_BARD;
+    g_characters[g_party_slot_to_char[0]].status |= 0x4000;
+  }
+  else {
+    g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
+  }
+  for (at = 1; (short)at <= 6; at++) {
+    if ((g_party_action[(short)at] == ACT_ATTACK_FOES) &&
+       (g_party_spell[(short)at] == 0)) {
+      g_party_action[(short)at] = ACT_DEFEND;
+    }
+  }
+LAB_done:
+  redraw_status_area2();
 }
 
 
