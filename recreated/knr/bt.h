@@ -1700,7 +1700,7 @@ extern byte g_bAntimagic;
 extern BOOL8 g_fCombat_active;
 extern long g_combat_picture;
 extern byte g_caster_slot;
-extern uint g_damage_total;
+extern long g_damage_total;
 extern byte g_attacker_group;
 extern byte g_song_was_playing;
 extern byte g_fSummon_acts;

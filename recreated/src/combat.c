@@ -449,11 +449,7 @@ short apply_status_effect(ushort target)
     }
     for (at = 0; (short)at < 0x10; at++) {
       if ((g_kill_type[(short)at] == 0) ||
-         (g_kill_type[(short)at] == g_monster_group_type[target])) {
-        g_kill_type[(short)at] = g_monster_group_type[target];
-        g_kill_count[(short)at]++;
-        break;
-      }
+         (g_kill_type[(short)at] == g_monster_group_type[target])) goto LAB_00014588;
     }
   }
   else {
@@ -565,6 +561,10 @@ LAB_0001459c:
   target = 1;
 switchD_00014112_default:
   return target;
+LAB_00014588:
+  g_kill_type[(short)at] = g_monster_group_type[target];
+  g_kill_count[(short)at]++;
+  goto LAB_0001459c;
 }
 
 
