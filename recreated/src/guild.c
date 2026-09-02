@@ -410,8 +410,8 @@ short create_character(void)
 
 {
   BT_CHARACTER ch;
-  BT_RACE key;
-  BT_RACE race_at;
+  short key;
+  short race_at;
   short nPicked;
   uint picked [8];
   char *name;

@@ -8318,6 +8318,23 @@ no_move:
   } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
+
+    # The middle band, and four of its nine are the same seam again: an index
+    # the decompiler made unsigned that the program reads signed, with the
+    # (short) casts already on the uses doing nothing.
+    #
+    # award_treasure_and_xp's slot, at -16, reaches an address register three
+    # times.  bard_song_effect's i, at -2, four times.  spell_summon_special's
+    # at, at -14, six.  create_character keeps two BT_RACE locals -- an
+    # unsigned enum, like the BT_INPUTs before it -- and widens them to long
+    # with swap/clr.w/swap where the program sign-extends with ext.l.
+    ("  short at;\n  ushort slot;\n  ushort xp;\n  ushort goldRoll;\n",
+     "  short at;\n  short slot;\n  short xp;\n  short goldRoll;\n"),
+    ("  ushort i;\n  ushort j;\n  \n  reset_combat_state();",
+     "  short i;\n  short j;\n  \n  reset_combat_state();"),
+    ("  byte monster_id;\n  ushort at;\n", "  byte monster_id;\n  short at;\n"),
+    ("  BT_CHARACTER ch;\n  BT_RACE key;\n  BT_RACE race_at;\n",
+     "  BT_CHARACTER ch;\n  short key;\n  short race_at;\n"),
     # More of the same seam.  Every one of these is an index the decompiler
     # made unsigned that the program reads signed, and in every one the uses
     # already carry a (short) cast that does nothing.

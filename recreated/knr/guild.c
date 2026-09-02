@@ -405,8 +405,8 @@ void remove_member_to_disk()
 short create_character()
 {
   BT_CHARACTER ch;
-  BT_RACE key;
-  BT_RACE race_at;
+  short key;
+  short race_at;
   short nPicked;
   uint picked [8];
   char *name;

@@ -1005,9 +1005,9 @@ short award_treasure_and_xp(void)
   ushort nItems;
   BT_ITEM item;
   short at;
-  ushort slot;
-  ushort xp;
-  ushort goldRoll;
+  short slot;
+  short xp;
+  short goldRoll;
   short target;
   short nAlive;
   char *pName;
@@ -3056,7 +3056,7 @@ short spell_summon_special(void)
   const BT_SUMMON_NPC *pNpc;
   char *pRow;
   byte monster_id;
-  ushort at;
+  short at;
   
   which = g_spell_param[(short)g_spell_index] & 0x3f;
   if ((g_spell_param[(short)g_spell_index] & 0x40) != 0) {
@@ -3947,8 +3947,8 @@ short find_last_member(void)
 void bard_song_effect(void)
 
 {
-  ushort i;
-  ushort j;
+  short i;
+  short j;
   
   reset_combat_state();
   g_fCombat_active = true;
