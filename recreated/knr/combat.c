@@ -32,7 +32,7 @@
 
 short combat_round()
 {
-  ushort item;
+  short item;
   BT_TUNE2 tune;
   ushort monster;
   short group;
@@ -61,7 +61,7 @@ LAB_00013220:
     g_text_row = 11;
     for (g_init_step = 0xff; g_init_step != 0; g_init_step--) {
       for (g_spell_caster_slot = 0; g_spell_caster_slot < 7;
-          g_spell_caster_slot = g_spell_caster_slot + 1) {
+          g_spell_caster_slot++) {
         if ((g_party_init[g_spell_caster_slot] != g_init_step) ||
            ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].
              status & (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0)) goto LAB_000139e6;
@@ -98,15 +98,15 @@ LAB_00013400:
             maybe_break_item(g_party_item_slot[g_spell_caster_slot]);
 LAB_00013470:
             pick_party_member(g_spell_caster_slot);
-        if (g_spell_index != ~SPELL_C_MAFL) goto LAB_000134b4;
+        if (g_spell_index != 0xff) goto LAB_000134b4;
               play_you_sample();
               print_line_delay(" uses an item with no effect...\n\n");
 LAB_000134a4:
         g_spell_caster_slot--;
         continue;
 LAB_000134b4:
-        if ((SPELL_ITEM_SUMMON_THOR <= g_spell_index) &&
-           (g_spell_index <= SPELL_ITEM_SUMMON_MONGO_WAND)) goto LAB_000134d0;
+        if ((SPELL_ITEM_SUMMON_THOR - 1 < g_spell_index) &&
+           (g_spell_index < SPELL_ITEM_SUMMON_MONGO_WAND + 1)) goto LAB_000134d0;
                 if ((g_spell_index == SPELL_ITEM_LIGHT_TORCH) ||
                    (g_spell_index == SPELL_ITEM_LIGHT_LAMP)) {
                   print_string(" makes a light");
@@ -415,7 +415,7 @@ void reset_combat_state()
 short apply_status_effect(target)
 ushort target;
 {
-  ushort at;
+  short at;
   
   if ((target & 0x80) != 0) {
     target &= 0x7f;
@@ -754,8 +754,8 @@ void roll_combat_initiative()
 {
   short bonus;
   short init;
-  ushort slot;
-  ushort n;
+  short slot;
+  short n;
   short mInit;
   
   if (g_eff_blind != '\0') {
