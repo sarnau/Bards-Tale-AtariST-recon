@@ -1312,10 +1312,10 @@ short temple_healing(a1, a2)
 short a1;
 short a2;
 {
-  uint cost;
-  short payer;
+  short key;
   short ailment;
-  BT_INPUT key;
+  short payer;
+  long cost;
   
   get_temple_name(a1,a2);
 LAB_000230c6:
@@ -1333,98 +1333,75 @@ LAB_000230c6:
       return 0;
     }
   } while ((((short)key < 0x31) || (0x36 < (short)key)) ||
-          (key = key - 0x30,
-          (g_characters[g_party_slot_to_char[(short)key]].status & ST_EMPTY) != 0
-          ));
+          (key -= 0x30,
+          (g_characters[g_party_slot_to_char[key]].status & ST_EMPTY) != 0));
   do {
     clear_requester();
     pick_party_member(key);
     ailment = 0;
-    if ((g_characters[g_party_slot_to_char[(short)key]].status & ST_DEAD) == 0) {
-      if ((g_characters[g_party_slot_to_char[(short)key]].status & ST_OLD) == 0)
-      {
-        if ((g_characters[g_party_slot_to_char[(short)key]].status & ST_POISONED)
-            == 0) {
-          if ((g_characters[g_party_slot_to_char[(short)key]].status & ST_STONED)
-              == 0) {
-            if ((g_characters[g_party_slot_to_char[(short)key]].status &
-                ST_PARALYSED) == 0) {
-              if ((g_characters[g_party_slot_to_char[(short)key]].status &
-                  ST_POSSESSED) == 0) {
-                if ((g_characters[g_party_slot_to_char[(short)key]].status &
-                    ST_INSANE) != 0) {
-                  ailment = 7;
-                }
-              }
-              else {
-                ailment = 1;
-              }
-            }
-            else {
-              ailment = 5;
-            }
-          }
-          else {
-            ailment = 4;
-          }
-        }
-        else {
-          ailment = 6;
-        }
-      }
-      else {
-        ailment = 2;
-      }
-    }
-    else {
+    if ((g_characters[g_party_slot_to_char[key]].status & ST_DEAD) != 0) {
       ailment = 3;
+    }
+    else if ((g_characters[g_party_slot_to_char[key]].status & ST_OLD) != 0) {
+      ailment = 2;
+    }
+    else if ((g_characters[g_party_slot_to_char[key]].status & ST_POISONED) != 0) {
+      ailment = 6;
+    }
+    else if ((g_characters[g_party_slot_to_char[key]].status & ST_STONED) != 0) {
+      ailment = 4;
+    }
+    else if ((g_characters[g_party_slot_to_char[key]].status & ST_PARALYSED) != 0) {
+      ailment = 5;
+    }
+    else if ((g_characters[g_party_slot_to_char[key]].status & ST_POSSESSED) != 0) {
+      ailment = 1;
+    }
+    else if ((g_characters[g_party_slot_to_char[key]].status & ST_INSANE) != 0) {
+      ailment = 7;
     }
     if (ailment == 0) goto LAB_000235b4;
     print_string(" is in bad shape, indeed. It will cost ");
-    cost = (uint)g_characters[g_party_slot_to_char[(short)key]].wLevel;
-    if (cost < 0xd) {
+    if ((cost = g_characters[g_party_slot_to_char[key]].wLevel) < 0xd) {
       cost = (long)g_temple_price[ailment] * cost;
     }
     else {
-      cost = (uint)(short)(g_temple_price[ailment] * 0xd);
+      cost = g_temple_price[ailment] * 0xd;
     }
     print_number((long)cost,0);
     print_string(" in gold. Who will pay?");
-    payer = prompt_cancel();
-    if (payer == 0) goto LAB_000230c6;
-    if (cost <= g_characters[g_party_slot_to_char[payer]].dwGold) break;
+    if ((payer = prompt_cancel()) == 0) goto LAB_000230c6;
+    if (g_characters[g_party_slot_to_char[payer]].dwGold >= cost) break;
 LAB_00023362:
     g_text_row = 10;
     clear_requester();
     print_string("~\nNot enough gold.   ");
     scroll_delay(4);
   } while( true );
-  g_characters[g_party_slot_to_char[payer]].dwGold =
-       g_characters[g_party_slot_to_char[payer]].dwGold - cost;
+  g_characters[g_party_slot_to_char[payer]].dwGold -= cost;
   if (ailment == 2) {
-    g_characters[g_party_slot_to_char[(short)key]].wSt =
-         g_characters[g_party_slot_to_char[(short)key]].wSt_base;
-    g_characters[g_party_slot_to_char[(short)key]].wIq =
-         g_characters[g_party_slot_to_char[(short)key]].wIq_base;
-    g_characters[g_party_slot_to_char[(short)key]].wDx =
-         g_characters[g_party_slot_to_char[(short)key]].wDx_base;
-    g_characters[g_party_slot_to_char[(short)key]].wCn =
-         g_characters[g_party_slot_to_char[(short)key]].wCn_base;
-    g_characters[g_party_slot_to_char[(short)key]].wLk =
-         g_characters[g_party_slot_to_char[(short)key]].wLk_base;
+    g_characters[g_party_slot_to_char[key]].wSt =
+         g_characters[g_party_slot_to_char[key]].wSt_base;
+    g_characters[g_party_slot_to_char[key]].wIq =
+         g_characters[g_party_slot_to_char[key]].wIq_base;
+    g_characters[g_party_slot_to_char[key]].wDx =
+         g_characters[g_party_slot_to_char[key]].wDx_base;
+    g_characters[g_party_slot_to_char[key]].wCn =
+         g_characters[g_party_slot_to_char[key]].wCn_base;
+    g_characters[g_party_slot_to_char[key]].wLk =
+         g_characters[g_party_slot_to_char[key]].wLk_base;
   }
   else if (ailment == 6) {
-    g_characters[g_party_slot_to_char[(short)key]].wIsHostile = 0;
+    g_characters[g_party_slot_to_char[key]].wIsHostile = 0;
   }
-  if (g_characters[g_party_slot_to_char[(short)key]].nHp == 0) {
-    g_characters[g_party_slot_to_char[(short)key]].nHp = 1;
+  if (g_characters[g_party_slot_to_char[key]].nHp == 0) {
+    g_characters[g_party_slot_to_char[key]].nHp = 1;
   }
   if (ailment == 3) {
-    g_characters[g_party_slot_to_char[(short)key]].status =
-         g_characters[g_party_slot_to_char[(short)key]].status & ~ST_DEAD;
+    g_characters[g_party_slot_to_char[key]].status &= ~ST_DEAD;
   }
   else {
-    g_characters[g_party_slot_to_char[(short)key]].status = 0;
+    g_characters[g_party_slot_to_char[key]].status = 0;
   }
 LAB_00023576:
   clear_requester();
@@ -1436,51 +1413,46 @@ LAB_000235a4:
   scroll_delay(4);
   goto LAB_000230c6;
 LAB_000235b4:
-  if (g_characters[g_party_slot_to_char[(short)key]].wLevel ==
-      g_characters[g_party_slot_to_char[(short)key]].wLevel_base)
+  if (g_characters[g_party_slot_to_char[key]].wLevel ==
+      g_characters[g_party_slot_to_char[key]].wLevel_base)
   goto LAB_00023726;
     print_string(" has been drained of life force. It will cost ");
-    cost = (uint)g_characters[g_party_slot_to_char[(short)key]].wLevel;
-    if (cost < 0xd) {
+    if ((cost = g_characters[g_party_slot_to_char[key]].wLevel) < 0xd) {
       cost = (long)g_temple_rate * cost;
     }
     else {
-      cost = (uint)(short)(g_temple_rate * 0xd);
+      cost = g_temple_rate * 0xd;
     }
     print_number((long)cost,0);
     print_string(" in gold. Who will pay?");
-    payer = prompt_cancel();
-    if (payer == 0) goto LAB_000230c6;
+    if ((payer = prompt_cancel()) == 0) goto LAB_000230c6;
     if (g_characters[g_party_slot_to_char[payer]].dwGold < cost)
     goto LAB_00023362;
-      g_characters[g_party_slot_to_char[payer]].dwGold =
-           g_characters[g_party_slot_to_char[payer]].dwGold - cost;
-      g_characters[g_party_slot_to_char[(short)key]].wLevel =
-           g_characters[g_party_slot_to_char[(short)key]].wLevel_base;
+      g_characters[g_party_slot_to_char[payer]].dwGold -= cost;
+      g_characters[g_party_slot_to_char[key]].wLevel =
+           g_characters[g_party_slot_to_char[key]].wLevel_base;
       restore_level_xp(key);
-      g_characters[g_party_slot_to_char[(short)key]].dwExperience =
+      g_characters[g_party_slot_to_char[key]].dwExperience =
            g_number_acc;
       goto LAB_00023576;
 LAB_00023726:
-    cost = ((long)g_characters[g_party_slot_to_char[(short)key]].
+    cost = ((long)g_characters[g_party_slot_to_char[key]].
                          nHp_max -
-                    (long)g_characters[g_party_slot_to_char[(short)key]].nHp) * 10;
-    if (cost == 0) {
-      print_string(" does not require any healing.");
-      goto LAB_000235a4;
-    }
+                    (long)g_characters[g_party_slot_to_char[key]].nHp) * 10;
+    if (cost == 0) goto LAB_00023790;
     print_string(" has wounds which need tending. It will cost ");
     print_number((long)cost,0);
     print_string(" in gold. Who will pay?");
-    payer = prompt_cancel();
-    if (payer == 0) goto LAB_000230c6;
+    if ((payer = prompt_cancel()) == 0) goto LAB_000230c6;
     if (g_characters[g_party_slot_to_char[payer]].dwGold < cost)
     goto LAB_00023362;
-      g_characters[g_party_slot_to_char[payer]].dwGold =
-           g_characters[g_party_slot_to_char[payer]].dwGold - cost;
-      g_characters[g_party_slot_to_char[(short)key]].nHp =
-           g_characters[g_party_slot_to_char[(short)key]].nHp_max;
+      g_characters[g_party_slot_to_char[payer]].dwGold -= cost;
+      g_characters[g_party_slot_to_char[key]].nHp =
+           g_characters[g_party_slot_to_char[key]].nHp_max;
       goto LAB_00023576;
+LAB_00023790:
+  print_string(" does not require any healing.");
+  goto LAB_000235a4;
 }
 
 
