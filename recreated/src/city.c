@@ -1615,25 +1615,20 @@ short review_board(void)
   /* The frame slots this routine keeps a value in across branches:
      a message half a dozen arms of the switch pick before jumping to
      the one line that prints it. */
-  char *pcMsg;
 
-  /* nClasses, conBonus, at and ch are the original's scratch
-     slots, each reused for more than one thing along the way: the
-     magic class and then the number of classes offered, an attribute
-     bonus, an index into classKeys, and a roll mask. */
-  byte ch;
-  long roll;
+  /* nClasses and conBonus are the original's scratch slots, each
+     reused along the way: the magic class and then the number of
+     classes offered, and an attribute bonus that becomes a roll. */
   short spellcaster;
-  ushort *pLevel;
-  byte classKeys [4];
-  uint xp;
-  short conBonus;
-  ushort nClasses;
-  ushort menu_row;
-  ushort cost;
-  ushort classMask;
+  short key;
   short slot;
-  BT_INPUT key;
+  ushort classMask;
+  ushort cost;
+  short menu_row;
+  ushort nClasses;
+  short conBonus;
+  uint xp;
+  byte classKeys [4];
   
 LAB_00023a44:
   if (g_fNight != false) goto LAB_00023a66;
@@ -1688,16 +1683,14 @@ review_cmd_exit:
                        the gold if the player agrees. */
   clear_requester();
   print_string("Who seeks knowledge of the mystic arts?\n\n");
-  slot = prompt_cancel();
-  if (slot == 0) goto LAB_00023a66;
+  if ((slot = prompt_cancel()) == 0) goto LAB_00023a66;
   clear_requester();
-  nClasses = msg_not_a_spellcaster(slot,1);
-  if (nClasses == 0xffff) goto LAB_00023a66;
+  if ((nClasses = msg_not_a_spellcaster(slot,1)) == 0xffff) goto LAB_00023a66;
   if ((short)nClasses < 7) {
     if ((ushort)(g_characters[g_party_slot_to_char[slot]].wLevel + 1) >> 1 <=
         nClasses) {
-      pcMsg = "\n\nThou cannot acquire new spells yet.";
-      goto LAB_00023c0e;
+      print_line_delay("\n\nThou cannot acquire new spells yet.");
+      goto LAB_00023a64;
     }
     print_class_name(g_characters[g_party_slot_to_char[slot]].cls);
     print_string(" spell level ");
@@ -1707,8 +1700,8 @@ review_cmd_exit:
     print_number((long)g_spell_level_cost[(short)(nClasses + 1)],0);
     print_string(" in gold. ");
     if (g_characters[g_party_slot_to_char[slot]].dwGold < (uint)cost) {
-      pcMsg = "\n\nThe spell Sages refuse to teach you until you can pay!";
-      goto LAB_00023c0e;
+      print_line_delay("\n\nThe spell Sages refuse to teach you until you can pay!");
+      goto LAB_00023a64;
     }
     print_string("Will you pay?\n\nYes\nNo");
     while( true ) {
@@ -1721,15 +1714,13 @@ review_cmd_exit:
         g_characters[g_party_slot_to_char[slot]].dwGold =
              g_characters[g_party_slot_to_char[slot]].dwGold - (uint)cost;
         learn_next_spell_level(slot);
-        pcMsg = "\n\nThe Spell Sages have taught you the lore.\n";
-        goto LAB_00023c0e;
+        print_line_delay("\n\nThe Spell Sages have taught you the lore.\n");
+        goto LAB_00023a64;
       }
     }
     goto LAB_00023a66;
   }
-  pcMsg = "\n\nThou art at highest level of spell ability!";
-LAB_00023c0e:
-  print_line_delay(pcMsg);
+  print_line_delay("\n\nThou art at highest level of spell ability!");
   goto LAB_00023a64;
   case 3:
   case 'C':
@@ -1738,14 +1729,11 @@ LAB_00023c0e:
                         */
       clear_requester();
       print_string("Which mage seeks to change his class?");
-      slot = prompt_cancel();
-      if (slot == 0) goto LAB_00023a66;
-      nClasses = msg_not_a_spellcaster(slot,1);
-      if (nClasses == 0xffff) goto LAB_00023a66;
+      if ((slot = prompt_cancel()) == 0) goto LAB_00023a66;
+      if ((nClasses = msg_not_a_spellcaster(slot,1)) == 0xffff) goto LAB_00023a66;
       if ((short)nClasses < 3) {
-        pcMsg =
-             "\nThou must know at least 3 spell levels in your present art first.";
-        goto LAB_00023c0e;
+        print_line_delay("\nThou must know at least 3 spell levels in your present art first.");
+        goto LAB_00023a64;
       }
       clear_requester();
       pick_party_member(slot);
@@ -1782,8 +1770,8 @@ LAB_00023c0e:
         print_string("\nWizard");
       }
       if (nClasses != 0) goto LAB_00023f5c;
-      pcMsg = "\n\nThou cannot change to an old class!\n";
-      goto LAB_00023c0e;
+      print_line_delay("\n\nThou cannot change to an old class!\n");
+      goto LAB_00023a64;
 LAB_00023f5c:
 
   set_valid_choices(menu_row,menu_row + nClasses + -1);
@@ -1800,24 +1788,23 @@ LAB_00023f5c:
   nClasses = 0;
   if ((key == 'C') && ((classMask & 1) != 0)) {
     g_characters[g_party_slot_to_char[slot]].cls = CLASS_CONJURER;
-    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 1;
+    g_characters[g_party_slot_to_char[slot]].pSpell_level[1] = 1;
     goto LAB_00024046;
   }
   if ((key == 'M') && ((classMask & 2) != 0)) {
     g_characters[g_party_slot_to_char[slot]].cls = CLASS_MAGICIAN;
-    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 2;
+    g_characters[g_party_slot_to_char[slot]].pSpell_level[2] = 1;
     goto LAB_00024046;
   }
   if ((key == 'S') && ((classMask & 4) != 0)) {
     g_characters[g_party_slot_to_char[slot]].cls = CLASS_SORCERER;
-    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level;
+    g_characters[g_party_slot_to_char[slot]].pSpell_level[0] = 1;
     goto LAB_00024046;
   }
   if ((key == 'W') && ((classMask & 8) != 0)) {
     g_characters[g_party_slot_to_char[slot]].cls = CLASS_WIZARD;
-    pLevel = g_characters[g_party_slot_to_char[slot]].pSpell_level + 3;
+    g_characters[g_party_slot_to_char[slot]].pSpell_level[3] = 1;
 LAB_00024046:
-    *pLevel = 1;
     g_characters[g_party_slot_to_char[slot]].wLevel = 1;
     g_characters[g_party_slot_to_char[slot]].wLevel_base = 1;
     g_characters[g_party_slot_to_char[slot]].dwExperience = 0;
@@ -1836,8 +1823,7 @@ LAB_00024046:
                        merits."  Picks a member, then restore_level_xp. */
       clear_requester();
       print_string("The Guild leaders prepare to weigh thy merits.\n\nWho shall be reviewed?");
-      slot = prompt_cancel();
-      if (slot == 0) goto LAB_00023a66;
+      if ((slot = prompt_cancel()) == 0) goto LAB_00023a66;
       clear_requester();
       print_string("The guild leaders deem that ");
       pick_party_member(slot);
@@ -1846,22 +1832,20 @@ LAB_00024046:
       if (g_characters[g_party_slot_to_char[slot]].dwExperience < g_number_acc) {
         print_string(" still needth ");
         print_number(g_number_acc - xp,0);
-        pcMsg = " experience points prior to advancement...\n";
-        goto LAB_00023c0e;
+        print_line_delay(" experience points prior to advancement...\n");
+        goto LAB_00023a64;
       }
       print_string(" hath earned a level of advancement...");
-      ch = g_party_slot_to_char[slot];
-      pLevel = &g_characters[g_party_slot_to_char[slot]].wLevel;
-      *pLevel = *pLevel + 1;
-      g_characters[(short)ch].wLevel_base = *pLevel;
-      ch = g_class_hp_die[g_class_row[0]];
+      g_characters[g_party_slot_to_char[slot]].wLevel_base =
+           ++g_characters[g_party_slot_to_char[slot]].wLevel;
+
                     /* long Random(void)   [XBIOS $11] */
-      roll = Random();
       conBonus = g_characters[g_party_slot_to_char[slot]].wCn - 0xe;
       if (conBonus < 0) {
         conBonus = 0;
       }
-      nClasses = conBonus + 1 + ((short)(char)ch & (ushort)roll);
+      nClasses = conBonus + 1 +
+               (((char *)g_class_hp_die)[g_class_row[0]] & Random());
       g_characters[g_party_slot_to_char[slot]].nHp_max =
            nClasses + g_characters[g_party_slot_to_char[slot]].nHp_max;
       g_characters[g_party_slot_to_char[slot]].nHp =
@@ -1870,34 +1854,29 @@ LAB_00024046:
       if (spellcaster == -1) {
         if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_ROGUE) {
                     /* long Random(void)   [XBIOS $11] */
-          roll = Random();
-          conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
+              conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
           if (conBonus < 0) {
             conBonus = 0;
           }
-          nClasses = conBonus + 1 + ((ushort)roll & 7);
+          nClasses = conBonus + 1 + (Random() & 7);
           g_characters[g_party_slot_to_char[slot]].wUnused_48 =
                nClasses + g_characters[g_party_slot_to_char[slot]].wUnused_48;
           if (0xff < g_characters[g_party_slot_to_char[slot]].wUnused_48) {
-            pLevel = &g_characters[g_party_slot_to_char[slot]].wUnused_48;
-LAB_000244ee:
-            *pLevel = 0xff;
+            g_characters[g_party_slot_to_char[slot]].wUnused_48 = 0xff;
           }
         }
         else if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_HUNTER) {
                     /* long Random(void)   [XBIOS $11] */
-          roll = Random();
-          conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
+              conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
           if (conBonus < 0) {
             conBonus = 0;
           }
-          nClasses = conBonus + 1 + ((ushort)roll & 0x1f);
+          nClasses = conBonus + 1 + (Random() & 0x1f);
           g_characters[g_party_slot_to_char[slot]].wCriticalChance =
                nClasses +
                g_characters[g_party_slot_to_char[slot]].wCriticalChance;
           if (0xff < g_characters[g_party_slot_to_char[slot]].wCriticalChance) {
-            pLevel = &g_characters[g_party_slot_to_char[slot]].wCriticalChance;
-            goto LAB_000244ee;
+            g_characters[g_party_slot_to_char[slot]].wCriticalChance = 0xff;
           }
         }
         else if ((((g_characters[g_party_slot_to_char[slot]].cls == CLASS_WARRIOR
@@ -1912,12 +1891,11 @@ LAB_000244ee:
       }
       else {
                     /* long Random(void)   [XBIOS $11] */
-        roll = Random();
-        conBonus = g_characters[g_party_slot_to_char[slot]].wIq - 0xe;
+          conBonus = g_characters[g_party_slot_to_char[slot]].wIq - 0xe;
         if (conBonus < 0) {
           conBonus = 0;
         }
-        nClasses = conBonus + 1 + ((ushort)roll & 3);
+        nClasses = conBonus + 1 + (Random() & 3);
         g_characters[g_party_slot_to_char[slot]].wSp =
              nClasses + g_characters[g_party_slot_to_char[slot]].wSp;
         g_characters[g_party_slot_to_char[slot]].wSp_max =
