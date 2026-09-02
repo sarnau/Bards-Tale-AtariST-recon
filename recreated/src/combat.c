@@ -1039,25 +1039,17 @@ none:
 void award_treasure_and_xp(void)
 
 {
-  byte from_level;
-  byte type_mask;
-  long roll;
-  long xp_each;
-  ushort n;
-  short tries;
-  uint chance;
-  short nAlive;
-  long gold_each;
-  long item_slot;
-  char **pName;
-  short target;
-  ushort xp;
-  ushort slot;
-  short at;
-  BT_ITEM item;
-  ushort nItems;
-  long xp_total;
   long gold_total;
+  long xp_total;
+  ushort nItems;
+  BT_ITEM item;
+  short at;
+  ushort slot;
+  ushort xp;
+  ushort goldRoll;
+  short target;
+  short nAlive;
+  char *pName;
   
   restore_scroll_speed();
   g_trap_type = CHEST_TRAP_NONE;
@@ -1066,30 +1058,28 @@ void award_treasure_and_xp(void)
   }
   load_bpics(BPIC_TREASURE);
   draw_picture_by_name("Treasure!");
-  for (at = 0; at < 7; at++) {
-    *(byte *)((long)vdi_ptsin + at + 0x100) = 0;
+  for (at = 0; at <= 6; at++) {
+    ((char (*)[0x100])vdi_ptsin)[1][at] = 0;
   }
   gold_total = 0;
   xp_total = 0;
   nItems = 0;
-  for (at = 0; at < 0x10; at++) {
+  for (at = 0; at <= 15; at++) {
     if ((g_kill_type[at] != 0) && (g_kill_count[at] != 0)) {
       xp = g_monster_xp[g_kill_type[at]];
-      if (0xf < g_kill_type[at]) {
+      if (16 <= g_kill_type[at]) {
         xp = xp << 8;
       }
-      from_level = g_level_gold_mask[g_dungeon_level];
                     /* long Random(void)   [XBIOS $11] */
-      roll = Random();
-      for (n = 1; n <= g_kill_count[at]; n++) {
+      goldRoll = Random() & (ulong)g_level_gold_mask[g_dungeon_level];
+      for (slot = 1; slot <= g_kill_count[at]; slot++) {
                     /* long Random(void)   [XBIOS $11] */
-        chance = Random();
-        if ((chance & 7) == 0) {
+        if ((Random() & 7) == 0) {
           nItems++;
         }
         xp_total += (short)xp;
         if (g_trap_type == CHEST_TRAP_NONE) {
-          gold_total += (short)((ushort)from_level & (ushort)roll);
+          gold_total += (short)goldRoll;
         }
       }
     }
@@ -1097,77 +1087,70 @@ void award_treasure_and_xp(void)
   clear_requester();
   nAlive = find_last_active_member();
   print_string("Each character receives ");
-  xp_each = xp_total / (long)nAlive;
-  print_number(xp_each,0);
+  xp_total /= (long)nAlive;
+  print_number(xp_total,0);
   print_string(" experience points for valor and battle knowledge, and ");
-  gold_each = gold_total / (long)nAlive;
+  gold_total /= (long)nAlive;
   for (slot = 1; (short)slot < 7; slot++) {
     if ((g_characters[g_party_slot_to_char[(short)slot]].status &
         (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
-      add_experience(slot,xp_each);
-      add_gold(slot,gold_each);
-      if (g_characters[g_party_slot_to_char[(short)slot]].wBattles != 0xffff) {
-        g_characters[g_party_slot_to_char[(short)slot]].wBattles =
-             g_characters[g_party_slot_to_char[(short)slot]].wBattles + 1;
+      add_experience(slot,xp_total);
+      add_gold(slot,gold_total);
+      if (g_characters[g_party_slot_to_char[(short)slot]].wBattles < 0xffff) {
+        g_characters[g_party_slot_to_char[(short)slot]].wBattles++;
       }
     }
   }
-  print_number(gold_each,0);
+  print_number(gold_total,0);
   print_string(" pieces of gold.\n\n");
-  if (g_trap_type == CHEST_TRAP_NONE) {
-    if ((nItems == 0) && (3 < g_dungeon_level)) {
-      nItems = 1;
-    }
-    if (g_level_max_items[g_dungeon_level] < nItems) {
-      nItems = g_level_max_items[g_dungeon_level];
-    }
-    for (; nItems != 0; nItems--) {
-      scroll_delay(5);
-      from_level = g_level_type_base[g_dungeon_level];
-      type_mask = g_level_type_mask[g_dungeon_level];
-                    /* long Random(void)   [XBIOS $11] */
-      roll = Random();
-      item = (ushort)from_level + ((ushort)type_mask & (ushort)roll);
-      if (item == ITEMID_NONE) {
-        item = ITEMID_TORCH;
-      }
-                    /* long Random(void)   [XBIOS $11] */
-      chance = Random();
-      if ((chance & 7) == 7) {
-        item = item | 0x4000;
-      }
-      do {
-        target = pick_random_party_target();
-      } while (target == 0);
-      tries = 1;
-      while (((g_characters[g_party_slot_to_char[target]].status &
-              (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
-             (item_slot = find_item_slot(target,item), (short)item_slot == 0))) {
-        target--;
-        if (target == 0) {
-          target = 6;
-        }
-        if (tries == 6) {
-          return;
-        }
-        tries++;
-      }
-      print_string("\n");
-      pick_party_member(target);
-      print_string(" found a ");
-      if ((item & 0x4000) == ITEMID_NONE) {
-        pName = g_item_name_ptrs + (short)(item & 0xff);
-      }
-      else {
-        pName = g_item_type_name_ptrs + (g_item_type_by_id[(short)(item & 0xff)] & 0xf);
-      }
-      print_string(*pName);
-    }
-    scroll_delay(8);
-  }
-  else {
+  if (g_trap_type != CHEST_TRAP_NONE) {
     scroll_delay(10);
+    return;
   }
+  if ((nItems == 0) && (4 <= g_dungeon_level)) {
+    nItems++;
+  }
+  if (nItems > g_level_max_items[g_dungeon_level]) {
+    nItems = g_level_max_items[g_dungeon_level];
+  }
+  for (; nItems != 0; nItems--) {
+    scroll_delay(5);
+                    /* long Random(void)   [XBIOS $11] */
+    item = (Random() & (ulong)g_level_type_mask[g_dungeon_level]) +
+           (ulong)g_level_type_base[g_dungeon_level];
+    if (item == ITEMID_NONE) {
+      item++;
+    }
+                    /* long Random(void)   [XBIOS $11] */
+    if ((Random() & 7) == 7) {
+      item |= 0x4000;
+    }
+    while ((target = pick_random_party_target()) == 0) {
+    }
+    at = 1;
+    while (((g_characters[g_party_slot_to_char[target]].status &
+            (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0 ||
+           ((find_item_slot(target,item)) == 0))) {
+      if (--target == 0) {
+        target = 6;
+      }
+      if (at == 6) {
+        return;
+      }
+      at++;
+    }
+    print_string("\n");
+    pick_party_member(target);
+    print_string(" found a ");
+    if ((item & 0x4000) != ITEMID_NONE) {
+      pName = g_item_type_name_ptrs[(ushort)(g_item_type_by_id[item & 0xff] & 0xf)];
+    }
+    else {
+      pName = g_item_name_ptrs[(short)(item & 0xff)];
+    }
+    print_string(pName);
+  }
+  scroll_delay(8);
 }
 
 
