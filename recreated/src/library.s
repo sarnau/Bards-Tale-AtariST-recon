@@ -249,10 +249,10 @@ wind_set:
 v_clsvwk:
 	link.w	%a6,#0x0                       | 0002B0A4  link.w A6,0x0
 	moveq.l	#0x65,%d0                     | 0002B0A8  moveq 0x65,D0
-	move.w	%d0,g_group_keys+4:l           | 0002B0AA  move.w D0w,(0x0003c152).l
-	clr.w	g_group_keys+6:l                | 0002B0B0  clr.w (0x0003c154).l
-	clr.w	g_group_keys+10:l               | 0002B0B6  clr.w (0x0003c158).l
-	move.w	0x8(%a6),vdi_handle:l          | 0002B0BC  move.w (0x8,A6),(0x0003c15e).l
+	move.w	%d0,contrl:l                   | 0002B0AA  move.w D0w,(0x0003c152).l
+	clr.w	contrl+2:l                      | 0002B0B0  clr.w (0x0003c154).l
+	clr.w	contrl+6:l                      | 0002B0B6  clr.w (0x0003c158).l
+	move.w	0x8(%a6),contrl+12:l           | 0002B0BC  move.w (0x8,A6),(0x0003c15e).l
 	jsr	vdi:l                             | 0002B0C4  jsr 0x0002b1fe.l
 	unlk	%a6                              | 0002B0CA  unlk A6
 	rts                                   | 0002B0CC  rts
@@ -271,18 +271,18 @@ v_opnvwk:
 	move.l	(%sp)+,%d0                     | 0002B0F0  move.l (SP)+,D0
 	move.l	%d0,vdi_pblock+16:l            | 0002B0F2  move.l D0,(0x00035ad8).l
 	moveq.l	#0x64,%d0                     | 0002B0F8  moveq 0x64,D0
-	move.w	%d0,g_group_keys+4:l           | 0002B0FA  move.w D0w,(0x0003c152).l
-	clr.w	g_group_keys+6:l                | 0002B100  clr.w (0x0003c154).l
+	move.w	%d0,contrl:l                   | 0002B0FA  move.w D0w,(0x0003c152).l
+	clr.w	contrl+2:l                      | 0002B100  clr.w (0x0003c154).l
 	moveq.l	#0xb,%d0                      | 0002B106  moveq 0xb,D0
-	move.w	%d0,g_group_keys+10:l          | 0002B108  move.w D0w,(0x0003c158).l
+	move.w	%d0,contrl+6:l                 | 0002B108  move.w D0w,(0x0003c158).l
 	movea.l	0xc(%a6),%a0                  | 0002B10E  movea.l (0xc,A6),A0
 	move.w	(%a0),%d0                      | 0002B112  move.w (A0),D0w
-	move.w	%d0,vdi_handle:l               | 0002B114  move.w D0w,(0x0003c15e).l
+	move.w	%d0,contrl+12:l                | 0002B114  move.w D0w,(0x0003c15e).l
 	jsr	vdi:l                             | 0002B11A  jsr 0x0002b1fe.l
 	movea.l	0xc(%a6),%a0                  | 0002B120  movea.l (0xc,A6),A0
-	move.w	vdi_handle:l,(%a0)             | 0002B124  move.w (0x0003c15e).l,(A0)
+	move.w	contrl+12:l,(%a0)              | 0002B124  move.w (0x0003c15e).l,(A0)
 	move.l	#vdi_intin,vdi_pblock+4:l      | 0002B12A  move.l #0x37292,(0x00035acc).l
-	move.l	#g_monster_group_count+4,vdi_pblock+12:l| 0002B134  move.l #0x3739a,(0x00035ad4).l
+	move.l	#intout,vdi_pblock+12:l        | 0002B134  move.l #0x3739a,(0x00035ad4).l
 	move.l	#vdi_ptsout,vdi_pblock+16:l    | 0002B13E  move.l #0x39c26,(0x00035ad8).l
 	move.l	#vdi_ptsin,vdi_pblock+8:l      | 0002B148  move.l #0x39b1e,(0x00035ad0).l
 	unlk	%a6                              | 0002B152  unlk A6
@@ -293,13 +293,13 @@ v_opnvwk:
 vq_mouse:
 	link.w	%a6,#0x0                       | 0002B156  link.w A6,0x0
 	moveq.l	#0x7c,%d0                     | 0002B15A  moveq 0x7c,D0
-	move.w	%d0,g_group_keys+4:l           | 0002B15C  move.w D0w,(0x0003c152).l
-	clr.w	g_group_keys+6:l                | 0002B162  clr.w (0x0003c154).l
-	clr.w	g_group_keys+10:l               | 0002B168  clr.w (0x0003c158).l
-	move.w	0x8(%a6),vdi_handle:l          | 0002B16E  move.w (0x8,A6),(0x0003c15e).l
+	move.w	%d0,contrl:l                   | 0002B15C  move.w D0w,(0x0003c152).l
+	clr.w	contrl+2:l                      | 0002B162  clr.w (0x0003c154).l
+	clr.w	contrl+6:l                      | 0002B168  clr.w (0x0003c158).l
+	move.w	0x8(%a6),contrl+12:l           | 0002B16E  move.w (0x8,A6),(0x0003c15e).l
 	jsr	vdi:l                             | 0002B176  jsr 0x0002b1fe.l
 	movea.l	0xa(%a6),%a0                  | 0002B17C  movea.l (0xa,A6),A0
-	move.w	g_monster_group_count+4:l,(%a0)| 0002B180  move.w (0x0003739a).l,(A0)
+	move.w	intout:l,(%a0)                 | 0002B180  move.w (0x0003739a).l,(A0)
 	movea.l	0xe(%a6),%a0                  | 0002B186  movea.l (0xe,A6),A0
 	move.w	vdi_ptsout:l,(%a0)             | 0002B18A  move.w (0x00039c26).l,(A0)
 	movea.l	0x12(%a6),%a0                 | 0002B190  movea.l (0x12,A6),A0
@@ -320,12 +320,12 @@ vro_cpyfm:
 	addq.w	#0x4,%sp                       | 0002B1C0  addq.w #0x4,SP
 	move.l	0xc(%a6),vdi_pblock+8:l        | 0002B1C2  move.l (0xc,A6),(0x00035ad0).l
 	moveq.l	#0x6d,%d0                     | 0002B1CA  moveq 0x6d,D0
-	move.w	%d0,g_group_keys+4:l           | 0002B1CC  move.w D0w,(0x0003c152).l
+	move.w	%d0,contrl:l                   | 0002B1CC  move.w D0w,(0x0003c152).l
 	moveq.l	#0x4,%d0                      | 0002B1D2  moveq 0x4,D0
-	move.w	%d0,g_group_keys+6:l           | 0002B1D4  move.w D0w,(0x0003c154).l
+	move.w	%d0,contrl+2:l                 | 0002B1D4  move.w D0w,(0x0003c154).l
 	moveq.l	#0x1,%d0                      | 0002B1DA  moveq 0x1,D0
-	move.w	%d0,g_group_keys+10:l          | 0002B1DC  move.w D0w,(0x0003c158).l
-	move.w	0x8(%a6),vdi_handle:l          | 0002B1E2  move.w (0x8,A6),(0x0003c15e).l
+	move.w	%d0,contrl+6:l                 | 0002B1DC  move.w D0w,(0x0003c158).l
+	move.w	0x8(%a6),contrl+12:l           | 0002B1E2  move.w (0x8,A6),(0x0003c15e).l
 	jsr	vdi:l                             | 0002B1EA  jsr 0x0002b1fe.l
 	move.l	#vdi_ptsin,vdi_pblock+8:l      | 0002B1F0  move.l #0x39b1e,(0x00035ad0).l
 	unlk	%a6                              | 0002B1FA  unlk A6
@@ -334,7 +334,7 @@ vro_cpyfm:
 	.globl	vdi
 | void vdi(void)
 vdi:
-	move.l	#g_group_keys+4,vdi_pblock:l   | 0002B1FE  move.l #0x3c152,(0x00035ac8).l
+	move.l	#contrl,vdi_pblock:l           | 0002B1FE  move.l #0x3c152,(0x00035ac8).l
 	move.l	#vdi_pblock,%d1                | 0002B208  move.l #0x35ac8,D1
 	move.l	#.Lq0002B20E,%d0               | 0002B20E  move.l #0x73,D0
 	trap	#0x2                             | 0002B214  trap #0x2
@@ -627,13 +627,13 @@ crystal:
 	.globl	vdi_set_src_mfdb
 | void vdi_set_src_mfdb(void * pmfdb)
 vdi_set_src_mfdb:
-	move.l	0x4(%sp),vdi_src_mfdb:l        | 0002B3E2  move.l (0x4,SP),(0x0003c160).l
+	move.l	0x4(%sp),contrl+14:l           | 0002B3E2  move.l (0x4,SP),(0x0003c160).l
 	rts                                   | 0002B3EA  rts
 
 	.globl	vdi_set_dst_mfdb
 | void vdi_set_dst_mfdb(void * pmfdb)
 vdi_set_dst_mfdb:
-	move.l	0x4(%sp),vdi_dst_mfdb:l        | 0002B3EC  move.l (0x4,SP),(0x0003c164).l
+	move.l	0x4(%sp),contrl+18:l           | 0002B3EC  move.l (0x4,SP),(0x0003c164).l
 	rts                                   | 0002B3F4  rts
 
 | The immediates below are set here, after their use, so that GNU as

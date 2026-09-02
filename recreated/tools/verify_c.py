@@ -31,10 +31,21 @@ ALIAS = {"bhs": "bcc", "blo": "bcs", "bhi": "bhi", "movea": "move", "adda": "add
          "suba": "sub", "cmpa": "cmp", "moveq": "moveq"}
 
 
-SHORT_SYMS = {
-    # MWC's linker truncates external symbols to 16 characters, so a name
-    # has to be unique within its first 16.  These are the only ones that
-    # were not: the generator and the measurement both go through here.
+LINK_NAMES = {
+    # The names the linker sees.  Two reasons a name is here.
+    #
+    # One: MWC appends '_' to every C identifier and its ld keeps only the
+    # first 16 characters, so a name has to be unique within fifteen.  These
+    # were not -- g_monster_group_count and g_monster_group_type were both
+    # g_monster_group_ -- and ctrl_cnts additionally collided with a real
+    # symbol in LIBAES's crystal.o.
+    #
+    # Two: the VDI arrays.  LIBVDI's modules reach for contrl/intin/intout/
+    # ptsin/ptsout by those names, and the program's own arrays are the ones
+    # they mean, so ours answer to them.
+    "vdi_intin":                "intin",
+    "vdi_ptsin":                "ptsin",
+    "vdi_ptsout":               "ptsout",
     "chain_prev_handler_a":     "chain_prev_hnd_a",
     "chain_prev_handler_b":     "chain_prev_hnd_b",
     "g_ahead_wall_src_dx":      "g_ahead_wall_dx",
@@ -110,8 +121,8 @@ def addresses():
             except ValueError:
                 continue
             out[p[1]] = a
-            if p[1] in SHORT_SYMS:
-                out[SHORT_SYMS[p[1]]] = a
+            if p[1] in LINK_NAMES:
+                out[LINK_NAMES[p[1]]] = a
     return out
 
 

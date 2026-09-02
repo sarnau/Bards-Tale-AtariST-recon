@@ -24,7 +24,7 @@ void gem_init()
   short i;
   
   appl_init();
-  g_nGem_handle = graf_handle(vdi_ptsout + 0x80,&g_nGem_hchar,&g_nGem_wbox,&g_nGem_hbox);
+  g_nGem_handle = graf_handle(ptsout + 0x80,&g_nGem_hchar,&g_nGem_wbox,&g_nGem_hbox);
   i = 0;
   while (i < 10) {
     g_anVdi_work_in[i++] = 1;

@@ -632,7 +632,7 @@ ushort mask;
             ((g_characters[g_party_slot_to_char[0]].status & 0x8000) == 0)))
         && (((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0) ||
            (g_summon_expired == 0)))
-        && ((((char (*)[0x100])vdi_ptsin)[1][(short)pick] == '\0'
+        && ((((char (*)[0x100])ptsin)[1][(short)pick] == '\0'
          && ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_DEAD) == 0))
         && ((g_characters[g_party_slot_to_char[(short)pick]].status & ST_STONED) == 0))) {
       return pick;
@@ -1012,7 +1012,7 @@ void award_treasure_and_xp()
   load_bpics(BPIC_TREASURE);
   draw_picture_by_name("Treasure!");
   for (at = 0; at <= 6; at++) {
-    ((char (*)[0x100])vdi_ptsin)[1][at] = 0;
+    ((char (*)[0x100])ptsin)[1][at] = 0;
   }
   gold_total = 0;
   xp_total = 0;
@@ -1256,7 +1256,7 @@ LAB_00015c82:
 LAB_00015c88:
     if (slot < 7) {
 LAB_00015c92:
-      ((byte (*)[0x100])vdi_ptsin)[1][slot] = 0;
+      ((byte (*)[0x100])ptsin)[1][slot] = 0;
       clear_requester();
       mask = 0;
       if ((g_characters[g_party_slot_to_char[slot]].status & ST_EMPTY) == 0) {
@@ -1396,12 +1396,12 @@ LAB_00016228:
                   else {
                     if (g_party_action[slot] != ACT_PARTY_ATTACK) {
                       if (g_party_action[slot] == ACT_HIDE) {
-                        ((byte (*)[0x100])vdi_ptsin)[1][slot] = 0;
+                        ((byte (*)[0x100])ptsin)[1][slot] = 0;
                     /* long Random(void)   [XBIOS $11] */
                         if (((find_equipped_item_of_power(slot,6)) != 0) &&
                            (Random() < (ulong)g_characters[g_party_slot_to_char[slot]].wErraticChance))
                         goto LAB_0001644c;
-                        ((byte (*)[0x100])vdi_ptsin)[1][slot] = ACT_ATTACK_FOES;
+                        ((byte (*)[0x100])ptsin)[1][slot] = ACT_ATTACK_FOES;
                         goto LAB_0001644c;
                       }
                       if (g_party_action[slot] != ACT_BARD_SONG) goto LAB_0001644c;

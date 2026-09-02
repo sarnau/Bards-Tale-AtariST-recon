@@ -22,7 +22,7 @@ prototypes with stack arguments would be wrong.
 import re, struct, pathlib, collections, bisect, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gas
-from verify_c import SHORT_SYMS
+from verify_c import LINK_NAMES
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SYM = ROOT.parent / "extracted" / "symbols"
@@ -157,7 +157,42 @@ EXTRA_GLOBALS = [
     (0x2CE36, "g_hp_text", "char[7][5]", 35, ""),
     (0x2CE59, "g_cast_row_text", "char[7][37]", 259, ""),
     (0x2CF5C, "g_cursor_char", "char[2]", 2, ""),
+
+    # The VDI's five parameter arrays.  v_opnvwk fills the parameter block with
+    # all five addresses in a row -- intin 0x37292, ptsin 0x39b1e, intout
+    # 0x3739a, ptsout 0x39c26 -- and vdi() itself stores contrl at 0x3c152
+    # before every trap #2, so the whole set is named by the program.  Three of
+    # them the database already had under vdi_ names; these two it did not.
+    #
+    # contrl subsumes what Ghidra split into four labels.  0x3c152 is four
+    # bytes into g_group_keys, which the game only ever indexes 0..3 (one per
+    # combat group), so that array is byte[4] and contrl begins where it ends.
+    # The rest lines up the way the VDI defines it: contrl[6] is the workstation
+    # handle that v_opnvwk and vq_mouse write (Ghidra's vdi_handle), and
+    # contrl[7] and contrl[9] hold the source and destination MFDB pointers
+    # that vro_cpyfm passes (vdi_src_mfdb, vdi_dst_mfdb).  None of the three is
+    # named anywhere in the C -- only in library.s, which resolves them through
+    # this table -- so folding them in costs nothing and lets LIBVDI's own
+    # modules find the contrl_ they are looking for.
+    (0x3C152, "contrl", "short[12]", 24, ""),
+    # intout sits in unlabelled space; vq_mouse reads intout[0] as the button
+    # status.  Sized to the gap, as the database sizes its neighbours -- the
+    # source surely said 128, and the four spare bytes belong to whatever the
+    # linker put next.
+    (0x3739A, "intout", "short[130]", 260, ""),
 ]
+
+
+# Globals the database split that are really one object, and the sizes that
+# follow.  Applied before EXTRA_GLOBALS so the merged entry has room.
+SUBSUMED = {
+    0x3C15E: "contrl",      # contrl[6],  Ghidra's vdi_handle
+    0x3C160: "contrl",      # contrl[7],  vdi_src_mfdb
+    0x3C164: "contrl",      # contrl[9],  vdi_dst_mfdb
+}
+RESIZED = {
+    0x3C14E: ("byte[4]", 4),   # g_group_keys: one key per combat group
+}
 
 
 def load_globals():
@@ -170,6 +205,9 @@ def load_globals():
         if m:
             out.append((int(m.group(1), 16), m.group(2), m.group(3).strip(),
                         int(m.group(4)), m.group(5)))
+    out = [r for r in out if r[0] not in SUBSUMED]
+    out = [(a, n, RESIZED[a][0], RESIZED[a][1], c) if a in RESIZED else (a, n, t, s, c)
+           for a, n, t, s, c in out]
     have = {a for a, _, _, _, _ in out}
     out += [g for g in EXTRA_GLOBALS if g[0] not in have]
     return sorted(out)
@@ -8239,7 +8277,7 @@ def final_fixups(text):
     return text
 
 
-def shorten_symbols(text):
+def link_names(text):
     """The last word on names, applied to the K&R sources only.
 
     MWC's linker keeps just the first 16 characters of an external symbol, so
@@ -8248,7 +8286,7 @@ def shorten_symbols(text):
     collided that way.  Only knr/ is shortened -- include/bt.h is read back by
     the generator itself, and src/ feeds the gcc build -- and
     verify_c.addresses() answers to both spellings so measuring is unaffected."""
-    for long_, short in sorted(SHORT_SYMS.items(), key=lambda kv: -len(kv[0])):
+    for long_, short in sorted(LINK_NAMES.items(), key=lambda kv: -len(kv[0])):
         text = re.sub(r"\b%s\b" % re.escape(long_), short, text)
     return text
 
@@ -13107,10 +13145,10 @@ def write_knr():
             if n not in SIZE_OF and b in SIZE_OF:
                 SIZE_OF[n] = SIZE_OF[b]
     ARRAYS.update(ARRAY_DECL.findall(head))       # what &name must not be taken of
-    (KNR / "bt.h").write_text(shorten_symbols(head))
+    (KNR / "bt.h").write_text(link_names(head))
     n = 0
     for f in sorted(SRC.glob("*.c")):
-        (KNR / f.name).write_text(shorten_symbols(to_knr(f.read_text())))
+        (KNR / f.name).write_text(link_names(to_knr(f.read_text())))
         n += 1
     print("  %-14s %3d C modules and bt.h, K&R, in %s/" % ("knr", n, KNR.name))
     if SHORT_OF_LOCALS:
