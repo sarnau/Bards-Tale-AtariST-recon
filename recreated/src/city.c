@@ -1669,7 +1669,7 @@ review_cmd_exit:
     }
     if (((short)(menu_row + 0x10c) <= (short)key) && ((short)key <= (short)(menu_row + 0x10e))
        ) {
-      key = ((key - INPUT_ENCOUNTER_ALT) - (menu_row - 2)) + 1;
+      key = ((key - INPUT_MENU_1) - (menu_row - 2)) + 1;
     }
     switch (key) {
   case 'E':
@@ -1698,7 +1698,7 @@ review_cmd_exit:
     }
     print_class_name(g_characters[g_party_slot_to_char[slot]].cls);
     print_string(" spell level ");
-    print_number(nClasses + 1,0);
+    print_number((long)nClasses + 1,0);
     print_string(" will cost thee ");
     print_number((long)(short)(cost = g_spell_level_cost[nClasses + 1]),0);
     print_string(" in gold. ");
@@ -1769,7 +1769,7 @@ review_cmd_exit:
       goto LAB_00023a64;
 LAB_00023f5c:
 
-  set_valid_choices(menu_row,menu_row + nClasses + -1);
+  set_valid_choices(menu_row,nClasses + menu_row + -1);
   g_text_row = 10;
   print_string("~\n     (EXIT)   ");
   set_valid_choices(0xb,0xb);
@@ -1777,7 +1777,7 @@ LAB_00023f5c:
   clear_valid_choices();
   if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_00023a66;
   if (((short)(menu_row + 0x10e) <= (short)key) &&
-     ((short)key <= (short)(menu_row + nClasses + 0x10d))) {
+     ((short)key <= (short)(nClasses + menu_row + 0x10d))) {
     key = (ushort)classKeys[(short)((key - INPUT_MENU_1) - menu_row)];
   }
   nClasses = 0;
