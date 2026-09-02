@@ -752,7 +752,7 @@ BT_ITEM item_id;
 
 short garths_shoppe()
 {
-  BT_INPUT key;
+  short key;
   short party_slot;
   uint value;
   

@@ -754,7 +754,7 @@ long get_item_price(BT_ITEM item_id)
 short garths_shoppe(void)
 
 {
-  BT_INPUT key;
+  short key;
   short party_slot;
   uint value;
   

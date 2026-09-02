@@ -193,7 +193,7 @@ void view_character(ushort party_slot)
 
 {
   uint amount;
-  BT_INPUT key;
+  short key;
   short i;
   
   show_class_picture(g_characters[g_party_slot_to_char[(ushort)party_slot]].cls);

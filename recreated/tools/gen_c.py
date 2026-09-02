@@ -8317,6 +8317,40 @@ no_move:
   } while (retry == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
+    # More of the same seam.  Every one of these is an index the decompiler
+    # made unsigned that the program reads signed, and in every one the uses
+    # already carry a (short) cast that does nothing.
+
+    # prepare_dungeon_view: far and depth index a seven-byte row through a 2D
+    # cast, four times, and the program multiplies with muls.w #7.
+    ("  ushort far;\n  short col;\n  ushort depth;\n  ushort cell;\n",
+     "  short far;\n  short col;\n  short depth;\n  ushort cell;\n"),
+
+    # prompt_member_number: group reaches an address register.
+    ("  BT_INPUT key;\n  ushort group;\n  byte flags;\n  byte top;\n",
+     "  BT_INPUT key;\n  short group;\n  byte flags;\n  byte top;\n"),
+
+    # garths_shoppe and view_character: the party digit again, typed
+    # BT_INPUT, which is an unsigned enum.
+    ("  BT_INPUT key;\n  short party_slot;\n  uint value;\n",
+     "  short key;\n  short party_slot;\n  uint value;\n"),
+    ("  uint amount;\n  BT_INPUT key;\n  short i;\n",
+     "  uint amount;\n  short key;\n  short i;\n"),
+
+    # calc_hit_rating: bonus indexes the hit-dice table, and the hit bonus is
+    # a byte global already, so (byte) on it is two andi.w #255.
+    ("  ushort bonus;\n  ushort rating;\n", "  short bonus;\n  ushort rating;\n"),
+    ("rating += ((byte)g_eff_hit_bonus + 1) + (Random() & 7);",
+     "rating += (g_eff_hit_bonus + 1) + (Random() & 7);"),
+
+    # speed_slider_dialog: row is unsigned where the program has muls.w #6,
+    # and the row product goes through the stack push-add-pop that only a 2D
+    # cast produces -- flattened to (long)(row * 6) + col it comes out in a
+    # register instead.
+    ("  BT_INPUT key;\n  ushort row;\n  short col;\n  short handle;\n",
+     "  BT_INPUT key;\n  short row;\n  short col;\n  short handle;\n"),
+    ('"CPBAD?NUT***LO"[(long)((short)row * 6) + col],',
+     '((char (*)[6])"CPBAD?NUT***LO")[row][col],'),
 
     # More of the same seam.  The index into g_party_slot_to_char is written
     # (short)key - 0x30, and key is an unsigned enum, so the cast on it is a

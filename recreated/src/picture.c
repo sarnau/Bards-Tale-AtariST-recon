@@ -530,7 +530,7 @@ short speed_slider_dialog(void)
   long pattern;
   byte unused [12];
   BT_INPUT key;
-  ushort row;
+  short row;
   short col;
   short handle;
   
@@ -578,7 +578,7 @@ short speed_slider_dialog(void)
       if ((0 <= col) &&
          ((col <= 5 &&
           (key = (BT_INPUT)
-                      "CPBAD?NUT***LO"[(long)((short)row * 6) + col],
+                      ((char (*)[6])"CPBAD?NUT***LO")[row][col],
           key == 0x2a)))) {
         key = INPUT_WIND_MSG;
       }

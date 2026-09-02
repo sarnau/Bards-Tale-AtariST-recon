@@ -781,9 +781,9 @@ byte value;
 
 void prepare_dungeon_view()
 {
-  ushort far;
+  short far;
   short col;
-  ushort depth;
+  short depth;
   ushort cell;
   
   g_view_flag = FALSE;

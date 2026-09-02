@@ -837,13 +837,13 @@ LAB_00014efc:
 short calc_hit_rating(party_slot)
 short party_slot;
 {
-  ushort bonus;
+  short bonus;
   ushort rating;
   
   if (party_slot == 0) {
     rating = g_characters[g_party_slot_to_char[0]].race >> 3;
                     /* long Random(void)   [XBIOS $11] */
-    rating += ((byte)g_eff_hit_bonus + 1) + (Random() & 7);
+    rating += (g_eff_hit_bonus + 1) + (Random() & 7);
   }
   else {
     rating = g_characters[g_party_slot_to_char[party_slot]].wLevel >> 1;
@@ -1464,7 +1464,7 @@ BOOL16 prompt_member_number(a1)
 short a1;
 {
   BT_INPUT key;
-  ushort group;
+  short group;
   byte flags;
   byte top;
   

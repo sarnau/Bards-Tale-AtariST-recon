@@ -780,9 +780,9 @@ void set_maze_cell(short row,short col,byte value)
 void prepare_dungeon_view(void)
 
 {
-  ushort far;
+  short far;
   short col;
-  ushort depth;
+  short depth;
   ushort cell;
   
   g_view_flag = FALSE;
