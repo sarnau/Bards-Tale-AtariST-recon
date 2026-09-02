@@ -1294,58 +1294,45 @@ BOOL16 lookup_spell_by_code()
 short choose_spell_class()
 {
   ushort nMask;
-  ushort nCount;
+  short nCount;
   short nFirstRow;
-  BT_INPUT key;
+  short key;
   char keys [4];
-  char nSorcerer;
   char nConjurer;
   char nMagician;
+  char nSorcerer;
   char nWizard;
   char nLevel;
-  ushort nSpell;
   
   if (!g_bInput_was_mouse) {
     return prompt_spell_code();
   }
   clear_requester();
-  nSorcerer = g_characters
-                [g_party_slot_to_char[g_spell_caster_slot]].
-                pSpell_level[0];
-  nCount = 0;
   nMask = 0;
-  if (nSorcerer != '\0') {
-    nMask = nMask | 1;
+  nCount = 0;
+  if ((nSorcerer = g_characters[g_party_slot_to_char[g_spell_caster_slot]].pSpell_level[0]) != '\0') {
+    nMask |= 1;
     g_magic_class = 0;
-    nCount++;
     nLevel = nSorcerer;
+    nCount++;
   }
-  nConjurer = g_characters
-                [g_party_slot_to_char[g_spell_caster_slot]].
-                pSpell_level[1];
-  if (nConjurer != '\0') {
-    nMask = nMask | 2;
+  if ((nConjurer = g_characters[g_party_slot_to_char[g_spell_caster_slot]].pSpell_level[1]) != '\0') {
+    nMask |= 2;
     g_magic_class = 1;
-    nCount++;
     nLevel = nConjurer;
+    nCount++;
   }
-  nMagician = g_characters
-                [g_party_slot_to_char[g_spell_caster_slot]].
-                pSpell_level[2];
-  if (nMagician != '\0') {
-    nMask = nMask | 4;
+  if ((nMagician = g_characters[g_party_slot_to_char[g_spell_caster_slot]].pSpell_level[2]) != '\0') {
+    nMask |= 4;
     g_magic_class = 2;
-    nCount++;
     nLevel = nMagician;
-  }
-  nWizard = g_characters
-                [g_party_slot_to_char[g_spell_caster_slot]].
-                pSpell_level[3];
-  if (nWizard != '\0') {
-    nMask = nMask | 8;
-    g_magic_class = 3;
     nCount++;
+  }
+  if ((nWizard = g_characters[g_party_slot_to_char[g_spell_caster_slot]].pSpell_level[3]) != '\0') {
+    nMask |= 8;
+    g_magic_class = 3;
     nLevel = nWizard;
+    nCount++;
   }
   if (nCount == 0) {
     print_string("He has no magic powers!!");
@@ -1353,7 +1340,7 @@ short choose_spell_class()
     clear_requester();
   }
   else {
-    if (1 < nCount) {
+    if (nCount > 1) {
       print_string("\n\nWhat type of spell:\n");
       nFirstRow = g_text_row + 1;
       nCount = 0;
@@ -1405,12 +1392,13 @@ short choose_spell_class()
       }
     }
     clear_input_flag();
-    g_spell_index = prompt_cancel_only((g_abSpells_thru_level[(long)(short)(nLevel + -1) + (g_magic_class / 3) * 7]),print_spell_name_padded,(long)g_magic_class,0L);
+    nMask = g_abSpells_thru_level[(g_magic_class / 3) * 7 + (long)(short)(nLevel + -1)];
+    g_spell_index = prompt_cancel_only(nMask,print_spell_name_padded,(long)g_magic_class,0L);
     clear_requester();
-    if (g_spell_index != ~SPELL_C_MAFL) {
-      nSpell = g_spell_index;
-      g_spell_index += g_class_spell_base[g_magic_class] * 22;
-      g_bSpell_level_req = g_spell_menu_level[(long)(short)nSpell + (g_magic_class / 3) * 0x16] + 1;
+    if (g_spell_index != 0xff) {
+      g_bSpell_level_req =
+           g_spell_menu_level[(g_magic_class / 3) * 0x16 + (long)(short)g_spell_index] + 1;
+      g_spell_index = ((char *)g_class_spell_base)[g_magic_class] * 22 + g_spell_index;
       return 1;
     }
   }
