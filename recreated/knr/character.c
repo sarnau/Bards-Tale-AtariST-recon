@@ -1368,40 +1368,44 @@ short choose_spell_class()
          (key < (short)(nCount + nFirstRow + 0x10e))) {
         key = keys[(short)((key - INPUT_MENU_1) - nFirstRow)];
       }
-      if ((key == INPUT_S) && ((nMask & 1) != 0)) {
-        g_magic_class = 0;
-        nLevel = nSorcerer;
-      }
-      else if ((key == 'C') && ((nMask & 2) != 0)) {
-        g_magic_class = 1;
-        nLevel = nConjurer;
-      }
-      else if ((key == 'M') && ((nMask & 4) != 0)) {
-        g_magic_class = 2;
-        nLevel = nMagician;
-      }
-      else {
-        if (key != 0x57) {
-          return 0;
-        }
-        if ((nMask & 8) == 0) {
-          return 0;
-        }
-        g_magic_class = 3;
-        nLevel = nWizard;
-      }
+      if ((key != INPUT_S) || ((nMask & 1) == 0)) goto LAB_00011ef2;
+      g_magic_class = 0;
+      nLevel = nSorcerer;
     }
+LAB_00011eae:
     clear_input_flag();
-    nMask = g_abSpells_thru_level[(g_magic_class / 3) * 7 + (long)(short)(nLevel + -1)];
+    nMask = ((byte (*)[7])g_abSpells_thru_level)[g_magic_class / 3][(short)(nLevel + -1)];
     g_spell_index = prompt_cancel_only(nMask,print_spell_name_padded,(long)g_magic_class,0L);
     clear_requester();
     if (g_spell_index != 0xff) {
       g_bSpell_level_req =
-           g_spell_menu_level[(g_magic_class / 3) * 0x16 + (long)(short)g_spell_index] + 1;
+           ((byte (*)[0x16])g_spell_menu_level)[g_magic_class / 3][(short)g_spell_index] + 1;
       g_spell_index = ((char *)g_class_spell_base)[g_magic_class] * 22 + g_spell_index;
       return 1;
     }
+    goto LAB_00011f8c;
+LAB_00011ef2:
+    if ((key == 'C') && ((nMask & 2) != 0)) {
+      g_magic_class = 1;
+      nLevel = nConjurer;
+      goto LAB_00011eae;
+    }
+    if ((key == 'M') && ((nMask & 4) != 0)) {
+      g_magic_class = 2;
+      nLevel = nMagician;
+      goto LAB_00011eae;
+    }
+    if (key != 0x57) {
+      return 0;
+    }
+    if ((nMask & 8) == 0) {
+      return 0;
+    }
+    g_magic_class = 3;
+    nLevel = nWizard;
+    goto LAB_00011eae;
   }
+LAB_00011f8c:
   return 0;
 }
 
