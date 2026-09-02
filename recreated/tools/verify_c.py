@@ -31,15 +31,87 @@ ALIAS = {"bhs": "bcc", "blo": "bcs", "bhi": "bhi", "movea": "move", "adda": "add
          "suba": "sub", "cmpa": "cmp", "moveq": "moveq"}
 
 
+SHORT_SYMS = {
+    # MWC's linker truncates external symbols to 16 characters, so a name
+    # has to be unique within its first 16.  These are the only ones that
+    # were not: the generator and the measurement both go through here.
+    "chain_prev_handler_a":     "chain_prev_hnd_a",
+    "chain_prev_handler_b":     "chain_prev_hnd_b",
+    "g_ahead_wall_src_dx":      "g_ahead_wall_dx",
+    "clear_requester_body":     "clear_req_body",
+    "ctrl_cnts":                "g_ctrl_cnts",
+    "g_side_wall_src_dx":       "g_side_wall_dx",
+    "g_dungeon_palette":        "g_dungeon_pal",
+    "g_dungeon_palette_ptr":    "g_dungeon_palptr",
+    "g_item_type_name_ptrs":    "g_item_type_ptrs",
+    "g_item_type_name_strings": "g_item_type_strs",
+    "g_monster_group_count":    "g_mgroup_count",
+    "g_monster_group_type":     "g_mgroup_type",
+    "g_score_t0_loop_p0":       "g_sc_t0_loop_p0",
+    "g_score_t0_loop_p1":       "g_sc_t0_loop_p1",
+    "g_score_t0_loop_p2":       "g_sc_t0_loop_p2",
+    "g_score_t0_loop_p3":       "g_sc_t0_loop_p3",
+    "g_score_t0_once_p0":       "g_sc_t0_once_p0",
+    "g_score_t0_once_p1":       "g_sc_t0_once_p1",
+    "g_score_t0_once_p2":       "g_sc_t0_once_p2",
+    "g_score_t0_once_p3":       "g_sc_t0_once_p3",
+    "g_score_t1_loop_p0":       "g_sc_t1_loop_p0",
+    "g_score_t1_loop_p1":       "g_sc_t1_loop_p1",
+    "g_score_t1_loop_p2":       "g_sc_t1_loop_p2",
+    "g_score_t1_loop_p3":       "g_sc_t1_loop_p3",
+    "g_score_t1_once_p0":       "g_sc_t1_once_p0",
+    "g_score_t1_once_p1":       "g_sc_t1_once_p1",
+    "g_score_t1_once_p2":       "g_sc_t1_once_p2",
+    "g_score_t1_once_p3":       "g_sc_t1_once_p3",
+    "g_score_t2_loop_p0":       "g_sc_t2_loop_p0",
+    "g_score_t2_loop_p1":       "g_sc_t2_loop_p1",
+    "g_score_t2_loop_p2":       "g_sc_t2_loop_p2",
+    "g_score_t2_loop_p3":       "g_sc_t2_loop_p3",
+    "g_score_t2_once_p0":       "g_sc_t2_once_p0",
+    "g_score_t2_once_p1":       "g_sc_t2_once_p1",
+    "g_score_t2_once_p2":       "g_sc_t2_once_p2",
+    "g_score_t2_once_p3":       "g_sc_t2_once_p3",
+    "g_score_t3_loop_p0":       "g_sc_t3_loop_p0",
+    "g_score_t3_loop_p1":       "g_sc_t3_loop_p1",
+    "g_score_t3_loop_p2":       "g_sc_t3_loop_p2",
+    "g_score_t3_loop_p3":       "g_sc_t3_loop_p3",
+    "g_score_t3_once_p0":       "g_sc_t3_once_p0",
+    "g_score_t3_once_p1":       "g_sc_t3_once_p1",
+    "g_score_t3_once_p2":       "g_sc_t3_once_p2",
+    "g_score_t3_once_p3":       "g_sc_t3_once_p3",
+    "g_score_t4_loop_p0":       "g_sc_t4_loop_p0",
+    "g_score_t4_loop_p1":       "g_sc_t4_loop_p1",
+    "g_score_t4_loop_p2":       "g_sc_t4_loop_p2",
+    "g_score_t4_loop_p3":       "g_sc_t4_loop_p3",
+    "g_score_t4_once_p0":       "g_sc_t4_once_p0",
+    "g_score_t4_once_p1":       "g_sc_t4_once_p1",
+    "g_score_t4_once_p2":       "g_sc_t4_once_p2",
+    "g_score_t4_once_p3":       "g_sc_t4_once_p3",
+    "g_score_t5_loop_p0":       "g_sc_t5_loop_p0",
+    "g_score_t5_loop_p1":       "g_sc_t5_loop_p1",
+    "g_score_t5_loop_p2":       "g_sc_t5_loop_p2",
+    "g_score_t5_loop_p3":       "g_sc_t5_loop_p3",
+    "g_score_t5_once_p0":       "g_sc_t5_once_p0",
+    "g_score_t5_once_p1":       "g_sc_t5_once_p1",
+    "g_score_t5_once_p2":       "g_sc_t5_once_p2",
+    "g_score_t5_once_p3":       "g_sc_t5_once_p3",
+    "redraw_status_area":       "redraw_status",
+    "redraw_status_area2":      "redraw_status2",
+}
+
+
 def addresses():
     out = {}
     for line in FUNCS.read_text().splitlines():
         p = line.split(None, 2)
         if len(p) >= 2 and len(p[0]) == 8:
             try:
-                out[p[1]] = int(p[0], 16)
+                a = int(p[0], 16)
             except ValueError:
-                pass
+                continue
+            out[p[1]] = a
+            if p[1] in SHORT_SYMS:
+                out[SHORT_SYMS[p[1]]] = a
     return out
 
 

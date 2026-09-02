@@ -272,7 +272,7 @@ LAB_0001fc26:
   do {
     g_monster_special = g_trap_effect[(short)g_trap_type];
     g_caster_slot = 0x80;
-    g_monster_group_type[0] = g_dungeon_level * 0x10 + 0x10;
+    g_mgroup_type[0] = g_dungeon_level * 0x10 + 0x10;
     if ((resolve_hit_check()) == 0) {
       if (g_close_call != 0) {
         g_damage_total = (long)g_damage_total >> 1;
@@ -285,7 +285,7 @@ LAB_0001fc26:
     apply_status_effect(g_current_actor);
   } while ((CHEST_BLADES + 1 <= g_trap_type) &&
           (g_current_actor++, g_current_actor < 7));
-  redraw_status_area();
+  redraw_status();
 LAB_0001fd68:
   g_trap_type = CHEST_TRAP_NONE;
   return 0;

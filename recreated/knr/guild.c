@@ -70,7 +70,7 @@ BOOL16 adventurers_guild_menu()
     g_characters[g_party_slot_to_char[i]].dwEffect_timer = 0;
   }
   clear_input_flag();
-  redraw_status_area();
+  redraw_status();
   show_guild_title();
   if (g_fTamper_detected != FALSE) goto LAB_0001a6b4;
   fhandle = open_file_with_disk_prompt("items",DISK_CHARACTER);

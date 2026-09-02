@@ -153,15 +153,15 @@ void select_city_view_variant()
 
 void set_default_dungeon_palette()
 {
-  g_dungeon_palette[0] = 0x310;
-  g_dungeon_palette[1] = 0x643;
-  g_dungeon_palette[2] = 0x420;
-  g_dungeon_palette[3] = 0x666;
-  g_dungeon_palette[4] = 0x443;
-  g_dungeon_palette[5] = 0x554;
-  g_dungeon_palette[6] = 0x221;
-  g_dungeon_palette[7] = 0x530;
-  g_dungeon_palette[8] = 0x533;
+  g_dungeon_pal[0] = 0x310;
+  g_dungeon_pal[1] = 0x643;
+  g_dungeon_pal[2] = 0x420;
+  g_dungeon_pal[3] = 0x666;
+  g_dungeon_pal[4] = 0x443;
+  g_dungeon_pal[5] = 0x554;
+  g_dungeon_pal[6] = 0x221;
+  g_dungeon_pal[7] = 0x530;
+  g_dungeon_pal[8] = 0x533;
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
   Setcolor(6, g_sky_colour);
 }

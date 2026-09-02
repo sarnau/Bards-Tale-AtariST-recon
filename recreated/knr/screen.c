@@ -343,7 +343,7 @@ void party_needs_sp_restore()
     }
   }
   if (n != 0) {
-    redraw_status_area();
+    redraw_status();
   }
 }
 
@@ -1047,9 +1047,9 @@ short nchars;
 }
 
 
-/* ---- clear_requester_body  0001E44C ---- */
+/* ---- clear_req_body  0001E44C ---- */
 
-void clear_requester_body()
+void clear_req_body()
 {
   long pattern;
   

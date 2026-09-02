@@ -952,7 +952,7 @@ short party_slot;
   unequip_item(item_index,party_slot);
   g_characters[g_party_slot_to_char[party_slot]].pItems[item_index] = 0;
   compact_inventory(party_slot);
-  redraw_status_area();
+  redraw_status();
                   /* Returns the id with the flags masked off.  garth_cmd_sell uses it to raise
                      g_saved_items for that id, which is how a sold item joins the shop's stock.
                       */
@@ -1156,7 +1156,7 @@ short col;
   do {
     clear_requester();
     g_random_target = guarded_gate(29 - row,col);
-    g_monster_group_type[0] = g_statue_monster[g_random_target];
+    g_mgroup_type[0] = g_statue_monster[g_random_target];
     if (((char *)g_gate_facing)[g_random_target] == g_city_facing) break;
     draw_picture_by_name("Guardian");
     print_string("\n\nAttack it.\nLeave it.");
@@ -1179,7 +1179,7 @@ short col;
                        into guardian_passed; losing returns 0xFF. */
     g_group_count = 0;
     g_scripted_fight = 0;
-    g_monster_group_count[0] = 1;
+    g_mgroup_count[0] = 1;
     g_fixed_encounter++;
     if (combat_round() == 0xff) {
       return CITY_PARTY_LOST;
@@ -1408,7 +1408,7 @@ LAB_00023576:
   print_string("\n\nThe priests lay hands on him...\n\n");
   play_chant_sample();
   print_string("...and he is healed!");
-  redraw_status_area();
+  redraw_status();
 LAB_000235a4:
   scroll_delay(4);
   goto LAB_000230c6;
@@ -1795,7 +1795,7 @@ LAB_00024046:
     g_characters[g_party_slot_to_char[slot]].wLevel_base = 1;
     g_characters[g_party_slot_to_char[slot]].dwExperience = 0;
     update_cast_class_label(slot);
-    redraw_status_area();
+    redraw_status();
     clear_requester();
     g_text_row = 5;
     print_string("\n        Done!");
@@ -1887,7 +1887,7 @@ LAB_00024046:
              nClasses + g_characters[g_party_slot_to_char[slot]].wSp_max;
       }
       advance_level(slot);
-      redraw_status_area();
+      redraw_status();
       prompt_continue();
       goto LAB_00023a66;
     }
@@ -2029,7 +2029,7 @@ roscoe_prompt_who:
            g_characters[g_party_slot_to_char[key]].wSp_max;
       clear_requester();
       print_string("\n\nRoscoe re-energizes him.");
-      redraw_status_area();
+      redraw_status();
       scroll_delay(4);
       goto roscoe_prompt_who;
     }

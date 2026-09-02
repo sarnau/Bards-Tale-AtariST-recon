@@ -310,7 +310,7 @@ read: ;
       unequip_item(key,party_slot);
       g_characters[g_party_slot_to_char[(ushort)party_slot]].pItems[(short)key] = 0;
       compact_inventory(party_slot);
-      redraw_status_area();
+      redraw_status();
       goto view_item_cancel;
   case INPUT_MENU_7:
       if ((g_class_item_mask
@@ -576,7 +576,7 @@ ushort item;
    
    Bit 14 of the inventory word is what hides an item's identity, and this is the only
    place it is read.  Set, the player sees "Weapon" or "Ring" from
-   g_item_type_name_ptrs; clear, they see "Mithril Sword".  That completes the word's
+   g_item_type_ptrs; clear, they see "Mithril Sword".  That completes the word's
    layout as it is used across the game:
    
      bit 15  equipped        set by equip_item, cleared by unequip_item
@@ -605,10 +605,10 @@ short width;
   if ((item & 0xff) != 0) {
     if ((item & 0x4000) != 0) {
                     /* Bit 14 set: print the item's *type* name instead of its own --
-                       g_item_type_name_ptrs indexed by g_item_type_by_id masked to four bits, so an
+                       g_item_type_ptrs indexed by g_item_type_by_id masked to four bits, so an
                        unidentified magic sword reads as "Weapon".  This branch does not prepend the
                        '~'. */
-      print_string(g_item_type_name_ptrs[g_item_type_by_id[(short)(item & 0xff)] & 0xf]);
+      print_string(g_item_type_ptrs[g_item_type_by_id[(short)(item & 0xff)] & 0xf]);
     }
     else {
                     /* Bit 14 clear: build the real name in a 40-byte stack buffer, '~' first. */
@@ -940,7 +940,7 @@ ushort from_slot;
       unequip_item(item_index,from_slot);
       g_characters[g_party_slot_to_char[(short)from_slot]].pItems[item_index] = 0;
       compact_inventory(from_slot);
-      redraw_status_area();
+      redraw_status();
     }
     else {
                     /* " has no room for that item!" -- the recipient's eight slots are full. */
@@ -1542,7 +1542,7 @@ char * input_string()
   at = 0;
   do {
     if ((g_input_buffer.pName[at] = wait_for_input()) == INPUT_RETURN) goto done;
-    if (((((((char *)&ctrl_cnts[0x74].bN_intin)[(short)(g_input_buffer.pName[at] + 1)] & 0xb) != 0) ||
+    if (((((((char *)&g_ctrl_cnts[0x74].bN_intin)[(short)(g_input_buffer.pName[at] + 1)] & 0xb) != 0) ||
          (g_input_buffer.pName[at] == ' ')) || (g_input_buffer.pName[at] == '.')) ||
        (g_input_buffer.pName[at] == ',')) {
       if ((14 <= at) || (0x12 <= (ushort)(g_text_col * 6 + (g_text_x + 4)) / 6))
@@ -1871,7 +1871,7 @@ short bard_play_tune_combat()
         start_light();
       }
       else {
-        redraw_status_area2();
+        redraw_status2();
         if (tune == TUNE_TRAVELLER_TUNE) {
           g_eff_song_ac = g_level_song_spell[g_dungeon_level];
           refresh_all_cast_rows();
@@ -2107,7 +2107,7 @@ BT_PANEL panel;
   }
   else if (panel == PANEL_ARMOR) {
     g_nArmor_bonus = 0;
-    redraw_status_area();
+    redraw_status();
   }
 }
 

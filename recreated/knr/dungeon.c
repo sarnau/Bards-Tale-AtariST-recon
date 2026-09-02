@@ -328,12 +328,12 @@ LAB_00026434:
                        slot
                        0's character record. */
                     /* long Random(void)   [XBIOS $11] */
-    if ((g_monster_group_type[0] =
+    if ((g_mgroup_type[0] =
          (g_level_type_mask[g_dungeon_level] & Random()) +
          g_level_type_base[g_dungeon_level]) == 0) {
-      g_monster_group_type[0] = 1;
+      g_mgroup_type[0] = 1;
     }
-    g_monster_group_count[0] = 1;
+    g_mgroup_count[0] = 1;
     clear_requester();
     g_combat_picture = 0;
     show_party_picture();
@@ -348,8 +348,8 @@ LAB_00026434:
       clear_valid_choices();
       if ((key == 0x45) || (key == 0x119)) {
         clear_requester();
-        g_monster_group_type[0] = 0;
-        g_monster_group_count[0] = 0;
+        g_mgroup_type[0] = 0;
+        g_mgroup_count[0] = 0;
         goto LAB_00026434;
       }
       if ((key == 0x46) || ((ushort)(n + 0x10e) == key)) {
@@ -360,9 +360,9 @@ LAB_00026434:
     } while ((key != 0x41) && ((ushort)(n + 0x10d) != key));
     g_characters[g_party_slot_to_char[0]].nHp =
          g_characters[g_party_slot_to_char[0]].nHp_max =
-         roll_monster_hp(g_monster_group_type[0]);
-    roll_attributes_for_race(g_monster_group_type[0]);
-    redraw_status_area();
+         roll_monster_hp(g_mgroup_type[0]);
+    roll_attributes_for_race(g_mgroup_type[0]);
+    redraw_status();
     clear_requester();
     goto LAB_00026434;
   }
@@ -475,7 +475,7 @@ short a2;
 
 /* Install the current tileset's colours.
    
-   Nine of the ten words in g_dpics_palette are copied into g_dungeon_palette, which
+   Nine of the ten words in g_dpics_palette are copied into g_dungeon_pal, which
    vbl_isr uploads to the hardware every frame while g_fVbl_palette_enable is set. The
    tenth goes straight to colour register 6 with Setcolor.
    
@@ -488,10 +488,10 @@ void apply_dungeon_palette()
   register short i;
   
   for (i = 0; i < 9; i++) {
-    g_dungeon_palette[i] = g_dungeon_palette_ptr[i];
+    g_dungeon_pal[i] = g_dungeon_palptr[i];
   }
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  Setcolor(6, g_dungeon_palette_ptr[9]);
+  Setcolor(6, g_dungeon_palptr[9]);
 }
 
 
@@ -1088,7 +1088,7 @@ LAB_000273fa:
         g_cArmor_turns = '\0';
         redraw_panel(PANEL_ARMOR);
         g_nArmor_bonus = 0;
-        redraw_status_area();
+        redraw_status();
       }
     }
     if (((res = find_maze_trigger(0x90,8)) != 0xff) && ((g_bSquare_msg_shown & 2) == 0)) {
@@ -1127,8 +1127,8 @@ LAB_000273fa:
       print_obfuscated_message((byte *)g_maze_data + at);
     }
     if ((res = find_maze_trigger(0xf0,8)) != 0xff) {
-      g_monster_group_type[0] = *((byte *)g_maze_data + (res + 0x410));
-      g_monster_group_count[0] = *((byte *)g_maze_data + (res + 0x411));
+      g_mgroup_type[0] = *((byte *)g_maze_data + (res + 0x410));
+      g_mgroup_count[0] = *((byte *)g_maze_data + (res + 0x411));
       g_group_count = 0;
       g_fixed_encounter = 1;
       if ((combat_round()) == 0xff) {
@@ -1246,7 +1246,7 @@ short damage_party_by_level()
   } while (apply_status_effect(g_current_actor++) != 0xff);
   return 0xff;
 done:
-  redraw_status_area();
+  redraw_status();
   return 0;
 }
 
@@ -1378,7 +1378,7 @@ ushort cell;
    
    g_side_wall_sprite[col * 5 + depth] picks one of eleven bitmaps, or -1 for
    nothing. That index then selects the source MFDB (g_pic_mfdb), the source
-   rectangle (g_side_wall_src, plus g_side_wall_src_dx when it is not a door) and
+   rectangle (g_side_wall_src, plus g_side_wall_dx when it is not a door) and
    the destination rectangle (g_side_wall_dst, plus dst_dx). The eight shorts are
    the VDI pxyarray -- source rectangle first, then destination -- and the blit goes
    into g_view_mfdb, the off-screen view buffer, not the screen.
@@ -1408,7 +1408,7 @@ BOOL16 is_door;
   if ((sprite = g_side_wall_sprite[col][depth]) < 0) {
     return;
   }
-  src_dx = is_door ? 0 : g_side_wall_src_dx[sprite];
+  src_dx = is_door ? 0 : g_side_wall_dx[sprite];
   pDst = pxy;
   pSrc = &g_side_wall_src[sprite].nX1;
   *pDst++ = *pSrc++ + src_dx;
@@ -1437,7 +1437,7 @@ BOOL16 is_door;
    
    g_ahead_wall_sprite[col * 5 + depth] picks one of ten bitmaps in g_pic_mfdb3, or
    -1 for nothing, and the same index selects g_ahead_wall_src (plus
-   g_ahead_wall_src_dx when it is not a door) and g_ahead_wall_dst.
+   g_ahead_wall_dx when it is not a door) and g_ahead_wall_dst.
    
    Columns 4-6 are drawn by mirroring: the column is folded to 6 - col and dst_dx
    becomes 56, half the 112-pixel view window. The eight shorts are the VDI
@@ -1466,7 +1466,7 @@ BOOL16 is_door;
   if ((sprite = g_ahead_wall_sprite[col][depth]) < 0) {
     return;
   }
-  src_dx = is_door ? 0 : g_ahead_wall_src_dx[sprite];
+  src_dx = is_door ? 0 : g_ahead_wall_dx[sprite];
   pDst = pxy;
   pSrc = &g_ahead_wall_src[sprite].nX1;
   *pDst++ = *pSrc++ + src_dx;
@@ -1528,7 +1528,7 @@ void load_dungeon_pics()
   char fname_char;
   
   g_pDpics_base = g_pDpics_data;
-  g_dungeon_palette_ptr = g_anDpics_header;
+  g_dungeon_palptr = g_anDpics_header;
   switch(g_picture_set) {
   case PICSET_SEWERS:
   case PICSET_CATACOMBS:
@@ -1569,7 +1569,7 @@ void load_dungeon_pics()
   dpOffset = 2520;
   for (i = 0; i < 11; i++) {
     bytes = (g_pic_mfdb[i].nFd_wdwidth =
-                  (short)(g_side_wall_src[i].nX2 + g_side_wall_src_dx[i] + 0xf) / 0x10) * 8;
+                  (short)(g_side_wall_src[i].nX2 + g_side_wall_dx[i] + 0xf) / 0x10) * 8;
     g_pic_mfdb[i].nFd_w = bytes << 1;
     g_pic_mfdb[i].nFd_nplanes = 4;
     g_pic_mfdb[i].nFd_stand = 1;
@@ -1600,7 +1600,7 @@ void load_dungeon_pics()
   }
   for (i = 0; i < 10; i++) {
     bytes = (g_pic_mfdb3[i].nFd_wdwidth =
-                  (short)(g_ahead_wall_src[i].nX2 + g_ahead_wall_src_dx[i] + 0xf) / 0x10) * 8;
+                  (short)(g_ahead_wall_src[i].nX2 + g_ahead_wall_dx[i] + 0xf) / 0x10) * 8;
     g_pic_mfdb3[i].nFd_w = bytes << 1;
     g_pic_mfdb3[i].nFd_nplanes = 4;
     g_pic_mfdb3[i].nFd_stand = 1;
@@ -1685,8 +1685,8 @@ short a1;
     } while ((key != INPUT_S) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     print_string("\n\nThat was not a wise move!");
     scroll_delay(8);
-    g_monster_group_type[0] = 0x28;
-    g_monster_group_count[0] = 1;
+    g_mgroup_type[0] = 0x28;
+    g_mgroup_count[0] = 1;
     g_group_count = 0;
     g_fixed_encounter = 1;
     if ((combat_round()) == 0xff) {
@@ -1731,7 +1731,7 @@ LAB_0002841a:
         return 0xff;
       }
     }
-    redraw_status_area();
+    redraw_status();
     clear_requester();
     print_line_delay("\nYou try but are unable to pass through burning ray of light!");
     goto LAB_00028504;
@@ -1766,12 +1766,12 @@ LAB_00028504:
     print_string("\n\nI think you\'re in trouble.");
     scroll_delay(6);
 LAB_000285be:
-    g_monster_group_type[0] = 0x69;
+    g_mgroup_type[0] = 0x69;
     goto LAB_000285d4;
 LAB_000285d4:
     g_group_count = 0;
 LAB_000285da:
-    g_monster_group_count[0] = 1;
+    g_mgroup_count[0] = 1;
     g_fixed_encounter = 1;
     if ((combat_round()) == 0xff) {
       return 0xff;
@@ -1790,7 +1790,7 @@ LAB_000285e8:
                 "This is the High Priest\'s treasure chamber. His pet dragon, Sphynx, peers at you hungrily. \"Sphynx eat now,\" it growls."
                 );
     prompt_continue();
-    g_monster_group_type[0] = 0x59;
+    g_mgroup_type[0] = 0x59;
     goto LAB_000285d4;
   case 0x16:
                     /* code 22 -- the burial chamber of King Aildrek -- the Witch King rises */
@@ -1800,8 +1800,8 @@ LAB_000285e8:
     print_string("Before you lies the ancient burial chamber of King Aildrek, now a creature ");
     print_string("of darkness. \"Now, mortal man, I will drink of your souls,\" he hisses.");
     prompt_continue();
-    g_monster_group_type[0] = 0x6b;
-    g_monster_group_count[0] = 1;
+    g_mgroup_type[0] = 0x6b;
+    g_mgroup_count[0] = 1;
     g_fixed_encounter = 1;
     g_group_count = 0;
     if ((combat_round()) == 0xff) {
@@ -1846,7 +1846,7 @@ LAB_000286f4:
       }
       print_string("\n\nOuch! That hurt!");
       scroll_delay(6);
-      redraw_status_area();
+      redraw_status();
     }
     print_string("\n\nThe sound of grating stone is heard.");
     scroll_delay(6);
@@ -1864,8 +1864,8 @@ LAB_000287a8:
                 "You see the Captain of the Guard standing before you.\n\"Die, scum!\" he screams as he runs insanely toward you."
                 );
     prompt_continue();
-    g_monster_group_type[0] = 0x54;
-    g_monster_group_count[0] = 1;
+    g_mgroup_type[0] = 0x54;
+    g_mgroup_count[0] = 1;
     g_fixed_encounter = 1;
     g_group_count = 0;
     combat_round();
@@ -1878,8 +1878,8 @@ LAB_000287a8:
     print_string("Before you stand six warriors, dressed in bright green robes. \"Intruders!\" ");
     print_string("They scream battle cries as they run toward you with drawn swords.");
     prompt_continue();
-    g_monster_group_type[0] = 0x42;
-    g_monster_group_count[0] = 6;
+    g_mgroup_type[0] = 0x42;
+    g_mgroup_count[0] = 6;
     g_fixed_encounter = 6;
     g_group_count = 0;
     if ((combat_round()) == 0xff) {
@@ -2073,11 +2073,11 @@ LAB_00028af6:
         clear_valid_choices();
         if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
         if ((key == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == key)) {
-          g_monster_group_type[0] = 0x7f;
-          g_monster_group_type[2] = 0x4e;
-          g_monster_group_type[1] = 0x4e;
-          g_monster_group_count[2] = 2;
-          g_monster_group_count[1] = 2;
+          g_mgroup_type[0] = 0x7f;
+          g_mgroup_type[2] = 0x4e;
+          g_mgroup_type[1] = 0x4e;
+          g_mgroup_count[2] = 2;
+          g_mgroup_count[1] = 2;
           g_group_count = 2;
           goto LAB_000285da;
         }
@@ -2164,8 +2164,8 @@ LAB_00028ff2:
         clear_valid_choices();
         if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
       } while ((key != 0x46) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
-      g_monster_group_type[0] = 0x77;
-      g_monster_group_count[0] = 1;
+      g_mgroup_type[0] = 0x77;
+      g_mgroup_count[0] = 1;
       g_fixed_encounter = 1;
       g_group_count = 0;
       if ((combat_round()) == 0xff) {
@@ -2290,13 +2290,13 @@ LAB_00028ff2:
                       (
                       "The man speaks briefly and 6 friends appear. \"Most unfriendly,\" he says. His friends look very angry."
                       );
-            g_monster_group_type[2] = 0x7f;
-            g_monster_group_type[1] = 0x3c;
-            g_monster_group_type[0] = 0x3c;
-            g_monster_group_count[2] = 1;
+            g_mgroup_type[2] = 0x7f;
+            g_mgroup_type[1] = 0x3c;
+            g_mgroup_type[0] = 0x3c;
+            g_mgroup_count[2] = 1;
             g_fixed_encounter = 1;
-            g_monster_group_count[1] = 3;
-            g_monster_group_count[0] = 3;
+            g_mgroup_count[1] = 3;
+            g_mgroup_count[0] = 3;
             g_group_count = 2;
             if ((combat_round()) == 0xff) {
               return 0xff;
@@ -2367,7 +2367,7 @@ LAB_00028ff2:
     } while ((key != 0x4f) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     clear_requester();
     print_and_wait_continue("A Vampire Lord rises from the coffin. He seems rather disturbed.");
-    g_monster_group_type[0] = 0x6e;
+    g_mgroup_type[0] = 0x6e;
     goto LAB_000285d4;
   case 0x30:
                     /* code 48 -- two sleeping dragons.  A bard's song keeps them asleep --
@@ -2379,9 +2379,9 @@ LAB_00028ff2:
     }
     print_string("Two sleeping dragons awaken at your passage. \"Hmm, humans for dinner again,");
     print_and_wait_continue(" Gor,\" says the small one. \"Why don\'t we get any pork up here?\"");
-    g_monster_group_type[1] = 0x65;
-    g_monster_group_type[0] = 0x65;
-    g_monster_group_count[1] = 1;
+    g_mgroup_type[1] = 0x65;
+    g_mgroup_type[0] = 0x65;
+    g_mgroup_count[1] = 1;
     g_group_count = 1;
     goto LAB_000285da;
   case 0x31:
@@ -2490,7 +2490,7 @@ LAB_00028ff2:
         return 0xff;
       }
     }
-    redraw_status_area();
+    redraw_status();
     g_party_row = 6;
     g_party_col = 10;
     goto LAB_00028ff2;
@@ -2501,10 +2501,10 @@ LAB_00028ff2:
               (
               "This is Mangar\'s treasure trove. Two dragons are here, and they\'re very hungry. I think you\'re in some real trouble."
               );
-    g_monster_group_type[1] = 0x75;
-    g_monster_group_type[0] = 0x75;
+    g_mgroup_type[1] = 0x75;
+    g_mgroup_type[0] = 0x75;
     g_group_count = 1;
-    g_monster_group_count[1] = 1;
+    g_mgroup_count[1] = 1;
     goto LAB_000285da;
   case 0x38:
                     /* code 56 -- magic mouth -- "Death to those who would attack the mighty one!"
@@ -2538,7 +2538,7 @@ LAB_00028ff2:
     if ((apply_status_effect(g_current_actor)) == 0xff) {
       return 0xff;
     }
-    redraw_status_area();
+    redraw_status();
     g_scripted_fight = 1;
     if ((combat_round()) == 0xff) {
       return 0xff;
@@ -2559,13 +2559,13 @@ LAB_00028ff2:
               "With a wave of his hand a few of his close friends drop by. They don\'t look like a fun group."
               );
     clear_requester();
-    g_monster_group_type[0] = 0x7e;
-    g_monster_group_type[1] = 0x6e;
-    g_monster_group_type[2] = 0x76;
+    g_mgroup_type[0] = 0x7e;
+    g_mgroup_type[1] = 0x6e;
+    g_mgroup_type[2] = 0x76;
     g_group_count = 2;
-    g_monster_group_count[0] = 2;
-    g_monster_group_count[1] = 3;
-    g_monster_group_count[2] = 1;
+    g_mgroup_count[0] = 2;
+    g_mgroup_count[1] = 3;
+    g_mgroup_count[2] = 1;
     g_fixed_encounter = 1;
     if ((combat_round()) == 0xff) {
       return 0xff;
@@ -2621,8 +2621,8 @@ short eye_statue_teleport()
       break;
     }
   }
-  g_monster_group_type[0] = 0x71;
-  g_fixed_encounter = g_monster_group_count[0] = 1;
+  g_mgroup_type[0] = 0x71;
+  g_fixed_encounter = g_mgroup_count[0] = 1;
   g_group_count = 0;
   if ((combat_round()) == 0xff) {
     return 0xff;
@@ -2652,8 +2652,8 @@ short robed_men_encounter()
             "The legions of Baron Harkyn stand before you, recognizing you as intruders, \"Death to them!\" they scream."
             );
   for (i = 0; i < 4; i++) {
-    g_monster_group_type[i] = 0x42;
-    g_monster_group_count[i] = 99;
+    g_mgroup_type[i] = 0x42;
+    g_mgroup_count[i] = 99;
   }
   g_fixed_encounter = 1;
   g_group_count = 3;
@@ -2723,7 +2723,7 @@ short trap_triggered()
   do {
     g_caster_slot = 0x80;
     g_damage_total = (long)damage;
-    g_monster_group_type[0] = g_dungeon_level * '\020' + 1;
+    g_mgroup_type[0] = g_dungeon_level * '\020' + 1;
     g_monster_special = MATK_NONE;
     if ((short)(resolve_hit_check()) != 0) {
       g_damage_total = 0;
@@ -2737,7 +2737,7 @@ short trap_triggered()
     if (g_trap_is_area[(short)g_trap_type] == 0) break;
     g_current_actor++;
   } while (g_current_actor < 7);
-  redraw_status_area();
+  redraw_status();
   clear_requester();
   return 0;
 }

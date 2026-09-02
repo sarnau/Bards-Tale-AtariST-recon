@@ -51,7 +51,7 @@ BT_BPIC2 pic;
    blitted row by row to the view window, fourteen longs at a time, source advancing
    56 bytes and destination 160.
    
-   g_dungeon_palette is zeroed before the blit and filled from the file afterwards, so
+   g_dungeon_pal is zeroed before the blit and filled from the file afterwards, so
    the picture appears on a black screen and the colours arrive a frame later -- the
    VBL handler uploads them. The tenth word goes to register 6 through g_sky_colour,
    the same register apply_time_of_day_color drives outdoors.
@@ -75,7 +75,7 @@ short handle;
   draw_icon_row();
   i = 0;
   while (i < 9) {
-    g_dungeon_palette[i++] = 0;
+    g_dungeon_pal[i++] = 0;
   }
   mouse_visibility(FALSE);
   for (i = 0; i < 88; i++) {
@@ -96,15 +96,15 @@ short handle;
     pDst += 0x1a;
   }
   mouse_visibility(TRUE);
-  g_dungeon_palette[0] = colors[0];
-  g_dungeon_palette[1] = colors[1];
-  g_dungeon_palette[2] = colors[2];
-  g_dungeon_palette[3] = colors[3];
-  g_dungeon_palette[4] = colors[4];
-  g_dungeon_palette[5] = colors[5];
-  g_dungeon_palette[6] = colors[6];
-  g_dungeon_palette[7] = colors[7];
-  g_dungeon_palette[8] = colors[8];
+  g_dungeon_pal[0] = colors[0];
+  g_dungeon_pal[1] = colors[1];
+  g_dungeon_pal[2] = colors[2];
+  g_dungeon_pal[3] = colors[3];
+  g_dungeon_pal[4] = colors[4];
+  g_dungeon_pal[5] = colors[5];
+  g_dungeon_pal[6] = colors[6];
+  g_dungeon_pal[7] = colors[7];
+  g_dungeon_pal[8] = colors[8];
   g_sky_colour = colors[9];
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
   Setcolor(6, g_sky_colour);
@@ -288,7 +288,7 @@ short a1;
   g_fList_window = TRUE;
   do {
     mouse_visibility(FALSE);
-    clear_requester_body();
+    clear_req_body();
     wind_set(g_gem_window, WF_VSLIDE,
              (short)((long)g_list_sel * 1000 / ((long)count - 0xb)));
     wind_set(g_gem_window, WF_VSLSIZE, (1000 / count) * 0xb);

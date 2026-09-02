@@ -22,6 +22,7 @@ prototypes with stack arguments would be wrong.
 import re, struct, pathlib, collections, bisect, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gas
+from verify_c import SHORT_SYMS
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SYM = ROOT.parent / "extracted" / "symbols"
@@ -8238,6 +8239,20 @@ def final_fixups(text):
     return text
 
 
+def shorten_symbols(text):
+    """The last word on names, applied to the K&R sources only.
+
+    MWC's linker keeps just the first 16 characters of an external symbol, so
+    two names that agree that far are one symbol to it: g_monster_group_count
+    and g_monster_group_type both truncate to g_monster_group_.  Sixty of ours
+    collided that way.  Only knr/ is shortened -- include/bt.h is read back by
+    the generator itself, and src/ feeds the gcc build -- and
+    verify_c.addresses() answers to both spellings so measuring is unaffected."""
+    for long_, short in sorted(SHORT_SYMS.items(), key=lambda kv: -len(kv[0])):
+        text = re.sub(r"\b%s\b" % re.escape(long_), short, text)
+    return text
+
+
 def check_final_used():
     dead = [old for old, _ in FINAL if old not in FINAL_SEEN]
     assert not dead, "%d final fixups never matched:\n%s" % (
@@ -13092,10 +13107,10 @@ def write_knr():
             if n not in SIZE_OF and b in SIZE_OF:
                 SIZE_OF[n] = SIZE_OF[b]
     ARRAYS.update(ARRAY_DECL.findall(head))       # what &name must not be taken of
-    (KNR / "bt.h").write_text(head)
+    (KNR / "bt.h").write_text(shorten_symbols(head))
     n = 0
     for f in sorted(SRC.glob("*.c")):
-        (KNR / f.name).write_text(to_knr(f.read_text()))
+        (KNR / f.name).write_text(shorten_symbols(to_knr(f.read_text())))
         n += 1
     print("  %-14s %3d C modules and bt.h, K&R, in %s/" % ("knr", n, KNR.name))
     if SHORT_OF_LOCALS:

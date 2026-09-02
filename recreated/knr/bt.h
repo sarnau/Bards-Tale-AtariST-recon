@@ -1604,54 +1604,54 @@ extern byte g_saved_imra;
 extern byte g_saved_iera;
 extern byte g_saved_ierb;
 extern short g_frame_tick;
-extern byte g_score_t0_once_p0[41];
-extern byte g_score_t0_loop_p0[136];
-extern byte g_score_t0_once_p1[38];
-extern byte g_score_t0_loop_p1[177];
-extern byte g_score_t0_once_p2[35];
-extern byte g_score_t0_loop_p2[147];
-extern byte g_score_t0_once_p3[22];
-extern byte g_score_t0_loop_p3[119];
-extern byte g_score_t3_once_p0[33];
-extern byte g_score_t3_loop_p0[138];
-extern byte g_score_t3_once_p1[31];
-extern byte g_score_t3_loop_p1[128];
-extern byte g_score_t3_once_p2[26];
-extern byte g_score_t3_loop_p2[120];
-extern byte g_score_t3_once_p3[26];
-extern byte g_score_t3_loop_p3[117];
-extern byte g_score_t1_once_p0[23];
-extern byte g_score_t1_loop_p0[88];
-extern byte g_score_t1_once_p1[21];
-extern byte g_score_t1_loop_p1[72];
-extern byte g_score_t1_once_p2[18];
-extern byte g_score_t1_loop_p2[68];
-extern byte g_score_t1_once_p3[11];
-extern byte g_score_t1_loop_p3[59];
-extern byte g_score_t2_once_p0[24];
-extern byte g_score_t2_loop_p0[105];
-extern byte g_score_t2_once_p1[17];
-extern byte g_score_t2_loop_p1[90];
-extern byte g_score_t2_once_p2[24];
-extern byte g_score_t2_loop_p2[94];
-extern byte g_score_t2_once_p3[15];
-extern byte g_score_t2_loop_p3[92];
-extern byte g_score_t4_once_p0[13];
-extern byte g_score_t4_loop_p0[134];
-extern byte g_score_t4_once_p1[14];
-extern byte g_score_t4_loop_p1[94];
-extern byte g_score_t4_once_p2[20];
-extern byte g_score_t4_loop_p2[79];
-extern byte g_score_t4_once_p3[10];
-extern byte g_score_t4_loop_p3[71];
-extern byte g_score_t5_once_p0[29];
-extern byte g_score_t5_loop_p0[273];
-extern byte g_score_t5_once_p1[33];
-extern byte g_score_t5_loop_p1[240];
-extern byte g_score_t5_once_p2[11];
-extern byte g_score_t5_loop_p2[113];
-extern byte g_score_t5_once_p3[31];
-extern byte g_score_t5_loop_p3[227];
+extern byte g_sc_t0_once_p0[41];
+extern byte g_sc_t0_loop_p0[136];
+extern byte g_sc_t0_once_p1[38];
+extern byte g_sc_t0_loop_p1[177];
+extern byte g_sc_t0_once_p2[35];
+extern byte g_sc_t0_loop_p2[147];
+extern byte g_sc_t0_once_p3[22];
+extern byte g_sc_t0_loop_p3[119];
+extern byte g_sc_t3_once_p0[33];
+extern byte g_sc_t3_loop_p0[138];
+extern byte g_sc_t3_once_p1[31];
+extern byte g_sc_t3_loop_p1[128];
+extern byte g_sc_t3_once_p2[26];
+extern byte g_sc_t3_loop_p2[120];
+extern byte g_sc_t3_once_p3[26];
+extern byte g_sc_t3_loop_p3[117];
+extern byte g_sc_t1_once_p0[23];
+extern byte g_sc_t1_loop_p0[88];
+extern byte g_sc_t1_once_p1[21];
+extern byte g_sc_t1_loop_p1[72];
+extern byte g_sc_t1_once_p2[18];
+extern byte g_sc_t1_loop_p2[68];
+extern byte g_sc_t1_once_p3[11];
+extern byte g_sc_t1_loop_p3[59];
+extern byte g_sc_t2_once_p0[24];
+extern byte g_sc_t2_loop_p0[105];
+extern byte g_sc_t2_once_p1[17];
+extern byte g_sc_t2_loop_p1[90];
+extern byte g_sc_t2_once_p2[24];
+extern byte g_sc_t2_loop_p2[94];
+extern byte g_sc_t2_once_p3[15];
+extern byte g_sc_t2_loop_p3[92];
+extern byte g_sc_t4_once_p0[13];
+extern byte g_sc_t4_loop_p0[134];
+extern byte g_sc_t4_once_p1[14];
+extern byte g_sc_t4_loop_p1[94];
+extern byte g_sc_t4_once_p2[20];
+extern byte g_sc_t4_loop_p2[79];
+extern byte g_sc_t4_once_p3[10];
+extern byte g_sc_t4_loop_p3[71];
+extern byte g_sc_t5_once_p0[29];
+extern byte g_sc_t5_loop_p0[273];
+extern byte g_sc_t5_once_p1[33];
+extern byte g_sc_t5_loop_p1[240];
+extern byte g_sc_t5_once_p2[11];
+extern byte g_sc_t5_loop_p2[113];
+extern byte g_sc_t5_once_p3[31];
+extern byte g_sc_t5_loop_p3[227];
 extern byte *g_score_ptrs[6][2][4];
 extern byte *g_pDigi_pos;
 extern char *g_pDigi_saved_ssp;
@@ -1770,7 +1770,7 @@ extern char g_hp_text[7][5];
 extern char g_cast_row_text[7][37];
 extern char g_cursor_char[2];
 extern char *g_item_name_ptrs[128];
-extern char *g_item_type_name_ptrs[11];
+extern char *g_item_type_ptrs[11];
 extern char *g_class_name_ptrs[10];
 extern byte g_class_item_mask[138];
 extern byte g_level_bonus[128];
@@ -1832,7 +1832,7 @@ extern byte g_abSpells_thru_level[14];
 extern short g_temple_price[8];
 extern short g_temple_rate;
 extern char g_item_name_strings;
-extern char g_item_type_name_strings[73];
+extern char g_item_type_strs[73];
 extern char g_class_name_strings[73];
 extern char g_spell_name_strings;
 extern BOOL16 g_view_flag;
@@ -1843,7 +1843,7 @@ extern char *g_detect_frames[4];
 extern char *g_compass_frames[4];
 extern char *g_armor_frames[1];
 extern PANEL_DESC g_panel_desc[5];
-extern short g_dungeon_palette[9];
+extern short g_dungeon_pal[9];
 extern short g_split_palette[9];
 extern short g_raster_palette[10];
 extern char g_raster_table[6];
@@ -1925,11 +1925,11 @@ extern short g_feature_dst_dy[6];
 extern short g_side_wall_sprite[4][5];
 extern VDI_RECT g_side_wall_dst[11];
 extern VDI_RECT g_side_wall_src[11];
-extern short g_side_wall_src_dx[11];
+extern short g_side_wall_dx[11];
 extern short g_ahead_wall_sprite[4][5];
 extern VDI_RECT g_ahead_wall_dst[10];
 extern VDI_RECT g_ahead_wall_src[10];
-extern short g_ahead_wall_src_dx[10];
+extern short g_ahead_wall_dx[10];
 extern BT_MONSTER_ATTACK g_floor_trap_effect[8];
 extern byte g_trap_is_area[8];
 extern byte g_trap_damage_dice[8];
@@ -1945,7 +1945,7 @@ extern short g_tune_instr0[6];
 extern short g_tune_instr1[6];
 extern short g_tune_instr2[6];
 extern BOOL16 g_snd_driver_on;
-extern AES_CTRL_CNT ctrl_cnts[120];
+extern AES_CTRL_CNT g_ctrl_cnts[120];
 extern long g_bss_size;
 extern BT_DIRENT g_input_buffer;
 extern long g_last_poison_tick;
@@ -1971,7 +1971,7 @@ extern SCENE_ROW g_scene_buf[88];
 extern short vdi_intin[128];
 extern short g_nMouse_y;
 extern short g_font_max_width;
-extern byte g_monster_group_count[4];
+extern byte g_mgroup_count[4];
 extern short g_anVibrato_depth_default[4];
 extern char *g_pHeap_base;
 extern BT_CHARACTER g_characters[7];
@@ -2002,7 +2002,7 @@ extern char *g_screen_base;
 extern byte *g_pDpics_base;
 extern BT_COMBAT_ACTION g_party_action[7];
 extern byte g_slot_weapon_bonus[7];
-extern byte g_monster_group_type[8];
+extern byte g_mgroup_type[8];
 extern char *g_pView_buf;
 extern MFORM g_mform_arrow_up;
 extern MFORM g_mform_arrow_down;
@@ -2064,7 +2064,7 @@ extern short g_nFont_height_m1;
 extern byte g_monster_hit_bonus[4];
 extern MFDB g_pic_mfdb3[10];
 extern short g_desk_w;
-extern short *g_dungeon_palette_ptr;
+extern short *g_dungeon_palptr;
 extern short g_desk_x;
 extern short g_nGem_hchar;
 extern short g_desk_y;
@@ -2182,8 +2182,8 @@ void spell_boost_character();        /* 000177E8 */
 void start_levitation();             /* 00017860 */
 void spell_weapon_enchant();         /* 000178E4 */
 void start_compass();                /* 00017916 */
-void redraw_status_area();           /* 000179A2 */
-short redraw_status_area2();         /* 000179B0 */
+void redraw_status();           /* 000179A2 */
+short redraw_status2();         /* 000179B0 */
 short refresh_after_message();       /* 000179CC */
 short dispatch_spell();              /* 000179E0 */
 short party_wiped_out();             /* 00017A30 */
@@ -2302,7 +2302,7 @@ void wrap_text();              /* 0001DFCA */
 void newline();                      /* 0001E256 */
 void clear_requester();              /* 0001E28C */
 void clear_text_run();       /* 0001E356 */
-void clear_requester_body();         /* 0001E44C */
+void clear_req_body();         /* 0001E44C */
 void reorder_party_by_status();      /* 0001E516 */
 void move_status_to_back(); /* 0001E54E */
 void load_bpics();           /* 0001E67E */
@@ -2343,8 +2343,8 @@ void supexec_install_interrupts();   /* 0002035E */
 void supexec_restore_interrupts();   /* 00020370 */
 void restore_interrupts();           /* 00020382 */
 void install_interrupts();           /* 000203CA */
-void chain_prev_handler_a();         /* 00020482 */
-void chain_prev_handler_b();         /* 0002048C */
+void chain_prev_hnd_a();         /* 00020482 */
+void chain_prev_hnd_b();         /* 0002048C */
 void mfp_timerb_isr();               /* 00020496 */
 void vbl_isr();                      /* 0002052C */
 void load_font();                    /* 000214BE */
