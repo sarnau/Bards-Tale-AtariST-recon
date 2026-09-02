@@ -22,7 +22,26 @@ AS, LD, NM, OC = "m68k-elf-as", "m68k-elf-ld", "m68k-elf-nm", "m68k-elf-objcopy"
 REGIONS = {"start.s":   (0x10000, 0x10054),
            "isr.s":     (0x2015A, 0x214BE),
            "digi.s":    (0x2A950, 0x2AD30),
-           "library.s": (0x2AD30, 0x2B3F6)}
+           # One range, two files: gen_c.py splits the library by who owns each
+           # routine, and the two owners interleave -- strcmp and _cleanup sit
+           # among the trap stubs, crystal among the long math.  Put the
+           # routines back in address order and the range is whole again, which
+           # is the point of checking it here rather than routine by routine.
+           "library.s + libarchive.s": (0x2AD30, 0x2B3F6)}
+
+
+def source(mod):
+    """The module as one assembly file, however many files hold its routines."""
+    names = mod.split(" + ")
+    if len(names) == 1:
+        return '\t.include "%s"\n' % (ROOT / "src" / names[0])
+    blocks = []
+    for name in names:
+        text = (ROOT / "src" / name).read_text()
+        for part in re.split(r"^(?=\t\.globl\t)", text, flags=re.M)[1:]:
+            at = int(re.search(r"\|\s+([0-9A-F]{8})\s", part).group(1), 16)
+            blocks.append((at, part))
+    return "".join(part for _, part in sorted(blocks))
 
 
 def main():
@@ -41,7 +60,7 @@ def main():
             pad = lo & 3
             (d / "w.s").write_text(
                 "\t.text\n" + ("\t.byte\t%s\n" % ",".join(["0"] * pad) if pad else "")
-                + '\t.include "%s"\n' % (ROOT / "src" / mod))
+                + source(mod))
             if subprocess.call([AS, "-m68000", "-o", str(d / "a.o"),
                                 str(d / "w.s")]):
                 print("  %s: assembler error" % mod)

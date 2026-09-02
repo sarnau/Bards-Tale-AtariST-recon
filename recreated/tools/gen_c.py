@@ -104,6 +104,49 @@ MODULES = [
 OWNS_ITS_DATA = {"start.s", "isr.s", "digi.s", "library.s"}
 
 
+# The routines in the library range that the shipped archives supply, and the
+# member each one comes from.  Every one of them was checked against the
+# program byte for byte -- masking the fields the archive leaves as a bare
+# addend and the program carries relocated -- and every one is the same
+# instructions.  So these are not ours to translate when the time comes to
+# assemble for Mark Williams: the linker pulls the member and gets exactly
+# what is in the program.  They are written to src/libarchive.s, apart from
+# the ones we do have to supply, so the two files answer the question of who
+# owns what by looking at them.
+#
+# strcmp is the one that looked like a library routine and is not.  LIBC's
+# strcmp links a frame and saves four registers; the program's is a
+# twenty-four byte leaf that walks both strings in a2/a1 and falls out of the
+# loop into ext.w/ext.l.  The game brought its own, which shadows the
+# archive's, so it stays on our side -- and it has to, or the linker quietly
+# supplies the wrong one.
+FROM_ARCHIVE = {
+    "crys_if":     "LIBAES(header.o)",
+    "appl_init":   "LIBAES(header.o)",
+    "appl_exit":   "LIBAES(header.o)",
+    "evnt_multi":  "LIBAES(evmulti.o)",
+    "graf_handle": "LIBAES(grhandl.o)",
+    "graf_mouse":  "LIBAES(grmouse.o)",
+    "wind_close":  "LIBAES(wnclose.o)",
+    "wind_create": "LIBAES(wncreat.o)",
+    "wind_delete": "LIBAES(wndelet.o)",
+    "wind_get":    "LIBAES(wnget.o)",
+    "wind_open":   "LIBAES(wnopen.o)",
+    "wind_set":    "LIBAES(wnset.o)",
+    "v_clsvwk":    "LIBVDI(vclsvwk.o)",
+    "v_opnvwk":    "LIBVDI(vopnvwk.o)",
+    "vq_mouse":    "LIBVDI(vqmouse.o)",
+    "vro_cpyfm":   "LIBVDI(vrocpyfm.o)",
+    "vdi":         "LIBVDI(vdi.o)",
+    "exit":        "LIBC(exit.o)",
+    "_exit":       "LIBC(_exit.o)",
+    "gemdos":      "LIBC(gemdos.o)",
+    "bios":        "LIBC(bios.o)",
+    "xbios":       "LIBC(xbios.o)",
+    "crystal":     "LIBC(crystal.o)",
+}
+
+
 def text_end():
     """Where the text segment stops, and so where the last module does."""
     return TEXT_BASE + struct.unpack_from(">I", PRG.read_bytes(), 2)[0]
@@ -11774,7 +11817,8 @@ def keep_long_move(text, addr, forced):
     return m.group(1) + name + m.group(3)
 
 
-def asm_module(items, title, note, funcs, gl, start=None, stop=None):
+def asm_module(items, title, note, funcs, gl, start=None, stop=None,
+               owners=None):
     """Emit the hand-written routines as assembly rather than guessing at C.
 
     Their arguments arrive in registers and several of them end in rte, so a C
@@ -11891,6 +11935,8 @@ def asm_module(items, title, note, funcs, gl, start=None, stop=None):
         out.append("\t.globl\t%s" % name)
         for note in ASM_NOTES.get(name, ()):
             out.append("| %s" % note if note else "|")
+        if owners and name in owners:
+            out.append("| from %s" % owners[name])
         out.append("| %s" % sig)
         out.append("%s:" % name)
         for i, (a, ins) in enumerate(lines):
@@ -12125,11 +12171,34 @@ def main():
         if not items:
             continue
         if name.endswith(".s"):
-            (SRC / name).write_text(asm_module(items, note,
-                "Written in assembly in the original: the arguments arrive in "
-                "registers and\n| several of these end in rte.  The library is here "
-                "because the program cannot\n| run without it, not because it was "
-                "reconstructed: these are its own instructions.", funcs, gl,
+            asm_note = ("Written in assembly in the original: the arguments arrive "
+                        "in registers and\n| several of these end in rte.  The library "
+                        "is here because the program cannot\n| run without it, not "
+                        "because it was reconstructed: these are its own instructions.")
+            if name == "library.s":
+                # Two files, one range.  The routines tile it back to back with
+                # nothing between them, so splitting them by owner costs no
+                # bytes -- verify_region.py reads both and puts them back in
+                # address order to check the range whole.
+                ours = [it for it in items if it[1] not in FROM_ARCHIVE]
+                theirs = [it for it in items if it[1] in FROM_ARCHIVE]
+                (SRC / "library.s").write_text(asm_module(
+                    ours, "the routines the archives do not supply: the game's own "
+                    "strcmp and\n| Line-A calls, the long math, the MFDB setters",
+                    asm_note, funcs, gl))
+                (SRC / "libarchive.s").write_text(asm_module(
+                    theirs, "what LIBC, LIBVDI and LIBAES supply: the AES and VDI "
+                    "bindings, the trap\n| stubs, exit",
+                    "These are the archives' own instructions, byte for byte -- each "
+                    "one was\n| checked against the member named beside it.  They are "
+                    "here to be compared\n| with the program, not to be assembled for "
+                    "Mark Williams: that link pulls\n| them from the archives and gets "
+                    "the same bytes.", funcs, gl,
+                    owners=FROM_ARCHIVE))
+                counts["library.s"] = len(ours)
+                counts["libarchive.s"] = len(theirs)
+                continue
+            (SRC / name).write_text(asm_module(items, note, asm_note, funcs, gl,
                 start=module_start.get(name) if name in OWNS_ITS_DATA else None,
                 stop=module_end.get(name) if name in OWNS_ITS_DATA else None))
         else:
