@@ -435,21 +435,19 @@ void prompt_exit(void)
 BT_CITY_ACTION tavern(short row,short col)
 
 {
-  char *pcMsg;
-  ushort first_row;
-  BT_INPUT key;
-  /* menu_row is the original's scratch slot: the menu's text row while
-     the drink is chosen, and then the party member who is buying. */
-  ushort menu_row;
-  ushort last_row;
+  short key;
   short slot;
-  short drink;
   short nDrinks;
+  short drink;
+  /* menu_row is the original's scratch slot: the menu's text row while
+     the drink is chosen, then the first drink's row. */
+  short menu_row;
   uint amount;
   
+  row = 29 - row;
 LAB_00021ee6:
   load_bpics(BPIC_TAVERN);
-  get_tavern_name(29 - row);
+  get_tavern_name(row);
 LAB_00021efe:
   do {
     do {
@@ -473,53 +471,56 @@ LAB_00021efe:
               goto LAB_00021ee6;
             }
           }
-          if ((key == 0x4f) || ((BT_INPUT)(menu_row + INPUT_ENCOUNTER_ALT) == key)) {
+          if ((key != 0x4f) && ((short)(menu_row + INPUT_ENCOUNTER_ALT) != key)) {
+            if ((key == INPUT_T) || ((short)(menu_row + INPUT_MENU_1) == key)) break;
+            if ((key == 0x45) || (key == INPUT_MENU_12)) {
+              return CITY_STAY;
+            }
+            goto LAB_00021efe;
+          }
+          {
             clear_requester();
             print_string("Who will drink?");
-            menu_row = prompt_cancel();
-            if ((menu_row != 0) &&
-               ((g_characters[g_party_slot_to_char[(short)menu_row]].status &
+            if (((slot = prompt_cancel()) != 0) &&
+               ((g_characters[g_party_slot_to_char[slot]].status &
                 (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0)) {
               clear_requester();
               print_string("Seat thyself, ");
-              pick_party_member(menu_row);
+              pick_party_member(slot);
               print_string(". We\'ve got...\nAle\nBeer\nMead\nFoul spirits\nGinger Ale\n");
-              if (((short)(29 - row) == 5) && (col == 28)) {
+              if ((row == 5) && (col == 28)) {
                 nDrinks = 6;
                 print_string("Wine");
               }
               else {
                 nDrinks = 5;
               }
-              last_row = g_text_row;
-              first_row = last_row - 5;
+              menu_row = g_text_row - 5;
               print_string("\n\nWhat\'ll it be?");
-              set_valid_choices(first_row,(first_row + nDrinks) - 1);
+              set_valid_choices(menu_row,(menu_row + nDrinks) - 1);
               g_text_row = 10;
               print_string("~\n    (CANCEL)");
               set_valid_choices(0xb,0xb);
               key = wait_for_input();
               clear_valid_choices();
-              if (((short)key < (short)(last_row + 0x109)) || ((short)(last_row + 0x10e) < (short)key)
-                 ) {
+              if (((short)(menu_row + 0x10e) <= key) && (key <= (short)(menu_row + 0x113))) {
+                drink = (key - INPUT_MENU_1) - menu_row;
+              }
+              else {
                 drink = 0;
-                while ((drink < nDrinks && ((short)(char)g_tavern_keys[drink] != key))) {
+                while ((drink < nDrinks && (((char *)g_tavern_keys)[drink] != key))) {
                   drink++;
                 }
               }
-              else {
-                drink = (key - INPUT_MENU_1) - first_row;
-              }
               if (drink < nDrinks) {
                 clear_requester();
-                if (g_characters[g_party_slot_to_char[(short)menu_row]].dwGold <
-                    (uint)(short)(char)g_tavern_rows[drink]) {
-                  pcMsg = "~\nNot enough gold.   ";
-                  goto LAB_00022208;
+                if (g_characters[g_party_slot_to_char[slot]].dwGold <
+                    (uint)((char *)g_tavern_rows)[drink]) {
+                  print_string("~\nNot enough gold.   ");
+                  goto LAB_00022210;
                 }
-                g_characters[g_party_slot_to_char[(short)menu_row]].dwGold =
-                     g_characters[g_party_slot_to_char[(short)menu_row]].dwGold -
-                     (long)(short)(char)g_tavern_rows[drink];
+                g_characters[g_party_slot_to_char[slot]].dwGold -=
+                     ((char *)g_tavern_rows)[drink];
                 if (drink == 3) {
                     /* drink 3, 'F' -- Foul spirits.  "You don't feel too well."  No effect timer
                        and no song refill: the gold is simply gone. */
@@ -529,8 +530,8 @@ LAB_00021efe:
                   if (drink == 4) {
                     /* drink 4, 'G' -- Ginger Ale.  "The girls in the tavern are not impressed."
                        Also does nothing but cost. */
-                    pcMsg = "The girls in the tavern are not impressed.";
-                    goto LAB_00022208;
+                    print_string("The girls in the tavern are not impressed.");
+                    goto LAB_00022210;
                   }
                   if (drink == 5) {
                     /* drink 5, 'W' -- Wine, and the way into the sewers.  "Go down to the cellar
@@ -555,58 +556,47 @@ LAB_00021efe:
                        Any drink at all refills a bard's wSongs_left to his level, this one
                        included. */
                   print_string("Not bad!!");
-                  g_characters[g_party_slot_to_char[(short)menu_row]].dwEffect_timer =
-                       g_characters[g_party_slot_to_char[(short)menu_row]].
-                       dwEffect_timer + 10;
-                  if ((g_characters[g_party_slot_to_char[(short)menu_row]].cls ==
+                  g_characters[g_party_slot_to_char[slot]].dwEffect_timer += 10;
+                  if ((g_characters[g_party_slot_to_char[slot]].cls ==
                        CLASS_BARD) &&
-                     (0x14 < (long)g_characters[g_party_slot_to_char[(short)menu_row]].
+                     (0x14 < (long)g_characters[g_party_slot_to_char[slot]].
                                   dwEffect_timer)) {
                     print_string("\nYou\'ve had a few too many.");
                     print_string("  Hope it doesn\'t affect your playing.");
-                    if ((g_song_active != false) && (menu_row == g_song_bard_slot)) {
+                    if ((g_song_active != false) && (slot == g_song_bard_slot)) {
                       music_set_deep_vibrato();
                     }
                   }
                 }
-                if (g_characters[g_party_slot_to_char[(short)menu_row]].cls ==
+                if (g_characters[g_party_slot_to_char[slot]].cls ==
                     CLASS_BARD) {
-                  g_characters[g_party_slot_to_char[(short)menu_row]].wSongs_left =
-                       g_characters[g_party_slot_to_char[(short)menu_row]].wLevel;
+                  g_characters[g_party_slot_to_char[slot]].wSongs_left =
+                       g_characters[g_party_slot_to_char[slot]].wLevel;
                 }
                 goto LAB_00022210;
               }
             }
             goto LAB_00021efe;
           }
-          if ((key == INPUT_T) || ((BT_INPUT)(menu_row + INPUT_MENU_1) == key)) break;
-          if ((key == 0x45) || (key == INPUT_MENU_12)) {
-            return CITY_STAY;
-          }
         }
         clear_requester();
         print_string("Who will talk to the barkeep?");
-        slot = prompt_cancel();
-      } while ((slot == 0) ||
+      } while (((slot = prompt_cancel()) == 0) ||
               ((g_characters[g_party_slot_to_char[slot]].status &
                (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0));
       clear_requester();
       print_string("\"Talk ain\'t cheap,\" the barkeep says.\n\nHow much will you tip him?\n");
-      amount = input_number();
-    } while (amount == 0);
+    } while ((amount = input_number()) == 0);
     if (g_characters[g_party_slot_to_char[slot]].dwGold < amount) {
-      pcMsg = "\nYou don't have that much gold.";
-LAB_00022208:
-      print_string(pcMsg);
+      print_string("\nYou don't have that much gold.");
 LAB_00022210:
       scroll_delay(5);
       goto LAB_00021efe;
     }
-    g_characters[g_party_slot_to_char[slot]].dwGold =
-         g_characters[g_party_slot_to_char[slot]].dwGold - amount;
+    g_characters[g_party_slot_to_char[slot]].dwGold -= amount;
     if (amount == 0) {
-      pcMsg = "\"Money talks, buddy,\" he says.";
-      goto LAB_00022208;
+      print_string("\"Money talks, buddy,\" he says.");
+      goto LAB_00022210;
     }
                     /* The tip decides which of g_apszBarkeep_hints he gives: under 200 hint 0,
                        under 300 hint 1, under 400 hint 2, under 500 hint 3, under 600 hint 4, under
