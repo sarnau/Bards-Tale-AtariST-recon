@@ -2494,9 +2494,7 @@ LAB_00028ff2:
     }
     g_current_actor = 1;
     while( true ) {
-      if (6 < g_current_actor) {
-        return 1;
-      }
+      if (7 <= g_current_actor) return 1;
       slot = find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE);
       if ((short)slot != 0) break;
       g_current_actor++;

@@ -241,7 +241,7 @@ LAB_0001cecc:
         if (hot == INPUT_NONE) {
           hot = (BT_INPUT)(keyCode >> 0x10) | 0x1000;
         }
-        else if ((0x60 < hot) && (hot < 0x7b)) {
+        else if ((0x61 <= hot) && (hot <= 0x7a)) {
           hot -= 0x20;
         }
         if (dragged != 0) {
