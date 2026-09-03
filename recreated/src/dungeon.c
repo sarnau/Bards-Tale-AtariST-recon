@@ -2022,7 +2022,7 @@ LAB_00028af6:
     clear_requester();
     g_current_actor = 1;
     while( true ) {
-      if (6 < g_current_actor) {
+      if (7 <= g_current_actor) {
         return 0;
       }
       if ((g_characters[g_party_slot_to_char[g_current_actor]].status
@@ -2033,7 +2033,7 @@ LAB_00028af6:
                pItems[key] & 0xff) != 0x10))) {
         key++;
       }
-      if (7 < key) {
+      if (8 <= key) {
         return robed_men_encounter();
       }
       g_current_actor++;
@@ -2371,7 +2371,7 @@ LAB_00028ff2:
     clear_current_cell_bits(0xfb);
     key = 0;
     while( true ) {
-      if (6 < key) {
+      if (7 <= key) {
         clear_requester();
         print_line_delay("\"Well done, oh faithful one.\"");
         store_maze_content(2,9,3);
@@ -2559,7 +2559,7 @@ LAB_00028ff2:
     g_monster_special = MATK_NONE;
     row = 0;
     while( true ) {
-      if (6 < (short)row) {
+      if (7 <= (short)row) {
         clear_current_cell_bits(0xfb);
         redraw_screen();
         return 1;

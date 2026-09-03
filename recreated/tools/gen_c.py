@@ -8319,6 +8319,19 @@ no_move:
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
 
+    # Seven comparisons written from the wrong side, found by scanning every
+    # remaining diff for a constant one out with the condition code changed to
+    # match.  The program tests from above -- cmpi #7 with bcc, not cmpi #6
+    # with bhi -- and MWC keeps whichever the source writes.
+    ("if (6 < g_current_actor) {", "if (7 <= g_current_actor) {"),
+    ("if (7 < key) {", "if (8 <= key) {"),
+    ("if (6 < key) {", "if (7 <= key) {"),
+    ("if (6 < (short)row) {", "if (7 <= (short)row) {"),
+    ("if (3 < g_random_target) goto LAB_00016228;",
+     "if (4 <= g_random_target) goto LAB_00016228;"),
+    ("if ((g_current_actor == 0) || (0x7f < g_current_actor)) {",
+     "if ((g_current_actor == 0) || (0x80 <= g_current_actor)) {"),
+
     # wait_for_input has no movem, so it has no register variables at all and
     # the d2 the program masks the Random() result in is a scratch temporary,
     # not a variable.  secs is the system-timer value; binding the roll to it

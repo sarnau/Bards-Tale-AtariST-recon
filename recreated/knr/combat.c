@@ -211,7 +211,7 @@ LAB_0001373e:
                     return 0xff;
                   }
                   print_string(g_apszAttack_effects[(short)g_monster_special]);
-                  if ((g_current_actor == 0) || (0x7f < g_current_actor)) {
+                  if ((g_current_actor == 0) || (0x80 <= g_current_actor)) {
                     if (g_pic_impersonal
                         [(short)g_portrait_by_type
                                         [g_mgroup_type
@@ -1351,7 +1351,7 @@ LAB_00015c92:
   g_party_spell[slot] = g_spell_index;
   g_party_item_slot[slot] = (byte)key;
   g_random_target = g_spell_flags[(short)g_spell_index] & 7;
-  if (3 < g_random_target) goto LAB_00016228;
+  if (4 <= g_random_target) goto LAB_00016228;
   clear_requester();
   print_string("Use on:\n");
   if ((prompt_member_number(g_random_target)) != FALSE) goto LAB_00016228;
