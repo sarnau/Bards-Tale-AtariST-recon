@@ -2479,16 +2479,16 @@ void linea_fill_rect(void);              /* 0002B2B0 */
 void linea_text_blt(void);               /* 0002B2B4 */
 void linea_show_mouse(void);             /* 0002B2B8 */
 void linea_hide_mouse(void);             /* 0002B2BC */
-long _ldiv_p(long dividend, long * pdivisor); /* 0002B2C0 */
-long _ldiv(long dividend, long divisor); /* 0002B2C6 */
-long _lmul_p(long a, long * pb);         /* 0002B304 */
-long _lmul(long a, long b);              /* 0002B30C */
-long _lrem_p(long dividend, long * pdivisor); /* 0002B33A */
-long _lrem(long dividend, long divisor); /* 0002B340 */
+long lldiv(long dividend, long * pdivisor); /* 0002B2C0 */
+long lrdiv(long dividend, long divisor); /* 0002B2C6 */
+long llmul(long a, long * pb);           /* 0002B304 */
+long lrmul(long a, long b);              /* 0002B30C */
+long llrem(long dividend, long * pdivisor); /* 0002B33A */
+long lrrem(long dividend, long divisor); /* 0002B340 */
 void _udiv_core(void);                   /* 0002B370 */
 void _umul_core(void);                   /* 0002B394 */
-ulong _ulmul_p(ulong a, ulong * pb);     /* 0002B3B2 */
-ulong _ulmul(ulong a, ulong b);          /* 0002B3BA */
+ulong vlmul(ulong a, ulong * pb);        /* 0002B3B2 */
+ulong vrmul(ulong a, ulong b);           /* 0002B3BA */
 void crystal(AESPB * ad_c);              /* 0002B3D6 */
 void i_ptr(void * pmfdb);                /* 0002B3E2 */
 void i_ptr2(void * pmfdb);               /* 0002B3EC */

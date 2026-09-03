@@ -47,4 +47,3 @@ linea_show_mouse_:
 linea_hide_mouse_:
 	.word	0xa00a                          / Line-A                / 0002B2BC  .short	0xa00a	/ Line-A
 	rts                                   / 0002B2BE  rts
-

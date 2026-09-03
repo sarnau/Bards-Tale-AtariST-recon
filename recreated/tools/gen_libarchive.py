@@ -7,25 +7,23 @@ linked that way: sorting these routines in the library address range by
 where they actually land, alongside gen_c.FROM_ARCHIVE's LIBC/LIBVDI/LIBAES
 matches, shows strcmp arriving on its own, between LIBVDI's and LIBC's
 members, which only happens when a linker pulls it from its own archive
-member on demand.  linea_* and the ten long-math routines each land as one
-contiguous run, so those two are one member apiece.  Three members, not one
-object -- two more routines the database named for what they do (an 8-byte
-"_cleanup" and two 10-byte "vdi_set_*_mfdb" setters) turned out to be LIBC's
-own _finish.o and LIBVDI's own iptr.o/iptr2.o, byte for byte -- see
+member on demand.  linea_* lands as one contiguous run, so it is one member.
+Two members, not one object -- the other routines the database named for
+what they do (an 8-byte "_cleanup", two 10-byte "vdi_set_*_mfdb" setters,
+and all ten "long math" routines, down to their calling convention: "_p"
+means pointer-arg, matching MWC's own "ll" entries, plain means direct-arg,
+matching "lr"/"vr") turned out to be LIBC's own _finish.o, LIBVDI's own
+iptr.o/iptr2.o, and LIBC's own lldiv/lrdiv/llmul/lrmul/llrem/lrrem/vlmul/
+vrmul plus two internal-only helpers, byte for byte -- see
 gen_c.FUNCTION_RENAME -- so they are FROM_ARCHIVE now and never reach this
 file at all:
 
     STRCMP.O    strcmp
     LINEA.O     linea_init, linea_fill_rect, linea_text_blt,
                 linea_show_mouse, linea_hide_mouse
-    LONGMATH.O  _ldiv_p, _ldiv, _lmul_p, _lmul, _lrem_p, _lrem,
-                _udiv_core, _umul_core, _ulmul_p, _ulmul
 
-No local label in any routine is referenced from outside its own group (the
-long-math jumps between _ldiv_p/_ldiv/_lmul_p/etc. and the .L labels inside
-_udiv_core/_umul_core all stay within LONGMATH; linea_init's own labels stay
-within LINEA), so the split is a straight partition of the text -- nothing to
-re-resolve.
+No local label in linea_init is referenced from outside it, so the split is
+a straight partition of the text -- nothing to re-resolve.
 """
 import pathlib
 import re
@@ -39,9 +37,6 @@ GROUPS = [
     ("strcmp.s", ["strcmp_"]),
     ("linea.s", ["linea_init_", "linea_fill_rect_", "linea_text_blt_",
                  "linea_show_mouse_", "linea_hide_mouse_"]),
-    ("longmath.s", ["_ldiv_p_", "_ldiv_", "_lmul_p_", "_lmul_", "_lrem_p_",
-                     "_lrem_", "_udiv_core_", "_umul_core_", "_ulmul_p_",
-                     "_ulmul_"]),
 ]
 
 

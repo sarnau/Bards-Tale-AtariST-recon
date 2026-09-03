@@ -140,6 +140,26 @@ FROM_ARCHIVE = {
     "vdi":         "LIBVDI(vdi.o)",
     "i_ptr":       "LIBVDI(iptr.o)",
     "i_ptr2":      "LIBVDI(iptr2.o)",
+    # The member filename is unknown for these ten: LIBC.A's "outdated
+    # ranlib" warning does not block the link (confirmed: they resolve from
+    # C.A alone, and V.A/E.A alone leave them undefined), but it also means
+    # a plain per-member NM dump of all 175 LIBC.A members -- tried -- does
+    # not surface any of these six names in any member's own symbol table,
+    # so which member(s) hold them cannot be named the way exit.o or
+    # _finish.o could be.  The renamed pair per operation (lldiv/lrdiv, ...)
+    # most likely share one shipped object each, given calling one pulls in
+    # working code for the other at a fixed offset -- but that is inferred
+    # from a test link's bytes, not confirmed against a named member.
+    "lldiv":       "LIBC(?)",
+    "lrdiv":       "LIBC(?)",
+    "llmul":       "LIBC(?)",
+    "lrmul":       "LIBC(?)",
+    "llrem":       "LIBC(?)",
+    "lrrem":       "LIBC(?)",
+    "vlmul":       "LIBC(?)",
+    "vrmul":       "LIBC(?)",
+    "_udiv_core":  "LIBC(?)",
+    "_umul_core":  "LIBC(?)",
     "exit":        "LIBC(exit.o)",
     "_finish":     "LIBC(_finish.o)",
     "_exit":       "LIBC(_exit.o)",
@@ -173,9 +193,44 @@ def text_end():
 # "i_ptr"/"i_ptr2".  Same bug as _cleanup/_finish: a plausible functional
 # name instead of the archive's own, so FROM_ARCHIVE never matched and these
 # two also sat in library.s/L.A pretending to be ours.
+#
+# 0x2b2c0.._2b3ba: the ten "long math" routines, named "_ldiv_p"/"_ldiv"/
+# "_lmul_p"/"_lmul"/"_lrem_p"/"_lrem"/"_udiv_core"/"_umul_core"/"_ulmul_p"/
+# "_ulmul" -- a C-runtime-style guess.  A full-program disassembly scan
+# (gen_c.relocated() + gapcode.listing() over the whole text range, grepping
+# every jsr/bsr/jmp/bra for a ".L%08X" LOCAL label -- not "0x...", since
+# listing() rewrites any in-range address that way) found 40+ real callers
+# in character.c and combat.c, and every one of those callers' functions
+# already measures byte-identical to the program.  That only works if the
+# compiled call target is already right, so the calls were never the
+# problem -- the NAMES were.  Confirmed one at a time: link a tiny test
+# object whose only content is `jsr <candidate name>` against C.A alone
+# (LIBVDI/LIBAES do not carry it) and disassemble what got pulled in; its
+# bytes match one of these ten address bodies exactly, argument-passing
+# convention included (a movea.l/move.l(a0) prologue means the pointer-
+# taking "_p" entry, a bare move.l means the direct-value entry).  MWC's
+# real names pair an "ll" (pointer-arg) entry with an "lr" (direct-arg)
+# one per operation -- lldiv/lrdiv, llmul/lrmul, llrem/lrrem -- and "vl"/
+# "vr" for the unsigned multiply pair (vlmul/vrmul); lldiv and llrem were
+# confirmed to link cleanly but have no real caller in the program (same as
+# their addresses' 0-caller status in the full-program scan), so only
+# lrdiv/llmul/lrmul/lrrem/vlmul/vrmul were verified byte-for-byte against a
+# real call site.  _udiv_core/_umul_core are genuinely internal: reached
+# only by a jmp from within the same shipped object (once for the div/rem
+# object, once for each multiply object), never their own linkable symbol,
+# so their FROM_ARCHIVE entries keep the descriptive name -- there is no
+# real one to restore.
 FUNCTION_RENAME = {0x2b24a: "_finish",
                     0x2b3e2: "i_ptr",
-                    0x2b3ec: "i_ptr2"}
+                    0x2b3ec: "i_ptr2",
+                    0x2b2c0: "lldiv",
+                    0x2b2c6: "lrdiv",
+                    0x2b304: "llmul",
+                    0x2b30c: "lrmul",
+                    0x2b33a: "llrem",
+                    0x2b340: "lrrem",
+                    0x2b3b2: "vlmul",
+                    0x2b3ba: "vrmul"}
 
 
 def load_functions():

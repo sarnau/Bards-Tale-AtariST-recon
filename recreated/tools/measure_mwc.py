@@ -27,10 +27,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import verify_c as V
 
-# what a .s is named after, so its function count can be checked against the C
+# what a .s is named after, so its function count can be checked against the
+# C -- same order and indices as stage_mwc.py's MODULES, isr.s/digi.s slots
+# included so "10.s" means font.c here too, not city.c.  complete() skips
+# them on its own: knr/ has no isr.s or digi.s for it to find, and no .s ever
+# lands at those numbers since nothing runs -S on hand-written assembly.
 MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "savefile.c",
-           "screen.c", "picture.c", "mainloop.c", "huffman.c", "font.c",
-           "city.c", "cityview.c", "dungeon.c", "sound.c", "globals.c"]
+           "screen.c", "picture.c", "mainloop.c", "huffman.c", "isr.s",
+           "font.c", "city.c", "cityview.c", "dungeon.c", "sound.c",
+           "digi.s", "globals.c"]
 
 DEFINITION = re.compile(r"^[A-Za-z_][\w \*]*\w\([^;]*$", re.M)
 
