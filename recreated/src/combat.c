@@ -1329,7 +1329,7 @@ LAB_00015c92:
               if (key == g_action_keys[next]) {
                 if ((g_action_mask[next] == 0) || ((mask & g_action_mask[next]) != 0)) {
                   next++;
-                  g_party_action[slot] = (BT_COMBAT_ACTION)next;
+                  g_party_action[slot] = next;
                   if (g_party_action[slot] == ACT_USE_ITEM) {
                     clear_requester();
                     print_item_list(slot);
@@ -1365,7 +1365,7 @@ LAB_00015c92:
   }
   g_spell_index = g_power_spell_id[(short)power];
   g_party_spell[slot] = g_spell_index;
-  g_party_item_slot[slot] = (byte)key;
+  g_party_item_slot[slot] = key;
   g_random_target = g_spell_flags[(short)g_spell_index] & 7;
   if (4 <= g_random_target) goto LAB_00016228;
   clear_requester();
@@ -1377,7 +1377,7 @@ LAB_00016228:
   goto LAB_0001644c;
                   }
                   if (g_party_action[slot] == ACT_CAST) {
-                    g_spell_caster_slot = (byte)slot;
+                    g_spell_caster_slot = slot;
                     if ((choose_spell_class()) != 0) {
                       if ((g_spell_flags[(short)g_spell_index] & 8) == 0) {
                         print_string("\nNot a combat spell.");
@@ -1390,7 +1390,7 @@ LAB_00016228:
                           if (g_random_target < 4) {
                             clear_requester();
                             print_string("Use on:\n");
-                            scope = g_random_target;
+                            power = g_random_target;
                             goto LAB_00016336;
                           }
                           goto LAB_00016346;
@@ -1406,7 +1406,7 @@ LAB_00016228:
                       clear_requester();
                       print_string("Attack:");
                     }
-                    scope = 4;
+                    power = 4;
                   }
                   else {
                     if (g_party_action[slot] != ACT_PARTY_ATTACK) {
@@ -1427,10 +1427,10 @@ LAB_00016228:
                     }
                     clear_requester();
                     print_string("Attack:\n");
-                    scope = 1;
+                    power = 1;
                   }
 LAB_00016336:
-                  if ((prompt_member_number(scope)) == FALSE) goto LAB_00015c92;
+                  if ((prompt_member_number(power)) == FALSE) goto LAB_00015c92;
 LAB_00016346:
                   g_party_spell[slot] = g_random_target;
                   goto LAB_0001644c;
