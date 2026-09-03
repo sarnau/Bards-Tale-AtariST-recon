@@ -393,7 +393,7 @@ BT_CITY_ACTION city_building_dispatch(short row,short col)
                        message
                        for them shipped in the retail binary. */
     print_string("\n\nI don\'t know. code == ");
-    print_number((0L + cell) >> 3,2);
+    print_number((long)(char)cell >> 3,2);
 shown:
     prompt_exit();
     return CITY_STAY;
