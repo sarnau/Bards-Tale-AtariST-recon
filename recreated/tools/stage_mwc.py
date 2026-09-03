@@ -10,14 +10,15 @@ which is the only way to read what a tool says: DKRUN swallows the console.
 
 Everything is named to fit the ST twice over.  GEMDOS gives filenames eight
 characters and three, so character.c cannot keep its name; and the command
-tail in a basepage is 125 bytes, which a link naming eighteen objects and
-three archives does not fit under any readable naming.  So the modules are
-staged as 00.C..17.C in link order and the map is printed.  There is no cp in
+tail in a basepage is 125 bytes, which a link naming seventeen objects and
+four archives does not fit under any readable naming.  So the modules are
+staged as 00.C..16.C in link order and the map is printed.  There is no cp in
 this shell, so renaming has to happen here rather than there.
 
 The link order is not arbitrary: CRTSG.O first, because it is the program's
 own startup and the entry point is the front of the text, then the modules,
-then the archives.
+then the archives -- one of which, L.A, is built here rather than shipped:
+see LIBMINE.
 """
 import pathlib
 import shutil
@@ -38,11 +39,20 @@ DIST = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/Mark Williams C/"
 # globals through the modules and we gather them into one.
 #
 # libarchive.s and start.s are absent on purpose: the archives supply those
-# routines and CRTSG.O is start.s, byte for byte -- see gen_mwc.SKIP.
+# routines and CRTSG.O is start.s, byte for byte -- see gen_mwc.SKIP.  library.s
+# is absent too, now: gen_libarchive.py's split of it is staged separately,
+# below, and built into an archive rather than linked as one plain object --
+# see LIBMINE.
 MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "savefile.c",
            "screen.c", "picture.c", "mainloop.c", "huffman.c", "isr.s",
            "font.c", "city.c", "cityview.c", "dungeon.c", "sound.c",
-           "digi.s", "library.s", "globals.c"]
+           "digi.s", "globals.c"]
+
+# The game's own 19 library routines, as the five members gen_libarchive.py
+# split them into (see that file for why five and not one, or nineteen).
+# Staged with their own names rather than numbered -- there are only five,
+# and all of them fit 8.3 without truncating.
+LIBMINE = ["strcmp.s", "cleanup.s", "linea.s", "longmath.s", "mfdb.s"]
 
 TOOLS = ["CC.TTP", "CC0.PRG", "CC1.PRG", "CC2.PRG", "CC3.PRG", "CPP.PRG",
          "AS.PRG", "LD.PRG", "NM.PRG", "SIZE.PRG", "AR.PRG", "MAKE.PRG",
@@ -85,23 +95,51 @@ def main(argv):
         objs.append("%02d.o" % i)
         print("  %-14s -> %s" % (mod, dst.name))
 
-    tail = "-o bt.prg S.O %s C.A V.A E.A" % " ".join(o.upper() for o in objs)
+    libmine_objs = []
+    for mod in LIBMINE:
+        src = ROOT / "mwc" / "libmine" / mod
+        dst = out / ("%s.S" % mod[:-2].upper())
+        shutil.copy(src, dst)
+        libmine_objs.append("%s.o" % mod[:-2].upper())
+        print("  %-14s -> %s" % ("libmine/" + mod, dst.name))
+
+    # Archive order: sorting every routine in this address range by where it
+    # actually landed (gen_c.FROM_ARCHIVE for the 23 archive ones, the 19
+    # ours) shows LIBAES's block first, then LIBVDI's, THEN a run where
+    # strcmp/exit/_cleanup/_exit/gemdos/bios/xbios/linea/the long-math/
+    # crystal/the two MFDB setters interleave -- which only happens if a
+    # linker revisits an earlier archive once a later one asks for something
+    # from it (crystal, LIBC's, is pulled dead last, after everything LIBAES
+    # needed).  E.A V.A first, C.A and L.A interleaved after, matches that.
+    tail = "-o bt.prg S.O %s E.A V.A C.A L.A" % " ".join(o.upper() for o in objs)
     if len(tail) > 125:
         raise SystemExit("  the link command is %d bytes; the tail holds 125" % len(tail))
 
     # Lowercase throughout: MAKE matches suffixes case sensitively, and a
     # target spelled BT.PRG matches no rule and builds nothing, silently.
+    # L.A is OURS, built from the five libmine objects rather than copied
+    # from the distribution -- see LIBMINE and gen_libarchive.py.  It is
+    # built as a step of bt.prg's OWN recipe, not a separate rule bt.prg
+    # depends on: given "l.a" as a named prerequisite with its own rule, this
+    # MAKE builds l.a fine (its own recipe runs, AR.PRG succeeds) and then
+    # answers "Don't know how to make all" -- it cannot chase a transitive,
+    # separately-ruled dependency back up to the goal it started from.  One
+    # level of $(OBJS)/$(LIBMINE), both resolved by MACTIONS' plain .c.o and
+    # .s.o suffix rules, is what it can actually do.
     (out / "MAKEFILE").write_text(
         "CC = C:\\CC.TTP\nAS = C:\\AS.PRG\nCFLAGS =\nASFLAGS = -g\n\n"
-        "OBJS = %s\n\n"
+        "OBJS = %s\nLIBMINE = %s\n\n"
         "all:\tbt.prg\n\n"
-        "bt.prg:\t$(OBJS)\n"
+        "bt.prg:\t$(OBJS) $(LIBMINE)\n"
+        "\tC:\\AR.PRG r l.a $(LIBMINE) > ar.txt\n"
         "\tC:\\LD.PRG %s > link.txt\n"
         "\t-C:\\NM.PRG -u bt.prg > und.txt\n"
         "\t-C:\\SIZE.PRG bt.prg > size.txt\n"
-        "\t-C:\\NM.PRG bt.prg > nm.txt\n" % (" ".join(objs), tail))
+        "\t-C:\\NM.PRG bt.prg > nm.txt\n"
+        % (" ".join(objs), " ".join(libmine_objs), tail))
     (out / "CMD.TXT").write_bytes(b"C:\\MAKE.PRG|\r\n")
-    print("\n  staged %d modules in %s" % (len(MODULES), out))
+    print("\n  staged %d modules and %d library members in %s"
+          % (len(MODULES), len(LIBMINE), out))
     print("  link tail is %d bytes of the 125 the basepage holds" % len(tail))
     print("  mount it as C: and run DKRUN.PRG, then read link.txt, und.txt,")
     print("  size.txt and nm.txt -- and ERR.TXT, which is where DKRUN puts")

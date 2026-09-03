@@ -119,6 +119,7 @@ generate:
 	@python3 tools/gen_data.py
 	$(if $(KNR),@python3 tools/gen_c.py --knr-only)
 	@python3 tools/gen_mwc.py
+	@python3 tools/gen_libarchive.py
 
 # What the assembler on the ST made of mwc/*.s, against the program.  Takes
 # the directory the .o files came back in.
