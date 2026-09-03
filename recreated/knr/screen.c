@@ -167,8 +167,9 @@ LAB_0001ca5c:
               }
             }
           }
-          if ((g_last_hour_tick != (g_tick >> 7 & 0xffff)) &&
-             (g_last_hour_tick = g_tick >> 7 & 0xffff, g_fPause_upkeep == 0)) {
+          secs = g_tick >> 7;
+          if ((secs != g_last_hour_tick) &&
+             (g_last_hour_tick = secs, g_fPause_upkeep == 0)) {
             if (23 <= g_hour++) {
               g_hour = 0;
             }
