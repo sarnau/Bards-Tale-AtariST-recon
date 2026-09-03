@@ -331,10 +331,10 @@ vro_cpyfm:
 	link.w	%a6,#0x0                       | 0002B19E  link.w A6,0x0
 	move.w	0xa(%a6),vdi_intin:l           | 0002B1A2  move.w (0xa,A6),(0x00037292).l
 	move.l	0x10(%a6),-(%sp)               | 0002B1AA  move.l (0x10,A6),-(SP)
-	jsr	vdi_set_src_mfdb:l                | 0002B1AE  jsr 0x0002b3e2.l
+	jsr	i_ptr:l                           | 0002B1AE  jsr 0x0002b3e2.l
 	addq.w	#0x4,%sp                       | 0002B1B4  addq.w #0x4,SP
 	move.l	0x14(%a6),-(%sp)               | 0002B1B6  move.l (0x14,A6),-(SP)
-	jsr	vdi_set_dst_mfdb:l                | 0002B1BA  jsr 0x0002b3ec.l
+	jsr	i_ptr2:l                          | 0002B1BA  jsr 0x0002b3ec.l
 	addq.w	#0x4,%sp                       | 0002B1C0  addq.w #0x4,SP
 	move.l	0xc(%a6),vdi_pblock+8:l        | 0002B1C2  move.l (0xc,A6),(0x00035ad0).l
 	moveq.l	#0x6d,%d0                     | 0002B1CA  moveq 0x6d,D0
@@ -364,12 +364,20 @@ vdi:
 | void exit(short status)
 exit:
 	link.w	%a6,#0x0                       | 0002B230  link.w A6,0x0
-	jsr	_cleanup:l                        | 0002B234  jsr 0x0002b24a.l
+	jsr	_finish:l                         | 0002B234  jsr 0x0002b24a.l
 	move.w	0x8(%a6),-(%sp)                | 0002B23A  move.w (0x8,A6),-(SP)
 	jsr	_exit:l                           | 0002B23E  jsr 0x0002b252.l
 	addq.w	#0x2,%sp                       | 0002B244  addq.w #0x2,SP
 	unlk	%a6                              | 0002B246  unlk A6
 	rts                                   | 0002B248  rts
+
+	.globl	_finish
+| from LIBC(_finish.o)
+| void _finish(void)
+_finish:
+	link.w	%a6,#0x0                       | 0002B24A  link.w A6,0x0
+	unlk	%a6                              | 0002B24E  unlk A6
+	rts                                   | 0002B250  rts
 
 	.globl	_exit
 | from LIBC(_exit.o)
@@ -419,6 +427,20 @@ crystal:
 	move.w	#0xc8,%d0                      | 0002B3DA  move.w #0xc8,D0w
 	trap	#0x2                             | 0002B3DE  trap #0x2
 	rts                                   | 0002B3E0  rts
+
+	.globl	i_ptr
+| from LIBVDI(iptr.o)
+| void i_ptr(void * pmfdb)
+i_ptr:
+	move.l	0x4(%sp),contrl+14:l           | 0002B3E2  move.l (0x4,SP),(0x0003c160).l
+	rts                                   | 0002B3EA  rts
+
+	.globl	i_ptr2
+| from LIBVDI(iptr2.o)
+| void i_ptr2(void * pmfdb)
+i_ptr2:
+	move.l	0x4(%sp),contrl+18:l           | 0002B3EC  move.l (0x4,SP),(0x0003c164).l
+	rts                                   | 0002B3F4  rts
 
 | The immediates below are set here, after their use, so that GNU as
 | cannot shorten the move.l that carries them into a moveq.

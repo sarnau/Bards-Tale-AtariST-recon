@@ -184,4 +184,3 @@ L0002B3BE:
 L0002B3D0:
 	movem.l	(sp)+,$0x000c                 / 0002B3D0  (continues)
 	rts                                   / 0002B3D4  (continues)
-

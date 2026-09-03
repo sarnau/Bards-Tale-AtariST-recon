@@ -23,13 +23,6 @@ L0002B22A:
 	ext.l	d0                              / 0002B22C  ext.l D0
 	rts                                   / 0002B22E  rts
 
-	.globl	_cleanup_
-/ void _cleanup(void)
-_cleanup_:
-	link	a6,$0x0                          / 0002B24A  link.w A6,0x0
-	unlk	a6                               / 0002B24E  unlk A6
-	rts                                   / 0002B250  rts
-
 	.globl	linea_init_
 / void linea_init(void)
 linea_init_:
@@ -235,15 +228,3 @@ L0002B3BE:
 L0002B3D0:
 	movem.l	(sp)+,$0x000c                 / 0002B3D0  (continues)
 	rts                                   / 0002B3D4  (continues)
-
-	.globl	vdi_set_src_mfdb_
-/ void vdi_set_src_mfdb(void * pmfdb)
-vdi_set_src_mfdb_:
-	move.l	0x4(sp),contrl_+14             / 0002B3E2  move.l (0x4,SP),(0x0003c160).l
-	rts                                   / 0002B3EA  rts
-
-	.globl	vdi_set_dst_mfdb_
-/ void vdi_set_dst_mfdb(void * pmfdb)
-vdi_set_dst_mfdb_:
-	move.l	0x4(sp),contrl_+18             / 0002B3EC  move.l (0x4,SP),(0x0003c164).l
-	rts                                   / 0002B3F4  rts

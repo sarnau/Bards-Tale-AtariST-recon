@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
 """Split mwc/library.s into the archive members MWC's linker actually pulls.
 
-gen_mwc.py writes the game's 19 own library routines (the ones no shipped
+gen_mwc.py writes the game's own library routines (the ones no shipped
 archive supplies) as one file, mwc/library.s.  The program itself was not
-linked that way: sorting all 42 routines in this address range -- our 19 plus
-the 23 gen_c.FROM_ARCHIVE already matches to LIBC/LIBVDI/LIBAES members -- by
-where they actually land shows strcmp and _cleanup arriving on their own,
-between LIBVDI's and LIBC's members, which only happens when a linker pulls
-each from its OWN archive member on demand.  linea_*, the ten long-math
-routines and the two MFDB setters each land as one contiguous run, so those
-three are one member apiece.  Five members, not one object:
+linked that way: sorting these routines in the library address range by
+where they actually land, alongside gen_c.FROM_ARCHIVE's LIBC/LIBVDI/LIBAES
+matches, shows strcmp arriving on its own, between LIBVDI's and LIBC's
+members, which only happens when a linker pulls it from its own archive
+member on demand.  linea_* and the ten long-math routines each land as one
+contiguous run, so those two are one member apiece.  Three members, not one
+object -- two more routines the database named for what they do (an 8-byte
+"_cleanup" and two 10-byte "vdi_set_*_mfdb" setters) turned out to be LIBC's
+own _finish.o and LIBVDI's own iptr.o/iptr2.o, byte for byte -- see
+gen_c.FUNCTION_RENAME -- so they are FROM_ARCHIVE now and never reach this
+file at all:
 
     STRCMP.O    strcmp
-    CLEANUP.O   _cleanup
     LINEA.O     linea_init, linea_fill_rect, linea_text_blt,
                 linea_show_mouse, linea_hide_mouse
     LONGMATH.O  _ldiv_p, _ldiv, _lmul_p, _lmul, _lrem_p, _lrem,
                 _udiv_core, _umul_core, _ulmul_p, _ulmul
-    MFDB.O      vdi_set_src_mfdb, vdi_set_dst_mfdb
 
 No local label in any routine is referenced from outside its own group (the
 long-math jumps between _ldiv_p/_ldiv/_lmul_p/etc. and the .L labels inside
@@ -35,13 +37,11 @@ OUT = ROOT / "mwc" / "libmine"
 
 GROUPS = [
     ("strcmp.s", ["strcmp_"]),
-    ("cleanup.s", ["_cleanup_"]),
     ("linea.s", ["linea_init_", "linea_fill_rect_", "linea_text_blt_",
                  "linea_show_mouse_", "linea_hide_mouse_"]),
     ("longmath.s", ["_ldiv_p_", "_ldiv_", "_lmul_p_", "_lmul_", "_lrem_p_",
                      "_lrem_", "_udiv_core_", "_umul_core_", "_ulmul_p_",
                      "_ulmul_"]),
-    ("mfdb.s", ["vdi_set_src_mfdb_", "vdi_set_dst_mfdb_"]),
 ]
 
 

@@ -48,11 +48,11 @@ MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "savefile.c",
            "font.c", "city.c", "cityview.c", "dungeon.c", "sound.c",
            "digi.s", "globals.c"]
 
-# The game's own 19 library routines, as the five members gen_libarchive.py
-# split them into (see that file for why five and not one, or nineteen).
-# Staged with their own names rather than numbered -- there are only five,
+# The game's own library routines, as the three members gen_libarchive.py
+# split them into (see that file for why three and not one, or nineteen).
+# Staged with their own names rather than numbered -- there are only three,
 # and all of them fit 8.3 without truncating.
-LIBMINE = ["strcmp.s", "cleanup.s", "linea.s", "longmath.s", "mfdb.s"]
+LIBMINE = ["strcmp.s", "linea.s", "longmath.s"]
 
 TOOLS = ["CC.TTP", "CC0.PRG", "CC1.PRG", "CC2.PRG", "CC3.PRG", "CPP.PRG",
          "AS.PRG", "LD.PRG", "NM.PRG", "SIZE.PRG", "AR.PRG", "MAKE.PRG",

@@ -138,7 +138,10 @@ FROM_ARCHIVE = {
     "vq_mouse":    "LIBVDI(vqmouse.o)",
     "vro_cpyfm":   "LIBVDI(vrocpyfm.o)",
     "vdi":         "LIBVDI(vdi.o)",
+    "i_ptr":       "LIBVDI(iptr.o)",
+    "i_ptr2":      "LIBVDI(iptr2.o)",
     "exit":        "LIBC(exit.o)",
+    "_finish":     "LIBC(_finish.o)",
     "_exit":       "LIBC(_exit.o)",
     "gemdos":      "LIBC(gemdos.o)",
     "bios":        "LIBC(bios.o)",
@@ -152,13 +155,39 @@ def text_end():
     return TEXT_BASE + struct.unpack_from(">I", PRG.read_bytes(), 2)[0]
 
 
+# 0x2b24a: the database calls it "_cleanup", a plausible guess for an
+# 8-byte link/unlk/rts stub that exit() jsrs right before _exit -- but
+# extracting LIBC.A's own _finish.o (disk1, 1.0.4) and comparing shows the
+# SAME 8 bytes, no undefined refs, exported as "_finish": this is LIBC's own
+# routine, not one of ours, and exit.o's call is to _finish, not to a
+# game-authored _cleanup.  The wrong name is why it ended up in library.s/L.A
+# at all -- FROM_ARCHIVE below matches by name, and it never matched
+# "_finish" because nothing was ever named that.  Found chasing why the
+# exhaustive archive-packaging pass never saw this routine's real archive
+# member get pulled.
+#
+# 0x2b3e2/0x2b3ec: named "vdi_set_src_mfdb"/"vdi_set_dst_mfdb" -- a fair guess
+# for two 10-byte "move.l 4(sp),contrl+N; rts" stubs vro_cpyfm jsrs to pass
+# its two MFDB pointers -- but LIBVDI.A's own iptr.o/iptr2.o are the exact
+# same bytes (relocation and all: contrl+14, contrl+18), exported as
+# "i_ptr"/"i_ptr2".  Same bug as _cleanup/_finish: a plausible functional
+# name instead of the archive's own, so FROM_ARCHIVE never matched and these
+# two also sat in library.s/L.A pretending to be ours.
+FUNCTION_RENAME = {0x2b24a: "_finish",
+                    0x2b3e2: "i_ptr",
+                    0x2b3ec: "i_ptr2"}
+
+
 def load_functions():
     out = []
     for line in (SYM / "functions.txt").read_text().splitlines():
         p = line.split(None, 2)
         if len(p) == 3 and len(p[0]) == 8:
             try:
-                out.append((int(p[0], 16), p[1], p[2]))
+                a = int(p[0], 16)
+                new = FUNCTION_RENAME.get(a)
+                sig = p[2].replace(p[1], new) if new else p[2]
+                out.append((a, new or p[1], sig))
             except ValueError:
                 pass
     return out

@@ -2467,7 +2467,7 @@ void vro_cpyfm(); /* 0002B19E */
 void vdi();                          /* 0002B1FE */
 long strcmp();       /* 0002B218 */
 void exit();                 /* 0002B230 */
-void _cleanup();                     /* 0002B24A */
+void _finish();                      /* 0002B24A */
 void _exit();                /* 0002B252 */
 long gemdos();          /* 0002B26A */
 long bios();              /* 0002B27A */
@@ -2488,8 +2488,8 @@ void _umul_core();                   /* 0002B394 */
 ulong _ulmul_p();     /* 0002B3B2 */
 ulong _ulmul();          /* 0002B3BA */
 void crystal();              /* 0002B3D6 */
-void vdi_set_src_mfdb();     /* 0002B3E2 */
-void vdi_set_dst_mfdb();     /* 0002B3EC */
+void i_ptr();                /* 0002B3E2 */
+void i_ptr2();               /* 0002B3EC */
 
 /* The trap calls, spelled as OSBIND.H spells them.  gemdos() and its
    fellows are variadic, so an argument that reaches them at the wrong

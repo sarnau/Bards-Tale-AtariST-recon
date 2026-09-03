@@ -24,13 +24,6 @@ strcmp:
 	ext.l	%d0                             | 0002B22C  ext.l D0
 	rts                                   | 0002B22E  rts
 
-	.globl	_cleanup
-| void _cleanup(void)
-_cleanup:
-	link.w	%a6,#0x0                       | 0002B24A  link.w A6,0x0
-	unlk	%a6                              | 0002B24E  unlk A6
-	rts                                   | 0002B250  rts
-
 	.globl	linea_init
 | void linea_init(void)
 linea_init:
@@ -236,16 +229,4 @@ _ulmul:
 .L0002B3D0:
 	moveml	%sp@+,%d2-%d3                  | 0002B3D0  (continues)
 	rts                                   | 0002B3D4  (continues)
-
-	.globl	vdi_set_src_mfdb
-| void vdi_set_src_mfdb(void * pmfdb)
-vdi_set_src_mfdb:
-	move.l	0x4(%sp),contrl+14:l           | 0002B3E2  move.l (0x4,SP),(0x0003c160).l
-	rts                                   | 0002B3EA  rts
-
-	.globl	vdi_set_dst_mfdb
-| void vdi_set_dst_mfdb(void * pmfdb)
-vdi_set_dst_mfdb:
-	move.l	0x4(%sp),contrl+18:l           | 0002B3EC  move.l (0x4,SP),(0x0003c164).l
-	rts                                   | 0002B3F4  rts
 
