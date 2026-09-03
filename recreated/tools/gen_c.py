@@ -8536,17 +8536,20 @@ no_move:
      "  g_party_action[slot] = next;"),
     ("  g_party_item_slot[slot] = (byte)key;",
      "  g_party_item_slot[slot] = key;"),
+
+    # spidergod_statue_special: the SKULL TAVERN "Fight" choice sets up
+    # a scripted encounter, and two of its eight field writes never made
+    # it into the decompilation at all -- not a gen_c fixup dropping them,
+    # the raw Ghidra text is missing them too.  Found by an exhaustive
+    # instruction-by-instruction check of every diff in every non-exact
+    # function: the program sets g_monster_group_count[0] = 1 (a second
+    # monster group the fight needs) and g_fixed_encounter = 1 (marks the
+    # fight as scripted, not random) between the last group_type write and
+    # the group_count write; ours skipped straight from one to the other.
+    ('g_monster_group_type[0] = 0x7f;\n          g_monster_group_type[2] = 0x4e;\n          g_monster_group_type[1] = 0x4e;\n          g_monster_group_count[2] = 2;\n          g_monster_group_count[1] = 2;\n          g_group_count = 2;\n          goto LAB_000285da;',
+     'g_monster_group_type[0] = 0x7f;\n          g_monster_group_type[2] = 0x4e;\n          g_monster_group_type[1] = 0x4e;\n          g_monster_group_count[0] = 1;\n          g_monster_group_count[2] = 2;\n          g_monster_group_count[1] = 2;\n          g_fixed_encounter = 1;\n          g_group_count = 2;\n          goto LAB_000285da;'),
     ("                    g_spell_caster_slot = (byte)slot;",
      "                    g_spell_caster_slot = slot;"),
-    # combat_round: g_attacker_group is a byte, and MWC's own promotion
-    # keeps a byte's unsigned-ness through a multiply that never touches a
-    # cast, giving mulu.w where the program has muls.w -- the same seam as
-    # city_building_dispatch's shift.  Casting the operand to (char) before
-    # the multiply gets the signed opcode without changing the zero-extending
-    # load that reads it (the value is 0..3, so it changes nothing at
-    # runtime either way).
-    ("g_monster_init + g_attacker_group * 100;",
-     "g_monster_init + g_attacker_group * 100;"),
 ]
 
 

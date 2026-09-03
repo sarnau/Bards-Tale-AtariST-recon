@@ -2077,8 +2077,10 @@ LAB_00028af6:
           g_mgroup_type[0] = 0x7f;
           g_mgroup_type[2] = 0x4e;
           g_mgroup_type[1] = 0x4e;
+          g_mgroup_count[0] = 1;
           g_mgroup_count[2] = 2;
           g_mgroup_count[1] = 2;
+          g_fixed_encounter = 1;
           g_group_count = 2;
           goto LAB_000285da;
         }
