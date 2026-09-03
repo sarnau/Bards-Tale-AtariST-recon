@@ -250,7 +250,8 @@ LAB_000139ea:
       for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group++) {
         if ((g_mgroup_count[g_attacker_group] != 0) &&
            (g_group_blind[g_attacker_group] == 0)) {
-          (*(uint *)((char *)g_mgroup_type + 4)) = g_monster_init + g_attacker_group * 100;
+          group = g_attacker_group;
+          (*(uint *)((char *)g_mgroup_type + 4)) = g_monster_init + group * 100;
           for (monster = 0; monster < g_mgroup_count[g_attacker_group];
               monster = monster + 1) {
             if (*(char *)((long)(short)monster + (*(uint *)((char *)g_mgroup_type + 4))) == g_init_step) {

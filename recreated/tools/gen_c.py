@@ -8550,6 +8550,17 @@ no_move:
      'g_monster_group_type[0] = 0x7f;\n          g_monster_group_type[2] = 0x4e;\n          g_monster_group_type[1] = 0x4e;\n          g_monster_group_count[0] = 1;\n          g_monster_group_count[2] = 2;\n          g_monster_group_count[1] = 2;\n          g_fixed_encounter = 1;\n          g_group_count = 2;\n          goto LAB_000285da;'),
     ("                    g_spell_caster_slot = (byte)slot;",
      "                    g_spell_caster_slot = slot;"),
+    # combat_round: g_attacker_group is a byte, and MWC's own promotion
+    # keeps a byte's unsigned-ness through a multiply that never touches a
+    # cast, giving mulu.w where the program has muls.w.  Casting the
+    # operand at the point of use crashes real MWC's cc1 with an internal
+    # compiler error (the pointer-pun assignment this multiply feeds does
+    # not tolerate a cast on its right-hand side); routing the value
+    # through the already-declared, currently-dead-here local `group`
+    # (short, so its own promotion is a no-op) gets the signed opcode
+    # without touching the crashing expression at all.
+    ("(*(uint *)((char *)&g_monster_group_type + 4)) = g_monster_init + g_attacker_group * 100;",
+     "group = g_attacker_group;\n          (*(uint *)((char *)&g_monster_group_type + 4)) = g_monster_init + group * 100;"),
 ]
 
 
