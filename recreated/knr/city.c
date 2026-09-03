@@ -1815,7 +1815,7 @@ LAB_00024046:
       pick_party_member(slot);
       restore_level_xp(slot);
       xp = g_characters[g_party_slot_to_char[slot]].dwExperience;
-      if (xp < g_number_acc) {
+      if (g_number_acc > xp) {
         print_string(" still needth ");
         print_number((long)(g_number_acc - xp),0);
         print_line_delay(" experience points prior to advancement...\n");
@@ -1826,7 +1826,7 @@ LAB_00024046:
            ++g_characters[g_party_slot_to_char[slot]].wLevel;
 
                     /* long Random(void)   [XBIOS $11] */
-      nClasses = ((char *)g_class_hp_die)[g_characters[g_party_slot_to_char[slot]].cls] & Random();
+      nClasses = ((char *)g_class_hp_die)[g_class_row[g_characters[g_party_slot_to_char[slot]].cls]] & Random();
       conBonus = g_characters[g_party_slot_to_char[slot]].wCn - 0xe;
       if (conBonus < 0) {
         conBonus = 0;

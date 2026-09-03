@@ -181,19 +181,13 @@ LAB_0001a854:
       goto LAB_0001a6b2;
     }
     print_string("\nName to save party under?\n");
-    pEntry = (BT_DIRENT *)input_string();
-    if (pEntry == (BT_DIRENT *)0x0) {
-LAB_0001a99c:
-      found = 1;
-    }
-    else {
+    if ((pEntry = (BT_DIRENT *)input_string()) == (BT_DIRENT *)0x0)
+    goto LAB_0001a99c;
+    {
       pEntry->type = DIRENT_PARTY;
       pEntry->pName[14] = '\0';
-      pFound = find_dir_entry_by_name(pEntry->pName);
-      if ((pFound == (BT_DIRENT *)0x0) || (pFound->type != DIRENT_PARTY)) {
-        check_duplicate_name(pEntry);
-        goto LAB_0001a99c;
-      }
+      if (((pFound = find_dir_entry_by_name(pEntry->pName)) == (BT_DIRENT *)0x0) ||
+         (pFound->type != DIRENT_PARTY)) goto LAB_0001a990;
       clear_requester();
       print_string("That name is already in use.");
       print_string("\nDo you still want to use it?\n\nYes\nNo");
@@ -211,6 +205,11 @@ LAB_0001a99c:
           check_duplicate_name(pEntry);
         }
       }
+      goto LAB_0001a854;
+LAB_0001a990:
+      check_duplicate_name(pEntry);
+LAB_0001a99c:
+      found = 1;
     }
     goto LAB_0001a854;
   }
@@ -246,12 +245,12 @@ LAB_0001a99c:
   case INPUT_MENU_11:
       clear_requester();
       if ((g_characters[g_party_slot_to_char[1]].status &
-          (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) == 0) {
-        return FALSE;
+          (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) {
+        print_string("You must have a party to enter the city.");
+        prompt_continue();
+        goto LAB_0001a6b4;
       }
-      print_string("You must have a party to enter the city.");
-      prompt_continue();
-      goto LAB_0001a6b4;
+      return FALSE;
   case 'V':
       if (g_sound_enabled != false) {
         wait_for_sound_driver();
