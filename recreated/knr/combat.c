@@ -212,10 +212,11 @@ LAB_0001373e:
                   }
                   print_string(g_apszAttack_effects[(short)g_monster_special]);
                   if ((g_current_actor == 0) || (0x80 <= g_current_actor)) {
-                    if (g_pic_impersonal
-                        [(short)g_portrait_by_type
-                                        [g_mgroup_type
-                                                        [(short)(g_current_actor & 0x7f)]]] == 0) {
+                    item = g_current_actor & 0x7f;
+                    item = g_mgroup_type[item];
+                    item = g_portrait_by_type[item];
+                    item = g_pic_impersonal[item];
+                    if (item == 0) {
                       print_string("it!\n\n");
                     }
                     else {

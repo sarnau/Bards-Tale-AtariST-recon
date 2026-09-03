@@ -104,9 +104,9 @@ BT_INPUT wait_for_input(void)
   /* the keyboard branch and the mouse branch never overlap, so one word
      carries the decoded key and then the hotspot under the pointer */
   BT_INPUT hot;
-  short over;
+  ushort over;
   ushort secs;
-  short dragged;
+  ushort dragged;
   short expired;
   BT_MOUSE_EVENT event;
   
