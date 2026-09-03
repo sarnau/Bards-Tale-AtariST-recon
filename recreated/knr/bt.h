@@ -1964,7 +1964,7 @@ extern VDIPB vdi_pblock;
 extern char *gemdos_saveret;
 extern char *bios_saveret;
 extern char *xbios_saveret;
-extern LINEA_REGS linea_regs;
+extern LINEA_REGS la_init;
 extern short g_anim_frames[20];
 extern short g_nMouse_x;
 extern SCENE_ROW g_scene_buf[88];
@@ -2472,11 +2472,11 @@ void _exit();                /* 0002B252 */
 long gemdos();          /* 0002B26A */
 long bios();              /* 0002B27A */
 long xbios();            /* 0002B28A */
-void linea_init();                   /* 0002B29A */
-void linea_fill_rect();              /* 0002B2B0 */
-void linea_text_blt();               /* 0002B2B4 */
-void linea_show_mouse();             /* 0002B2B8 */
-void linea_hide_mouse();             /* 0002B2BC */
+void linea0();                       /* 0002B29A */
+void linea5();              /* 0002B2B0 */
+void linea8();              /* 0002B2B4 */
+void linea9();                       /* 0002B2B8 */
+void lineaa();                       /* 0002B2BC */
 long lldiv(); /* 0002B2C0 */
 long lrdiv(); /* 0002B2C6 */
 long llmul();           /* 0002B304 */

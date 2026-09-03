@@ -482,6 +482,8 @@ def main():
     # the .space directives were doing.
     bdefs, bcount = [], 0
     for a in sorted(a for a in names if bss[0] <= a < bss[1]):
+        if a in gen_c.FROM_ARCHIVE_GLOBALS:
+            continue
         n = names[a]
         d = decls.get(n)
         if not d:

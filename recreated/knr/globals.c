@@ -1458,7 +1458,6 @@ VDIPB vdi_pblock;
 char *gemdos_saveret;
 char *bios_saveret;
 char *xbios_saveret;
-LINEA_REGS linea_regs;
 short g_anim_frames[20];
 short g_nMouse_x;
 SCENE_ROW g_scene_buf[88];

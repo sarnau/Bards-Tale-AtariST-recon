@@ -7,23 +7,25 @@ linked that way: sorting these routines in the library address range by
 where they actually land, alongside gen_c.FROM_ARCHIVE's LIBC/LIBVDI/LIBAES
 matches, shows strcmp arriving on its own, between LIBVDI's and LIBC's
 members, which only happens when a linker pulls it from its own archive
-member on demand.  linea_* lands as one contiguous run, so it is one member.
-Two members, not one object -- the other routines the database named for
-what they do (an 8-byte "_cleanup", two 10-byte "vdi_set_*_mfdb" setters,
-and all ten "long math" routines, down to their calling convention: "_p"
-means pointer-arg, matching MWC's own "ll" entries, plain means direct-arg,
-matching "lr"/"vr") turned out to be LIBC's own _finish.o, LIBVDI's own
-iptr.o/iptr2.o, and LIBC's own lldiv/lrdiv/llmul/lrmul/llrem/lrrem/vlmul/
-vrmul plus two internal-only helpers, byte for byte -- see
-gen_c.FUNCTION_RENAME -- so they are FROM_ARCHIVE now and never reach this
-file at all:
+member on demand.  strcmp is genuinely the game's own -- LIBC.A's shipped
+strcmp.o links a frame and saves four registers, the program's is a 24-byte
+leaf, confirmed different byte for byte -- so it is the only member left:
 
     STRCMP.O    strcmp
-    LINEA.O     linea_init, linea_fill_rect, linea_text_blt,
-                linea_show_mouse, linea_hide_mouse
 
-No local label in linea_init is referenced from outside it, so the split is
-a straight partition of the text -- nothing to re-resolve.
+Everything else the database ever named in this file turned out to be a
+shipped archive routine wearing a plausible functional name instead of its
+own: an 8-byte "_cleanup" (LIBC's _finish.o), two 10-byte "vdi_set_*_mfdb"
+setters (LIBVDI's iptr.o/iptr2.o), all ten "long math" routines (LIBC's
+lldiv/lrdiv/llmul/lrmul/llrem/lrrem/vlmul/vrmul plus two internal-only
+helpers), and all five "linea_*" Line-A dispatchers (LIBC.A ships one
+member per Line-A opcode, and linea0/linea5/linea8/linea9/lineaa are these
+five, byte for byte, relocation included -- linea_init's movem.l target,
+which the database called "linea_regs", is linea0.o's own bss symbol
+"la_init").  See gen_c.FUNCTION_RENAME for how each was confirmed and
+gen_c.RENAME for the la_init global.  None of them reach this file any
+more, or ever reach mwc/library.s at all: FROM_ARCHIVE routes them into
+libarchive.s at the gen_c.py stage, before gen_mwc.py runs.
 """
 import pathlib
 import re
@@ -35,8 +37,6 @@ OUT = ROOT / "mwc" / "libmine"
 
 GROUPS = [
     ("strcmp.s", ["strcmp_"]),
-    ("linea.s", ["linea_init_", "linea_fill_rect_", "linea_text_blt_",
-                 "linea_show_mouse_", "linea_hide_mouse_"]),
 ]
 
 

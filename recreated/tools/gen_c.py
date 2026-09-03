@@ -42,6 +42,13 @@ LIB_START = 0x2AD30                      # crys_if: the toolchain's own code
 # and, elsewhere, the per-animation frame counters.  The array gets a distinct
 # name here, and the uses that index it are rewritten to match.
 RENAME = {0x35af8: ("g_anim_frame", "g_anim_frames"),
+          # Not a game global at all: LIBC.A's own linea0.o (see
+          # FUNCTION_RENAME) movem.l's into its own 16-byte bss symbol
+          # "la_init" right here, and every C reference to what the database
+          # called "linea_regs" is really reading that.  gen_data.py keeps
+          # this address out of globals.c's tentative definitions -- the
+          # storage comes from linea0.o once it links in, not from us.
+          0x35ae8: ("linea_regs", "la_init"),
           # Nothing to do with a message, and monsters_attack_party is the only
           # routine that touches it.  It counts the targets down -- from 6 for
           # the party, where its value is also the slot, and from the group size
@@ -65,6 +72,14 @@ RENAME = {0x35af8: ("g_anim_frame", "g_anim_frames"),
           # not widths: the one line wrap_text builds and hands to the drawer
           0x39616: ("g_wrap_widths", "g_wrap_line")}
 
+# Addresses whose storage is not ours to define: the archive object that
+# supplies the routine at the other end of FUNCTION_RENAME also supplies
+# this bss symbol, so gen_data.py declares it (via RENAME above, so the
+# name matches) but must not ALSO emit a tentative definition -- that would
+# give the linker two separate blocks under two different names, one of
+# them never written by the archive object at all.
+FROM_ARCHIVE_GLOBALS = {0x35ae8}   # la_init, linea0.o's own -- see RENAME
+
 # Renames that have to reach the code as well as the declaration.  RENAME above
 # only relabels the global; these are names the routines spell out.
 RENAME_ALL = {
@@ -72,6 +87,16 @@ RENAME_ALL = {
     # session -- every visit after the first writes it back instead.
     "g_fItems_loaded": "g_fGarth_stock_read",
     "g_wrap_widths": "g_wrap_line",
+    "linea_regs": "la_init",
+    # FUNCTION_RENAME only relabels the definition (for library.s/
+    # libarchive.s classification); every call site in the reconstructed C
+    # spells the old, database-invented name and has to catch up too, or it
+    # calls a symbol nothing defines any more.
+    "linea_init": "linea0",
+    "linea_fill_rect": "linea5",
+    "linea_text_blt": "linea8",
+    "linea_show_mouse": "linea9",
+    "linea_hide_mouse": "lineaa",
 }
 
 # (first address, file name, one-line description)
@@ -160,6 +185,11 @@ FROM_ARCHIVE = {
     "vrmul":       "LIBC(?)",
     "_udiv_core":  "LIBC(?)",
     "_umul_core":  "LIBC(?)",
+    "linea0":      "LIBC(linea0.o)",
+    "linea5":      "LIBC(linea5.o)",
+    "linea8":      "LIBC(linea8.o)",
+    "linea9":      "LIBC(linea9.o)",
+    "lineaa":      "LIBC(lineaa.o)",
     "exit":        "LIBC(exit.o)",
     "_finish":     "LIBC(_finish.o)",
     "_exit":       "LIBC(_exit.o)",
@@ -220,6 +250,21 @@ def text_end():
 # object, once for each multiply object), never their own linkable symbol,
 # so their FROM_ARCHIVE entries keep the descriptive name -- there is no
 # real one to restore.
+#
+# 0x2b29a/0x2b2b0/0x2b2b4/0x2b2b8/0x2b2bc: named "linea_init"/"linea_fill_rect"/
+# "linea_text_blt"/"linea_show_mouse"/"linea_hide_mouse" -- a fair guess for
+# five Line-A trap dispatchers, the last four just "<opcode>; rts".  But
+# LIBC.A ships one member per Line-A opcode, linea0.o through lineaf.o
+# (extract any with `AR.PRG x C.A lineaN.o`), and five of them -- linea0,
+# linea5, linea8, linea9, lineaa -- are these five bytes for byte: the
+# 0xa005/0xa008/0xa009/0xa00a ones are the exact 4-byte ".word opcode; rts",
+# and linea0 is the exact 22-byte "suba.l a2,a2; .word 0xa000; ...;
+# movem.l $0x0701,<16 bytes>; rts", relocation included -- the movem.l
+# target is linea0.o's OWN bss symbol "la_init", 16 bytes, not a game
+# global.  So the "linea_regs" global the C reads everywhere is really
+# la_init: see RENAME/RENAME_ALL below, and gen_data.py excludes its
+# address from getting a tentative definition of its own, since linea0.o
+# supplies that storage once it is linked in.
 FUNCTION_RENAME = {0x2b24a: "_finish",
                     0x2b3e2: "i_ptr",
                     0x2b3ec: "i_ptr2",
@@ -230,7 +275,12 @@ FUNCTION_RENAME = {0x2b24a: "_finish",
                     0x2b33a: "llrem",
                     0x2b340: "lrrem",
                     0x2b3b2: "vlmul",
-                    0x2b3ba: "vrmul"}
+                    0x2b3ba: "vrmul",
+                    0x2b29a: "linea0",
+                    0x2b2b0: "linea5",
+                    0x2b2b4: "linea8",
+                    0x2b2b8: "linea9",
+                    0x2b2bc: "lineaa"}
 
 
 def load_functions():
@@ -336,6 +386,17 @@ SUBSUMED = {
     0x3C15E: "contrl",      # contrl[6],  Ghidra's vdi_handle
     0x3C160: "contrl",      # contrl[7],  vdi_src_mfdb
     0x3C164: "contrl",      # contrl[9],  vdi_dst_mfdb
+    # Four of LIBC.A's own Line-A dispatchers (see FUNCTION_RENAME) start
+    # with a raw Line-A opcode word -- not a real 68000 instruction, so
+    # Ghidra's disassembler balked and ALSO logged the same address as a
+    # 2-byte "short" global with the function's own name, one entry in each
+    # of functions.txt and globals.txt.  Dropping the global half here
+    # rather than SUBSUMING it into anything real: it names no storage,
+    # only the opcode word the function itself already carries.
+    0x2b2b0: "linea5",
+    0x2b2b4: "linea8",
+    0x2b2b8: "linea9",
+    0x2b2bc: "lineaa",
 }
 RESIZED = {
     0x3C14E: ("byte[4]", 4),   # g_group_keys: one key per combat group
@@ -752,7 +813,6 @@ SIG_OVERRIDE = {
     "identify_item": "short identify_item(short party_slot)",
     "save_member_to_disk": "short save_member_to_disk(char *name,BT_CHARACTER *ch)",
     "garths_shoppe": "short garths_shoppe(void)",
-    "linea_text_blt": "void linea_text_blt(void)",
     "blit_glyph": "void blit_glyph(short x,short y,byte *text,long spacing)",
     "huffman_decompress": "short huffman_decompress(char *dest,long count)",
     "bard_play_tune_combat": "short bard_play_tune_combat(void)",
@@ -784,11 +844,6 @@ SIG_OVERRIDE = {
     # two scroll_delay calls become byte-identical blocks with the same
     # successor and MWC cross-jumps them into one.
     "award_treasure_and_xp": "short award_treasure_and_xp(void)",
-    # Seven call sites and not one of them pushes anything, nor moves the stack
-    # after: the line-A fill reads the variables it was just given and takes no
-    # argument at all.  Which makes the LINEA * local at every site Ghidra's,
-    # not the program's -- there is no store to match it.
-    "linea_fill_rect": "void linea_fill_rect(void)",
     # tst.w -0x30(A6) / bne into the body, and the fall-through is clr.w D0 /
     # bra to the unlk.  A void function has no reason to clear D0 on the way
     # out: the source returns 0 when nothing was under 18, and lets the other
@@ -3068,7 +3123,7 @@ LAB_0001fd6e:
   }
   if (show != FALSE) {
     if (--g_mouse_hide_depth == 0) {
-      linea_show_mouse();
+      linea9();
     }
     if (g_mouse_hide_depth < 0) {
       g_mouse_hide_depth = 0;
@@ -3076,7 +3131,7 @@ LAB_0001fd6e:
   }
   else {
     if (g_mouse_hide_depth++ == 0) {
-      linea_hide_mouse();
+      lineaa();
     }
   }
 }""",
@@ -3289,24 +3344,24 @@ LAB_0001fd6e:
   } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
-  linea_init();
+  linea0();
   g_pCur_font = &g_game_font;
-  (linea_regs.pLa_vars)->pFbase = (short *)g_pCur_font->pDat_table;
-  (linea_regs.pLa_vars)->nFwidth = g_pCur_font->wForm_width;
-  (linea_regs.pLa_vars)->nSourcey = 0;
-  (linea_regs.pLa_vars)->nDely = g_pCur_font->wForm_height;
+  (la_init.pLa_vars)->pFbase = (short *)g_pCur_font->pDat_table;
+  (la_init.pLa_vars)->nFwidth = g_pCur_font->wForm_width;
+  (la_init.pLa_vars)->nSourcey = 0;
+  (la_init.pLa_vars)->nDely = g_pCur_font->wForm_height;
   g_font_max_width = g_pCur_font->wMax_char_width;
   g_nFont_height_m1 = g_pCur_font->wForm_height + -1;
-  (linea_regs.pLa_vars)->nColbit0 = 1;
-  (linea_regs.pLa_vars)->nColbit1 = 0;
-  (linea_regs.pLa_vars)->nColbit2 = 0;
-  (linea_regs.pLa_vars)->nColbit3 = 0;
-  (linea_regs.pLa_vars)->nLitemask = 0x5555;
-  (linea_regs.pLa_vars)->nSkewmask = 0x1111;
-  (linea_regs.pLa_vars)->pScrtchp = g_linea_scratch;
-  (linea_regs.pLa_vars)->nWeight = 1;
-  (linea_regs.pLa_vars)->nLstlin = -1;
-  (linea_regs.pLa_vars)->nStyle = 0;
+  (la_init.pLa_vars)->nColbit0 = 1;
+  (la_init.pLa_vars)->nColbit1 = 0;
+  (la_init.pLa_vars)->nColbit2 = 0;
+  (la_init.pLa_vars)->nColbit3 = 0;
+  (la_init.pLa_vars)->nLitemask = 0x5555;
+  (la_init.pLa_vars)->nSkewmask = 0x1111;
+  (la_init.pLa_vars)->pScrtchp = g_linea_scratch;
+  (la_init.pLa_vars)->nWeight = 1;
+  (la_init.pLa_vars)->nLstlin = -1;
+  (la_init.pLa_vars)->nStyle = 0;
                     /* void * Physbase(void)   [XBIOS $02] */
   g_screen_base = Physbase();
   g_pControlp_data = g_pHeap_next;
@@ -3376,19 +3431,19 @@ LAB_0001fd6e:
   pattern = -1;
   unused = 0;
   mouse_visibility(FALSE);
-  (linea_regs.pLa_vars)->nX1 = 0x12;
-  (linea_regs.pLa_vars)->nY1 = 0x69;
-  (linea_regs.pLa_vars)->nX2 = 0x7f;
-  (linea_regs.pLa_vars)->nY2 = 0x71;
-  (linea_regs.pLa_vars)->nColbit0 = 0;
-  (linea_regs.pLa_vars)->nColbit1 = 0;
-  (linea_regs.pLa_vars)->nColbit2 = 0;
-  (linea_regs.pLa_vars)->nColbit3 = 0;
-  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
-  (linea_regs.pLa_vars)->nPatmsk = 1;
-  (linea_regs.pLa_vars)->nWmode = 0;
-  (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect();
+  (la_init.pLa_vars)->nX1 = 0x12;
+  (la_init.pLa_vars)->nY1 = 0x69;
+  (la_init.pLa_vars)->nX2 = 0x7f;
+  (la_init.pLa_vars)->nY2 = 0x71;
+  (la_init.pLa_vars)->nColbit0 = 0;
+  (la_init.pLa_vars)->nColbit1 = 0;
+  (la_init.pLa_vars)->nColbit2 = 0;
+  (la_init.pLa_vars)->nColbit3 = 0;
+  (la_init.pLa_vars)->pPatptr = (short *)&pattern;
+  (la_init.pLa_vars)->nPatmsk = 1;
+  (la_init.pLa_vars)->nWmode = 0;
+  (la_init.pLa_vars)->nClip = 0;
+  linea5();
   for (i = 0; i < 16; i = i + 1) {
     if (*name == '^') {
       if (g_fPlural == 0) {
@@ -4968,8 +5023,8 @@ FINAL = [
     # by ternary, the width chains through the sourcex assignment,
     # the text walks with a fused post-increment, and the Line-A
     # blitter takes no argument at all.
-    ('{\n  ushort *pOff;\n  ushort srcx;\n  ushort glyph;\n  FONT_HDR *font;\n  LINEA *lineav;\n  \n  lineav = linea_regs.pLa_vars;\n  if (spacing == 0) {\n    font = linea_regs.pLa_fontbase[1];\n  }\n  else {\n    font = &g_game_font;\n  }\n  (linea_regs.pLa_vars)->pFbase = (short *)font->pDat_table;\n  (linea_regs.pLa_vars)->nFwidth = font->wForm_width;\n  (linea_regs.pLa_vars)->nSourcey = 0;\n  (linea_regs.pLa_vars)->nDely = font->wForm_height;\n  lineav->nClip = 0;\n  lineav->nDesty = y;\n  lineav->nWmode = 7;\n  for (; *text != 0; text++) {\n    glyph = (ushort)(byte)*text - font->wFirst_ade;\n    srcx = font->pOff_table[glyph];\n    lineav->nSourcex = srcx;\n    pOff = font->pOff_table;\n    lineav->nDelx = ((LINEA *)(pOff + (ushort)(glyph + 1)))->nV_planes - srcx;\n    lineav->nDestx = x;\n    linea_text_blt((LINEA *)(pOff + (ushort)(glyph + 1)));\n    x += (short)spacing + lineav->nDelx;\n  }\n}',
-     '{\n  LINEA *lineav;\n  FONT_HDR *font;\n  ushort glyph;\n  \n  lineav = linea_regs.pLa_vars;\n  font = spacing != 0 ? &g_game_font : linea_regs.pLa_fontbase[1];\n  (linea_regs.pLa_vars)->pFbase = (short *)font->pDat_table;\n  (linea_regs.pLa_vars)->nFwidth = font->wForm_width;\n  (linea_regs.pLa_vars)->nSourcey = 0;\n  (linea_regs.pLa_vars)->nDely = font->wForm_height;\n  lineav->nClip = 0;\n  lineav->nDesty = y;\n  lineav->nWmode = 7;\n  while (*text != 0) {\n    glyph = (ushort)*text++ - font->wFirst_ade;\n    lineav->nDelx = font->pOff_table[(ushort)(glyph + 1)] -\n         (lineav->nSourcex = font->pOff_table[glyph]);\n    lineav->nDestx = x;\n    linea_text_blt();\n    x += lineav->nDelx + spacing;\n  }\n}'),
+    ('{\n  ushort *pOff;\n  ushort srcx;\n  ushort glyph;\n  FONT_HDR *font;\n  LINEA *lineav;\n  \n  lineav = la_init.pLa_vars;\n  if (spacing == 0) {\n    font = la_init.pLa_fontbase[1];\n  }\n  else {\n    font = &g_game_font;\n  }\n  (la_init.pLa_vars)->pFbase = (short *)font->pDat_table;\n  (la_init.pLa_vars)->nFwidth = font->wForm_width;\n  (la_init.pLa_vars)->nSourcey = 0;\n  (la_init.pLa_vars)->nDely = font->wForm_height;\n  lineav->nClip = 0;\n  lineav->nDesty = y;\n  lineav->nWmode = 7;\n  for (; *text != 0; text++) {\n    glyph = (ushort)(byte)*text - font->wFirst_ade;\n    srcx = font->pOff_table[glyph];\n    lineav->nSourcex = srcx;\n    pOff = font->pOff_table;\n    lineav->nDelx = ((LINEA *)(pOff + (ushort)(glyph + 1)))->nV_planes - srcx;\n    lineav->nDestx = x;\n    linea8((LINEA *)(pOff + (ushort)(glyph + 1)));\n    x += (short)spacing + lineav->nDelx;\n  }\n}',
+     '{\n  LINEA *lineav;\n  FONT_HDR *font;\n  ushort glyph;\n  \n  lineav = la_init.pLa_vars;\n  font = spacing != 0 ? &g_game_font : la_init.pLa_fontbase[1];\n  (la_init.pLa_vars)->pFbase = (short *)font->pDat_table;\n  (la_init.pLa_vars)->nFwidth = font->wForm_width;\n  (la_init.pLa_vars)->nSourcey = 0;\n  (la_init.pLa_vars)->nDely = font->wForm_height;\n  lineav->nClip = 0;\n  lineav->nDesty = y;\n  lineav->nWmode = 7;\n  while (*text != 0) {\n    glyph = (ushort)*text++ - font->wFirst_ade;\n    lineav->nDelx = font->pOff_table[(ushort)(glyph + 1)] -\n         (lineav->nSourcex = font->pOff_table[glyph]);\n    lineav->nDestx = x;\n    linea8();\n    x += lineav->nDelx + spacing;\n  }\n}'),
     # iron_gate: the Master Key hit owns the TRUE return under an
     # open label the position scan jumps into, the gate table reads
     # as signed chars, and the refusal picks its tower by ternary.
@@ -5009,8 +5064,8 @@ FINAL = [
      '                    /* short Getrez(void)   [XBIOS $04] */\n  if ((short)(Getrez()) != 0) {'),
     ('  g_pHeap_base = g_pHeap_next;\n  g_pView_buf = (void *)((long)g_pHeap_next + 90000);\n  g_maze_data = (BT_MAZE *)((long)g_pHeap_next + 95320);\n  g_pChant_data = (void *)((long)g_pHeap_next + 97368);\n  *(long *)&g_pHeap_next += 124368;',
      '  g_pHeap_base = g_pHeap_next;\n  *(long *)&g_pHeap_next += 90000;\n  g_pView_buf = g_pHeap_next;\n  *(long *)&g_pHeap_next += 5320;\n  g_maze_data = (BT_MAZE *)g_pHeap_next;\n  *(long *)&g_pHeap_next += 2048;\n  g_pChant_data = g_pHeap_next;\n  *(long *)&g_pHeap_next += 27000;'),
-    ('  linea_show_mouse();\n  g_fVbl_palette_enable = TRUE;\n  return 1;\n}',
-     '  linea_show_mouse();\n  g_fVbl_palette_enable = TRUE;\n}'),
+    ('  linea9();\n  g_fVbl_palette_enable = TRUE;\n  return 1;\n}',
+     '  linea9();\n  g_fVbl_palette_enable = TRUE;\n}'),
     # city_building_dispatch: cell is a char tested on its own
     # assignment, both messages print in place, the panels redraw
     # with a post-increment, every tower entry tests its own call,
@@ -6636,15 +6691,15 @@ settle:
   }
 }"""),
     ("""  row = g_text_row;
-  (linea_regs.pLa_vars)->nX1 = g_text_x + 0xaf + g_text_col * 6;
-  (linea_regs.pLa_vars)->nY1 = row * 8 + 0xf;
-  (linea_regs.pLa_vars)->nX2 = 0x130;
-  (linea_regs.pLa_vars)->nY2 = row * 8 + 0x17;""",
+  (la_init.pLa_vars)->nX1 = g_text_x + 0xaf + g_text_col * 6;
+  (la_init.pLa_vars)->nY1 = row * 8 + 0xf;
+  (la_init.pLa_vars)->nX2 = 0x130;
+  (la_init.pLa_vars)->nY2 = row * 8 + 0x17;""",
      """  row = g_text_row * 8 + 0xf;
-  (linea_regs.pLa_vars)->nX1 = g_text_col * 6 + ((short)(0xad + g_text_x) + 2);
-  (linea_regs.pLa_vars)->nY1 = row;
-  (linea_regs.pLa_vars)->nX2 = 0x130;
-  (linea_regs.pLa_vars)->nY2 = row + 8;"""),
+  (la_init.pLa_vars)->nX1 = g_text_col * 6 + ((short)(0xad + g_text_x) + 2);
+  (la_init.pLa_vars)->nY1 = row;
+  (la_init.pLa_vars)->nX2 = 0x130;
+  (la_init.pLa_vars)->nY2 = row + 8;"""),
     ("""  long a;
   HUFF_NODE *pNode;
   ulong off;
@@ -9798,15 +9853,15 @@ LINEA_SEEN = []
 
 
 def drop_linea_local(text):
-    """The LINEA * that only ever reaches linea_fill_rect, which wants nothing."""
-    if "linea_fill_rect(linea)" not in text:
+    """The LINEA * that only ever reaches linea5 (linea_fill_rect), which wants nothing."""
+    if "linea5(linea)" not in text:
         return text
     n = len(re.findall(r"\blinea\b", blank_comments(text)))
-    calls = text.count("linea_fill_rect(linea)")
+    calls = text.count("linea5(linea)")
     assert n == calls * 3, "linea is used for something else: %d names, %d calls" % (n, calls)
-    text = text.replace("linea_fill_rect(linea)", "linea_fill_rect()")
+    text = text.replace("linea5(linea)", "linea5()")
     text = re.sub(r"^  LINEA \*linea;\n", "", text, flags=re.M)
-    text = re.sub(r"^ *linea = linea_regs\.pLa_vars;\n", "", text, flags=re.M)
+    text = re.sub(r"^ *linea = la_init\.pLa_vars;\n", "", text, flags=re.M)
     LINEA_SEEN.append(calls)
     return text
 

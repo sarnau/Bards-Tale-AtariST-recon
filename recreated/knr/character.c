@@ -127,9 +127,9 @@ char **envp;
   game_main_loop();
   wait_for_sound_driver();
   supexec_restore_interrupts();
-  linea_hide_mouse();
+  lineaa();
   clear_screen();
-  linea_show_mouse();
+  linea9();
   g_fVbl_palette_enable = TRUE;
 }
 
@@ -1600,19 +1600,19 @@ short len;
     print_char((short)str[i]);
   }
   row = g_text_row * 8 + 0xf;
-  (linea_regs.pLa_vars)->nX1 = g_text_col * 6 + ((short)(0xad + g_text_x) + 2);
-  (linea_regs.pLa_vars)->nY1 = row;
-  (linea_regs.pLa_vars)->nX2 = 0x130;
-  (linea_regs.pLa_vars)->nY2 = row + 8;
-  (linea_regs.pLa_vars)->nColbit0 = 1;
-  (linea_regs.pLa_vars)->nColbit1 = 1;
-  (linea_regs.pLa_vars)->nColbit2 = 1;
-  (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
-  (linea_regs.pLa_vars)->nPatmsk = 1;
-  (linea_regs.pLa_vars)->nWmode = 0;
-  (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect();
+  (la_init.pLa_vars)->nX1 = g_text_col * 6 + ((short)(0xad + g_text_x) + 2);
+  (la_init.pLa_vars)->nY1 = row;
+  (la_init.pLa_vars)->nX2 = 0x130;
+  (la_init.pLa_vars)->nY2 = row + 8;
+  (la_init.pLa_vars)->nColbit0 = 1;
+  (la_init.pLa_vars)->nColbit1 = 1;
+  (la_init.pLa_vars)->nColbit2 = 1;
+  (la_init.pLa_vars)->nColbit3 = 1;
+  (la_init.pLa_vars)->pPatptr = (short *)&pattern;
+  (la_init.pLa_vars)->nPatmsk = 1;
+  (la_init.pLa_vars)->nWmode = 0;
+  (la_init.pLa_vars)->nClip = 0;
+  linea5();
   print_char(0x5f);
   mouse_visibility(TRUE);
 }

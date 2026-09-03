@@ -419,6 +419,48 @@ xbios:
 	movea.l	xbios_saveret:l,%a0           | 0002B292  movea.l (0x00035ae4).l,A0
 	jmp	(%a0)                             | 0002B298  jmp (A0)
 
+	.globl	linea0
+| from LIBC(linea0.o)
+| void linea0(void)
+linea0:
+	suba.l	%a2,%a2                        | 0002B29A  suba.l A2,A2
+.L0002B29C:
+	.short	0xa000	| Line-A                | 0002B29C  (continues)
+	movel	%a2,%d0                         | 0002B29E  (continues)
+	bnes	.L0002B2A6                       | 0002B2A0  (continues)
+	lea	%a1@(-60),%a2                     | 0002B2A2  (continues)
+.L0002B2A6:
+	moveml	%d0/%a0-%a2,linea_regs:l       | 0002B2A6  (continues)
+	rts                                   | 0002B2AE  (continues)
+
+	.globl	linea5
+| from LIBC(linea5.o)
+| void linea5(LINEA * linea)
+linea5:
+	.short	0xa005	| Line-A                | 0002B2B0  .short	0xa005	| Line-A
+	rts                                   | 0002B2B2  rts
+
+	.globl	linea8
+| from LIBC(linea8.o)
+| void linea8(LINEA * linea)
+linea8:
+	.short	0xa008	| Line-A                | 0002B2B4  .short	0xa008	| Line-A
+	rts                                   | 0002B2B6  rts
+
+	.globl	linea9
+| from LIBC(linea9.o)
+| void linea9(void)
+linea9:
+	.short	0xa009	| Line-A                | 0002B2B8  .short	0xa009	| Line-A
+	rts                                   | 0002B2BA  rts
+
+	.globl	lineaa
+| from LIBC(lineaa.o)
+| void lineaa(void)
+lineaa:
+	.short	0xa00a	| Line-A                | 0002B2BC  .short	0xa00a	| Line-A
+	rts                                   | 0002B2BE  rts
+
 	.globl	lldiv
 | from LIBC(?)
 | long lldiv(long dividend, long * pdivisor)

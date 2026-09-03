@@ -81,7 +81,7 @@ void load_font(void)
      spacing  extra pixels between glyphs -- and a zero also selects the system font
    
    Zero spacing takes the standard 8x8 face from the Line-A font table
-   (linea_regs.pLa_fontbase[1]); any other value uses g_game_font. So the one
+   (la_init.pLa_fontbase[1]); any other value uses g_game_font. So the one
    argument picks the face and the tracking together, which is why the system font is
    only ever drawn tight.
    
@@ -96,12 +96,12 @@ void blit_glyph(short x,short y,byte *text,long spacing)
   FONT_HDR *font;
   ushort glyph;
   
-  lineav = linea_regs.pLa_vars;
-  font = spacing != 0 ? &g_game_font : linea_regs.pLa_fontbase[1];
-  (linea_regs.pLa_vars)->pFbase = (short *)font->pDat_table;
-  (linea_regs.pLa_vars)->nFwidth = font->wForm_width;
-  (linea_regs.pLa_vars)->nSourcey = 0;
-  (linea_regs.pLa_vars)->nDely = font->wForm_height;
+  lineav = la_init.pLa_vars;
+  font = spacing != 0 ? &g_game_font : la_init.pLa_fontbase[1];
+  (la_init.pLa_vars)->pFbase = (short *)font->pDat_table;
+  (la_init.pLa_vars)->nFwidth = font->wForm_width;
+  (la_init.pLa_vars)->nSourcey = 0;
+  (la_init.pLa_vars)->nDely = font->wForm_height;
   lineav->nClip = 0;
   lineav->nDesty = y;
   lineav->nWmode = 7;
@@ -110,7 +110,7 @@ void blit_glyph(short x,short y,byte *text,long spacing)
     lineav->nDelx = font->pOff_table[(ushort)(glyph + 1)] -
          (lineav->nSourcex = font->pOff_table[glyph]);
     lineav->nDestx = x;
-    linea_text_blt();
+    linea8();
     x += lineav->nDelx + spacing;
   }
 }
@@ -132,8 +132,8 @@ void draw_element_list(TEXT_ELEMENT *list,short dx,short dy)
 {
   mouse_visibility(FALSE);
   for (; list != (TEXT_ELEMENT *)0x0; list = list->pNext) {
-    (linea_regs.pLa_vars)->nText_fg = (ushort)list->bFg;
-    (linea_regs.pLa_vars)->nText_bg = (ushort)list->bBg;
+    (la_init.pLa_vars)->nText_fg = (ushort)list->bFg;
+    (la_init.pLa_vars)->nText_bg = (ushort)list->bBg;
     blit_glyph(list->nX + dx,dy + list->nY + -1,list->pText,list->nSpacing);
   }
   mouse_visibility(TRUE);

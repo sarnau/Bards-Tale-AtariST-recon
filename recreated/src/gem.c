@@ -108,20 +108,20 @@ void redraw_panel(BT_PANEL panel)
   if (g_anPanel_active[(short)panel] != 0) {
     g_anPanel_active[(short)panel] = 0;
     mouse_visibility(FALSE);
-    (linea_regs.pLa_vars)->nX1 = 132;
-    (linea_regs.pLa_vars)->nY1 = g_panel_desc[(short)panel].nY;
-    (linea_regs.pLa_vars)->nX2 = 164;
-    (linea_regs.pLa_vars)->nY2 =
+    (la_init.pLa_vars)->nX1 = 132;
+    (la_init.pLa_vars)->nY1 = g_panel_desc[(short)panel].nY;
+    (la_init.pLa_vars)->nX2 = 164;
+    (la_init.pLa_vars)->nY2 =
          g_panel_desc[(short)panel].nHeight + g_panel_desc[(short)panel].nY + -1;
-    (linea_regs.pLa_vars)->nColbit0 = 0;
-    (linea_regs.pLa_vars)->nColbit1 = 1;
-    (linea_regs.pLa_vars)->nColbit2 = 0;
-    (linea_regs.pLa_vars)->nColbit3 = 0;
-    (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
-    (linea_regs.pLa_vars)->nPatmsk = 1;
-    (linea_regs.pLa_vars)->nWmode = 0;
-    (linea_regs.pLa_vars)->nClip = 0;
-    linea_fill_rect();
+    (la_init.pLa_vars)->nColbit0 = 0;
+    (la_init.pLa_vars)->nColbit1 = 1;
+    (la_init.pLa_vars)->nColbit2 = 0;
+    (la_init.pLa_vars)->nColbit3 = 0;
+    (la_init.pLa_vars)->pPatptr = (short *)&pattern;
+    (la_init.pLa_vars)->nPatmsk = 1;
+    (la_init.pLa_vars)->nWmode = 0;
+    (la_init.pLa_vars)->nClip = 0;
+    linea5();
     mouse_visibility(TRUE);
   }
 }
@@ -380,7 +380,7 @@ void install_critical_handler(void)
    0x172-byte block -- which is why g_mform_arrow_up through g_mform_default are
    contiguous and in that order.
    
-   After linea_init it points the blitter at g_game_font and sets the drawing state
+   After linea0 it points the blitter at g_game_font and sets the drawing state
    the game keeps for the rest of its life: colour bits, the lighten and skew masks,
    g_linea_scratch, weight and style.
    
@@ -427,24 +427,24 @@ void load_icons_and_cursor(void)
   } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
-  linea_init();
+  linea0();
   g_pCur_font = &g_game_font;
-  (linea_regs.pLa_vars)->pFbase = (short *)g_pCur_font->pDat_table;
-  (linea_regs.pLa_vars)->nFwidth = g_pCur_font->wForm_width;
-  (linea_regs.pLa_vars)->nSourcey = 0;
-  (linea_regs.pLa_vars)->nDely = g_pCur_font->wForm_height;
+  (la_init.pLa_vars)->pFbase = (short *)g_pCur_font->pDat_table;
+  (la_init.pLa_vars)->nFwidth = g_pCur_font->wForm_width;
+  (la_init.pLa_vars)->nSourcey = 0;
+  (la_init.pLa_vars)->nDely = g_pCur_font->wForm_height;
   g_font_max_width = g_pCur_font->wMax_char_width;
   g_nFont_height_m1 = (short)g_pCur_font->wForm_height - 1;
-  (linea_regs.pLa_vars)->nColbit0 = 1;
-  (linea_regs.pLa_vars)->nColbit1 = 0;
-  (linea_regs.pLa_vars)->nColbit2 = 0;
-  (linea_regs.pLa_vars)->nColbit3 = 0;
-  (linea_regs.pLa_vars)->nLitemask = 0x5555;
-  (linea_regs.pLa_vars)->nSkewmask = 0x1111;
-  (linea_regs.pLa_vars)->pScrtchp = g_linea_scratch;
-  (linea_regs.pLa_vars)->nWeight = 1;
-  (linea_regs.pLa_vars)->nLstlin = -1;
-  (linea_regs.pLa_vars)->nStyle = 0;
+  (la_init.pLa_vars)->nColbit0 = 1;
+  (la_init.pLa_vars)->nColbit1 = 0;
+  (la_init.pLa_vars)->nColbit2 = 0;
+  (la_init.pLa_vars)->nColbit3 = 0;
+  (la_init.pLa_vars)->nLitemask = 0x5555;
+  (la_init.pLa_vars)->nSkewmask = 0x1111;
+  (la_init.pLa_vars)->pScrtchp = g_linea_scratch;
+  (la_init.pLa_vars)->nWeight = 1;
+  (la_init.pLa_vars)->nLstlin = -1;
+  (la_init.pLa_vars)->nStyle = 0;
                     /* void * Physbase(void)   [XBIOS $02] */
   g_screen_base = Physbase();
   g_pControlp_data = g_pHeap_next;

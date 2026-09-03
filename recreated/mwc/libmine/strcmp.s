@@ -22,4 +22,3 @@ L0002B22A:
 	ext.w	d0                              / 0002B22A  ext.w D0w
 	ext.l	d0                              / 0002B22C  ext.l D0
 	rts                                   / 0002B22E  rts
-

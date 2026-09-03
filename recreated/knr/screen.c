@@ -404,7 +404,7 @@ void restore_saved_palette()
 void hide_mouse_now()
 {
   if (g_mouse_hide_depth == 0) {
-    linea_hide_mouse();
+    lineaa();
   }
 }
 
@@ -414,7 +414,7 @@ void hide_mouse_now()
 void show_mouse_now()
 {
   if (g_mouse_hide_depth == 0) {
-    linea_show_mouse();
+    linea9();
   }
 }
 
@@ -428,7 +428,7 @@ BOOL16 show;
   }
   if (show != FALSE) {
     if (--g_mouse_hide_depth == 0) {
-      linea_show_mouse();
+      linea9();
     }
     if (g_mouse_hide_depth < 0) {
       g_mouse_hide_depth = 0;
@@ -436,7 +436,7 @@ BOOL16 show;
   }
   else {
     if (g_mouse_hide_depth++ == 0) {
-      linea_hide_mouse();
+      lineaa();
     }
   }
 }
@@ -1000,19 +1000,19 @@ void clear_requester()
   
   pattern = -1;
   mouse_visibility(FALSE);
-  (linea_regs.pLa_vars)->nX1 = 0xad;
-  (linea_regs.pLa_vars)->nY1 = 0xf;
-  (linea_regs.pLa_vars)->nX2 = 0x130;
-  (linea_regs.pLa_vars)->nY2 = 0x71;
-  (linea_regs.pLa_vars)->nColbit0 = 1;
-  (linea_regs.pLa_vars)->nColbit1 = 1;
-  (linea_regs.pLa_vars)->nColbit2 = 1;
-  (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
-  (linea_regs.pLa_vars)->nPatmsk = 1;
-  (linea_regs.pLa_vars)->nWmode = 0;
-  (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect();
+  (la_init.pLa_vars)->nX1 = 0xad;
+  (la_init.pLa_vars)->nY1 = 0xf;
+  (la_init.pLa_vars)->nX2 = 0x130;
+  (la_init.pLa_vars)->nY2 = 0x71;
+  (la_init.pLa_vars)->nColbit0 = 1;
+  (la_init.pLa_vars)->nColbit1 = 1;
+  (la_init.pLa_vars)->nColbit2 = 1;
+  (la_init.pLa_vars)->nColbit3 = 1;
+  (la_init.pLa_vars)->pPatptr = (short *)&pattern;
+  (la_init.pLa_vars)->nPatmsk = 1;
+  (la_init.pLa_vars)->nWmode = 0;
+  (la_init.pLa_vars)->nClip = 0;
+  linea5();
   mouse_visibility(TRUE);
   g_text_row = 0;
   g_text_col = 0;
@@ -1031,19 +1031,19 @@ short nchars;
   pattern = -1;
   x = g_text_x + g_text_col * 6 + 0xb0;
   mouse_visibility(FALSE);
-  (linea_regs.pLa_vars)->nX1 = x;
-  (linea_regs.pLa_vars)->nY1 = g_text_row * 8 + 0x10;
-  (linea_regs.pLa_vars)->nX2 = x + nchars * 6 + -1;
-  (linea_regs.pLa_vars)->nY2 = g_text_row * 8 + 0x17;
-  (linea_regs.pLa_vars)->nColbit0 = 1;
-  (linea_regs.pLa_vars)->nColbit1 = 1;
-  (linea_regs.pLa_vars)->nColbit2 = 1;
-  (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
-  (linea_regs.pLa_vars)->nPatmsk = 1;
-  (linea_regs.pLa_vars)->nWmode = 0;
-  (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect();
+  (la_init.pLa_vars)->nX1 = x;
+  (la_init.pLa_vars)->nY1 = g_text_row * 8 + 0x10;
+  (la_init.pLa_vars)->nX2 = x + nchars * 6 + -1;
+  (la_init.pLa_vars)->nY2 = g_text_row * 8 + 0x17;
+  (la_init.pLa_vars)->nColbit0 = 1;
+  (la_init.pLa_vars)->nColbit1 = 1;
+  (la_init.pLa_vars)->nColbit2 = 1;
+  (la_init.pLa_vars)->nColbit3 = 1;
+  (la_init.pLa_vars)->pPatptr = (short *)&pattern;
+  (la_init.pLa_vars)->nPatmsk = 1;
+  (la_init.pLa_vars)->nWmode = 0;
+  (la_init.pLa_vars)->nClip = 0;
+  linea5();
   mouse_visibility(TRUE);
 }
 
@@ -1056,19 +1056,19 @@ void clear_req_body()
   
   pattern = -1;
   mouse_visibility(FALSE);
-  (linea_regs.pLa_vars)->nX1 = 0xad;
-  (linea_regs.pLa_vars)->nY1 = 0xf;
-  (linea_regs.pLa_vars)->nX2 = 0x124;
-  (linea_regs.pLa_vars)->nY2 = 0x71;
-  (linea_regs.pLa_vars)->nColbit0 = 1;
-  (linea_regs.pLa_vars)->nColbit1 = 1;
-  (linea_regs.pLa_vars)->nColbit2 = 1;
-  (linea_regs.pLa_vars)->nColbit3 = 1;
-  (linea_regs.pLa_vars)->pPatptr = (short *)&pattern;
-  (linea_regs.pLa_vars)->nPatmsk = 1;
-  (linea_regs.pLa_vars)->nWmode = 0;
-  (linea_regs.pLa_vars)->nClip = 0;
-  linea_fill_rect();
+  (la_init.pLa_vars)->nX1 = 0xad;
+  (la_init.pLa_vars)->nY1 = 0xf;
+  (la_init.pLa_vars)->nX2 = 0x124;
+  (la_init.pLa_vars)->nY2 = 0x71;
+  (la_init.pLa_vars)->nColbit0 = 1;
+  (la_init.pLa_vars)->nColbit1 = 1;
+  (la_init.pLa_vars)->nColbit2 = 1;
+  (la_init.pLa_vars)->nColbit3 = 1;
+  (la_init.pLa_vars)->pPatptr = (short *)&pattern;
+  (la_init.pLa_vars)->nPatmsk = 1;
+  (la_init.pLa_vars)->nWmode = 0;
+  (la_init.pLa_vars)->nClip = 0;
+  linea5();
   mouse_visibility(TRUE);
   g_text_row = 0;
   g_text_col = 0;
