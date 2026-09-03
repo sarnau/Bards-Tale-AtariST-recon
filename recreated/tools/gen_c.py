@@ -7406,27 +7406,25 @@ no_match:
   draw_picture_by_name(name);
 }""",
      """  switch(tavern_index) {
-  case 1:
-                    /* index 1, city row 28 -- "Archmage Inn" */
-    draw_picture_by_name("Archmage Inn");
-    break;
-  default:
-                    /* The default -- "Tavern".  Twelve of the nineteen indices land here, and so
-                       does anything out of range, so an unnamed tavern is the common case and the
-                       seven named ones are the exception. */
-    draw_picture_by_name("Tavern");
-    break;
   case 5:
                     /* index 5, city row 24 -- "Scarlet Bard" */
     draw_picture_by_name("Scarlet Bard");
+    break;
+  case 0x13:
+                    /* index 19, city row 10 -- "Sinister Inn" */
+    draw_picture_by_name("Sinister Inn");
+    break;
+  case 7:
+                    /* index 7, city row 22 -- "Dragonbreath" */
+    draw_picture_by_name("Dragonbreath");
     break;
   case 6:
                     /* index 6, city row 23 -- "Ask Y'Mother" */
     draw_picture_by_name("Ask Y\\'Mother");
     break;
-  case 7:
-                    /* index 7, city row 22 -- "Dragonbreath" */
-    draw_picture_by_name("Dragonbreath");
+  case 1:
+                    /* index 1, city row 28 -- "Archmage Inn" */
+    draw_picture_by_name("Archmage Inn");
     break;
   case 8:
                     /* index 8, city row 21 -- "Skull Tavern" */
@@ -7436,9 +7434,11 @@ no_match:
                     /* index 18, city row 11 -- "Drawnblade" */
     draw_picture_by_name("Drawnblade");
     break;
-  case 0x13:
-                    /* index 19, city row 10 -- "Sinister Inn" */
-    draw_picture_by_name("Sinister Inn");
+  default:
+                    /* The default -- "Tavern".  Twelve of the nineteen indices land here, and so
+                       does anything out of range, so an unnamed tavern is the common case and the
+                       seven named ones are the exception. */
+    draw_picture_by_name("Tavern");
   }
 }"""),
     ("""  clear_requester();
