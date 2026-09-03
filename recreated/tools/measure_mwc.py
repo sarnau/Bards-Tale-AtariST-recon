@@ -70,6 +70,21 @@ def load(where):
     return out
 
 
+def covered(where):
+    """Which modules the directory actually holds, and which it does not.
+
+    The completeness check above catches a .s that stopped early.  It cannot
+    catch one that is not there yet -- measuring while the compiler is still
+    working through the list simply leaves that module out, and the count at
+    the bottom quietly drops by its whole function count.  That read as a
+    regression once and cost a while to unpick, so the modules present are
+    printed rather than assumed.
+    """
+    have = {int(f.stem) for f in pathlib.Path(where).glob("*.s") if f.stem.isdigit()}
+    return ([MODULES[i] for i in sorted(have) if i < len(MODULES)],
+            [m for i, m in enumerate(MODULES) if i not in have])
+
+
 def score(P, M):
     sm = difflib.SequenceMatcher(a=P, b=M, autojunk=False)
     return sum(b.size for b in sm.get_matching_blocks()), max(len(P), len(M)), sm
@@ -86,8 +101,12 @@ def main(argv):
         for d, n in sorted(rows):
             same, tot, _ = score(*fns[n])
             print("  %4d  %-32s %d/%d" % (d, n, same, tot))
+        here, missing = covered(argv[1])
         print("\n  %d of %d functions exact, %d to go"
               % (len(fns) - len(rows), len(fns), len(rows)))
+        print("  measured %s" % ", ".join(here))
+        if missing:
+            print("  NOT in this directory, so not measured: %s" % ", ".join(missing))
         return 0
     for n in want:
         if n not in fns:

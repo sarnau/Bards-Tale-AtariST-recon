@@ -1815,7 +1815,7 @@ LAB_00024046:
       pick_party_member(slot);
       restore_level_xp(slot);
       xp = g_characters[g_party_slot_to_char[slot]].dwExperience;
-      if (g_characters[g_party_slot_to_char[slot]].dwExperience < g_number_acc) {
+      if (xp < g_number_acc) {
         print_string(" still needth ");
         print_number((long)(g_number_acc - xp),0);
         print_line_delay(" experience points prior to advancement...\n");
@@ -1826,40 +1826,48 @@ LAB_00024046:
            ++g_characters[g_party_slot_to_char[slot]].wLevel;
 
                     /* long Random(void)   [XBIOS $11] */
+      nClasses = ((char *)g_class_hp_die)[g_characters[g_party_slot_to_char[slot]].cls] & Random();
       conBonus = g_characters[g_party_slot_to_char[slot]].wCn - 0xe;
       if (conBonus < 0) {
         conBonus = 0;
       }
-      nClasses = conBonus + 1 +
-               (((char *)g_class_hp_die)[g_class_row[0]] & Random());
-      g_characters[g_party_slot_to_char[slot]].nHp_max =
-           nClasses + g_characters[g_party_slot_to_char[slot]].nHp_max;
-      g_characters[g_party_slot_to_char[slot]].nHp =
-           nClasses + g_characters[g_party_slot_to_char[slot]].nHp;
-      if ((msg_not_a_spellcaster(slot,0)) == -1) {
+      nClasses += conBonus + 1;
+      g_characters[g_party_slot_to_char[slot]].nHp_max += nClasses;
+      g_characters[g_party_slot_to_char[slot]].nHp += nClasses;
+      if ((msg_not_a_spellcaster(slot,0)) != -1) {
+                    /* long Random(void)   [XBIOS $11] */
+        nClasses = Random() & 3;
+          conBonus = g_characters[g_party_slot_to_char[slot]].wIq - 0xe;
+        if (conBonus < 0) {
+          conBonus = 0;
+        }
+        nClasses += conBonus + 1;
+        g_characters[g_party_slot_to_char[slot]].wSp += nClasses;
+        g_characters[g_party_slot_to_char[slot]].wSp_max += nClasses;
+      }
+      else {
         if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_ROGUE) {
                     /* long Random(void)   [XBIOS $11] */
+          nClasses = Random() & 7;
               conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
           if (conBonus < 0) {
             conBonus = 0;
           }
-          nClasses = conBonus + 1 + (Random() & 7);
-          g_characters[g_party_slot_to_char[slot]].wUnused_48 =
-               nClasses + g_characters[g_party_slot_to_char[slot]].wUnused_48;
+          nClasses += conBonus + 1;
+          g_characters[g_party_slot_to_char[slot]].wUnused_48 += nClasses;
           if (0xff < g_characters[g_party_slot_to_char[slot]].wUnused_48) {
             g_characters[g_party_slot_to_char[slot]].wUnused_48 = 0xff;
           }
         }
         else if (g_characters[g_party_slot_to_char[slot]].cls == CLASS_HUNTER) {
                     /* long Random(void)   [XBIOS $11] */
+          nClasses = Random() & 0x1f;
               conBonus = g_characters[g_party_slot_to_char[slot]].wDx - 0xe;
           if (conBonus < 0) {
             conBonus = 0;
           }
-          nClasses = conBonus + 1 + (Random() & 0x1f);
-          g_characters[g_party_slot_to_char[slot]].wCriticalChance =
-               nClasses +
-               g_characters[g_party_slot_to_char[slot]].wCriticalChance;
+          nClasses += conBonus + 1;
+          g_characters[g_party_slot_to_char[slot]].wCriticalChance += nClasses;
           if (0xff < g_characters[g_party_slot_to_char[slot]].wCriticalChance) {
             g_characters[g_party_slot_to_char[slot]].wCriticalChance = 0xff;
           }
@@ -1873,18 +1881,6 @@ LAB_00024046:
                 7 < g_characters[g_party_slot_to_char[slot]].wPossessed_flag)) {
           g_characters[g_party_slot_to_char[slot]].wPossessed_flag = 7;
         }
-      }
-      else {
-                    /* long Random(void)   [XBIOS $11] */
-          conBonus = g_characters[g_party_slot_to_char[slot]].wIq - 0xe;
-        if (conBonus < 0) {
-          conBonus = 0;
-        }
-        nClasses = conBonus + 1 + (Random() & 3);
-        g_characters[g_party_slot_to_char[slot]].wSp =
-             nClasses + g_characters[g_party_slot_to_char[slot]].wSp;
-        g_characters[g_party_slot_to_char[slot]].wSp_max =
-             nClasses + g_characters[g_party_slot_to_char[slot]].wSp_max;
       }
       advance_level(slot);
       redraw_status();

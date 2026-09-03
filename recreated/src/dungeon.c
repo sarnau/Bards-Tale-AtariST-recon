@@ -159,7 +159,7 @@ LAB_00025fa0:
     else if (g_step_row < 0) {
       g_step_row = 0x15;
     }
-    if (21 < g_step_col) {
+    else if (21 < g_step_col) {
       g_step_col = 0;
     }
     else if (g_step_col < 0) {
