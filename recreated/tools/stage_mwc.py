@@ -27,13 +27,22 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/Mark Williams C/"
                     "Mark Williams C for the Atari ST, 1.0.4")
 
-# The C in the order the program has it, then the assembly.  libarchive.s and
-# start.s are absent on purpose: the archives supply those routines and
-# CRTSG.O is start.s, byte for byte -- see gen_mwc.SKIP.
+# THE PROGRAM'S OWN LINK ORDER, which gen_c.MODULES reads off the addresses:
+# isr.s sits between huffman.c and font.c and digi.s between sound.c and
+# library.s, not at the end where it is tempting to put the assembly.  Linked
+# our way the text came out with 263 of 403 functions in the program's order
+# and the rest shifted; a byte-identical image needs all 403.
+#
+# globals.c contributes no text, so it goes last and affects only the data
+# segment -- where it is its own problem, since the program spreads its
+# globals through the modules and we gather them into one.
+#
+# libarchive.s and start.s are absent on purpose: the archives supply those
+# routines and CRTSG.O is start.s, byte for byte -- see gen_mwc.SKIP.
 MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "savefile.c",
-           "screen.c", "picture.c", "mainloop.c", "huffman.c", "font.c",
-           "city.c", "cityview.c", "dungeon.c", "sound.c", "globals.c",
-           "library.s", "isr.s", "digi.s"]
+           "screen.c", "picture.c", "mainloop.c", "huffman.c", "isr.s",
+           "font.c", "city.c", "cityview.c", "dungeon.c", "sound.c",
+           "digi.s", "library.s", "globals.c"]
 
 TOOLS = ["CC.TTP", "CC0.PRG", "CC1.PRG", "CC2.PRG", "CC3.PRG", "CPP.PRG",
          "AS.PRG", "LD.PRG", "NM.PRG", "SIZE.PRG", "AR.PRG", "MAKE.PRG",
