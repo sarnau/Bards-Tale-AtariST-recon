@@ -32,7 +32,7 @@ ALIAS = {"bhs": "bcc", "blo": "bcs", "bhi": "bhi", "movea": "move", "adda": "add
 
 
 LINK_NAMES = {
-    # The names the linker sees.  Two reasons a name is here.
+    # The names the linker sees.  Three reasons a name is here.
     #
     # One: MWC appends '_' to every C identifier and its ld keeps only the
     # first 16 characters, so a name has to be unique within fifteen.  These
@@ -43,9 +43,25 @@ LINK_NAMES = {
     # Two: the VDI arrays.  LIBVDI's modules reach for contrl/intin/intout/
     # ptsin/ptsout by those names, and the program's own arrays are the ones
     # they mean, so ours answer to them.
+    # Three: the AES parameter block, which is the same thing one level up.
+    # LIBAES's header.o defines c/control/global/int_in/int_out/addr_in/
+    # addr_out itself, as commons, and every binding in the archive fills them
+    # in before calling crystal.  Declared under our own names as well they
+    # are allocated twice -- the link came out 260 bytes of bss over the
+    # program with the whole block sitting in it a second time, unreferenced.
+    # gl_apid and ad_c need no entry: those two we already spell the
+    # archive's way, which is why they are the only bss the program shares
+    # with the archive that came out at the right address.
     "vdi_intin":                "intin",
     "vdi_ptsin":                "ptsin",
     "vdi_ptsout":               "ptsout",
+    "aes_pblock":               "c",
+    "aes_control":              "control",
+    "aes_global":               "global",
+    "aes_int_in":               "int_in",
+    "aes_int_out":              "int_out",
+    "aes_addr_in":              "addr_in",
+    "aes_addr_out":             "addr_out",
     "chain_prev_handler_a":     "chain_prev_hnd_a",
     "chain_prev_handler_b":     "chain_prev_hnd_b",
     "g_ahead_wall_src_dx":      "g_ahead_wall_dx",

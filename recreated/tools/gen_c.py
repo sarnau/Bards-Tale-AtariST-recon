@@ -223,6 +223,26 @@ EXTRA_GLOBALS = [
     # source surely said 128, and the four spare bytes belong to whatever the
     # linker put next.
     (0x3739A, "intout", "short[130]", 260, ""),
+
+    # Space in bss that no label covers and no instruction touches, but
+    # that every global after it depends on.  Without it our bss came out
+    # 1948 bytes short, and each of the 118 uninitialised globals past the
+    # first hole sat at the wrong address -- which no amount of getting the
+    # code right would have fixed.  The one-byte holes are left out: those
+    # are the even alignment MWC applies by itself.
+    (0x36E62, "g_reserved_36e62", "byte[1072]", 1072, ""),
+    (0x39666, "g_reserved_39666", "byte[920]", 920, ""),
+    (0x3A2AC, "g_reserved_3a2ac", "byte[4]", 4, ""),
+    (0x3A49E, "g_reserved_3a49e", "byte[16]", 16, ""),
+    (0x3A522, "g_reserved_3a522", "byte[4]", 4, ""),
+    (0x3A548, "g_reserved_3a548", "byte[2]", 2, ""),
+    (0x3AE70, "g_reserved_3ae70", "byte[8]", 8, ""),
+    (0x3B5D8, "g_reserved_3b5d8", "byte[4]", 4, ""),
+    (0x3B7F4, "g_reserved_3b7f4", "byte[128]", 128, ""),
+    (0x3C16A, "g_reserved_3c16a", "byte[4]", 4, ""),
+    (0x3C1E6, "g_reserved_3c1e6", "byte[32]", 32, ""),
+    (0x3C2DE, "g_reserved_3c2de", "byte[4]", 4, ""),
+    (0x3C2E6, "g_reserved_3c2e6", "byte[4]", 4, ""),
 ]
 
 
@@ -235,6 +255,17 @@ SUBSUMED = {
 }
 RESIZED = {
     0x3C14E: ("byte[4]", 4),   # g_group_keys: one key per combat group
+    # MWC rounds every struct up to an even size, so an array of BT_DIRENT --
+    # fifteen characters of name, a slot and a type, seventeen bytes of pure
+    # char -- comes out at eighteen bytes an entry and the array a hundred
+    # bytes too long.  The program's is 1700 bytes, so the original cannot
+    # have written a struct here either; it is a two-dimensional char array,
+    # which is how every line that touches it already reads it.
+    0x3AE78: ("char[100][17]", 1700),
+    # g_party_target runs into the five bytes after it with no padding, and a
+    # common is always rounded up to even, so those five are not a common of
+    # their own: the twelve bytes are one array.  Seven slots and five spare.
+    0x3A526: ("byte[12]", 12),
 }
 
 

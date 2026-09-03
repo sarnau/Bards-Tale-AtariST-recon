@@ -191,7 +191,7 @@ byte huffman_read_byte()
 /* Allocates the next node from the g_huff_nodes pool.
    
    The pool is capped at 0x300 = 768 nodes, which is exactly the size of
-   g_huff_nodes; the array ends where aes_pblock begins.
+   g_huff_nodes; the array ends where c begins.
    
    Only pLeft and pRight are cleared -- nValue is left holding whatever the
    previous tree put there, which is harmless because a node's value is only
