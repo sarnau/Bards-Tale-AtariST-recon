@@ -236,7 +236,7 @@ LAB_0001cecc:
         keyCode = Bconin(2);
         hot = (BT_INPUT)keyCode;
         if (hot == INPUT_NONE) {
-          hot = (BT_INPUT)((uint)keyCode >> 0x10) | 0x1000;
+          hot = (BT_INPUT)(keyCode >> 0x10) | 0x1000;
         }
         else if ((0x60 < hot) && (hot < 0x7b)) {
           hot -= 0x20;

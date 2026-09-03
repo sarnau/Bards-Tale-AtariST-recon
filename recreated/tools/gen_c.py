@@ -8319,6 +8319,11 @@ no_move:
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);"""),
 
+    # keyCode is already a signed long, so the (uint) makes the shift lsr.l
+    # where the program has asr.l.  Two instructions, found by the same scan.
+    ("hot = (BT_INPUT)((uint)keyCode >> 0x10) | 0x1000;",
+     "hot = (BT_INPUT)(keyCode >> 0x10) | 0x1000;"),
+
     # Seven comparisons written from the wrong side, found by scanning every
     # remaining diff for a constant one out with the condition code changed to
     # match.  The program tests from above -- cmpi #7 with bcc, not cmpi #6
