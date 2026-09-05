@@ -4,81 +4,127 @@
     python3 tools/xout2prg.py <x.out> --info        decode and report
     python3 tools/xout2prg.py <x.out> -o out.prg    convert
 
+GEMFIX.PRG IS THE OFFICIAL CONVERTER and ships in the same directory; the
+driver's own last step is `gemfix.prg l.out c:\\hello.prg`.  This exists to
+read an x.out statically on the host, and as a cross-check on GEMFIX.
+
 LINK LIKE THIS, or there will be no relocation table to convert:
     LD.PRG -r -d -o bt.prg S.O 00.O .. 16.O E.A V.A C.A L.A
 `-r` alone emits relocations but leaves commons unallocated (bss collapses);
-`-d` allocates them; `-R relocbase` does nothing.  A plain link emits none.
+`-d` allocates them.  A plain link emits none.  `-R base` is NOT a no-op --
+LD parses it and it sets the output base; our output was byte-identical only
+because the value we passed happened to match the default.
 
-THE X.OUT LAYOUT, established empirically and verified on the full game image.
-Header is 0x30 bytes.  Longs are MIDDLE-ENDIAN -- two words, HIGH word first,
-each word itself little-endian: b0 b1 b2 b3 -> ((b1<<8|b0)<<16) | (b3<<8|b2).
+THE HEADER.  Longs are MIDDLE-ENDIAN -- two words, HIGH word first, each word
+itself little-endian: b0 b1 b2 b3 -> ((b1<<8|b0)<<16) | (b3<<8|b2).  Header
+size is a FIELD at +0x06 and is read, not assumed; the word at +0x04 says how
+many size fields follow (10 on both files here, the last one always zero).
 
-    +0x06 word  little-endian 0x30, header size / offset to the first segment
-    +0x08 long  TEXT     +0x0C seg2   +0x10 seg3   +0x14 seg4
-    +0x18 long  DATA     +0x1C long BSS
-    +0x24 long  symbol table size      +0x28 long  relocation size
+NINE SEGMENTS, from LD's own NULL-terminated name table -- {shared, private,
+bss} x {instruction, data}, PDP-11 separate-I&D with shareable pure text:
 
-SIX CONSECUTIVE SEGMENTS, in this file order:
-    header, text, seg2, seg3, seg4, data, symbols, relocations, [trailer]
-SIZE.PRG prints the six segment sizes in order, which is how they were
-identified.  Verified on the game: 48+111680+32+1158+34226 = 147144 is exactly
-where the symbol table starts, walked entry by entry to its end at 167450,
-where 8360 relocation records then parse with zero failures.
+    +0x08 SHRI   shared instruction (text)        file-resident
+    +0x0C PRVI   private instruction             file-resident
+    +0x10 BSSI   uninitialised instruction       NOT resident
+    +0x14 SHRD   shared data = READ-ONLY data    file-resident
+    +0x18 PRVD   private data (writable init)    file-resident
+    +0x1C BSSD   bss                             NOT resident
+    +0x20 DEBUG                                  file-resident
+    +0x24 SYM    symbol table
+    +0x28 REL    relocations
+
+    PRG TEXT = SHRI + PRVI     PRG DATA = SHRD + PRVD     PRG BSS = BSSD
+
+SHRD is read-only DATA, not text: a shipped MWC-built PRG (ME.TOS) has
+TEXT = 0x7FF4 and its compiler dispatch tables begin at exactly 0x7FF4, the
+first byte of DATA.  The fold cannot crash either way -- GEMDOS loads TEXT and
+DATA contiguously under one delta, so it changes only the declared sizes.
+SHRD is the compiler's doing, not the linker's: cc0 assigns it for MWC's
+`readonly` keyword, and `readonly int t[4]={1,2,3,4}` was observed to emit
+.shrd where a plain one emits .prvd.  PRVI is likewise hand-declared -- the
+shipped CRYSTAL.S says `.prvi` on line 9, which is why crystal lands there.
+
+FILE ORDER is the resident segments in segment order, so BSSI and BSSD take no
+file space and DEBUG sits between PRVD and the symbols:
+
+    header, SHRI, PRVI, SHRD, PRVD, DEBUG, symbols, relocations, [trailer]
+
+Verified on the game image: 48+111680+32+1158+34226+0 = 147144 is exactly where
+the symbol table starts, and it ends at 167450 where the relocations parse with
+zero failures.  The same arithmetic closes CRTS0.O to the byte (614).
 
 Symbols: 22-byte entries -- 16-byte NUL-padded name, word type, ME long value.
-Relocations: 5-byte records -- one opcode byte, then a ME long ADDRESS, the
-offset being patched.  The opcode's low nibble is the target SEGMENT (0 text,
-4 data, 7 bss/common; 1/3/5 also occur).  The value already at the patch site
-is the target's segment-relative address.  A GEMDOS table needs ONLY the
-addresses: TOS adds one load delta to the whole image, so segment and addend
-are the linker's business, not ours.  Confirmed by reading an unlinked .O,
-where records are still 5 bytes even though nothing is resolved yet.
 
-*** THE ONE ASSUMPTION IN HERE ***
-seg2 folds into PRG TEXT, seg4 into PRG DATA.  On the game image seg2 is 32 bytes
-holding crystal/i_ptr/i_ptr2 -- library CODE -- and seg4 is 1158 bytes of
-compiler dispatch tables.  The shipped program keeps both inside text (its jump
-tables are what gen_c's halt_baddata() marks).  That is strong evidence but not
-proof, and it has not been confirmed against the linker.  If it is wrong the
-PRG will look structurally sound and misbehave at run time, so --info reports
-the fold explicitly.  Do not treat the output as verified until it is checked.
+Relocations: VARIABLE LENGTH, and the type byte's low nibble is the class.
+Classes 0-5 are segment-relative and take 5 bytes (type, then a ME long
+ADDRESS -- the offset being patched).  Class 7 is EXTERNAL and takes 7: a
+segment-relative addend at the patch site already says where it points, but an
+external one cannot say WHICH external, so a little-endian word symbol index
+follows.  A common is an external until the linker allocates it.  NEVER size
+this table by dividing.  A completed -r -d link resolves everything, so the
+game image carries no class 7 at all and every record there is 5 bytes; the
+wide form shows up in unlinked objects -- CRTS0.O is 9 class-7 records at 7
+bytes plus 1 class-4 at 5, which is exactly its declared 68.
+
+A GEMDOS table needs ONLY the addresses: TOS adds one load delta to the whole
+image, so segment and addend are the linker's business, not ours.
 
 A trailing section after the relocations (16 bytes on a small link, 12540 on
-the game) is NOT identified.  It is not needed here: -r output is relocatable,
-so it legitimately carries linkage data a final executable would not.
+the game) is still NOT identified.  It is not the DEBUG segment -- that field
+is zero on this image -- nor a tenth size field, which is zero too.  It does
+not parse as relocation records or as symbol entries, and it is 55% zero.  It
+is not needed here: -r output is relocatable, so it legitimately carries
+linkage data a final executable would not.
 """
 import sys, struct
+
+SEGS = ["SHRI", "PRVI", "BSSI", "SHRD", "PRVD", "BSSD", "DEBUG", "SYM", "REL"]
+RESIDENT = (0, 1, 3, 4, 6)          # BSSI and BSSD occupy no file space
+
 
 def me_long(b, o):
     return (((b[o + 1] << 8) | b[o]) << 16) | ((b[o + 3] << 8) | b[o + 2])
 
+
 def le_word(b, o):
     return (b[o + 1] << 8) | b[o]
+
 
 def read_xout(path):
     d = open(path, 'rb').read()
     if d[:2] != b'\x07\x01':
         raise SystemExit("%s: not an x.out (magic %s)" % (path, d[:2].hex()))
-    h = {'hdrsize': le_word(d, 6), 'text': me_long(d, 8), 'f2': me_long(d, 0x0c),
-         'f3': me_long(d, 0x10), 'f4': me_long(d, 0x14), 'data': me_long(d, 0x18),
-         'bss': me_long(d, 0x1c), 'syms': me_long(d, 0x24), 'reloc': me_long(d, 0x28)}
+    h = {'hdrsize': le_word(d, 6)}
+    for i, n in enumerate(SEGS):
+        h[n] = me_long(d, 8 + 4 * i)
+    # BSSI is address space with no bytes behind it.  It is zero everywhere we
+    # have looked, and we have no file that shows how a non-zero one is meant
+    # to join TEXT, so refuse rather than guess and emit a plausible wrong PRG.
+    if h['BSSI']:
+        raise SystemExit("BSSI is %d, not 0: unhandled, refusing" % h['BSSI'])
     o = h['hdrsize']
-    h['o_text'] = o;                      o += h['text'] + h['f2'] + h['f3']
-    h['textlen'] = o - h['o_text']        # text + seg2 + seg3, contiguous
-    h['o_data'] = o;                      o += h['f4'] + h['data']
-    h['datalen'] = o - h['o_data']        # seg4 + data, contiguous
-    h['o_syms'] = o;                      o += h['syms']
-    h['o_reloc'] = o;                     o += h['reloc']
+    h['o_text'] = o;   h['textlen'] = h['SHRI'] + h['PRVI'];  o += h['textlen']
+    h['o_data'] = o;   h['datalen'] = h['SHRD'] + h['PRVD'];  o += h['datalen']
+    h['o_debug'] = o;                                         o += h['DEBUG']
+    h['o_syms'] = o;                                          o += h['SYM']
+    h['o_reloc'] = o;                                         o += h['REL']
     h['o_trail'] = o
     h['trail'] = len(d) - o
     return d, h
 
+
 def relocs(d, h):
-    """Fixup addresses, from the 5-byte records."""
-    out = []
-    for i in range(h['o_reloc'], h['o_reloc'] + h['reloc'] - 4, 5):
-        out.append((d[i], me_long(d, i + 1)))
+    """(class, address) pairs.  Records are 5 bytes, or 7 for class 7."""
+    out, i, end = [], h['o_reloc'], h['o_reloc'] + h['REL']
+    while i < end:
+        t = d[i]
+        wide = (t & 0x0f) == 7
+        if i + (7 if wide else 5) > end:
+            raise SystemExit("relocation record at %d runs past the table" % i)
+        out.append((t & 0x0f, me_long(d, i + 1)))
+        i += 7 if wide else 5
     return out
+
 
 def gemdos_table(addrs):
     """GEMDOS fixup table: first offset as a long, then delta bytes."""
@@ -94,6 +140,7 @@ def gemdos_table(addrs):
         out += bytes([dlt]); prev = a
     return out + b'\x00'
 
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__); return 2
@@ -101,11 +148,13 @@ def main(argv):
     r = relocs(d, h)
     addrs = sorted(a for _, a in r)
     limit = h['textlen'] + h['datalen']
-    print("  PRG text = text %d + seg2 %d + seg3 %d = %d"
-          % (h['text'], h['f2'], h['f3'], h['textlen']))
-    print("  PRG data = seg4 %d + data %d = %d" % (h['f4'], h['data'], h['datalen']))
-    print("  bss %d  syms %d  reloc %d (%d records)  trailer %d"
-          % (h['bss'], h['syms'], h['reloc'], len(r), h['trail']))
+    print("  segments: " + "  ".join("%s %d" % (n, h[n]) for n in SEGS))
+    print("  PRG text = SHRI %d + PRVI %d = %d" % (h['SHRI'], h['PRVI'], h['textlen']))
+    print("  PRG data = SHRD %d + PRVD %d = %d" % (h['SHRD'], h['PRVD'], h['datalen']))
+    print("  PRG bss  = BSSD %d" % h['BSSD'])
+    wide = sum(1 for c, _ in r if c == 7)
+    print("  syms %d (%d entries)  reloc %d (%d records, %d external)  trailer %d"
+          % (h['SYM'], h['SYM'] // 22, h['REL'], len(r), wide, h['trail']))
     bad = [a for a in addrs if a % 2 or a >= limit]
     print("  fixups: %d, range %d..%d, image is %d bytes -- %s"
           % (len(addrs), min(addrs) if addrs else 0, max(addrs) if addrs else 0, limit,
@@ -117,13 +166,14 @@ def main(argv):
     if bad:
         print("\n  REFUSING: %d fixups fall outside the image." % len(bad)); return 1
     out = argv[argv.index('-o') + 1] if '-o' in argv else 'a.prg'
-    hdr = struct.pack('>HLLLLLLH', 0x601A, h['textlen'], h['datalen'], h['bss'], 0, 0, 0, 0)
+    hdr = struct.pack('>HLLLLLLH', 0x601A, h['textlen'], h['datalen'], h['BSSD'], 0, 0, 0, 0)
     body = d[h['o_text']:h['o_text'] + h['textlen']] + d[h['o_data']:h['o_data'] + h['datalen']]
     tab = gemdos_table(addrs)
     open(out, 'wb').write(hdr + body + tab)
     print("\n  wrote %s: %d bytes (28 hdr + %d text + %d data + %d fixup table)"
           % (out, 28 + len(body) + len(tab), h['textlen'], h['datalen'], len(tab)))
     return 0
+
 
 if __name__ == '__main__':
     sys.exit(main(sys.argv))

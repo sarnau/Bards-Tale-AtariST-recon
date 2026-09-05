@@ -385,7 +385,7 @@ void remove_member_to_disk()
   clear_requester();
   print_string("\nPick the party member to save to disk and remove from the party.");
   g_text_row = 10;
-  print_string("~\n    (CANCEL)");
+  print_string(g_prompt_cancel);
   set_valid_choices(0xb,0xb);
   g_fMember_prompt = TRUE;
   key = wait_for_input();
@@ -420,7 +420,7 @@ LAB_0001ae36:
     print_string(") ");
     print_race_name(race_at);
   }
-  print_string("~\n    (CANCEL)");
+  print_string(g_prompt_cancel);
   set_valid_choices(4,0xb);
   key = wait_for_input();
   clear_valid_choices();
@@ -565,7 +565,7 @@ short a1;
 {
   if (a1 != 0) {
     g_text_row = 10;
-    print_string("~\n   (CONTINUE)");
+    print_string(g_prompt_continue);
   }
   set_valid_choices(0xb,0xb);
   wait_for_input();

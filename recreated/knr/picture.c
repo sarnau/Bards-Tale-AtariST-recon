@@ -301,7 +301,7 @@ short a1;
       set_valid_choices(g_text_row,g_text_row);
     }
     g_text_row = 10;
-    print_string("~\n    (CANCEL)");
+    print_string(g_prompt_cancel);
     set_valid_choices(0xb,0xf);
     mouse_visibility(TRUE);
     do {

@@ -407,7 +407,7 @@ shown:
 void prompt_exit()
 {
   g_text_row = 10;
-  print_string("~\n     (EXIT)   ");
+  print_string(g_prompt_exit);
   set_valid_choices(0xb,0xb);
   wait_for_input();
   clear_valid_choices();
@@ -460,7 +460,7 @@ LAB_00021efe:
           while( true ) {
             set_valid_choices(menu_row - 1,menu_row);
             g_text_row = 10;
-            print_string("~\n     (EXIT)   ");
+            print_string(g_prompt_exit);
             set_valid_choices(0xb,0xb);
             key = wait_for_input();
             clear_valid_choices();
@@ -499,7 +499,7 @@ LAB_00021efe:
               print_string("\n\nWhat\'ll it be?");
               set_valid_choices(menu_row,(menu_row + nDrinks) - 1);
               g_text_row = 10;
-              print_string("~\n    (CANCEL)");
+              print_string(g_prompt_cancel);
               set_valid_choices(0xb,0xb);
               key = wait_for_input();
               clear_valid_choices();
@@ -516,7 +516,7 @@ LAB_00021efe:
                 clear_requester();
                 if (g_characters[g_party_slot_to_char[slot]].dwGold <
                     ((char *)g_tavern_rows)[drink]) {
-                  print_string("~\nNot enough gold.   ");
+                  print_string(g_prompt_no_gold);
                   goto LAB_00022210;
                 }
                 g_characters[g_party_slot_to_char[slot]].dwGold -=
@@ -771,7 +771,7 @@ short garths_shoppe()
       print_string("Welcome to Garth\'s Equipment Shoppe, oh wealthy travellers!");
       print_string("\nWhich of you is interested in my fine wares?");
       g_text_row = 10;
-      print_string("~\n     (EXIT)   ");
+      print_string(g_prompt_exit);
       set_valid_choices(0xb,0xb);
       g_fMember_prompt = TRUE;
       key = wait_for_input();
@@ -900,7 +900,7 @@ short party_slot;
   }
   set_valid_choices(2,nItems + 2);
   g_text_row = 10;
-  print_string("~\n    (CANCEL)");
+  print_string(g_prompt_cancel);
   set_valid_choices(0xb,0xb);
   key = wait_for_input();
   clear_valid_choices();
@@ -1323,7 +1323,7 @@ LAB_000230c6:
   print_string("Welcome, oh weary ones, to our humble temple. Who needeth healing?");
   do {
     g_text_row = 10;
-    print_string("~\n     (EXIT)   ");
+    print_string(g_prompt_exit);
     set_valid_choices(0xb,0xb);
     g_fMember_prompt = TRUE;
     key = wait_for_input();
@@ -1375,7 +1375,7 @@ LAB_000230c6:
 LAB_00023362:
     g_text_row = 10;
     clear_requester();
-    print_string("~\nNot enough gold.   ");
+    print_string(g_prompt_no_gold);
     scroll_delay(4);
   } while( true );
   g_characters[g_party_slot_to_char[payer]].dwGold -= cost;
@@ -1545,7 +1545,7 @@ mad_god_redraw:
       while( true ) {
         set_valid_choices(first,first);
         g_text_row = 10;
-        print_string("~\n     (EXIT)   ");
+        print_string(g_prompt_exit);
         set_valid_choices(0xb,0xb);
         g_fMember_prompt = TRUE;
         key = wait_for_input();
@@ -1642,7 +1642,7 @@ review_cmd_exit:
   print_string("Spell Acquiring\nClass Change");
   menu_row = g_text_row;
   g_text_row = 10;
-  print_string("~\n     (EXIT)   ");
+  print_string(g_prompt_exit);
   do {
     while( true ) {
       set_valid_choices(menu_row - 2,menu_row);
@@ -1678,7 +1678,7 @@ review_cmd_exit:
   clear_requester();
   if ((nClasses = msg_not_a_spellcaster(slot,1)) == -1) goto LAB_00023a66;
   if (7 <= nClasses) {
-    print_line_delay("\n\nThou art at highest level of spell ability!");
+    print_line_delay(g_msg_max_level);
     goto LAB_00023a64;
   }
   {
@@ -1713,7 +1713,7 @@ review_cmd_exit:
     }
     goto LAB_00023a66;
   }
-  print_line_delay("\n\nThou art at highest level of spell ability!");
+  print_line_delay(g_msg_max_level);
   goto LAB_00023a64;
   case 3:
   case 'C':
@@ -1762,7 +1762,7 @@ LAB_00023f5c:
 
   set_valid_choices(menu_row,nClasses + menu_row + -1);
   g_text_row = 10;
-  print_string("~\n     (EXIT)   ");
+  print_string(g_prompt_exit);
   set_valid_choices(0xb,0xb);
   key = wait_for_input();
   clear_valid_choices();
@@ -1972,7 +1972,7 @@ roscoe_prompt_who:
               );
   do {
     g_text_row = 10;
-    print_string("~\n     (EXIT)   ");
+    print_string(g_prompt_exit);
     set_valid_choices(0xb,0xb);
     g_fMember_prompt = TRUE;
     key = wait_for_input();
@@ -2014,7 +2014,7 @@ roscoe_prompt_who:
                        member again. */
       g_text_row = 10;
       clear_requester();
-      print_string("~\nNot enough gold.   ");
+      print_string(g_prompt_no_gold);
       scroll_delay(4);
     }
     else {
@@ -2064,7 +2064,7 @@ BOOL16 kylearans_tower_entry()
   print_string("to a lofty level of chambers. You can:\n\nTake stairs");
   first = g_text_row;
   g_text_row = 10;
-  print_string("~\n     (EXIT)   ");
+  print_string(g_prompt_exit);
   do {
                     /* The one-line menu.  Any key that is neither 'T' nor 'E' comes back here. */
     set_valid_choices(first,first);
@@ -2147,7 +2147,7 @@ BOOL16 harkyns_castle_entry()
   print_string("threatens trespassers with death. You can:\n\nTake stairs up");
   first = g_text_row;
   g_text_row = 10;
-  print_string("~\n     (EXIT)   ");
+  print_string(g_prompt_exit);
   do {
     set_valid_choices(first,first);
     set_valid_choices(0xb,0xb);
@@ -2209,7 +2209,7 @@ BOOL16 mangars_tower_entry()
   print_string("first level of traps and terrors. You can:\n\nTake stairs");
   first = g_text_row;
   g_text_row = 10;
-  print_string("~\n     (EXIT)   ");
+  print_string(g_prompt_exit);
   do {
                     /* The menu.  Anything but 'T' or 'E' comes back here. */
     set_valid_choices(first,first);

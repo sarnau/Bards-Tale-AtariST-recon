@@ -222,7 +222,7 @@ LAB_00010460:
   print_number(g_characters[g_party_slot_to_char[(ushort)party_slot]].dwGold,10);
   print_string("\n   (POOL GOLD)");
   print_string("\n   (TRADE GOLD)");
-  print_string("~\n   (CONTINUE)");
+  print_string(g_prompt_continue);
   while( true ) {
     set_valid_choices(9,0xb);
     key = wait_for_input();
@@ -293,7 +293,7 @@ read: ;
                  "\nUnequip the item" : "\nEquip the item");
   }
   g_text_row = 10;
-  print_string("~\n    (CANCEL)");
+  print_string(g_prompt_cancel);
   set_valid_choices(4,6);
   set_valid_choices(0xb,0xb);
   do {
@@ -912,7 +912,7 @@ void give_item_to(short item_index,ushort from_slot)
   print_string(" to?");
   g_fMember_prompt = TRUE;
   g_text_row = 10;
-  print_string("~\n    (CANCEL)");
+  print_string(g_prompt_cancel);
   set_valid_choices(0xb,0xb);
   key = wait_for_input();
   clear_valid_choices();
@@ -1415,7 +1415,7 @@ void prompt_continue(void)
 
 {
   g_text_row = 10;
-  print_string("~\n   (CONTINUE)");
+  print_string(g_prompt_continue);
   set_valid_choices(0xb,0xb);
   wait_for_input();
   clear_valid_choices();
@@ -1517,7 +1517,7 @@ short bard_choose_tune(void)
   print_string("~\n5)Traveller tune");
   print_string("~\n6)Lucklaran");
   g_text_row = 10;
-  print_string("~\n    (CANCEL)");
+  print_string(g_prompt_cancel);
   set_valid_choices(0xb,0xb);
   set_valid_choices(2,7);
   key = wait_for_input();
@@ -1657,7 +1657,7 @@ short use_item(void)
   print_item_list(party_slot);
   print_string("\n\nUse item #(1-8)\n");
   g_text_row = 10;
-  print_string("~\n    (CANCEL)");
+  print_string(g_prompt_cancel);
   do {
                     /* The item number, 1 to 8, by key or by menu line.  An empty slot silently
                        repeats the prompt rather than complaining. */
@@ -1750,7 +1750,7 @@ short prompt_cancel(void)
   short key;
   
   g_text_row = 10;
-  print_string("~\n    (CANCEL)");
+  print_string(g_prompt_cancel);
   set_valid_choices(0xb,0xb);
   g_fMember_prompt = TRUE;
   key = wait_for_input();

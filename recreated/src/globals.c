@@ -160,6 +160,10 @@ short g_party_row = 0;
 short g_party_col = 0;
 BT_FACING g_facing = 0;
 BOOL8 g_fEnter_level = 0;
+char g_prompt_exit[17] = "~\n     (EXIT)   ";
+char g_prompt_continue[16] = "~\n   (CONTINUE)";
+char g_prompt_cancel[15] = "~\n    (CANCEL)";
+char g_prompt_no_gold[22] = "~\nNot enough gold.   ";
 byte g_fPause_upkeep = 0;
 BOOL16 g_fTamper_detected = 0;
 char g_cSong_turns = 0;
@@ -676,6 +680,7 @@ const char *g_damage_msg_ptrs[21] = {
 const byte g_fear_amount[2] = {
     1, 3,
 };
+char g_level_suffix[12] = "  level^^s^";
 const byte g_levit_turns[2] = {
     0x14, 0xff,
 };
@@ -1318,6 +1323,7 @@ char *g_apszCredits[9] = {
     "Joe Ybarra\n(Producer)",
     NULL,
 };
+char g_msg_max_level[46] = "\n\nThou art at highest level of spell ability!";
 MFDB g_view_mfdb = { NULL, 112, 88, 7, 1, 4, 0, 0, 0 };
 VDI_RECT g_city_thru_dst[9] = { { 24, 28, 47, 52 }, { 16, 26, 47, 53 }, { 8, 25, 47, 54 }, { 8, 21, 39, 57 }, { 0, 16, 39, 59 }, { 0, 13, 39, 62 }, { 0, 9, 31, 64 }, { 0, 2, 23, 70 }, { 0, 0, 15, 76 } };
 VDI_RECT g_city_thru_src[9][4] = { { { 0, 0, 23, 24 }, { 24, 0, 47, 24 }, { 48, 0, 71, 24 }, { 72, 0, 95, 24 } }, { { 0, 0, 31, 27 }, { 32, 0, 63, 27 }, { 64, 0, 95, 27 }, { 96, 0, 127, 27 } }, { { 0, 0, 39, 29 }, { 40, 0, 79, 29 }, { 80, 0, 119, 29 }, { 120, 0, 159, 29 } }, { { 0, 0, 31, 36 }, { 32, 0, 63, 36 }, { 64, 0, 95, 36 }, { 96, 0, 127, 36 } }, { { 0, 0, 39, 43 }, { 40, 0, 79, 43 }, { 80, 0, 119, 43 }, { 120, 0, 159, 43 } }, { { 0, 0, 39, 49 }, { 40, 0, 79, 49 }, { 80, 0, 119, 49 }, { 120, 0, 159, 49 } }, { { 0, 0, 31, 55 }, { 32, 0, 63, 55 }, { 64, 0, 95, 55 }, { 96, 0, 126, 55 } }, { { 0, 0, 23, 68 }, { 24, 0, 47, 68 }, { 48, 0, 71, 68 }, { 72, 0, 94, 68 } }, { { 0, 0, 15, 76 }, { 16, 0, 31, 76 }, { 32, 0, 47, 76 }, { 48, 0, 62, 76 } } };
@@ -1400,6 +1406,7 @@ const char *g_trap_name_ptrs[8] = {
     "tripwire, which caused several crossbows to fire at you!",
     "Basilisk snare!",
 };
+char g_msg_magic_mouth[56] = "A magic mouth on the wall speaks to you, saying this:\n\"";
 char *g_apszSpidergod_words[7] = {
     "LIE",
     "WITH",

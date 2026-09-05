@@ -358,6 +358,21 @@ EXTRA_GLOBALS = [
     # linker put next.
     (0x3739A, "intout", "short[130]", 260, ""),
 
+    # Seven strings the program stores once and prints from many places.  The
+    # decompiler writes a string literal at every site that reaches one, so the
+    # recreation defined each of them again per use -- 21 copies of the (EXIT)
+    # prompt alone -- and our data segment came out 1038 bytes long.  The
+    # original cannot have been written that way: MWC pools no literals, so one
+    # copy in the image means one object in the source.  Four of them sit in a
+    # run ending exactly where g_title_text starts, which is the same block.
+    (0x2CD94, "g_prompt_exit", "char[17]", 17, ""),
+    (0x2CDB8, "g_prompt_continue", "char[16]", 16, ""),
+    (0x2CDC8, "g_prompt_cancel", "char[15]", 15, ""),
+    (0x2CDD8, "g_prompt_no_gold", "char[22]", 22, ""),
+    (0x2DCC2, "g_level_suffix", "char[12]", 12, ""),
+    (0x30FDE, "g_msg_max_level", "char[46]", 46, ""),
+    (0x31FC2, "g_msg_magic_mouth", "char[56]", 56, ""),
+
     # Space in bss that no label covers and no instruction touches, but
     # that every global after it depends on.  Without it our bss came out
     # 1948 bytes short, and each of the 118 uninitialised globals past the
@@ -1082,6 +1097,26 @@ def put_strings_back(text, data):
     return re.sub(r"\b(_?s_[\w]*?_)([0-9a-fA-F]{8})\b(\s*=(?!=))?", one, text)
 
 
+# The addresses in EXTRA_GLOBALS that hold a shared string, so a use site says
+# the name rather than repeating the text.  Spelled from the image through
+# c_string(), the same call put_strings_back() uses, so the literal written
+# here and the literal matched there cannot drift apart.
+STRING_GLOBALS = [(0x2CD94, "g_prompt_exit"), (0x2CDB8, "g_prompt_continue"),
+                  (0x2CDC8, "g_prompt_cancel"), (0x2CDD8, "g_prompt_no_gold"),
+                  (0x2DCC2, "g_level_suffix"), (0x30FDE, "g_msg_max_level"),
+                  (0x31FC2, "g_msg_magic_mouth")]
+
+
+def use_string_globals(text, data):
+    """Runs after fixups(), because a fixup's SEARCH side is the decompiler's
+    own output and still spells these as literals."""
+    for addr, name in STRING_GLOBALS:
+        lit = c_string(data, addr)
+        if lit:
+            text = text.replace(lit, name)
+    return text
+
+
 TRAP_CALL = re.compile(
     r"/\* [\w ]*?\*?\s*\w+\((?P<params>[^)]*)\)\s+\[(?:GEMDOS|BIOS|XBIOS) \$[0-9A-F]+\] \*/"
     r"(?P<between>(?:\s*\n)*\s*(?:\w+ = )?)"
@@ -1332,7 +1367,7 @@ def transform(raw, jts, data):
     head, sep, body = text.partition("\n{\n")
     if sep:
         text = head + sep + fold(body)
-    return fixups(text) + "\n"
+    return use_string_globals(fixups(text), data) + "\n"
 
 
 # A GEMDOS call whose number came back through a folded stack slot has lost the
