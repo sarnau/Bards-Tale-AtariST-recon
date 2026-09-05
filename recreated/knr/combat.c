@@ -1421,13 +1421,24 @@ LAB_00016346:
       }
       goto LAB_00016478;
     }
+    goto LAB_ASK;
+  } while( true );
+LAB_0001644c:
+  if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {
+    g_party_action[slot] = 8;
+  }
+LAB_00016478:
+  g_unread_word = 0;
+  slot++;
+  goto LAB_00015c88;
+LAB_ASK:
     clear_requester();
     print_string("Use these attack commands?\n\nYes\nNo");
     while( true ) {
       set_valid_choices(g_text_row - 1,g_text_row);
       key = wait_for_input();
       clear_valid_choices();
-      if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) break;
+      if ((key == INPUT_N) || ((BT_INPUT)(g_text_row + INPUT_MENU_1) == key)) goto LAB_00015c82;
       if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
         clear_requester();
         for (next = 0; next < 7; next++) {
@@ -1438,15 +1449,6 @@ LAB_00016346:
         return;
       }
     }
-  } while( true );
-LAB_0001644c:
-  if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {
-    g_party_action[slot] = 8;
-  }
-LAB_00016478:
-  g_unread_word = 0;
-  slot++;
-  goto LAB_00015c88;
 }
 
 
