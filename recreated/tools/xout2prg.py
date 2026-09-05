@@ -35,7 +35,7 @@ are the linker's business, not ours.  Confirmed by reading an unlinked .O,
 where records are still 5 bytes even though nothing is resolved yet.
 
 *** THE ONE ASSUMPTION IN HERE ***
-seg2 and seg4 are folded into PRG TEXT.  On the game image seg2 is 32 bytes
+seg2 folds into PRG TEXT, seg4 into PRG DATA.  On the game image seg2 is 32 bytes
 holding crystal/i_ptr/i_ptr2 -- library CODE -- and seg4 is 1158 bytes of
 compiler dispatch tables.  The shipped program keeps both inside text (its jump
 tables are what gen_c's halt_baddata() marks).  That is strong evidence but not
@@ -63,9 +63,10 @@ def read_xout(path):
          'f3': me_long(d, 0x10), 'f4': me_long(d, 0x14), 'data': me_long(d, 0x18),
          'bss': me_long(d, 0x1c), 'syms': me_long(d, 0x24), 'reloc': me_long(d, 0x28)}
     o = h['hdrsize']
-    h['o_text'] = o;                      o += h['text'] + h['f2'] + h['f3'] + h['f4']
-    h['textlen'] = o - h['o_text']        # text + seg2 + seg3 + seg4, contiguous
-    h['o_data'] = o;                      o += h['data']
+    h['o_text'] = o;                      o += h['text'] + h['f2'] + h['f3']
+    h['textlen'] = o - h['o_text']        # text + seg2 + seg3, contiguous
+    h['o_data'] = o;                      o += h['f4'] + h['data']
+    h['datalen'] = o - h['o_data']        # seg4 + data, contiguous
     h['o_syms'] = o;                      o += h['syms']
     h['o_reloc'] = o;                     o += h['reloc']
     h['o_trail'] = o
@@ -99,11 +100,12 @@ def main(argv):
     d, h = read_xout(argv[1])
     r = relocs(d, h)
     addrs = sorted(a for _, a in r)
-    limit = h['textlen'] + h['data']
-    print("  text %d (+ seg2 %d + seg3 %d + seg4 %d = %d folded into PRG TEXT)"
-          % (h['text'], h['f2'], h['f3'], h['f4'], h['textlen']))
-    print("  data %d  bss %d  syms %d  reloc %d (%d records)  trailer %d"
-          % (h['data'], h['bss'], h['syms'], h['reloc'], len(r), h['trail']))
+    limit = h['textlen'] + h['datalen']
+    print("  PRG text = text %d + seg2 %d + seg3 %d = %d"
+          % (h['text'], h['f2'], h['f3'], h['textlen']))
+    print("  PRG data = seg4 %d + data %d = %d" % (h['f4'], h['data'], h['datalen']))
+    print("  bss %d  syms %d  reloc %d (%d records)  trailer %d"
+          % (h['bss'], h['syms'], h['reloc'], len(r), h['trail']))
     bad = [a for a in addrs if a % 2 or a >= limit]
     print("  fixups: %d, range %d..%d, image is %d bytes -- %s"
           % (len(addrs), min(addrs) if addrs else 0, max(addrs) if addrs else 0, limit,
@@ -115,12 +117,12 @@ def main(argv):
     if bad:
         print("\n  REFUSING: %d fixups fall outside the image." % len(bad)); return 1
     out = argv[argv.index('-o') + 1] if '-o' in argv else 'a.prg'
-    hdr = struct.pack('>HLLLLLLH', 0x601A, h['textlen'], h['data'], h['bss'], 0, 0, 0, 0)
-    body = d[h['o_text']:h['o_text'] + h['textlen']] + d[h['o_data']:h['o_data'] + h['data']]
+    hdr = struct.pack('>HLLLLLLH', 0x601A, h['textlen'], h['datalen'], h['bss'], 0, 0, 0, 0)
+    body = d[h['o_text']:h['o_text'] + h['textlen']] + d[h['o_data']:h['o_data'] + h['datalen']]
     tab = gemdos_table(addrs)
     open(out, 'wb').write(hdr + body + tab)
     print("\n  wrote %s: %d bytes (28 hdr + %d text + %d data + %d fixup table)"
-          % (out, 28 + len(body) + len(tab), h['textlen'], h['data'], len(tab)))
+          % (out, 28 + len(body) + len(tab), h['textlen'], h['datalen'], len(tab)))
     return 0
 
 if __name__ == '__main__':
