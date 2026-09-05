@@ -35,10 +35,23 @@ bss} x {instruction, data}, PDP-11 separate-I&D with shareable pure text:
 
     PRG TEXT = SHRI + PRVI     PRG DATA = SHRD + PRVD     PRG BSS = BSSD
 
-SHRD is read-only DATA, not text: a shipped MWC-built PRG (ME.TOS) has
-TEXT = 0x7FF4 and its compiler dispatch tables begin at exactly 0x7FF4, the
-first byte of DATA.  The fold cannot crash either way -- GEMDOS loads TEXT and
-DATA contiguously under one delta, so it changes only the declared sizes.
+THE FOLD IS NOT AN ASSUMPTION ANY MORE.  GEMFIX -- the vendor's own converter
+-- decides it, and was run on a small l.out to read the answer off directly:
+    l.out SHRI 10380 PRVI 0 SHRD 138 PRVD 612 BSSD 332
+    PRG   TEXT 10380        DATA 750          BSS 332
+so TEXT = SHRI+PRVI (not +SHRD, which would give 10518) and DATA = SHRD+PRVD
+(not PRVD alone, which would give 612).  SHRD is read-only DATA, not text.
+
+That run had PRVI = 0, so it could not show where a NON-ZERO PRVI goes.  The
+shipped game settles that, because it was built by this same toolchain: our
+PRVI is 32 bytes (crystal, i_ptr, i_ptr2), and the LAST 32 BYTES OF THE
+ORIGINAL'S TEXT are those same 32 bytes -- 28 of 32 identical, and the 4 that
+differ are two absolute address operands, both of them relocation sites in our
+own fixup table, both shifted by the same constant (our data sits 11522 bytes
+off the original's).  So PRVI is appended to SHRI at the END of text.
+
+The fold cannot crash either way -- GEMDOS loads TEXT and DATA contiguously
+under one delta, so it changes only the declared sizes.
 SHRD is the compiler's doing, not the linker's: cc0 assigns it for MWC's
 `readonly` keyword, and `readonly int t[4]={1,2,3,4}` was observed to emit
 .shrd where a plain one emits .prvd.  PRVI is likewise hand-declared -- the
@@ -69,12 +82,32 @@ bytes plus 1 class-4 at 5, which is exactly its declared 68.
 A GEMDOS table needs ONLY the addresses: TOS adds one load delta to the whole
 image, so segment and addend are the linker's business, not ours.
 
-A trailing section after the relocations (16 bytes on a small link, 12540 on
-the game) is still NOT identified.  It is not the DEBUG segment -- that field
-is zero on this image -- nor a tenth size field, which is zero too.  It does
-not parse as relocation records or as symbol entries, and it is 55% zero.  It
-is not needed here: -r output is relocatable, so it legitimately carries
-linkage data a final executable would not.
+THE TRAILING BYTES AFTER THE RELOCATIONS ARE SLACK, NOT A SECTION.  Truncate
+at reloc_offset + REL and ignore them; never try to parse them.
+
+LD sizes and pre-grows the output before pass 2 runs: size = filesize(area)
+sums every area, and at that moment the relocation area is the sum of the INPUT
+objects' relocation sections, which count every external record at its full 7
+bytes.  Pass 2 then resolves those references, rewrites each as a 5-byte
+segment-relative record, and decrements the declared size by the 2 the symbol
+index no longer needs.  Grown for 7-byte records, written with 5-byte ones,
+and nothing overwrites the difference.  So the header stays RIGHT -- REL
+matches what was written, because a_len was decremented in step -- and the file
+is simply longer than its header describes.
+
+The content is LD's own stack residue: fextend_ fills from an uninitialised
+512-byte buffer, written repeatedly.  Verified on the game image: the 12540
+bytes are one 512-byte block repeated 25 times and truncated (24 full blocks,
+all byte-identical, remainder the same block's prefix).  That is why it looks
+55% zero with plausible-looking big-endian longs in it -- they are LD's
+addresses, not the program's.
+
+Unlinked objects have no such tail: nothing has been rewritten, so there is no
+over-estimate.  One mechanism, three faces -- it is also why CRTS0.O carries
+the 7-byte form and a completed link carries none.
+
+Consequence: any tool that hashes or diffs whole l.out files is comparing stack
+residue.  Compare segments, not files.
 """
 import sys, struct
 
