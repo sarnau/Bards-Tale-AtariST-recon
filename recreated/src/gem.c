@@ -58,14 +58,10 @@ void draw_panel(BT_PANEL panel,short frame)
     *pDst++ = *pSrc++;
     *pDst++ = *pSrc++;
     *pDst++ = *pSrc++;
-    *(byte *)pDst++ = *(byte *)pSrc;
-    pSrc = (ushort *)((byte *)pSrc + 1);
-    *(byte *)pDst++ = *(byte *)pSrc;
-    pSrc = (ushort *)((byte *)pSrc + 1);
-    *(byte *)pDst++ = *(byte *)pSrc;
-    pSrc = (ushort *)((byte *)pSrc + 1);
-    *(byte *)pDst++ = *(byte *)pSrc;
-    pSrc = (ushort *)((byte *)pSrc + 1);
+    *(byte *)pDst++ = PINCB(pSrc);
+    *(byte *)pDst++ = PINCB(pSrc);
+    *(byte *)pDst++ = PINCB(pSrc);
+    *(byte *)pDst++ = PINCB(pSrc);
     pDst += 68;
   }
 }

@@ -116,7 +116,7 @@ LAB_0001ca5c:
   do {
     do {
       if (((timer_expired()) != 0) && (expired != 0)) {
-        update_mouse_shape(g_nMouse_x,g_nMouse_y,(short)(char)g_fExploring);
+        update_mouse_shape(g_nMouse_x,g_nMouse_y,g_fExploring);
         secs = (read_system_timer()) / 200;
         if (g_tick != secs) {
           g_tick = secs;
@@ -264,10 +264,9 @@ LAB_0001cecc:
           return INPUT_WIND_MSG;
         }
       }
-      event = poll_mouse_buttons();
-    } while (event == MOUSE_NONE);
+      } while ((event = poll_mouse_buttons()) == MOUSE_NONE);
     if (event == MOUSE_LEFT_DOWN) {
-      update_mouse_shape(g_nMouse_x,g_nMouse_y,(short)(char)g_fExploring);
+      update_mouse_shape(g_nMouse_x,g_nMouse_y,g_fExploring);
       if ((g_cursor == CURSOR_ARROW) && (g_fSlider_dialog == 0)) {
         return INPUT_MOUSE_MOVED;
       }

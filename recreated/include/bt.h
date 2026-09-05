@@ -31,6 +31,20 @@ typedef short          BOOL16;
 #define NULL ((void *)0)
 #endif
 
+/* Read the byte at a ushort pointer and step the pointer on by ONE byte.
+   Mark Williams C compiles `*((byte *)p)++` -- a cast used as an lvalue, legal
+   in 1986 and removed from GCC in 4.0 -- into a single `move.b (a5)+,(a0)`,
+   which is what the program has in draw_panel.  Spelled as two statements
+   (read, then advance) it costs an extra `lea 1(a5),a5` every time, eight
+   instructions across that one loop.  So MWC gets the idiom it fuses and
+   gcc, which check-knr uses and which rejects it outright, gets the
+   equivalent comma expression. */
+#ifdef __GNUC__
+#define PINCB(p)         (*(byte *)((p) = (ushort *)((byte *)(p) + 1), (byte *)(p) - 1))
+#else
+#define PINCB(p)         (*((byte *)(p))++)
+#endif
+
 typedef unsigned short BT_BPIC2;
 typedef unsigned short BT_TUNE2;
 typedef short AES_OPCODE;

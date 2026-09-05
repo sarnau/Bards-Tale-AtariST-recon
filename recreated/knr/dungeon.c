@@ -224,8 +224,8 @@ LAB_00026252:
       g_facing = Random() & FACE_WEST;
     }
     if (g_fDamage_square != false) {
-      if ((damage_party_by_level()) != 0xff) goto LAB_00026230;
-      goto LAB_00025fa0;
+      if ((damage_party_by_level()) == 0xff) goto LAB_00025fa0;
+      goto LAB_00026230;
     }
     goto LAB_00026230;
   case 4173:
@@ -247,8 +247,8 @@ code_r0x000262cc:
   case 4158:
   case 4159:
   case 4160:
-    if ((do_class_action(key + -0x103a)) != 0xff) goto joined_r0x000262c2;
-    goto LAB_00025fa0;
+    if ((do_class_action(key + -0x103a)) == 0xff) goto LAB_00025fa0;
+    goto joined_r0x000262c2;
   case 80:
                     /* case 'P'   -- dungeon_cmd_attack_group
                        'P' -- fight what is already standing there.  It sets g_scripted_fight before
@@ -265,8 +265,8 @@ code_r0x000262cc:
   case 66:
                     /* case 'B'   -- dungeon_cmd_bard_song
                        'B' -- ask which bard plays, and which tune. */
-    if ((bard_prompt_who_plays()) != 0xff) goto LAB_00026230;
-    goto LAB_00025fa0;
+    if ((bard_prompt_who_plays()) == 0xff) goto LAB_00025fa0;
+    goto LAB_00026230;
   case 65:
                     /* case 'A'   -- dungeon_cmd_ascend
                        'A' -- go up.  Needs MC_FEATURE_HIGH on the square and levitation running;
@@ -1066,7 +1066,7 @@ BT_MAZE_CELL cell;
       if (res != 0) {
         return res;
       }
-      return action;
+      goto LAB_return_action;
     }
     if ((res = find_maze_trigger(0x40,0x10)) != 0xff) {
       g_bAntimagic++;
@@ -1147,10 +1147,10 @@ BT_MAZE_CELL cell;
     if (res != 0) {
       return res;
     }
-    return action;
+    goto LAB_return_action;
   }
   if ((cell & MC_STAIRS_MASK) == 0) {
-    return action;
+    goto LAB_return_action;
   }
   if ((g_bSquare_msg_shown & 8) == 0) {
     g_bSquare_msg_shown |= 8;
@@ -1168,12 +1168,13 @@ BT_MAZE_CELL cell;
       clear_valid_choices();
       if ((res == INPUT_N) || (g_text_row + 0x10e == res)) {
         clear_requester();
+LAB_return_action:
         return action;
       }
     } while ((res != INPUT_Y) && (g_text_row + 0x10d != res));
     return (cell & 1) + 2;
   }
-  return action;
+  goto LAB_return_action;
 }
 
 

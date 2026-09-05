@@ -534,14 +534,11 @@ LAB_0001b0ae:
   }
   goto LAB_0001ae36;
 LAB_0001aecc:
-  if ((short)key < 0x31) {
-    return 0;
+  if ((0x31 <= (short)key) && ((short)key <= 0x37)) {
+    key -= 0x31;
+    goto LAB_0001aede;
   }
-  if (0x37 < (short)key) {
-    return 0;
-  }
-  key -= 0x31;
-  goto LAB_0001aede;
+  return 0;
 }
 
 

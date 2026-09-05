@@ -35,7 +35,7 @@ short combat_round(void)
 {
   short item;
   BT_TUNE2 tune;
-  ushort monster;
+  short monster;
   short group;
   
   g_song_was_playing = g_song_active;
@@ -163,8 +163,7 @@ LAB_000135c8:
               g_current_actor = g_random_target;
               if ((g_random_target == 0) &&
                  ((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0)) {
-                g_characters[g_party_slot_to_char[0]].status =
-                     g_characters[g_party_slot_to_char[0]].status | 0x8000;
+                g_characters[g_party_slot_to_char[0]].status |= 0x8000;
               }
               goto LAB_000136dc;
 LAB_000136dc:
@@ -193,7 +192,7 @@ LAB_0001373e:
                 if (g_characters
                     [g_party_slot_to_char[g_spell_caster_slot]].
                     wPossessed_flag != 0) {
-                  print_number((short)g_characters
+                  print_number((long)(short)g_characters
                                       [g_party_slot_to_char
                                                       [g_spell_caster_slot]].
                                       wPossessed_flag + 1,0);
@@ -251,11 +250,10 @@ LAB_000139ea:
       for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group++) {
         if ((g_monster_group_count[g_attacker_group] != 0) &&
            (g_group_blind[g_attacker_group] == 0)) {
-          group = g_attacker_group;
-          (*(uint *)((char *)&g_monster_group_type + 4)) = g_monster_init + group * 100;
+          (*(uint *)((char *)&g_monster_group_type + 4)) = g_monster_init + (short)g_attacker_group * 100;
           for (monster = 0; monster < g_monster_group_count[g_attacker_group];
-              monster = monster + 1) {
-            if (*(char *)((long)(short)monster + (*(uint *)((char *)&g_monster_group_type + 4))) == g_init_step) {
+              monster++) {
+            if (((byte *)(*(uint *)((char *)&g_monster_group_type + 4)))[monster] == g_init_step) {
               resolve_melee_attack(monster);
               if (g_spell_blocked != false) {
                 return 0xff;
@@ -318,8 +316,7 @@ LAB_00013c3a:
   clear_requester();
   g_scripted_fight = 0;
   if (g_characters[g_party_slot_to_char[0]].race == RACE_HUMAN) {
-    g_characters[g_party_slot_to_char[0]].status =
-         g_characters[g_party_slot_to_char[0]].status | ST_EMPTY;
+    g_characters[g_party_slot_to_char[0]].status |= ST_EMPTY;
   }
   if ((g_song_was_playing != 0) && (g_song_bard_slot != 0)) {
     start_bard_song(tune,g_song_arg);
@@ -423,9 +420,7 @@ short apply_status_effect(ushort target)
   
   if ((target & 0x80) != 0) {
     target &= 0x7f;
-    if (g_monster_group_count[target] == 0) {
-      return 0;
-    }
+    if (g_monster_group_count[target] == 0) goto LAB_00013ee4;
     at = 0;
     while ((at < g_monster_group_count[target] &&
            ((((byte (*)[100])g_monster_init)[target][(short)at] & 1) == 0))) {
@@ -436,6 +431,7 @@ short apply_status_effect(ushort target)
        (g_monster_special = MATK_NONE,
        g_damage_total < ((byte (*)[100])g_monster_hp)[target][(short)at])) {
       ((byte (*)[100])g_monster_hp)[target][(short)at] -= g_damage_total;
+LAB_00013ee4:
       return 0;
                     /* MATK_NONE -- nothing to apply; returns 0.  MATK_AGE also lands here when the
                        target is slot 0, after clearing g_monster_special. */
@@ -472,7 +468,7 @@ switchD_00014112_caseD_7:
         g_characters[g_party_slot_to_char[target]].wIsHostile = 0;
         g_characters[g_party_slot_to_char[target]].status |= ST_DEAD;
         check_bard_interrupted();
-        g_random_target = (byte)find_last_active_member();
+        g_random_target = find_last_active_member();
       }
       else {
         if (g_monster_special != MATK_POSSESS) goto LAB_0001459c;
@@ -551,7 +547,7 @@ LAB_000140f6:
         default:
           goto switchD_00014112_default;
         }
-        g_random_target = (byte)find_last_active_member();
+        g_random_target = find_last_active_member();
       }
       if (g_random_target == 0) {
         party_wiped_out();
@@ -559,14 +555,13 @@ LAB_000140f6:
       }
     }
   }
-LAB_0001459c:
-  target = 1;
 switchD_00014112_default:
   return target;
 LAB_00014588:
   g_kill_type[(short)at] = g_monster_group_type[target];
   g_kill_count[(short)at]++;
-  goto LAB_0001459c;
+LAB_0001459c:
+  return 1;
 }
 
 
@@ -1285,7 +1280,6 @@ LAB_00015c92:
                   0)) {
           pick_party_member(slot);
           print_string(" has these options this battle round:\n\n");
-          nOptions = 1;
           nOptions = 0;
           keys[nOptions++] = 'P';
           print_string("Party attack\n");
@@ -1318,11 +1312,11 @@ LAB_00015c92:
           }
           print_string("\nSelect an option.");
           do {
-            set_valid_choices((g_text_row - nOptions) - 1,g_text_row - 2);
+            set_valid_choices((g_text_row - 2) - nOptions + 1,g_text_row - 2);
             key = wait_for_input();
             clear_valid_choices();
             if ((key <= (ushort)(g_text_row + INPUT_ENCOUNTER)) &&
-               ((ushort)((g_text_row - nOptions) + INPUT_ENCOUNTER_ALT) <= key)) {
+               ((ushort)((g_text_row + INPUT_ENCOUNTER) - nOptions + 1) <= key)) {
               key = (nOptions - ((g_text_row - 2) - (key - INPUT_MENU_1))) + -1;
               key = (BT_INPUT)keys[(short)key];
             }
@@ -1349,11 +1343,9 @@ LAB_00015c92:
     else {
       key -= INPUT_PARTY_1;
     }
-    item = g_characters[g_party_slot_to_char[slot]].pItems[(short)key];
-  } while (item == 0);
+    } while ((item = g_characters[g_party_slot_to_char[slot]].pItems[(short)key]) == 0);
   if ((item & 0xff) == 0x29) {
-    g_party_spell[slot] = 0xff;
-    g_spell_index = ~SPELL_C_MAFL;
+    g_spell_index = g_party_spell[slot] = 0xff;
     g_party_item_slot[slot] = key;
     goto LAB_0001644c;
   }
@@ -1364,8 +1356,7 @@ LAB_00015c92:
     print_line_delay("\nYou can\'t use that.");
     goto LAB_00015c92;
   }
-  g_spell_index = g_power_spell_id[(short)power];
-  g_party_spell[slot] = g_spell_index;
+  g_spell_index = g_party_spell[slot] = g_power_spell_id[(short)power];
   g_party_item_slot[slot] = key;
   g_random_target = g_spell_flags[(short)g_spell_index] & 7;
   if (4 <= g_random_target) goto LAB_00016228;
@@ -1384,8 +1375,8 @@ LAB_00016228:
                         print_string("\nNot a combat spell.");
                       }
                       else {
-                        if (g_spell_cost[(short)g_spell_index] <=
-                            g_characters[g_party_slot_to_char[slot]].wSp) {
+                        if (g_characters[g_party_slot_to_char[slot]].wSp >=
+                            g_spell_cost[(short)g_spell_index]) {
                           g_party_cast_spell[slot] = g_spell_index;
                           g_random_target = g_spell_flags[(short)g_spell_index] & 7;
                           if (g_random_target < 4) {
@@ -2527,7 +2518,8 @@ LAB_00017e48:
     if ((g_characters[g_party_slot_to_char[g_current_actor]].status &
         ST_DEAD) != 0) {
       if (g_monster_special == MATK_POSSESS) goto LAB_00017e79;
-      goto LAB_00017e48;
+      redraw_status_area2();
+      return 0;
     }
   }
   else goto LAB_00017ee2;
@@ -2565,36 +2557,35 @@ LAB_00017e56:
   }
   if ((apply_status_effect(g_current_actor)) == 0) {
     print_string(".\n\n");
+    refresh_after_message();
+    return 0;
+  }
+  if (g_spell_blocked != false) {
+    return 0xff;
+  }
+  print_string(g_apszAttack_effects[(short)g_monster_special]);
+  if ((g_current_actor != 0) && (g_current_actor < 0x80)) {
+    print_string("him!\n\n");
+    refresh_after_message();
+    return 0;
+  }
+  pic = g_pic_impersonal
+        [(short)g_portrait_by_type
+                [g_monster_group_type[(uint)(g_current_actor & 0x7f)]]];
+  if (pic == 0) {
+    print_string("him!\n\n");
   }
   else {
-    if (g_spell_blocked != false) {
-      return 0xff;
-    }
-    print_string(g_apszAttack_effects[(short)g_monster_special]);
-    if ((g_current_actor != 0) && (g_current_actor < 0x80)) {
-      print_string("him!\n\n");
-    }
-    else {
-      pic = g_pic_impersonal
-            [(short)g_portrait_by_type
-                    [g_monster_group_type[(uint)(g_current_actor & 0x7f)]]];
-      if (pic == 0) {
-        print_string("him!\n\n");
-      }
-      else {
-        print_string("it!\n\n");
-      }
-      return refresh_after_message();
-    }
+    print_string("it!\n\n");
   }
-  refresh_after_message();
-  return 0;
+  return refresh_after_message();
 LAB_00017e79:
   fSeen = true;
   goto LAB_00017e56;
 LAB_00017ee2:
   if (g_monster_group_count[(uint)(g_current_actor & 0x7f)] != 0) goto LAB_00017e56;
-  goto LAB_00017e48;
+  redraw_status_area2();
+  return 0;
 LAB_00017edc:
   print_string(" but it had no effect!\n\n");
   refresh_after_message();
@@ -3111,7 +3102,7 @@ LAB_npc:
   g_characters[g_party_slot_to_char[0]].race = pNpc->race;
   g_characters[g_party_slot_to_char[0]].nAc = 10 - pNpc->bAc_bonus;
                     /* long Random(void)   [XBIOS $11] */
-  at = (Random() & (ulong)pNpc->bHp_random) + (ulong)pNpc->bHp_base;
+  at = (Random() & pNpc->bHp_random) + pNpc->bHp_base;
   if (0xff < (short)at) {
     at = 0xff;
   }

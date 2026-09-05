@@ -436,7 +436,8 @@ LAB_0001ef42:
       if ((1 << (hot - INPUT_MENU_1) & g_valid_choice_mask) != 0) goto LAB_0001ef4c;
       if ((ushort)x < 0x123) goto LAB_0001efe0;
       if ((g_valid_choice_mask & 0x8000) == 0) goto LAB_0001efe0;
-      goto LAB_0001ef4c;
+      shape = CURSOR_HAND;
+      goto LAB_0001efe0;
     }
     if (hot != INPUT_WIND_MSG) {
       if (exploring != 0) {

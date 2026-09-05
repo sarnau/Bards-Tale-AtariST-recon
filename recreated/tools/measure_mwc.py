@@ -53,13 +53,16 @@ def complete(path):
 
 def load(where):
     addr = V.addresses()
-    out, short = {}, []
+    out, short, seen, dup = {}, [], {}, []
     for f in sorted(pathlib.Path(where).glob("*.s")):
         n = complete(f)
         if n and n[0] < n[1]:
             short.append("  %s has %d of %s's %d functions -- the compile did not finish"
                          % (f.name, n[0], MODULES[int(f.stem)], n[1]))
         for name, body in V.mwc_functions(f).items():
+            if name in seen:
+                dup.append("  %-28s is in both %s and %s" % (name, seen[name], f.name))
+            seen[name] = f.name
             a = addr.get(name)
             src = V.ACACHE / ("%08x.s" % a) if a else None
             if not src or not src.exists():
@@ -67,6 +70,24 @@ def load(where):
             P = [V.norm_program(l.split(":", 1)[1])
                  for l in src.read_text().splitlines() if ":" in l and l.strip()]
             out[name] = (P, [V.norm_mwc(l) for l in body])
+    # A directory reused across sessions accumulates .s files from more than
+    # one naming generation -- 00.s..16.s from stage_mwc.py alongside older
+    # per-module names like COMBAT.s -- and the loop above simply overwrites,
+    # so the alphabetically later file wins with nothing said.  Uppercase
+    # module names sort after every two-digit number, so the STALE one always
+    # won.  That silently produced wrong numbers for several functions, in
+    # both directions: some read as broken when they were exact, and one read
+    # as exact when it was not.  It happened twice, the second time after a
+    # note had been written telling the next session to check the directory
+    # first, which is how we know a note is the wrong instrument.  So this is
+    # a refusal, not a warning, and the real fix is upstream: stage a fresh
+    # directory per measurement pass and the case cannot arise.
+    if dup:
+        print("REFUSING TO MEASURE: two .s files define the same function, and")
+        print("whichever sorts later would silently win.  Stage a fresh directory")
+        print("(stage_mwc.py <new-dir>) rather than reusing this one.")
+        print("\n".join(dup))
+        raise SystemExit(2)
     if short:
         print("REFUSING TO MEASURE: a short .s reports the functions it is missing")
         print("as matching, which reads as progress.  Recompile and wait longer.")

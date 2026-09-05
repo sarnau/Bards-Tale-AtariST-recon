@@ -393,7 +393,7 @@ short col;
                        message
                        for them shipped in the retail binary. */
     print_string("\n\nI don\'t know. code == ");
-    print_number((long)(char)cell >> 3,2);
+    print_number((long)((cell + 0L) >> 3),2);
 shown:
     prompt_exit();
     return CITY_STAY;
@@ -515,7 +515,7 @@ LAB_00021efe:
               if (drink < nDrinks) {
                 clear_requester();
                 if (g_characters[g_party_slot_to_char[slot]].dwGold <
-                    (uint)((char *)g_tavern_rows)[drink]) {
+                    ((char *)g_tavern_rows)[drink]) {
                   print_string("~\nNot enough gold.   ");
                   goto LAB_00022210;
                 }
@@ -1790,18 +1790,19 @@ LAB_00023f5c:
   if ((key == 'W') && ((classMask & 8) != 0)) {
     g_characters[g_party_slot_to_char[slot]].cls = CLASS_WIZARD;
     g_characters[g_party_slot_to_char[slot]].pSpell_level[3] = 1;
-LAB_00024046:
-    g_characters[g_party_slot_to_char[slot]].wLevel = 1;
-    g_characters[g_party_slot_to_char[slot]].wLevel_base = 1;
-    g_characters[g_party_slot_to_char[slot]].dwExperience = 0;
-    update_cast_class_label(slot);
-    redraw_status();
-    clear_requester();
-    g_text_row = 5;
-    print_string("\n        Done!");
-    goto LAB_00023a64;
+    goto LAB_00024046;
   }
   goto LAB_00023f5c;
+LAB_00024046:
+  g_characters[g_party_slot_to_char[slot]].wLevel = 1;
+  g_characters[g_party_slot_to_char[slot]].wLevel_base = 1;
+  g_characters[g_party_slot_to_char[slot]].dwExperience = 0;
+  update_cast_class_label(slot);
+  redraw_status();
+  clear_requester();
+  g_text_row = 5;
+  print_string("\n        Done!");
+  goto LAB_00023a64;
   case 1:
   case 'A':
                     /* case 0x1, 'A'   -- review_cmd_advance

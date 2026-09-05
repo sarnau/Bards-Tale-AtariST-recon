@@ -1604,7 +1604,7 @@ void clear_to_end_of_line(char *str,short len)
     print_char((short)str[i]);
   }
   row = g_text_row * 8 + 0xf;
-  (la_init.pLa_vars)->nX1 = g_text_col * 6 + ((short)(0xad + g_text_x) + 2);
+  (la_init.pLa_vars)->nX1 = g_text_col * 6 + (0xad + g_text_x) + 2;
   (la_init.pLa_vars)->nY1 = row;
   (la_init.pLa_vars)->nX2 = 0x130;
   (la_init.pLa_vars)->nY2 = row + 8;
