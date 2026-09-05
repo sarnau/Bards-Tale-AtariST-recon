@@ -340,7 +340,7 @@ LAB_00026434:
     print_string("A wandering creature offers to join your party. You can:\n\nAllow it to join\nFight it");
     n = g_text_row;
     g_text_row = 10;
-    print_string("~\n     (EXIT)   ");
+    print_string(g_prompt_exit);
     do {
       set_valid_choices(n - 1,n);
       set_valid_choices(0xb,0xb);
@@ -1677,7 +1677,7 @@ short a1;
     print_string("There is a statue of a large spider here. you can\n\nSearch it");
     row = g_text_row;
     g_text_row = 10;
-    print_string("~\n     (EXIT)   ");
+    print_string(g_prompt_exit);
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
@@ -1713,7 +1713,7 @@ LAB_0002841a:
                 );
     row = g_text_row;
     g_text_row = 10;
-    print_string("~\n     (EXIT)   ");
+    print_string(g_prompt_exit);
     do {
       set_valid_choices(row,row);
       set_valid_choices(0xb,0xb);
@@ -1937,7 +1937,7 @@ LAB_000289ac:
       print_string("Will you:\n\nAnswer riddle\nFight him");
       row = g_text_row;
       g_text_row = 10;
-      print_string("~\n     (EXIT)   ");
+      print_string(g_prompt_exit);
       do {
         set_valid_choices(row - 1,row);
         set_valid_choices(0xb,0xb);
@@ -2037,7 +2037,7 @@ LAB_00028af6:
                   );
       row = g_text_row;
       g_text_row = 10;
-      print_string("~\n     (EXIT)   ");
+      print_string(g_prompt_exit);
       do {
         set_valid_choices(row,row);
         set_valid_choices(0xb,0xb);
@@ -2068,7 +2068,7 @@ LAB_00028af6:
         print_string("\n\nAnswer question\nFight him");
         row = g_text_row;
         g_text_row = 10;
-        print_string("~\n     (EXIT)   ");
+        print_string(g_prompt_exit);
         set_valid_choices(0xb,0xb);
         set_valid_choices(row - 1,row);
         key = wait_for_input();
@@ -2104,7 +2104,7 @@ LAB_00028af6:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string(g_msg_magic_mouth);
     print_string("Name the one of cold, foretold twofold:\"\n\n");
     prompt_name_input();
     if ((short)(strcmp(g_pInput_text,"STONE GOLEM")) == 0) {
@@ -2122,7 +2122,7 @@ LAB_00028ff2:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string(g_msg_magic_mouth);
     print_string("Name the endless byway and your path shall be guaranteed:\"\n");
     prompt_name_input();
     if ((short)(strcmp(g_pInput_text,"SINISTER")) == 0) {
@@ -2160,7 +2160,7 @@ LAB_00028ff2:
                   );
       row = g_text_row;
       g_text_row = 10;
-      print_string("~\n     (EXIT)   ");
+      print_string(g_prompt_exit);
       do {
         set_valid_choices(row,row);
         set_valid_choices(0xb,0xb);
@@ -2223,7 +2223,7 @@ LAB_00028ff2:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string(g_msg_magic_mouth);
     print_and_wait_continue("Perseverence in all things.\"");
     clear_requester();
     g_dungeon_number++;
@@ -2237,7 +2237,7 @@ LAB_00028ff2:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string(g_msg_magic_mouth);
     print_string("Two shapes yours,\n  one\'s around;\n Speak the shape\n  and final found\"\n\n");
     if ((prompt_name_input()) == 0) {
       return 6;
@@ -2274,7 +2274,7 @@ LAB_00028ff2:
         print_string("Will you:\n\nBuy item\nFight him");
         row = g_text_row;
         g_text_row = 10;
-        print_string("~\n     (EXIT)   ");
+        print_string(g_prompt_exit);
         while( true ) {
           set_valid_choices(0xb,0xb);
           set_valid_choices(row - 1,row);
@@ -2337,7 +2337,7 @@ LAB_00028ff2:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string(g_msg_magic_mouth);
     print_string("Speak the seven of the One God, in Sequence, and seek the lost stairs:\"");
     clear_current_cell_bits(0xfb);
     key = 0;
@@ -2361,7 +2361,7 @@ LAB_00028ff2:
     print_string("There is a large black coffin in this tomb. Do you wish to:\n\nOpen it");
     row = g_text_row;
     g_text_row = 10;
-    print_string("~\n     (EXIT)   ");
+    print_string(g_prompt_exit);
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
@@ -2394,7 +2394,7 @@ LAB_00028ff2:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string(g_msg_magic_mouth);
     print_string("Name the greatest son of Odin and win his aid.\"");
     prompt_name_input();
     if ((short)(strcmp(g_pInput_text,"THOR")) == 0) {
@@ -2450,7 +2450,7 @@ LAB_00028ff2:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string(g_msg_magic_mouth);
     print_string("What can bind the mightiest foes?\"\n\n");
     prompt_name_input();
     if ((short)(strcmp(g_pInput_text,"SPECTRE SNARE")) != 0) {
@@ -2472,7 +2472,7 @@ LAB_00028ff2:
     print_string("There is a pool of boiling liquid here. Will you:\n\nDive in");
     row = g_text_row;
     g_text_row = 10;
-    print_string("~\n     (EXIT)   ");
+    print_string(g_prompt_exit);
     do {
       set_valid_choices(0xb,0xb);
       set_valid_choices(row,row);
@@ -2514,7 +2514,7 @@ LAB_00028ff2:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_string("A magic mouth on the wall speaks to you, saying this:\n\"");
+    print_string(g_msg_magic_mouth);
     print_line_delay("Death to those who would attack the mighty one!\"");
     g_monster_special = MATK_NONE;
     row = 0;

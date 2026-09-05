@@ -1330,7 +1330,7 @@ LAB_00015c92:
                     print_item_list(slot);
                     print_string("\n\nUse item #(1-8)\n");
                     g_text_row = 10;
-                    print_string("~\n    (CANCEL)");
+                    print_string(g_prompt_cancel);
   do {
     set_valid_choices(0xb,0xb);
     set_valid_choices(1,8);
@@ -2130,8 +2130,8 @@ void spell_scry_site(void)
     print_string(g_apszCompass_names[(short)g_facing]);
     print_string(", and are ");
     g_fPlural = g_dungeon_number - 1;
-    "  level^^s^"[0] = g_dungeon_number + 0x30;
-    print_string("  level^^s^");
+    g_level_suffix[0] = g_dungeon_number + 0x30;
+    print_string(g_level_suffix);
     if (g_maze_data->level[0x15] == '\0') {
       print_string(" below,\n");
     }
