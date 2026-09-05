@@ -30,8 +30,12 @@ OUT = ROOT / "mwc"
 
 # The routines src/libarchive.s holds are the archives' own; the link pulls
 # them from LIBC, LIBVDI and LIBAES and gets the same bytes, so they are not
-# translated.  src/start.s is CRTSG.O for the same reason.
-SKIP = {"libarchive.s", "start.s"}
+# translated.  src/start.s is CRTSG.O for the same reason.  src/archbss.s is the
+# same case once more: it holds linea0.o's own 16-byte bss, which the Mark
+# Williams link takes from LIBC.A along with linea0's code -- it exists only so
+# a link that assembles src/ has somewhere to put what the archive would have
+# supplied.  Translating it would offer LD a second definition of la_init.
+SKIP = {"libarchive.s", "start.s", "archbss.s"}
 
 # Instructions this assembler gets wrong, matched against the GNU as line.
 # Both were found by comparing whole objects, not instructions -- each one
