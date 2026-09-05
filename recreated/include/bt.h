@@ -2496,8 +2496,8 @@ long gemdos(GEMDOS_FN op, ...);          /* 0002B26A */
 long bios(BIOS_FN op, ...);              /* 0002B27A */
 long xbios(XBIOS_FN op, ...);            /* 0002B28A */
 void linea0(void);                       /* 0002B29A */
-void linea5(LINEA * linea);              /* 0002B2B0 */
-void linea8(LINEA * linea);              /* 0002B2B4 */
+void linea5(void);                       /* 0002B2B0 */
+void linea8(void);                       /* 0002B2B4 */
 void linea9(void);                       /* 0002B2B8 */
 void lineaa(void);                       /* 0002B2BC */
 long lldiv(long dividend, long * pdivisor); /* 0002B2C0 */

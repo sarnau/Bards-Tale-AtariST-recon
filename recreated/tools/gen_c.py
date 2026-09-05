@@ -955,6 +955,18 @@ SIG_OVERRIDE = {
     # short.  The uint the decompiler gave it forced an `in_D0` it never
     # assigns, and three CONCATs to carry D0's top half between the branches.
     "roll_spell_damage": "short roll_spell_damage(void)",
+    # linea5 and linea8 are one Line-A opcode and an rts -- 0002B2B0 is
+    # .short 0xa005 / rts, 0002B2B4 is 0xa008 / rts.  They touch no stack and
+    # read no argument: a Line-A opcode takes its parameters from the Line-A
+    # variable block, which is why every call site fills la_init.pLa_vars and
+    # then calls with nothing.  Structurally identical to linea9 and lineaa,
+    # which the database already types void(void).  The LINEA * it gave these
+    # two made all eight call sites disagree with their own prototype -- which
+    # K&R does not check, so knr/ built and only the ANSI tree failed, with
+    # "too few arguments to function 'linea5'".  drop_linea_local() had already
+    # fixed the calls; this is the declaration catching up.
+    "linea5": "void linea5(void)",
+    "linea8": "void linea8(void)",
 }
 
 # The same four, as they appear in their own definitions: the last call becomes
@@ -12307,6 +12319,40 @@ def keep_long_move(text, addr, forced):
     return m.group(1) + name + m.group(3)
 
 
+# linea0.o contributes a 16-byte bss symbol as well as its instructions -- the
+# movem.l at 0002B2A6 targets it, and the C calls it la_init (gen_c.RENAME maps
+# the database's "linea_regs" onto that name; both spellings are one object).
+# Transcribing only the code left the storage undefined: the Mark Williams link
+# never notices, because it pulls linea0.o from LIBC.A and gets both halves, but
+# the gcc verification build assembles our transcript instead and got the
+# instructions with nothing to put them in.  So `make link' has failed with
+# "undefined reference to la_init" since 82bb470 moved these five routines to
+# the archives -- unnoticed, because make verify reads obj/bt.elf and a stale
+# ELF from an earlier build answered every question about the globals until it
+# was deleted.
+#
+# It goes in its OWN file, not appended to libarchive.s: that file is a
+# byte-for-byte transcript in which every line carries its original address, and
+# verify_region.py splits it on \t.globl\t and reads an address out of each
+# part, so an addressless part crashes it.  This storage has no address in the
+# program's text at all -- it is bss, and it exists only so the gcc link has
+# somewhere to put what LIBC.A would have supplied.
+LINEA0_BSS = """| Storage the archives supply, which our transcripts of them do not carry.
+|
+| linea0.o (LIBC.A) brings a 16-byte bss symbol along with its instructions: the
+| movem.l at 0002B2A6 in libarchive.s writes into it.  The Mark Williams link
+| gets it from the archive with the code; this file is here so a link that
+| assembles src/ instead has the same storage.  Both names are one object --
+| the database called it linea_regs, the C calls it la_init.
+\t.globl\tla_init
+\t.globl\tlinea_regs
+\t.bss
+la_init:
+linea_regs:
+\t.space\t16
+"""
+
+
 def asm_module(items, title, note, funcs, gl, start=None, stop=None,
                owners=None):
     """Emit the hand-written routines as assembly rather than guessing at C.
@@ -12685,6 +12731,7 @@ def main():
                     "Mark Williams: that link pulls\n| them from the archives and gets "
                     "the same bytes.", funcs, gl,
                     owners=FROM_ARCHIVE))
+                (SRC / "archbss.s").write_text(LINEA0_BSS)
                 counts["library.s"] = len(ours)
                 counts["libarchive.s"] = len(theirs)
                 continue

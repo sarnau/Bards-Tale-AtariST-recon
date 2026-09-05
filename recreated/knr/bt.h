@@ -2494,8 +2494,8 @@ long gemdos();          /* 0002B26A */
 long bios();              /* 0002B27A */
 long xbios();            /* 0002B28A */
 void linea0();                       /* 0002B29A */
-void linea5();              /* 0002B2B0 */
-void linea8();              /* 0002B2B4 */
+void linea5();                       /* 0002B2B0 */
+void linea8();                       /* 0002B2B4 */
 void linea9();                       /* 0002B2B8 */
 void lineaa();                       /* 0002B2BC */
 long lldiv(); /* 0002B2C0 */
