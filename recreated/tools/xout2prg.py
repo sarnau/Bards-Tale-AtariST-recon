@@ -8,6 +8,17 @@ GEMFIX.PRG IS THE OFFICIAL CONVERTER and ships in the same directory; the
 driver's own last step is `gemfix.prg l.out c:\\hello.prg`.  This exists to
 read an x.out statically on the host, and as a cross-check on GEMFIX.
 
+** CHECKED AGAINST GEMFIX ON THE WHOLE GAME, 2026-09-05, and the loadable image
+is BYTE-IDENTICAL. ** Both were run on the same -r -d l.out (17 modules, four
+archives).  GEMFIX's file is 175075 bytes, ours 154567, and ours is an exact
+PREFIX: header, text, data and the whole relocation table agree byte for byte.
+The 20508 GEMFIX adds are a 48-byte x.out header followed by that l.out's own
+symbol table unchanged (48 + 20460 = 20508 exactly) -- appended AFTER the fixup
+table, with the GEMDOS header's symbol field left at 0, so TOS loads none of
+it.  It is there for a debugger, not for the loader.  We do not write it; if a
+byte-for-byte match with GEMFIX is ever wanted, that block is the only
+difference.
+
 LINK LIKE THIS, or there will be no relocation table to convert:
     LD.PRG -r -d -o bt.prg S.O 00.O .. 16.O E.A V.A C.A L.A
 `-r` alone emits relocations but leaves commons unallocated (bss collapses);
