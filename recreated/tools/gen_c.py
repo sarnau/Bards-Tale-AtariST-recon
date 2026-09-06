@@ -425,6 +425,12 @@ RESIZED = {
     # g_party_target runs into the five bytes after it with no padding, and a
     # common is always rounded up to even, so those five are not a common of
     # their own: the twelve bytes are one array.  Seven slots and five spare.
+    # The database types these five as a bare "pointer", which comes out as
+    # void * -- and the one use, print_string(g_gate_msg_ptrs[g_gate_msg[gate]])
+    # at city.c:1239, then passes void * where char * is wanted.  That compiles
+    # only because the Makefile sets -Wno-incompatible-pointer-types.  Every
+    # other message table in the program is char *[]; so is this one.
+    0x30104: ("char *[5]", 20),
     0x3A526: ("byte[12]", 12),
 }
 
