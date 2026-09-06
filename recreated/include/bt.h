@@ -1912,7 +1912,7 @@ extern char *g_apszStreet_names[20];
 extern char *g_apszFacing_names[4];
 extern const char g_item_price_packed[128];
 extern byte g_gate_msg[10];
-extern void *g_gate_msg_ptrs[5];
+extern char *g_gate_msg_ptrs[5];
 extern byte g_hour_phrase[24];
 extern char *g_apszTime_of_day[8];
 extern char g_msg_building_shut[64];

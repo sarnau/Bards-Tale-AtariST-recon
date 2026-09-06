@@ -1260,7 +1260,7 @@ byte g_gate_msg[10] = {
     1, 3, 4, 3, 2, 2, 2, 0,
     1, 1,
 };
-void *g_gate_msg_ptrs[5] = {
+char *g_gate_msg_ptrs[5] = {
     "the statue of a Samurai warrior",
     "the statue of a Stone giant",
     "the statue of an Ogre Lord",
