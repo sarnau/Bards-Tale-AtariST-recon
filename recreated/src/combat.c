@@ -180,11 +180,11 @@ LAB_0001373e:
                 g_random_target += Random() & 1;
                 print_string(g_apszMelee_verbs[g_random_target]);
               }
-              else if ((find_item_of_class(1,g_current_actor)) == 0) {
-                print_string(" swings at ");
+              else if ((find_item_of_class(1,g_current_actor)) != 0) {
+                print_string(" chops at ");
               }
               else {
-                print_string(" chops at ");
+                print_string(" swings at ");
               }
               print_actor_name();
               if ((cast_spell()) != FALSE) {
