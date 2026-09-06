@@ -142,14 +142,14 @@ LAB_000135c8:
                 if (g_party_action[g_spell_caster_slot] != 8) goto LAB_000139ea;
                 if ((g_characters
                      [g_party_slot_to_char[g_spell_caster_slot]].
-                     status & ST_INSANE) == 0) {
+                     status & ST_INSANE) != 0) {
+                    /* long Random(void)   [XBIOS $11] */
+                  item = Random() & 1;
+                }
+                else {
                   item = g_characters
                           [g_party_slot_to_char[g_spell_caster_slot]].
                           wIsHostile;
-                }
-                else {
-                    /* long Random(void)   [XBIOS $11] */
-                  item = Random() & 1;
                 }
                 if (item == 0) {
                   if (g_mgroup_count[0] == 0) goto LAB_000139ea;
