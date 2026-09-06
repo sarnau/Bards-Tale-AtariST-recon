@@ -73,7 +73,7 @@ LINK_NAMES = {
     "g_item_type_name_ptrs":    "g_item_type_ptrs",
     "g_item_type_name_strings": "g_item_type_strs",
     "g_monster_group_count":    "g_mgroup_count",
-    "g_monster_group_type":     "g_mgroup_type",
+    "g_monster_group_id":       "g_mgroup_id",
     "g_score_t0_loop_p0":       "g_sc_t0_loop_p0",
     "g_score_t0_loop_p1":       "g_sc_t0_loop_p1",
     "g_score_t0_loop_p2":       "g_sc_t0_loop_p2",

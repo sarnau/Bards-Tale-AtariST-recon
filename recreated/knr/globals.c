@@ -1506,7 +1506,7 @@ char *g_screen_base;
 byte *g_pDpics_base;
 BT_COMBAT_ACTION g_party_action[7];
 byte g_slot_weapon_bonus[7];
-byte g_mgroup_type[8];
+byte g_mgroup_id[8];
 char *g_pView_buf;
 MFORM g_mform_arrow_up;
 MFORM g_mform_arrow_down;

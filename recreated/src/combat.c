@@ -213,7 +213,7 @@ LAB_0001373e:
                   print_string(g_apszAttack_effects[(short)g_monster_special]);
                   if ((g_current_actor == 0) || (0x80 <= g_current_actor)) {
                     item = g_current_actor & 0x7f;
-                    item = g_monster_group_type[item];
+                    item = g_monster_group_id[item];
                     item = g_portrait_by_type[item];
                     item = g_pic_impersonal[item];
                     if (item != 0) {
@@ -250,10 +250,10 @@ LAB_000139ea:
       for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group++) {
         if ((g_monster_group_count[g_attacker_group] != 0) &&
            (g_group_blind[g_attacker_group] == 0)) {
-          (*(uint *)((char *)&g_monster_group_type + 4)) = g_monster_init + (short)g_attacker_group * 100;
+          (*(uint *)((char *)&g_monster_group_id + 4)) = g_monster_init + (short)g_attacker_group * 100;
           for (monster = 0; monster < g_monster_group_count[g_attacker_group];
               monster++) {
-            if (((byte *)(*(uint *)((char *)&g_monster_group_type + 4)))[monster] == g_init_step) {
+            if (((byte *)(*(uint *)((char *)&g_monster_group_id + 4)))[monster] == g_init_step) {
               resolve_melee_attack(monster);
               if (g_spell_blocked != false) {
                 return 0xff;
@@ -324,7 +324,7 @@ LAB_00013c3a:
   redraw_status_area();
   for (item = 0; item < 4; item++) {
     g_monster_group_count[item] = 0;
-    g_monster_group_type[item] = 0;
+    g_monster_group_id[item] = 0;
   }
   return 0;
 LAB_00013cd6:
@@ -447,7 +447,7 @@ LAB_00013ee4:
     }
     for (at = 0; (short)at < 0x10; at++) {
       if ((g_kill_type[(short)at] == 0) ||
-         (g_kill_type[(short)at] == g_monster_group_type[target])) goto LAB_00014588;
+         (g_kill_type[(short)at] == g_monster_group_id[target])) goto LAB_00014588;
     }
   }
   else {
@@ -558,7 +558,7 @@ LAB_000140f6:
 switchD_00014112_default:
   return target;
 LAB_00014588:
-  g_kill_type[(short)at] = g_monster_group_type[target];
+  g_kill_type[(short)at] = g_monster_group_id[target];
   g_kill_count[(short)at]++;
 LAB_0001459c:
   return 1;
@@ -663,8 +663,8 @@ void monsters_advance(void)
   group = 3;
   while (0 < group) {
     if (g_monster_group_count[group] == 0) goto next_group;
-    hd = g_monster_hd[g_monster_group_type[group]] & 0x1f;
-    hdPrev = g_monster_hd[g_monster_group_type[(short)(group + -1)]] & 0x1f;
+    hd = g_monster_hd[g_monster_group_id[group]] & 0x1f;
+    hdPrev = g_monster_hd[g_monster_group_id[(short)(group + -1)]] & 0x1f;
     if (hdPrev <= hd) goto keep_group;
 next_group:
     group--;
@@ -674,11 +674,11 @@ keep_group:
         (g_monster_group_count[(short)(group + -1)] <= g_monster_group_count[group]))) {
       memswap(((byte (*)[100])g_monster_hp)[group],((byte (*)[100])g_monster_hp)[(short)(group + -1)],99);
         memswap(g_monster_group_count + group,g_monster_group_count + (short)(group + -1),1);
-        memswap(g_monster_group_type + group,g_monster_group_type + (short)(group + -1),1);
+        memswap(g_monster_group_id + group,g_monster_group_id + (short)(group + -1),1);
         memswap(g_group_summoned + group,g_group_summoned + (short)(group + -1),1);
         print_string("The ");
         g_fPlural = g_monster_group_count[(short)(group + -1)] - 1;
-        print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)(group + -1)] - 1)]);
+        print_string(g_monster_name_ptrs[(ushort)(g_monster_group_id[(short)(group + -1)] - 1)]);
         print_string(" advance^s^^!");
         scroll_delay(5);
       print_string("\n\n");
@@ -817,8 +817,8 @@ LAB_00014efc:
     g_party_init[0] = init;
   }
   for (slot = 0; (short)slot <= g_group_count; slot++) {
-    if (g_monster_group_type[(short)slot] != 0) {
-      init = g_monster_hd[g_monster_group_type[(short)slot]] & 0x1f;
+    if (g_monster_group_id[(short)slot] != 0) {
+      init = g_monster_hd[g_monster_group_id[(short)slot]] & 0x1f;
       init <<= 1;
       init <<= 1;
       for (n = 0; n < g_monster_group_count[(short)slot]; n++) {
@@ -968,9 +968,9 @@ none:
       *pDst++ = *pSrc++;
     }
     g_monster_group_count[dst_group] = g_monster_group_count[src_group];
-    g_monster_group_type[dst_group] = g_monster_group_type[src_group];
+    g_monster_group_id[dst_group] = g_monster_group_id[src_group];
     g_monster_group_count[src_group] = 0;
-    g_monster_group_type[src_group] = 0;
+    g_monster_group_id[src_group] = 0;
   }
 }
 
@@ -1284,7 +1284,7 @@ LAB_00015c92:
           keys[nOptions++] = 'P';
           print_string("Party attack\n");
           if (((g_scripted_fight == 0) &&
-              ((g_monster_group_count[0] != 0) && (g_monster_group_type[0] != 0))) &&
+              ((g_monster_group_count[0] != 0) && (g_monster_group_id[0] != 0))) &&
              (slot < 4)) {
             mask |= 1;
             keys[nOptions++] = 0x41;
@@ -1583,7 +1583,7 @@ BOOL16 cast_spell(void)
     targetAc = g_characters[g_party_slot_to_char[g_current_actor]].nAc;
   }
   else {
-    targetAc = (g_monster_stats[g_monster_group_type[(uint)(g_current_actor & 0x7f)]] & 0x1f)
+    targetAc = (g_monster_stats[g_monster_group_id[(uint)(g_current_actor & 0x7f)]] & 0x1f)
               - g_actor_effect[(uint)(g_current_actor & 0x7f)];
     if (targetAc < 0) {
       targetAc = 0;
@@ -1713,7 +1713,7 @@ void print_actor_name(void)
   else {
     print_string("a ");
     g_fPlural = 0;
-    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[g_current_actor & 0x7f] - 1)]);
+    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_id[g_current_actor & 0x7f] - 1)]);
   }
 }
 
@@ -1734,8 +1734,8 @@ void show_party_picture(void)
   }
   else {
     g_fPlural = g_monster_group_count[0] - 1;
-    draw_picture_by_name(g_monster_name_ptrs[(ushort)(g_monster_group_type[0] - 1)]);
-    pic = g_portrait_by_type[g_monster_group_type[0]];
+    draw_picture_by_name(g_monster_name_ptrs[(ushort)(g_monster_group_id[0] - 1)]);
+    pic = g_portrait_by_type[g_monster_group_id[0]];
     if (g_combat_picture != (short)pic) {
       load_bpics_wrapper(pic & 0xff);
     }
@@ -1878,7 +1878,7 @@ short roll_monster_initiative(ushort monster)
   short type;
   
   monster &= 0x7f;
-  type = g_monster_group_type[(short)monster];
+  type = g_monster_group_id[(short)monster];
   if (type == 0) {
     type = 0x20;
   }
@@ -2042,7 +2042,7 @@ short spell_spellbind(void)
     return 0;
   }
   g_monster_group_count[(short)group]--;
-  roll_attributes_for_race(g_monster_group_type[(short)group]);
+  roll_attributes_for_race(g_monster_group_id[(short)group]);
   for (at = 0; at < 100; at++) {
     if (((byte (*)[100])g_monster_hp)[(short)group][at] != 0) {
       g_characters[g_party_slot_to_char[0]].nHp =
@@ -2407,7 +2407,7 @@ ret0:
     kind = g_characters[g_party_slot_to_char[0]].race;
   }
   else {
-    kind = (BT_RACE)g_monster_group_type[g_current_actor & 0x7f];
+    kind = (BT_RACE)g_monster_group_id[g_current_actor & 0x7f];
   }
   if (g_spell_index < SPELL_W_DEBA) {
     at = 0;
@@ -2545,7 +2545,7 @@ LAB_00017e56:
     else if (0x7f < g_current_actor) {
       pic = g_pic_impersonal
             [(short)g_portrait_by_type
-                    [g_monster_group_type[(uint)(g_current_actor & 0x7f)]]];
+                    [g_monster_group_id[(uint)(g_current_actor & 0x7f)]]];
     }
     if (pic == 0) {
       print_string(((char *(*)[7])g_damage_msg_ptrs)[1][msgIdx]);
@@ -2573,7 +2573,7 @@ LAB_00017e56:
   }
   pic = g_pic_impersonal
         [(short)g_portrait_by_type
-                [g_monster_group_type[(uint)(g_current_actor & 0x7f)]]];
+                [g_monster_group_id[(uint)(g_current_actor & 0x7f)]]];
   if (pic == 0) {
     print_string("him!\n\n");
   }
@@ -2720,7 +2720,7 @@ attack:
         print_string("him!\n\n");
       }
       else if (g_pic_impersonal
-               [(short)g_portrait_by_type[g_monster_group_type[g_current_actor & 0x7f]]] == 0) {
+               [(short)g_portrait_by_type[g_monster_group_id[g_current_actor & 0x7f]]] == 0) {
         print_string("him!\n\n");
       }
       else {
@@ -2773,7 +2773,7 @@ announce_group:
     print_string("a ");
     g_fPlural = 0;
   }
-  print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[g_current_actor & 0x7f] - 1)]);
+  print_string(g_monster_name_ptrs[(ushort)(g_monster_group_id[g_current_actor & 0x7f] - 1)]);
   print_string("...\n\n");
   goto attack;
 }
@@ -3273,7 +3273,7 @@ short resolve_melee_attack(ushort a1)
   ushort pick;
   
   ((byte (*)[100])g_monster_init)[(short)g_attacker_group][a1] = 0;
-  base = g_monster_group_type[g_attacker_group] << 2;
+  base = g_monster_group_id[g_attacker_group] << 2;
                     /* long Random(void)   [XBIOS $11] */
   pick = Random() & 3;
   g_current_actor = pick_random_front_target();
@@ -3296,7 +3296,7 @@ short resolve_melee_attack(ushort a1)
           return 0;
         }
         print_string(g_monster_name_ptrs
-                     [(ushort)(g_monster_group_type[g_attacker_group] - 1)]);
+                     [(ushort)(g_monster_group_id[g_attacker_group] - 1)]);
         msg_spell_fizzles();
         return 0;
       }
@@ -3312,7 +3312,7 @@ short resolve_melee_attack(ushort a1)
         goto LAB_00019382;
       }
       print_string(g_monster_name_ptrs
-                   [(ushort)(g_monster_group_type[g_attacker_group] - 1)]);
+                   [(ushort)(g_monster_group_id[g_attacker_group] - 1)]);
       monster_breath_attack();
       return 0;
     }
@@ -3330,11 +3330,11 @@ LAB_000194ec:
   g_fPlural = 0;
 LAB_00019382:
       print_string(g_monster_name_ptrs
-                   [(ushort)(g_monster_group_type[g_attacker_group] - 1)]);
+                   [(ushort)(g_monster_group_id[g_attacker_group] - 1)]);
                     /* long Random(void)   [XBIOS $11] */
       print_string(g_apszMelee_verbs
                    [(uint)(g_race_attack_msg
-                           [g_monster_group_type[g_attacker_group]] * 2) +
+                           [g_monster_group_id[g_attacker_group]] * 2) +
                     (Random() & 1)]);
       print_actor_name();
       if ((resolve_monster_attack()) == FALSE) {
@@ -3621,7 +3621,7 @@ short print_monster_groups(void)
     print_number((uint)g_monster_group_count[(short)group],0);
     print_string(" ");
     g_fPlural = g_monster_group_count[(short)group] - 1;
-    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[(short)group] - 1)]);
+    print_string(g_monster_name_ptrs[(ushort)(g_monster_group_id[(short)group] - 1)]);
     print_string("\n");
     group++;
   }
@@ -3837,9 +3837,9 @@ void add_monster_to_group(byte type,short group)
 {
   ushort hp;
   
-  g_monster_group_type[group] = type;
+  g_monster_group_id[group] = type;
   g_monster_group_count[group]++;
-  hp = roll_monster_hp(g_monster_group_type[group]);
+  hp = roll_monster_hp(g_monster_group_id[group]);
   ((byte (*)[100])g_monster_hp)[group][0] = hp;
   ((byte (*)[100])g_monster_init)[group][0] = 0;
 }
@@ -3881,7 +3881,7 @@ BOOL16 resolve_monster_attack(void)
   else if (ac < -10) {
     ac = -10;
   }
-  t = (g_monster_hd[g_monster_group_type[g_attacker_group]] & 0x1f) >> 1;
+  t = (g_monster_hd[g_monster_group_id[g_attacker_group]] & 0x1f) >> 1;
                     /* long Random(void)   [XBIOS $11] */
   t += Random() & 7;
                     /* long Random(void)   [XBIOS $11] */
@@ -3892,11 +3892,11 @@ BOOL16 resolve_monster_attack(void)
     return 0;
   }
   g_damage_total = roll_dice(4,(g_monster_hd
-                       [g_monster_group_type[g_attacker_group]] &
+                       [g_monster_group_id[g_attacker_group]] &
                       0x1f) + 1,0);
   g_damage_total += g_monster_hit_bonus[g_attacker_group];
   g_monster_special =
-       g_monster_hd[g_monster_group_type[g_attacker_group]] >> 5;
+       g_monster_hd[g_monster_group_id[g_attacker_group]] >> 5;
   return 1;
 }
 
@@ -3958,7 +3958,7 @@ void bard_song_effect(void)
   if (g_scripted_fight != 0) {
     for (i = 0; (short)i < 4; i++) {
       g_monster_group_count[(short)i] = 0;
-      g_monster_group_type[(short)i] = 0;
+      g_monster_group_id[(short)i] = 0;
     }
   }
   else {
@@ -3972,20 +3972,20 @@ void bard_song_effect(void)
     }
     for (i = g_group_count + 1; (short)i < 4; i++) {
       g_monster_group_count[(short)i] = 0;
-      g_monster_group_type[(short)i] = 0;
+      g_monster_group_id[(short)i] = 0;
     }
     while( true ) {
       if (g_fixed_encounter == 0) {
                     /* long Random(void)   [XBIOS $11] */
-        g_monster_group_type[(short)g_gen_group] =
+        g_monster_group_id[(short)g_gen_group] =
              g_level_type_base[g_dungeon_level] +
              (g_level_type_mask[g_dungeon_level] & Random());
-        if (g_monster_group_type[g_gen_group] == 0) {
-          g_monster_group_type[g_gen_group]++;
+        if (g_monster_group_id[g_gen_group] == 0) {
+          g_monster_group_id[g_gen_group]++;
         }
       }
       g_gen_size_mask =
-           g_monster_flags[g_monster_group_type[g_gen_group]] & 7;
+           g_monster_flags[g_monster_group_id[g_gen_group]] & 7;
       if (g_gen_size_mask != 0) {
         g_gen_size_mask = g_group_size_mask[g_gen_size_mask];
       }
@@ -3998,7 +3998,7 @@ void bard_song_effect(void)
       }
       for (j = 0; j < g_monster_group_count[g_gen_group]; j++) {
         ((byte (*)[100])g_monster_hp)[g_gen_group][(short)j] =
-             roll_monster_hp(g_monster_group_type[g_gen_group]);
+             roll_monster_hp(g_monster_group_id[g_gen_group]);
       }
       if (g_gen_group >= g_group_count) break;
       g_gen_group++;
@@ -4065,7 +4065,7 @@ void list_hostile_party_members(void)
       print_number((uint)g_monster_group_count[group],0);
       print_string(" ");
       g_fPlural = g_monster_group_count[group] - 1;
-      print_string(g_monster_name_ptrs[(ushort)(g_monster_group_type[group] - 1)]);
+      print_string(g_monster_name_ptrs[(ushort)(g_monster_group_id[group] - 1)]);
     }
     if (group < 4) {
       return;
