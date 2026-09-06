@@ -321,9 +321,9 @@ LAB_00013c3a:
     start_bard_song(tune,g_song_arg);
   }
   redraw_status();
-  for (group = 0; group < 4; group++) {
-    g_mgroup_count[group] = 0;
-    g_mgroup_type[group] = 0;
+  for (item = 0; item < 4; item++) {
+    g_mgroup_count[item] = 0;
+    g_mgroup_type[item] = 0;
   }
   return 0;
 LAB_00013cd6:

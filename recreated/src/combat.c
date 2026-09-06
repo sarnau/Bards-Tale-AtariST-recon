@@ -322,9 +322,9 @@ LAB_00013c3a:
     start_bard_song(tune,g_song_arg);
   }
   redraw_status_area();
-  for (group = 0; group < 4; group++) {
-    g_monster_group_count[group] = 0;
-    g_monster_group_type[group] = 0;
+  for (item = 0; item < 4; item++) {
+    g_monster_group_count[item] = 0;
+    g_monster_group_type[item] = 0;
   }
   return 0;
 LAB_00013cd6:
