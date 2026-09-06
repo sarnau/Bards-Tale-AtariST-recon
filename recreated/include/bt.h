@@ -2029,7 +2029,7 @@ extern void *g_screen_base;
 extern byte *g_pDpics_base;
 extern BT_COMBAT_ACTION g_party_action[7];
 extern byte g_slot_weapon_bonus[7];
-extern byte g_monster_group_type[8];
+extern byte g_monster_group_id[8];
 extern void *g_pView_buf;
 extern MFORM g_mform_arrow_up;
 extern MFORM g_mform_arrow_down;

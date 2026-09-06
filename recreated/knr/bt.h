@@ -2027,7 +2027,7 @@ extern char *g_screen_base;
 extern byte *g_pDpics_base;
 extern BT_COMBAT_ACTION g_party_action[7];
 extern byte g_slot_weapon_bonus[7];
-extern byte g_mgroup_type[8];
+extern byte g_mgroup_id[8];
 extern char *g_pView_buf;
 extern MFORM g_mform_arrow_up;
 extern MFORM g_mform_arrow_down;

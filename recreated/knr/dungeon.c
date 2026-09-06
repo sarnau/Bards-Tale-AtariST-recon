@@ -328,10 +328,10 @@ LAB_00026434:
                        slot
                        0's character record. */
                     /* long Random(void)   [XBIOS $11] */
-    if ((g_mgroup_type[0] =
+    if ((g_mgroup_id[0] =
          (g_level_type_mask[g_dungeon_level] & Random()) +
          g_level_type_base[g_dungeon_level]) == 0) {
-      g_mgroup_type[0] = 1;
+      g_mgroup_id[0] = 1;
     }
     g_mgroup_count[0] = 1;
     clear_requester();
@@ -348,7 +348,7 @@ LAB_00026434:
       clear_valid_choices();
       if ((key == 0x45) || (key == 0x119)) {
         clear_requester();
-        g_mgroup_type[0] = 0;
+        g_mgroup_id[0] = 0;
         g_mgroup_count[0] = 0;
         goto LAB_00026434;
       }
@@ -360,8 +360,8 @@ LAB_00026434:
     } while ((key != 0x41) && ((ushort)(n + 0x10d) != key));
     g_characters[g_party_slot_to_char[0]].nHp =
          g_characters[g_party_slot_to_char[0]].nHp_max =
-         roll_monster_hp(g_mgroup_type[0]);
-    roll_attributes_for_race(g_mgroup_type[0]);
+         roll_monster_hp(g_mgroup_id[0]);
+    roll_attributes_for_race(g_mgroup_id[0]);
     redraw_status();
     clear_requester();
     goto LAB_00026434;
@@ -1125,7 +1125,7 @@ BT_MAZE_CELL cell;
       print_obfuscated_message((byte *)g_maze_data + at);
     }
     if ((res = find_maze_trigger(0xf0,8)) != 0xff) {
-      g_mgroup_type[0] = *((byte *)g_maze_data + (res + 0x410));
+      g_mgroup_id[0] = *((byte *)g_maze_data + (res + 0x410));
       g_mgroup_count[0] = *((byte *)g_maze_data + (res + 0x411));
       g_group_count = 0;
       g_fixed_encounter = 1;
@@ -1687,7 +1687,7 @@ short a1;
     } while ((key != INPUT_S) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     print_string("\n\nThat was not a wise move!");
     scroll_delay(8);
-    g_mgroup_type[0] = 0x28;
+    g_mgroup_id[0] = 0x28;
     g_mgroup_count[0] = 1;
     g_group_count = 0;
     g_fixed_encounter = 1;
@@ -1768,7 +1768,7 @@ LAB_00028504:
     print_string("\n\nI think you\'re in trouble.");
     scroll_delay(6);
 LAB_000285be:
-    g_mgroup_type[0] = 0x69;
+    g_mgroup_id[0] = 0x69;
     goto LAB_000285d4;
 LAB_000285d4:
     g_group_count = 0;
@@ -1792,7 +1792,7 @@ LAB_000285e8:
                 "This is the High Priest\'s treasure chamber. His pet dragon, Sphynx, peers at you hungrily. \"Sphynx eat now,\" it growls."
                 );
     prompt_continue();
-    g_mgroup_type[0] = 0x59;
+    g_mgroup_id[0] = 0x59;
     goto LAB_000285d4;
   case 0x16:
                     /* code 22 -- the burial chamber of King Aildrek -- the Witch King rises */
@@ -1802,7 +1802,7 @@ LAB_000285e8:
     print_string("Before you lies the ancient burial chamber of King Aildrek, now a creature ");
     print_string("of darkness. \"Now, mortal man, I will drink of your souls,\" he hisses.");
     prompt_continue();
-    g_mgroup_type[0] = 0x6b;
+    g_mgroup_id[0] = 0x6b;
     g_mgroup_count[0] = 1;
     g_fixed_encounter = 1;
     g_group_count = 0;
@@ -1866,7 +1866,7 @@ LAB_000287a8:
                 "You see the Captain of the Guard standing before you.\n\"Die, scum!\" he screams as he runs insanely toward you."
                 );
     prompt_continue();
-    g_mgroup_type[0] = 0x54;
+    g_mgroup_id[0] = 0x54;
     g_mgroup_count[0] = 1;
     g_fixed_encounter = 1;
     g_group_count = 0;
@@ -1880,7 +1880,7 @@ LAB_000287a8:
     print_string("Before you stand six warriors, dressed in bright green robes. \"Intruders!\" ");
     print_string("They scream battle cries as they run toward you with drawn swords.");
     prompt_continue();
-    g_mgroup_type[0] = 0x42;
+    g_mgroup_id[0] = 0x42;
     g_mgroup_count[0] = 6;
     g_fixed_encounter = 6;
     g_group_count = 0;
@@ -2075,9 +2075,9 @@ LAB_00028af6:
         clear_valid_choices();
         if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
         if ((key == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == key)) {
-          g_mgroup_type[0] = 0x7f;
-          g_mgroup_type[2] = 0x4e;
-          g_mgroup_type[1] = 0x4e;
+          g_mgroup_id[0] = 0x7f;
+          g_mgroup_id[2] = 0x4e;
+          g_mgroup_id[1] = 0x4e;
           g_mgroup_count[0] = 1;
           g_mgroup_count[2] = 2;
           g_mgroup_count[1] = 2;
@@ -2168,7 +2168,7 @@ LAB_00028ff2:
         clear_valid_choices();
         if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
       } while ((key != 0x46) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
-      g_mgroup_type[0] = 0x77;
+      g_mgroup_id[0] = 0x77;
       g_mgroup_count[0] = 1;
       g_fixed_encounter = 1;
       g_group_count = 0;
@@ -2294,9 +2294,9 @@ LAB_00028ff2:
                       (
                       "The man speaks briefly and 6 friends appear. \"Most unfriendly,\" he says. His friends look very angry."
                       );
-            g_mgroup_type[2] = 0x7f;
-            g_mgroup_type[1] = 0x3c;
-            g_mgroup_type[0] = 0x3c;
+            g_mgroup_id[2] = 0x7f;
+            g_mgroup_id[1] = 0x3c;
+            g_mgroup_id[0] = 0x3c;
             g_mgroup_count[2] = 1;
             g_fixed_encounter = 1;
             g_mgroup_count[1] = 3;
@@ -2371,7 +2371,7 @@ LAB_00028ff2:
     } while ((key != 0x4f) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     clear_requester();
     print_and_wait_continue("A Vampire Lord rises from the coffin. He seems rather disturbed.");
-    g_mgroup_type[0] = 0x6e;
+    g_mgroup_id[0] = 0x6e;
     goto LAB_000285d4;
   case 0x30:
                     /* code 48 -- two sleeping dragons.  A bard's song keeps them asleep --
@@ -2383,8 +2383,8 @@ LAB_00028ff2:
     }
     print_string("Two sleeping dragons awaken at your passage. \"Hmm, humans for dinner again,");
     print_and_wait_continue(" Gor,\" says the small one. \"Why don\'t we get any pork up here?\"");
-    g_mgroup_type[1] = 0x65;
-    g_mgroup_type[0] = 0x65;
+    g_mgroup_id[1] = 0x65;
+    g_mgroup_id[0] = 0x65;
     g_mgroup_count[1] = 1;
     g_group_count = 1;
     goto LAB_000285da;
@@ -2503,8 +2503,8 @@ LAB_00028ff2:
               (
               "This is Mangar\'s treasure trove. Two dragons are here, and they\'re very hungry. I think you\'re in some real trouble."
               );
-    g_mgroup_type[1] = 0x75;
-    g_mgroup_type[0] = 0x75;
+    g_mgroup_id[1] = 0x75;
+    g_mgroup_id[0] = 0x75;
     g_group_count = 1;
     g_mgroup_count[1] = 1;
     goto LAB_000285da;
@@ -2561,9 +2561,9 @@ LAB_00028ff2:
               "With a wave of his hand a few of his close friends drop by. They don\'t look like a fun group."
               );
     clear_requester();
-    g_mgroup_type[0] = 0x7e;
-    g_mgroup_type[1] = 0x6e;
-    g_mgroup_type[2] = 0x76;
+    g_mgroup_id[0] = 0x7e;
+    g_mgroup_id[1] = 0x6e;
+    g_mgroup_id[2] = 0x76;
     g_group_count = 2;
     g_mgroup_count[0] = 2;
     g_mgroup_count[1] = 3;
@@ -2623,7 +2623,7 @@ short eye_statue_teleport()
       break;
     }
   }
-  g_mgroup_type[0] = 0x71;
+  g_mgroup_id[0] = 0x71;
   g_fixed_encounter = g_mgroup_count[0] = 1;
   g_group_count = 0;
   if ((combat_round()) == 0xff) {
@@ -2654,7 +2654,7 @@ short robed_men_encounter()
             "The legions of Baron Harkyn stand before you, recognizing you as intruders, \"Death to them!\" they scream."
             );
   for (i = 0; i < 4; i++) {
-    g_mgroup_type[i] = 0x42;
+    g_mgroup_id[i] = 0x42;
     g_mgroup_count[i] = 99;
   }
   g_fixed_encounter = 1;
@@ -2725,7 +2725,7 @@ short trap_triggered()
   do {
     g_caster_slot = 0x80;
     g_damage_total = (long)damage;
-    g_mgroup_type[0] = g_dungeon_level * '\020' + 1;
+    g_mgroup_id[0] = g_dungeon_level * '\020' + 1;
     g_monster_special = MATK_NONE;
     if ((short)(resolve_hit_check()) != 0) {
       g_damage_total = 0;

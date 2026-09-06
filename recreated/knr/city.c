@@ -1158,7 +1158,7 @@ short col;
   do {
     clear_requester();
     g_random_target = guarded_gate(29 - row,col);
-    g_mgroup_type[0] = g_statue_monster[g_random_target];
+    g_mgroup_id[0] = g_statue_monster[g_random_target];
     if (((char *)g_gate_facing)[g_random_target] == g_city_facing) break;
     draw_picture_by_name("Guardian");
     print_string("\n\nAttack it.\nLeave it.");
