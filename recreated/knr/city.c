@@ -614,16 +614,18 @@ LAB_00022210:
     else if ((long)amount < 400) {
       drink = 2;
     }
-    else if ((long)amount < 500) {
-LAB_0002247e:
-      drink = 3;
-    }
-    else if ((long)amount < 600) {
-      drink = 4;
+    else if (500 <= (long)amount) {
+      if ((long)amount < 600) {
+        drink = 4;
+      }
+      else {
+        if (700 <= (long)amount) goto LAB_0002247e;
+        drink = 5;
+      }
     }
     else {
-      if (700 <= (long)amount) goto LAB_0002247e;
-      drink = 5;
+LAB_0002247e:
+      drink = 3;
     }
     clear_requester();
     print_line_delay(g_apszBarkeep_hints[drink]);
