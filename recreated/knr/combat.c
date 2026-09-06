@@ -215,11 +215,11 @@ LAB_0001373e:
                     item = g_mgroup_type[item];
                     item = g_portrait_by_type[item];
                     item = g_pic_impersonal[item];
-                    if (item == 0) {
-                      print_string("it!\n\n");
+                    if (item != 0) {
+                      print_string("him!\n\n");
                     }
                     else {
-                      print_string("him!\n\n");
+                      print_string("it!\n\n");
                     }
                   }
                   else {
