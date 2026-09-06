@@ -175,11 +175,11 @@ LAB_0001ca5c:
             if (23 <= g_hour++) {
               g_hour = 0;
             }
-            if ((g_hour < 6) || (18 < g_hour)) {
-              g_fNight = true;
+            if ((6 <= g_hour) && (g_hour <= 18)) {
+              g_fNight = false;
             }
             else {
-              g_fNight = false;
+              g_fNight = true;
             }
             if ((g_picture_set == PICSET_CITY) && (g_fExploring != 0)) {
               g_dungeon_level = g_fNight;
