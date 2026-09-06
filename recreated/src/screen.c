@@ -316,8 +316,7 @@ LAB_0001cecc:
       }
       if (g_fExploring != 0) {
         g_fExploring = 0;
-        hot = speed_slider_dialog();
-        if (hot != INPUT_NONE) {
+        if ((hot = speed_slider_dialog()) != INPUT_NONE) {
           return hot;
         }
       }
