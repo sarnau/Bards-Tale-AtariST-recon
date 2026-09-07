@@ -197,7 +197,11 @@ LAB_0001373e:
                 print_string(" swings at ");
               }
               print_actor_name();
-              if ((cast_spell()) != FALSE) {
+              if ((cast_spell()) == FALSE) {
+                print_string(", but misses!\n\n");
+                restore_scroll_speed();
+                goto LAB_000139ea;
+              }
                 print_string(", and hits ");
                 if ((item = g_characters
                     [g_party_slot_to_char[g_spell_caster_slot]].
@@ -210,15 +214,13 @@ LAB_0001373e:
                 g_fPlural = 1 < (long)g_damage_total;
                 print_string(" point^^s^ of damage");
                 g_random_target = g_current_actor;
-                if (((apply_status_effect(g_current_actor)) == 0) && (g_monster_special == MATK_NONE)) {
-                  print_string(".\n\n");
-                }
-                else {
-                  if (g_spell_blocked != false) {
-                    return 0xff;
-                  }
+                if (((apply_status_effect(g_current_actor)) != 0) || (g_monster_special != MATK_NONE)) {
+                  if (g_spell_blocked != false) goto LAB_00013ce6;
                   print_string(g_apszAttack_effects[(short)g_monster_special]);
-                  if ((g_current_actor == 0) || (0x80 <= g_current_actor)) {
+                  if ((g_current_actor != 0) && (g_current_actor < 0x80)) {
+                    print_string("him!\n\n");
+                  }
+                  else {
                     item = g_current_actor & 0x7f;
                     item = g_monster_group_id[item];
                     item = g_portrait_by_type[item];
@@ -230,27 +232,27 @@ LAB_0001373e:
                       print_string("it!\n\n");
                     }
                   }
-                  else {
-                    print_string("him!\n\n");
-                  }
+                }
+                else {
+                  print_string(".\n\n");
                 }
                 if (g_current_actor < 0x80) {
                   refresh_cast_row(g_current_actor);
                 }
-                if ((find_last_able_member()) == 0) {
-                  return 0xff;
-                }
-                goto LAB_00013538;
-              }
-              print_string(", but misses!\n\n");
-              restore_scroll_speed();
+                if ((find_last_able_member()) != 0) goto LAB_00013538;
+                goto LAB_00013ce6;
+LAB_000139e6:
+        if (g_party_init[g_spell_caster_slot] == g_init_step) {
+          g_party_init[g_spell_caster_slot] = 0;
+        }
 LAB_000139ea:
           g_unread_word = 0;
       }
       for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group++) {
         if ((g_monster_group_count[g_attacker_group] != 0) &&
            (g_group_blind[g_attacker_group] == 0)) {
-          (*(uint *)((char *)&g_monster_group_id + 4)) = g_monster_init + (short)g_attacker_group * 100;
+          (*(uint *)((char *)&g_monster_group_id + 4)) =
+               (uint)((byte (*)[100])g_monster_init)[(short)g_attacker_group];
           for (monster = 0; monster < g_monster_group_count[g_attacker_group];
               monster++) {
             if (((byte *)(*(uint *)((char *)&g_monster_group_id + 4)))[monster] == g_init_step) {
@@ -306,7 +308,7 @@ LAB_000139ea:
         goto LAB_00013c3a;
       } while ((group != INPUT_Y) && ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) != group));
     }
-    goto LAB_00013212;
+    goto LAB_00013220;
 LAB_00013c2c:
   if (g_combat_over == 0) {
     award_treasure_and_xp();
@@ -331,12 +333,8 @@ LAB_00013cd6:
   msg_spell_fizzles();
 LAB_00013cdc:
   if (g_spell_blocked == false) goto LAB_000134a4;
+LAB_00013ce6:
   return 0xff;
-LAB_000139e6:
-        if (g_party_init[g_spell_caster_slot] == g_init_step) {
-          g_party_init[g_spell_caster_slot] = 0;
-        }
-        goto LAB_000139ea;
 }
 
 
