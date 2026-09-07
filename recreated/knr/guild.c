@@ -275,6 +275,7 @@ LAB_0001a99c:
       reorder_marching_order();
       goto LAB_0001a6b4;
     }
+    goto LAB_0001a6b4;
   } while( true );
 
 }

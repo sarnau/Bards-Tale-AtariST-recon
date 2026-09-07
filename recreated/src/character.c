@@ -328,6 +328,7 @@ view_item_equip:
   case INPUT_MENU_12:
       goto view_item_cancel;
     }
+    goto view_item_cancel;
   } while( true );
 view_item_cancel:
   clear_valid_choices();
@@ -1126,7 +1127,7 @@ cancelled:
   if (g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSp <
       g_spell_cost[(short)g_spell_index]) {
     print_line_delay("\nNot enough magic points.");
-    return 0;
+    goto cancelled;
   }
   g_random_target = g_spell_flags[(short)g_spell_index] & 7;
   if (g_random_target < 4) {
@@ -1865,7 +1866,7 @@ short bard_play_tune_combat(void)
             wSongs_left == 0) {
           print_string(" lost his voice!\n\n");
           scroll_delay(4);
-          return;
+          return 0;
         }
         g_characters[g_party_slot_to_char[g_spell_caster_slot]].wSongs_left -= 1;
       }

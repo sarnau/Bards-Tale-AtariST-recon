@@ -366,6 +366,7 @@ LAB_00026434:
     clear_requester();
     goto LAB_00026434;
   }
+  goto dungeon_loop_top;
 }
 
 
