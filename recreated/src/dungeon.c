@@ -1775,8 +1775,7 @@ LAB_000285be:
 LAB_000285d4:
     g_group_count = 0;
 LAB_000285da:
-    g_monster_group_count[0] = 1;
-    g_fixed_encounter = 1;
+    g_fixed_encounter = g_monster_group_count[0] = 1;
     key = combat_round();
     if (key == 0xff) {
       return 0xff;
@@ -1806,8 +1805,7 @@ LAB_000285e8:
     print_string("of darkness. \"Now, mortal man, I will drink of your souls,\" he hisses.");
     prompt_continue();
     g_monster_group_id[0] = 0x6b;
-    g_monster_group_count[0] = 1;
-    g_fixed_encounter = 1;
+    g_fixed_encounter = g_monster_group_count[0] = 1;
     g_group_count = 0;
     key = combat_round();
     if (key == 0xff) {
@@ -1870,8 +1868,7 @@ LAB_000287a8:
                 );
     prompt_continue();
     g_monster_group_id[0] = 0x54;
-    g_monster_group_count[0] = 1;
-    g_fixed_encounter = 1;
+    g_fixed_encounter = g_monster_group_count[0] = 1;
     g_group_count = 0;
     combat_round();
     goto LAB_000285e8;
@@ -1884,8 +1881,7 @@ LAB_000287a8:
     print_string("They scream battle cries as they run toward you with drawn swords.");
     prompt_continue();
     g_monster_group_id[0] = 0x42;
-    g_monster_group_count[0] = 6;
-    g_fixed_encounter = 6;
+    g_fixed_encounter = g_monster_group_count[0] = 6;
     g_group_count = 0;
     key = combat_round();
     if (key == 0xff) {
@@ -2091,11 +2087,9 @@ LAB_00028af6:
         if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
         if ((key == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == key)) {
           g_monster_group_id[0] = 0x7f;
-          g_monster_group_id[2] = 0x4e;
-          g_monster_group_id[1] = 0x4e;
+          g_monster_group_id[1] = g_monster_group_id[2] = 0x4e;
           g_monster_group_count[0] = 1;
-          g_monster_group_count[2] = 2;
-          g_monster_group_count[1] = 2;
+          g_monster_group_count[1] = g_monster_group_count[2] = 2;
           g_fixed_encounter = 1;
           g_group_count = 2;
           goto LAB_000285da;
@@ -2187,8 +2181,7 @@ LAB_00028af6:
         if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
       } while ((key != 0x46) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
       g_monster_group_id[0] = 0x77;
-      g_monster_group_count[0] = 1;
-      g_fixed_encounter = 1;
+      g_fixed_encounter = g_monster_group_count[0] = 1;
       g_group_count = 0;
       key = combat_round();
       if (key == 0xff) {
@@ -2323,12 +2316,9 @@ LAB_00028af6:
                       "The man speaks briefly and 6 friends appear. \"Most unfriendly,\" he says. His friends look very angry."
                       );
             g_monster_group_id[2] = 0x7f;
-            g_monster_group_id[1] = 0x3c;
-            g_monster_group_id[0] = 0x3c;
-            g_monster_group_count[2] = 1;
-            g_fixed_encounter = 1;
-            g_monster_group_count[1] = 3;
-            g_monster_group_count[0] = 3;
+            g_monster_group_id[0] = g_monster_group_id[1] = 0x3c;
+            g_fixed_encounter = g_monster_group_count[2] = 1;
+            g_monster_group_count[0] = g_monster_group_count[1] = 3;
             g_group_count = 2;
             if ((combat_round()) == 0xff) {
               return 0xff;
@@ -2411,8 +2401,7 @@ LAB_00028af6:
     }
     print_string("Two sleeping dragons awaken at your passage. \"Hmm, humans for dinner again,");
     print_and_wait_continue(" Gor,\" says the small one. \"Why don\'t we get any pork up here?\"");
-    g_monster_group_id[1] = 0x65;
-    g_monster_group_id[0] = 0x65;
+    g_monster_group_id[0] = g_monster_group_id[1] = 0x65;
     g_monster_group_count[1] = 1;
     g_group_count = 1;
     goto LAB_000285da;
@@ -2541,8 +2530,7 @@ LAB_00028af6:
               (
               "This is Mangar\'s treasure trove. Two dragons are here, and they\'re very hungry. I think you\'re in some real trouble."
               );
-    g_monster_group_id[1] = 0x75;
-    g_monster_group_id[0] = 0x75;
+    g_monster_group_id[0] = g_monster_group_id[1] = 0x75;
     g_group_count = 1;
     g_monster_group_count[1] = 1;
     goto LAB_000285da;
@@ -2604,8 +2592,7 @@ LAB_00028af6:
     g_monster_group_id[0] = 0x7e;
     g_monster_group_id[1] = 0x6e;
     g_monster_group_id[2] = 0x76;
-    g_group_count = 2;
-    g_monster_group_count[0] = 2;
+    g_monster_group_count[0] = g_group_count = 2;
     g_monster_group_count[1] = 3;
     g_monster_group_count[2] = 1;
     g_fixed_encounter = 1;

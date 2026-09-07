@@ -9058,6 +9058,37 @@ no_move:
     # as the decompiler had it, commonseq anchors on the earliest instead.
     ('                      g_party_spell[slot] = key;\n                      goto LAB_0001644c;\n                    }\n                  }\n                }\n          } while( true );\n      }\n      goto LAB_00016478;\n    }\n    goto LAB_ASK;\n  } while( true );\nLAB_0001644c:\n  if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {\n    g_party_action[slot] = 8;\n  }\nLAB_00016478:\n  g_unread_word = 0;\n  slot++;\n  goto LAB_00015c88;\n',
      '                      g_party_spell[slot] = key;\nLAB_0001644c:\n  if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {\n    g_party_action[slot] = 8;\n  }\nLAB_00016478:\n  g_unread_word = 0;\n  slot++;\n  goto LAB_00015c88;\n                    }\n                  }\n                }\n          } while( true );\n      }\n      goto LAB_00016478;\n    }\n    goto LAB_ASK;\n  } while( true );\n'),
+
+    # spidergod sets these in chains: the program loads the constant once and
+    # stores it twice from the same d0.  Thirteen sites, read off the
+    # disassembly by scanning for `moveq #N,D0` with two or more move.b after
+    # it -- the store order gives the direction of the chain.
+    ('    g_monster_group_count[0] = 1;\n    g_fixed_encounter = 1;\n',
+     '    g_fixed_encounter = g_monster_group_count[0] = 1;\n'),
+    ('    g_monster_group_count[0] = 1;\n    g_fixed_encounter = 1;\n',
+     '    g_fixed_encounter = g_monster_group_count[0] = 1;\n'),
+    ('    g_monster_group_count[0] = 1;\n    g_fixed_encounter = 1;\n',
+     '    g_fixed_encounter = g_monster_group_count[0] = 1;\n'),
+    ('    g_monster_group_count[0] = 6;\n    g_fixed_encounter = 6;\n',
+     '    g_fixed_encounter = g_monster_group_count[0] = 6;\n'),
+    ('      g_monster_group_count[0] = 1;\n      g_fixed_encounter = 1;\n',
+     '      g_fixed_encounter = g_monster_group_count[0] = 1;\n'),
+    ('          g_monster_group_id[2] = 0x4e;\n          g_monster_group_id[1] = 0x4e;\n',
+     '          g_monster_group_id[1] = g_monster_group_id[2] = 0x4e;\n'),
+    ('          g_monster_group_count[2] = 2;\n          g_monster_group_count[1] = 2;\n',
+     '          g_monster_group_count[1] = g_monster_group_count[2] = 2;\n'),
+    ('            g_monster_group_id[1] = 0x3c;\n            g_monster_group_id[0] = 0x3c;\n',
+     '            g_monster_group_id[0] = g_monster_group_id[1] = 0x3c;\n'),
+    ('            g_monster_group_count[2] = 1;\n            g_fixed_encounter = 1;\n',
+     '            g_fixed_encounter = g_monster_group_count[2] = 1;\n'),
+    ('            g_monster_group_count[1] = 3;\n            g_monster_group_count[0] = 3;\n',
+     '            g_monster_group_count[0] = g_monster_group_count[1] = 3;\n'),
+    ('    g_monster_group_id[1] = 0x65;\n    g_monster_group_id[0] = 0x65;\n',
+     '    g_monster_group_id[0] = g_monster_group_id[1] = 0x65;\n'),
+    ('    g_monster_group_id[1] = 0x75;\n    g_monster_group_id[0] = 0x75;\n',
+     '    g_monster_group_id[0] = g_monster_group_id[1] = 0x75;\n'),
+    ('    g_group_count = 2;\n    g_monster_group_count[0] = 2;\n',
+     '    g_monster_group_count[0] = g_group_count = 2;\n'),
 ]
 
 
