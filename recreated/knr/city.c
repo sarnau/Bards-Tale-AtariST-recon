@@ -514,11 +514,8 @@ LAB_00021efe:
               }
               if (drink < nDrinks) {
                 clear_requester();
-                if (g_characters[g_party_slot_to_char[slot]].dwGold <
+                if (g_characters[g_party_slot_to_char[slot]].dwGold >=
                     ((char *)g_tavern_rows)[drink]) {
-                  print_string(g_prompt_no_gold);
-                  goto LAB_00022210;
-                }
                 g_characters[g_party_slot_to_char[slot]].dwGold -=
                      ((char *)g_tavern_rows)[drink];
                 if (drink == 3) {
@@ -531,7 +528,8 @@ LAB_00021efe:
                     /* drink 4, 'G' -- Ginger Ale.  "The girls in the tavern are not impressed."
                        Also does nothing but cost. */
                     print_string("The girls in the tavern are not impressed.");
-                    goto LAB_00022210;
+                    scroll_delay(5);
+                    goto LAB_00021efe;
                   }
                   if (drink == 5) {
                     /* drink 5, 'W' -- Wine, and the way into the sewers.  "Go down to the cellar
@@ -573,7 +571,14 @@ LAB_00021efe:
                   g_characters[g_party_slot_to_char[slot]].wSongs_left =
                        g_characters[g_party_slot_to_char[slot]].wLevel;
                 }
-                goto LAB_00022210;
+                scroll_delay(5);
+                goto LAB_00021efe;
+                }
+                else {
+                  print_string(g_prompt_no_gold);
+                  scroll_delay(5);
+                  goto LAB_00021efe;
+                }
               }
             }
             goto LAB_00021efe;
@@ -589,14 +594,14 @@ LAB_00021efe:
     } while ((amount = input_number()) == 0);
     if (g_characters[g_party_slot_to_char[slot]].dwGold < amount) {
       print_string("\nYou don't have that much gold.");
-LAB_00022210:
       scroll_delay(5);
       goto LAB_00021efe;
     }
     g_characters[g_party_slot_to_char[slot]].dwGold -= amount;
     if (amount == 0) {
       print_string("\"Money talks, buddy,\" he says.");
-      goto LAB_00022210;
+      scroll_delay(5);
+      goto LAB_00021efe;
     }
                     /* The tip decides which of g_apszBarkeep_hints he gives: under 200 hint 0,
                        under 300 hint 1, under 400 hint 2, under 500 hint 3, under 600 hint 4, under
