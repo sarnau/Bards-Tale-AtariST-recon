@@ -107,7 +107,11 @@ LAB_000134a4:
         continue;
 LAB_000134b4:
         if ((SPELL_ITEM_SUMMON_THOR - 1 < g_spell_index) &&
-           (g_spell_index < SPELL_ITEM_SUMMON_MONGO_WAND + 1)) goto LAB_000134d0;
+           (g_spell_index < SPELL_ITEM_SUMMON_MONGO_WAND + 1)) {
+LAB_000134d0:
+                monster_breath_attack();
+                goto LAB_00013cdc;
+        }
                 if ((g_spell_index == SPELL_ITEM_LIGHT_TORCH) ||
                    (g_spell_index == SPELL_ITEM_LIGHT_LAMP)) {
                   print_string(" makes a light");
@@ -116,9 +120,6 @@ LAB_000134b4:
                   print_string(" casts a spell");
                 }
                 dispatch_spell();
-                goto LAB_00013cdc;
-LAB_000134d0:
-                monster_breath_attack();
                 goto LAB_00013cdc;
 LAB_00013516:
         if (g_party_action[g_spell_caster_slot] != ACT_BARD_SONG) goto LAB_00013542;
@@ -132,9 +133,12 @@ LAB_00013542:
                 g_current_actor = g_party_spell[g_spell_caster_slot];
                 g_caster_slot = g_spell_caster_slot;
                 pick_party_member(g_spell_caster_slot);
-                if ((SPELL_W_GRSU < g_spell_index) && (g_spell_index < SPELL_ITEM_LIGHT_TORCH))
-                goto LAB_000134d0;
-                goto LAB_00013cd6;
+                if ((SPELL_W_GRSU < g_spell_index) && (g_spell_index < SPELL_ITEM_LIGHT_TORCH)) {
+                  goto LAB_000134d0;
+                }
+                else {
+                  goto LAB_00013cd6;
+                }
 LAB_000135c8:
               if (g_party_action[g_spell_caster_slot] == ACT_ATTACK_FOES) {
                 g_random_target = g_party_spell[g_spell_caster_slot];
@@ -152,12 +156,12 @@ LAB_000135c8:
                           [g_party_slot_to_char[g_spell_caster_slot]].
                           wIsHostile;
                 }
-                if (item == 0) {
-                  if (g_monster_group_count[0] == 0) goto LAB_000139ea;
-                  g_random_target = 0x80;
+                if (item != 0) {
+                  pick_random_party_target();
                 }
                 else {
-                  pick_random_party_target();
+                  if (g_monster_group_count[0] == 0) goto LAB_000139ea;
+                  g_random_target = 0x80;
                 }
               }
               g_current_actor = g_random_target;
