@@ -555,13 +555,14 @@ LAB_000140f6:
       }
     }
   }
+LAB_0001459c:
+  target = 1;
 switchD_00014112_default:
   return target;
 LAB_00014588:
   g_kill_type[(short)at] = g_monster_group_id[target];
   g_kill_count[(short)at]++;
-LAB_0001459c:
-  return 1;
+  goto LAB_0001459c;
 }
 
 
