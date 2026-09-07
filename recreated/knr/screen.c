@@ -240,14 +240,15 @@ LAB_0001cecc:
           hot = (BT_INPUT)(keyCode >> 0x10) | 0x1000;
         }
         else if ((0x61 <= hot) && (hot <= 0x7a)) {
-          hot -= 0x20;
+          hot = hot - 0x20;
         }
         if (dragged != 0) {
           get_cast_row_elements(dragged);
+          dragged = 0;
         }
         if (over != 0) {
           get_cast_row_elements(over);
-          return hot;
+          over = 0;
         }
         return hot;
       }
@@ -308,9 +309,11 @@ LAB_0001cecc:
     if (event == MOUSE_RIGHT_DOWN) {
       if (dragged != 0) {
         get_cast_row_elements(dragged);
+        dragged = 0;
       }
       if (over != 0) {
         get_cast_row_elements(over);
+        over = 0;
       }
       if (g_fExploring != 0) {
         g_fExploring = 0;
