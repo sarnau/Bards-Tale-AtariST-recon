@@ -8704,6 +8704,44 @@ no_move:
      "                dispatch_spell();\n"
      "                goto LAB_00013cdc;\n"),
 
+    # The melee body is NOT nested in the target checks: the program tests both
+    # arms and falls into 0x1373e, and both failures go to LAB_000134a4 -- one
+    # wasted iteration whose guard then routes to LAB_000139ea -- not straight
+    # to LAB_000139ea as the decompilation had it.  Writing the then-arm as
+    # `goto the body; goto the retry` is also what keeps T2 from fusing the two
+    # into one bne: with the else arm between the bra and the label, its strict
+    # adjacency test fails, which is what the program's `beq 0x1373e / bra
+    # 0x134a4` pair records.
+    ("          if (g_current_actor < 0x80) {\n"
+     "            if ((g_characters[g_party_slot_to_char[g_current_actor]].\n"
+     "                 status & (ST_PARALYSED|ST_STONED|ST_DEAD)) == 0) {\n"
+     "LAB_0001373e:\n",
+     "          if (g_current_actor < 0x80) {\n"
+     "            if ((g_characters[g_party_slot_to_char[g_current_actor]].\n"
+     "                 status & (ST_PARALYSED|ST_STONED|ST_DEAD)) != 0)"
+     " goto LAB_000134a4;\n"
+     "            goto LAB_0001373e;\n"
+     "          }\n"
+     "          else {\n"
+     "            g_random_target = g_current_actor & 0x7f;\n"
+     "            if (g_monster_group_count[g_random_target] == 0)"
+     " goto LAB_000134a4;\n"
+     "          }\n"
+     "LAB_0001373e:\n"),
+
+    ("              restore_scroll_speed();\n"
+     "              goto LAB_000139ea;\n"
+     "            }\n"
+     "          }\n"
+     "          else {\n"
+     "            g_random_target = g_current_actor & 0x7f;\n"
+     "            if (g_monster_group_count[g_random_target] != 0)"
+     " goto LAB_0001373e;\n"
+     "          }\n"
+     "LAB_000139ea:\n",
+     "              restore_scroll_speed();\n"
+     "LAB_000139ea:\n"),
+
     # The large functions are not all block mover.  roll_combat_initiative's
     # fifty-two wrong instructions are two locals: slot, at -6, reaching an
     # address register sixteen times, and n, at -8, multiplied by a hundred

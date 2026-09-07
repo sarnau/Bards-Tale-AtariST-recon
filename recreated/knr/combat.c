@@ -172,7 +172,13 @@ LAB_000135c8:
 LAB_000136dc:
           if (g_current_actor < 0x80) {
             if ((g_characters[g_party_slot_to_char[g_current_actor]].
-                 status & (ST_PARALYSED|ST_STONED|ST_DEAD)) == 0) {
+                 status & (ST_PARALYSED|ST_STONED|ST_DEAD)) != 0) goto LAB_000134a4;
+            goto LAB_0001373e;
+          }
+          else {
+            g_random_target = g_current_actor & 0x7f;
+            if (g_mgroup_count[g_random_target] == 0) goto LAB_000134a4;
+          }
 LAB_0001373e:
               pick_party_member(g_spell_caster_slot);
               if (g_spell_caster_slot == 0) {
@@ -237,13 +243,6 @@ LAB_0001373e:
               }
               print_string(", but misses!\n\n");
               restore_scroll_speed();
-              goto LAB_000139ea;
-            }
-          }
-          else {
-            g_random_target = g_current_actor & 0x7f;
-            if (g_mgroup_count[g_random_target] != 0) goto LAB_0001373e;
-          }
 LAB_000139ea:
           g_unread_word = 0;
       }
