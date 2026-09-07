@@ -111,9 +111,7 @@ BT_INPUT wait_for_input(void)
   BT_MOUSE_EVENT event;
   
   expired = 1;
-  over = 0;
-  dragged = 0;
-  g_bInput_was_mouse = false;
+  g_bInput_was_mouse = dragged = over = 0;
 LAB_0001ca5c:
   do {
     do {
@@ -170,7 +168,7 @@ LAB_0001ca5c:
             }
           }
           secs = g_tick >> 7;
-          if ((secs != g_last_hour_tick) &&
+          if ((g_last_hour_tick != secs) &&
              (g_last_hour_tick = secs, g_fPause_upkeep == 0)) {
             if (23 <= g_hour++) {
               g_hour = 0;
@@ -203,33 +201,33 @@ LAB_0001ca5c:
       }
       if (((mouse_in_area()) != 0) && (dragged != 0)) {
         hot = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
-        if ((hot < INPUT_PARTY_1) || (INPUT_PARTY_6 < hot)) {
+        if ((INPUT_PARTY_1 <= hot) && (hot <= INPUT_PARTY_6)) {
+          if ((g_fExploring != 0) || (g_fGuild_menu != 0)) {
+            if ((secs = hot - 0x2f) == over) goto LAB_0001cecc;
+            if (dragged != over) {
+              get_cast_row_elements(over);
+            }
+            if ((g_characters[g_party_slot_to_char[(ushort)(secs - 1)]].status &
+                ST_EMPTY) == 0) {
+LAB_0001ce7a:
+              set_cast_row_color(secs);
+            }
+LAB_0001ce86:
+            over = secs;
+          }
+          else {
+            if ((secs = hot - 0x2f) == dragged) goto LAB_0001ce7a;
+            get_cast_row_elements(dragged);
+            goto LAB_0001ce86;
+          }
+        }
+        else {
           if (over != 0) {
             if (dragged != over) {
               get_cast_row_elements(over);
             }
             over = 0;
           }
-        }
-        else {
-          if ((g_fExploring == 0) && (g_fGuild_menu == 0)) {
-            if ((secs = hot - 0x2f) == dragged) {
-LAB_0001ce7a:
-              set_cast_row_color(secs);
-            }
-            else {
-              get_cast_row_elements(dragged);
-            }
-          }
-          else {
-            if ((secs = hot - 0x2f) == over) goto LAB_0001cecc;
-            if (dragged != over) {
-              get_cast_row_elements(over);
-            }
-            if ((g_characters[g_party_slot_to_char[(ushort)(secs - 1)]].status &
-                ST_EMPTY) == 0) goto LAB_0001ce7a;
-          }
-          over = secs;
         }
       }
 LAB_0001cecc:
@@ -238,12 +236,9 @@ LAB_0001cecc:
                     /* long Bconin(short dev)   [BIOS $02] */
         keyCode = Bconin(2);
         hot = (BT_INPUT)keyCode;
-        if (hot == INPUT_NONE) {
-          hot = (BT_INPUT)(keyCode >> 0x10) | 0x1000;
-        }
-        else if ((0x61 <= hot) && (hot <= 0x7a)) {
-          hot = hot - 0x20;
-        }
+        hot = (hot != INPUT_NONE)
+              ? ((0x61 <= hot) && (hot <= 0x7a) ? hot - 0x20 : hot)
+              : (BT_INPUT)(keyCode >> 0x10) | 0x1000;
         if (dragged != 0) {
           get_cast_row_elements(dragged);
           dragged = 0;
@@ -276,34 +271,37 @@ LAB_0001cecc:
       g_click_x = g_nMouse_x;
       g_click_y = g_nMouse_y;
       hot = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
-      if (((hot < INPUT_PARTY_1) || (INPUT_PARTY_6 < hot)) || (g_fModal_dialog != FALSE)) {
+      if (((INPUT_PARTY_1 <= hot) && (hot <= INPUT_PARTY_6)) && (g_fModal_dialog == FALSE)) {
+        over = hot - 0x2f;
+        set_cast_row_color(over);
+        dragged = over;
+      }
+      else {
         if (hot != INPUT_WIND_MSG) {
           g_bInput_was_mouse = true;
           return hot;
         }
       }
-      else {
-        over = hot - 0x2f;
-        set_cast_row_color(over);
-        dragged = over;
-      }
       goto LAB_0001ca5c;
     }
     if ((event == MOUSE_LEFT_UP) && (dragged != 0)) {
-      if (over == 0) {
-        if (dragged == 0) goto LAB_0001ca5c;
-        get_cast_row_elements(dragged);
-      }
-      else {
+      if (over != 0) {
         if (dragged == over) {
           get_cast_row_elements(dragged);
+          dragged = 0;
           g_bInput_was_mouse = true;
           return over + 0x2f;
         }
         if ((g_fExploring != 0) || (g_fGuild_menu != 0)) {
           move_party_member(dragged - 1,over - 1);
           over = 0;
+          dragged = 0;
+          goto LAB_0001ca5c;
         }
+      }
+      else {
+        if (dragged == 0) goto LAB_0001ca5c;
+        get_cast_row_elements(dragged);
       }
       dragged = 0;
       goto LAB_0001ca5c;

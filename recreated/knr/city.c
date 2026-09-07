@@ -230,6 +230,9 @@ LAB_00021878:
     draw_picture_by_name("Skara Brae");
     goto LAB_00021878;
   }
+  /* the switch has no break, so this is unreachable -- but it is what the
+     break label resolves to, and the dead bra after the dispatch shows it */
+  goto city_loop_top;
 ret0:
   return 0;
 }
