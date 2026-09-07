@@ -2333,8 +2333,7 @@ LAB_00028ff2:
             g_monster_group_count[1] = 3;
             g_monster_group_count[0] = 3;
             g_group_count = 2;
-            key = combat_round();
-            if (key == 0xff) {
+            if ((combat_round()) == 0xff) {
               return 0xff;
             }
             if (g_combat_over == 0) {
@@ -2345,8 +2344,7 @@ LAB_00028ff2:
         }
         clear_requester();
         print_string("Who will pay?");
-        key = prompt_cancel();
-      } while (key == 0);
+      } while ((key = prompt_cancel()) == 0);
       clear_requester();
       if (g_characters[g_party_slot_to_char[key]].pItems[7] == 0) {
         if (49999 < g_characters[g_party_slot_to_char[key]].dwGold) {
