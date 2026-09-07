@@ -1225,7 +1225,10 @@ void combat_choose_actions()
   short nOptions;
   
   g_combat_over = 0;
-  if ((g_scripted_fight == 0) && ((party_can_act()) == 0)) {
+  if ((g_scripted_fight != 0) || ((party_can_act()) != 0)) {
+    scroll_delay(3);
+  }
+  else {
     print_string("Will your stalwart band choose to\nFight or\nRun?");
     set_valid_choices(g_text_row - 1,g_text_row);
     do {
@@ -1238,17 +1241,16 @@ void combat_choose_actions()
     clear_valid_choices();
     g_caster_slot = 0x80;
     g_current_actor = 1;
-                    /* long Random(void)   [XBIOS $11] */
-                    /* long Random(void)   [XBIOS $11] */
-    if ((((resolve_hit_check()) != 0) || ((Random() & 7) == 0)) ||
-       ((g_picture_set == PICSET_CITY &&
-        ((g_fNight == false && ((Random() & 3) == 0)))))) {
+    if ((resolve_hit_check()) != 0) {
+LAB_00015c3c:
       g_combat_over = 1;
       return;
     }
-  }
-  else {
-    scroll_delay(3);
+                    /* long Random(void)   [XBIOS $11] */
+    if ((Random() & 7) == 0) goto LAB_00015c3c;
+                    /* long Random(void)   [XBIOS $11] */
+    if (((g_picture_set == PICSET_CITY) && (g_fNight == false)) &&
+       ((Random() & 3) == 0)) goto LAB_00015c3c;
   }
 LAB_00015c82:
   do {
@@ -1264,9 +1266,12 @@ LAB_00015c92:
             ((g_characters[g_party_slot_to_char[slot]].status & ST_STONED) != 0))
            || ((g_characters[g_party_slot_to_char[slot]].status & ST_PARALYSED) !=
                0)) goto LAB_0001644c;
-        if (((g_characters[g_party_slot_to_char[slot]].status & ST_POSSESSED) == 0
-            ) && ((g_characters[g_party_slot_to_char[slot]].status & ST_INSANE) ==
+        if (((g_characters[g_party_slot_to_char[slot]].status & ST_POSSESSED) != 0
+            ) || ((g_characters[g_party_slot_to_char[slot]].status & ST_INSANE) !=
                   0)) {
+          g_party_action[slot] = 8;
+          goto LAB_0001644c;
+        }
           pick_party_member(slot);
           print_string(" has these options this battle round:\n\n");
           nOptions = 0;
@@ -1362,23 +1367,24 @@ LAB_00016228:
                     if ((choose_spell_class()) != 0) {
                       if ((g_spell_flags[(short)g_spell_index] & 8) == 0) {
                         print_string("\nNot a combat spell.");
+                        scroll_delay(3);
+                        goto LAB_00015c92;
                       }
-                      else {
-                        if (g_characters[g_party_slot_to_char[slot]].wSp >=
-                            g_spell_cost[(short)g_spell_index]) {
-                          g_party_cast_spell[slot] = g_spell_index;
-                          g_random_target = g_spell_flags[(short)g_spell_index] & 7;
-                          if (g_random_target < 4) {
-                            clear_requester();
-                            print_string("Use on:\n");
-                            power = g_random_target;
-                            goto LAB_00016336;
-                          }
-                          goto LAB_00016346;
-                        }
+                      if (g_characters[g_party_slot_to_char[slot]].wSp <
+                          g_spell_cost[(short)g_spell_index]) {
                         print_string("\nNot enough magic points.");
+                        scroll_delay(3);
+                        goto LAB_00015c92;
                       }
-                      scroll_delay(3);
+                      g_party_cast_spell[slot] = g_spell_index;
+                      g_random_target = g_spell_flags[(short)g_spell_index] & 7;
+                      if (g_random_target < 4) {
+                        clear_requester();
+                        print_string("Use on:\n");
+                        if ((prompt_member_number(g_random_target)) == FALSE)
+                        goto LAB_00015c92;
+                      }
+                      goto LAB_00016346;
                     }
                     goto LAB_00015c92;
                   }
@@ -1387,10 +1393,15 @@ LAB_00016228:
                       clear_requester();
                       print_string("Attack:");
                     }
-                    power = 4;
+                    if ((prompt_member_number(4)) == FALSE) goto LAB_00015c92;
                   }
                   else {
-                    if (g_party_action[slot] != ACT_PARTY_ATTACK) {
+                    if (g_party_action[slot] == ACT_PARTY_ATTACK) {
+                      clear_requester();
+                      print_string("Attack:\n");
+                      if ((prompt_member_number(1)) == FALSE) goto LAB_00015c92;
+                    }
+                    else {
                       if (g_party_action[slot] == ACT_HIDE) {
                         ((byte (*)[0x100])ptsin)[1][slot] = 0;
                     /* long Random(void)   [XBIOS $11] */
@@ -1406,12 +1417,7 @@ LAB_00016228:
                       g_party_spell[slot] = key;
                       goto LAB_0001644c;
                     }
-                    clear_requester();
-                    print_string("Attack:\n");
-                    power = 1;
                   }
-LAB_00016336:
-                  if ((prompt_member_number(power)) == FALSE) goto LAB_00015c92;
 LAB_00016346:
                   g_party_spell[slot] = g_random_target;
                   goto LAB_0001644c;
@@ -1420,9 +1426,6 @@ LAB_00016346:
               }
             }
           } while( true );
-        }
-        g_party_action[slot] = 8;
-        goto LAB_0001644c;
       }
       goto LAB_00016478;
     }
