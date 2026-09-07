@@ -213,23 +213,23 @@ LAB_0001ca5c:
         }
         else {
           if ((g_fExploring == 0) && (g_fGuild_menu == 0)) {
-            if ((BT_INPUT)(hot - 0x2f) == dragged) {
+            if ((secs = hot - 0x2f) == dragged) {
 LAB_0001ce7a:
-              set_cast_row_color(hot - 0x2f);
+              set_cast_row_color(secs);
             }
             else {
               get_cast_row_elements(dragged);
             }
           }
           else {
-            if ((BT_INPUT)(hot - 0x2f) == over) goto LAB_0001cecc;
+            if ((secs = hot - 0x2f) == over) goto LAB_0001cecc;
             if (dragged != over) {
               get_cast_row_elements(over);
             }
-            if ((g_characters[g_party_slot_to_char[(ushort)(hot - 0x30)]].status &
+            if ((g_characters[g_party_slot_to_char[(ushort)(secs - 1)]].status &
                 ST_EMPTY) == 0) goto LAB_0001ce7a;
           }
-          over = hot - 0x2f;
+          over = secs;
         }
       }
 LAB_0001cecc:
@@ -282,9 +282,9 @@ LAB_0001cecc:
         }
       }
       else {
-        dragged = hot - 0x2f;
-        set_cast_row_color(dragged);
-        over = dragged;
+        over = hot - 0x2f;
+        set_cast_row_color(over);
+        dragged = over;
       }
       goto LAB_0001ca5c;
     }
@@ -316,8 +316,8 @@ LAB_0001cecc:
       }
       if (g_fExploring != 0) {
         g_fExploring = 0;
-        if ((hot = speed_slider_dialog()) != INPUT_NONE) {
-          return hot;
+        if ((secs = speed_slider_dialog()) != INPUT_NONE) {
+          return secs;
         }
       }
       return 0x11b;
