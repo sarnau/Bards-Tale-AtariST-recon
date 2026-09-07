@@ -192,6 +192,12 @@ LAB_0001f8ee:
   clear_requester();
   print_line_delay("\n\nNot enough spell points.");
   goto LAB_0001f854;
+  /* Unreachable, and cc0 emits it anyway: the trailing jump at the end of an
+     arm whose construct closes at LAB_0001fa92.  cc2 needs it -- crossjump
+     runs before deadcode, sees `bra L42; bra L50`, and that is what anchors
+     the three-way print_line_delay tail merge on LAB_0001fa7a s copy rather
+     than on this one. */
+  goto LAB_0001fa92;
 LAB_0001f994:
   clear_requester();
   print_string("\n\nWho will examine it?");
