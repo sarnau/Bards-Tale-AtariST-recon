@@ -569,15 +569,21 @@ LAB_000140f6:
                          + the tail duplicated into every breaking case ..... 83
                          + the shared block moved into the poison case ...... 47
                          + an extra copy in the poison case ................. 9, merged away
-                       The 47 and the 83 are the same failure: cc2 hoists the switch
-                       dispatch by arm 4b, and 4b needs the switch break-label jump to be
-                       a FORWARD bra to the code after the switch.  Putting the check
-                       there -- which is where the program has it -- makes that jump
-                       backward or removes it, and the dispatch stops moving.  So in our
-                       cc2 model the hoisted dispatch and the poison-case check cannot
-                       both come out of one source; the program has both, so something
-                       about cc0 emission order here is still not understood.  Do not
-                       re-sweep these four -- they are measured. */
+                       CORRECTED, after dumping cc0 and cc1 for switch probes.  cc0
+                       puts the expression first, the case bodies next and the TABLE
+                       LAST, then the break label; the forward jump to a dispatch is
+                       cc1s doing.  cc2 arm 4b then hoists the dispatch, and the block
+                       it moves runs from the dispatch label to lab-1, where lab is the
+                       break jumps target AFTER T1 has chased it.  The break label sits
+                       right after the table, so normally that block is just dispatch +
+                       table.  Empty the code after the switch and the break label
+                       coalesces into the next label run, T1 chases the break jump past
+                       it, lab lands far away, and 4b drags the whole tail along.  That
+                       -- not the direction of the jump -- is what the 47, 49 and 51
+                       runs all are.  Probes b, c and e hoist correctly with the tail
+                       inside a case, so the shape is legal; what is still missing is
+                       whatever the program keeps after its switch.  Do not re-sweep
+                       these -- they are measured. */
 LAB_0001459c:
   target = 1;
 switchD_00014112_default:
