@@ -1817,12 +1817,10 @@ LAB_000285e8:
         clear_requester();
         pick_party_member(g_current_actor);
         print_string(" has found an eye.");
-        goto LAB_000286f4;
+        scroll_delay(4);
+        goto LAB_00028408;
       }
     }
-    break;
-LAB_000286f4:
-    scroll_delay(4);
     break;
   case 0x18:
     while( true ) {
@@ -1898,7 +1896,8 @@ LAB_000287a8:
     if (key != 0) {
       clear_requester();
       print_string("You found some robes.");
-      goto LAB_000286f4;
+      scroll_delay(4);
+      goto LAB_00028408;
     }
     break;
   case 0x1b:
@@ -1994,7 +1993,8 @@ LAB_00028af6:
           clear_requester();
           pick_party_member(g_current_actor);
           print_string(" found a shield.");
-          goto LAB_000286f4;
+          scroll_delay(4);
+          goto LAB_00028408;
         }
       }
     }
@@ -2109,13 +2109,11 @@ LAB_00028af6:
     if ((short)(strcmp(g_pInput_text,"STONE GOLEM")) == 0) {
       g_party_row = 8;
       g_party_col = 9;
-      goto LAB_00028ff2;
+      clear_requester();
+      return 1;
     }
     print_line_delay("\n\"Wrong!\"");
     goto LAB_00028504;
-LAB_00028ff2:
-    clear_requester();
-    return 1;
   case 0x26:
                     /* code 38 -- magic mouth -- "Name the endless byway", answer SINISTER */
     clear_requester();
@@ -2251,7 +2249,8 @@ LAB_00028ff2:
       if ((short)(find_item_slot(g_current_actor,ITEMID_SILVR_CIRCLE)) != 0) {
         pick_party_member(g_current_actor);
         print_string(" has found a silver circle.");
-        goto LAB_000286f4;
+        scroll_delay(4);
+        goto LAB_00028408;
       }
     }
     break;
@@ -2352,7 +2351,8 @@ LAB_00028ff2:
       if ((short)(strcmp(g_pInput_text,g_apszSpidergod_words[key])) != 0) break;
       key++;
     }
-    goto LAB_00028ff2;
+    clear_requester();
+    return 1;
   case 0x2f:
                     /* code 47 -- a large black coffin; open it and a Vampire Lord rises */
     clear_requester();
@@ -2401,7 +2401,8 @@ LAB_00028ff2:
           clear_requester();
           pick_party_member(g_current_actor);
           print_string(" has found a figurine.");
-          goto LAB_000286f4;
+          scroll_delay(4);
+          goto LAB_00028408;
         }
       }
     }
@@ -2493,7 +2494,8 @@ LAB_00028ff2:
     redraw_status();
     g_party_row = 6;
     g_party_col = 10;
-    goto LAB_00028ff2;
+    clear_requester();
+    return 1;
   case 0x37:
                     /* code 55 -- Mangar's treasure trove and its two very hungry dragons */
     clear_requester();

@@ -450,13 +450,16 @@ LAB_00013ee4:
   }
   else {
     if ((g_characters[g_party_slot_to_char[target]].status & ST_EMPTY) == 0) {
-      if ((g_characters[g_party_slot_to_char[target]].status & ST_DEAD) == 0) {
+      if ((g_characters[g_party_slot_to_char[target]].status & ST_DEAD) != 0) {
+        if (g_monster_special != MATK_POSSESS) goto LAB_0001459c;
+      }
+      else {
         if ((g_characters[g_party_slot_to_char[target]].status & ST_STONED) != 0)
         goto LAB_0001459c;
         if ((long)(short)g_characters[g_party_slot_to_char[target]].nHp > g_damage_total) {
           g_characters[g_party_slot_to_char[target]].nHp -= g_damage_total;
-          goto LAB_000140f6;
         }
+        else {
 switchD_00014112_caseD_7:
                     /* MATK_DEATH -- hit points to 0, wIsHostile cleared, ST_DEAD set,
                        check_bard_interrupted.  Ordinary damage arrives here too when it is at least
@@ -467,9 +470,13 @@ switchD_00014112_caseD_7:
         g_characters[g_party_slot_to_char[target]].status |= ST_DEAD;
         check_bard_interrupted();
         g_random_target = find_last_active_member();
+        if (g_random_target == 0) {
+          party_wiped_out();
+          return 0xff;
+        }
+        goto LAB_0001459c;
+        }
       }
-      else {
-        if (g_monster_special != MATK_POSSESS) goto LAB_0001459c;
 LAB_000140f6:
         switch(g_monster_special) {
         case 0:
@@ -546,7 +553,6 @@ LAB_000140f6:
           goto switchD_00014112_default;
         }
         g_random_target = find_last_active_member();
-      }
       if (g_random_target == 0) {
         party_wiped_out();
         return 0xff;
