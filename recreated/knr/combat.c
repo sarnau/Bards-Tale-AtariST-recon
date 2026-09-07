@@ -188,13 +188,10 @@ LAB_0001373e:
               print_actor_name();
               if ((cast_spell()) != FALSE) {
                 print_string(", and hits ");
-                if (g_characters
+                if ((item = g_characters
                     [g_party_slot_to_char[g_spell_caster_slot]].
-                    wPossessed_flag != 0) {
-                  print_number((long)(short)g_characters
-                                      [g_party_slot_to_char
-                                                      [g_spell_caster_slot]].
-                                      wPossessed_flag + 1,0);
+                    wPossessed_flag) != 0) {
+                  print_number((long)(short)item + 1,0);
                   print_string(" times ");
                 }
                 print_string("for ");
