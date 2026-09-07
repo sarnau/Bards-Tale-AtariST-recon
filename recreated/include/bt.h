@@ -2189,7 +2189,7 @@ short pick_random_party_target(void);    /* 00015A5C */
 byte pick_random_front_target(void);     /* 00015A76 */
 short party_can_act(void);               /* 00015A90 */
 void memswap(byte * a, byte * b, short n); /* 00015B48 */
-void combat_choose_actions(void);        /* 00015B7A */
+short combat_choose_actions(void);       /* 00015B7A */
 BOOL16 prompt_member_number(short a1);   /* 00016542 */
 BOOL16 cast_spell(void);                 /* 0001682E */
 short find_instrument(short party_slot); /* 00016C74 */

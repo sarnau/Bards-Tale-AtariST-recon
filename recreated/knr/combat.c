@@ -1213,7 +1213,7 @@ register short n;
    
    Choosing Use an item goes straight on to pick which, filling g_party_item. */
 
-void combat_choose_actions()
+short combat_choose_actions()
 {
   short key;
   short slot;
@@ -1244,7 +1244,7 @@ void combat_choose_actions()
     if ((resolve_hit_check()) != 0) {
 LAB_00015c3c:
       g_combat_over = 1;
-      return;
+      return 0;
     }
                     /* long Random(void)   [XBIOS $11] */
     if ((Random() & 7) == 0) goto LAB_00015c3c;
@@ -1306,6 +1306,7 @@ LAB_00015c92:
           }
           print_string("\nSelect an option.");
           do {
+LAB_00015f42:
             set_valid_choices((g_text_row - 2) - nOptions + 1,g_text_row - 2);
             key = wait_for_input();
             clear_valid_choices();
@@ -1314,11 +1315,15 @@ LAB_00015c92:
               key = (nOptions - ((g_text_row - 2) - (key - INPUT_MENU_1))) + -1;
               key = (BT_INPUT)keys[(short)key];
             }
-            for (next = 0; next < 7; next++) {
-              if (key == g_action_keys[next]) {
+            next = 0;
+LAB_00015fde:
+            if (7 <= next) goto LAB_00015f42;
+            if (key != g_action_keys[next]) {
+              next++;
+              goto LAB_00015fde;
+            }
                 if ((g_action_mask[next] == 0) || ((mask & g_action_mask[next]) != 0)) {
-                  next++;
-                  g_party_action[slot] = next;
+                  g_party_action[slot] = ++next;
                   if (g_party_action[slot] == ACT_USE_ITEM) {
                     clear_requester();
                     print_item_list(slot);
@@ -1384,7 +1389,8 @@ LAB_00016228:
                         if ((prompt_member_number(g_random_target)) == FALSE)
                         goto LAB_00015c92;
                       }
-                      goto LAB_00016346;
+                  g_party_spell[slot] = g_random_target;
+                  goto LAB_0001644c;
                     }
                     goto LAB_00015c92;
                   }
@@ -1394,12 +1400,16 @@ LAB_00016228:
                       print_string("Attack:");
                     }
                     if ((prompt_member_number(4)) == FALSE) goto LAB_00015c92;
+                  g_party_spell[slot] = g_random_target;
+                  goto LAB_0001644c;
                   }
                   else {
                     if (g_party_action[slot] == ACT_PARTY_ATTACK) {
                       clear_requester();
                       print_string("Attack:\n");
                       if ((prompt_member_number(1)) == FALSE) goto LAB_00015c92;
+                  g_party_spell[slot] = g_random_target;
+                  goto LAB_0001644c;
                     }
                     else {
                       if (g_party_action[slot] == ACT_HIDE) {
@@ -1415,22 +1425,6 @@ LAB_00016228:
                       key = bard_choose_tune();
                       if (key == ~INPUT_NONE) goto LAB_00015c92;
                       g_party_spell[slot] = key;
-                      goto LAB_0001644c;
-                    }
-                  }
-LAB_00016346:
-                  g_party_spell[slot] = g_random_target;
-                  goto LAB_0001644c;
-                }
-                break;
-              }
-            }
-          } while( true );
-      }
-      goto LAB_00016478;
-    }
-    goto LAB_ASK;
-  } while( true );
 LAB_0001644c:
   if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {
     g_party_action[slot] = 8;
@@ -1439,6 +1433,15 @@ LAB_00016478:
   g_unread_word = 0;
   slot++;
   goto LAB_00015c88;
+                    }
+                  }
+                }
+          } while( true );
+      }
+      goto LAB_00016478;
+    }
+    goto LAB_ASK;
+  } while( true );
 LAB_ASK:
     clear_requester();
     print_string("Use these attack commands?\n\nYes\nNo");

@@ -849,6 +849,10 @@ def globals_decls(gl, funcs):
 SIG_OVERRIDE = {
     # clr.w D0 before the rts: the song stopper answers with a zero.
     "stop_bard_song": "short stop_bard_song(void)",
+    # clr.w D0 before the bra to the epilogue on the run-success exit and
+    # nowhere else -- and MWC refuses `return 0;` in a void function, so the
+    # compiler settles it: this one answers with a zero too.
+    "combat_choose_actions": "short combat_choose_actions(void)",
     # move.w -2(a6),-(sp) with no mask: the picture argument is a word.
     "load_bpics_wrapper": "void load_bpics_wrapper(short pic)",
     "maybe_break_item": "short maybe_break_item(ushort item_index)",
@@ -1694,6 +1698,7 @@ FIXUPS = [
     # the definition comes from the decompiler's own text.
     ("void play_song_tune(BT_TUNE2 tune)", "void play_song_tune(BT_TUNE2 tune,short slot)"),
     ("void stop_bard_song(void)", "short stop_bard_song(void)"),
+    ("void combat_choose_actions(void)", "short combat_choose_actions(void)"),
     ("void load_bpics_wrapper(BT_BPIC2 pic)", "void load_bpics_wrapper(short pic)"),
     ("void maybe_break_item(ushort item_index)", "short maybe_break_item(ushort item_index)"),
     ("void next_animation_frame(void)", "short next_animation_frame(void)"),
@@ -9023,6 +9028,36 @@ no_move:
     # hide-and-bard block, then "Attack:" falls through.
     ('                    if (g_party_action[slot] != ACT_PARTY_ATTACK) {\n                      if (g_party_action[slot] == ACT_HIDE) {\n                        ((byte (*)[0x100])vdi_ptsin)[1][slot] = 0;\n                    /* long Random(void)   [XBIOS $11] */\n                        if (((find_equipped_item_of_power(slot,6)) != 0) &&\n                           (Random() < (ulong)g_characters[g_party_slot_to_char[slot]].wErraticChance))\n                        goto LAB_0001644c;\n                        ((byte (*)[0x100])vdi_ptsin)[1][slot] = ACT_ATTACK_FOES;\n                        goto LAB_0001644c;\n                      }\n                      if (g_party_action[slot] != ACT_BARD_SONG) goto LAB_0001644c;\n                      key = bard_choose_tune();\n                      if (key == ~INPUT_NONE) goto LAB_00015c92;\n                      g_party_spell[slot] = key;\n                      goto LAB_0001644c;\n                    }\n                    clear_requester();\n                    print_string("Attack:\\n");\n                    if ((prompt_member_number(1)) == FALSE) goto LAB_00015c92;\n',
      '                    if (g_party_action[slot] == ACT_PARTY_ATTACK) {\n                      clear_requester();\n                      print_string("Attack:\\n");\n                      if ((prompt_member_number(1)) == FALSE) goto LAB_00015c92;\n                    }\n                    else {\n                      if (g_party_action[slot] == ACT_HIDE) {\n                        ((byte (*)[0x100])vdi_ptsin)[1][slot] = 0;\n                    /* long Random(void)   [XBIOS $11] */\n                        if (((find_equipped_item_of_power(slot,6)) != 0) &&\n                           (Random() < (ulong)g_characters[g_party_slot_to_char[slot]].wErraticChance))\n                        goto LAB_0001644c;\n                        ((byte (*)[0x100])vdi_ptsin)[1][slot] = ACT_ATTACK_FOES;\n                        goto LAB_0001644c;\n                      }\n                      if (g_party_action[slot] != ACT_BARD_SONG) goto LAB_0001644c;\n                      key = bard_choose_tune();\n                      if (key == ~INPUT_NONE) goto LAB_00015c92;\n                      g_party_spell[slot] = key;\n                      goto LAB_0001644c;\n                    }\n'),
+
+    ('                  next++;\n                  g_party_action[slot] = next;\n',
+     '                  g_party_action[slot] = ++next;\n'),
+    ('                        goto LAB_00015c92;\n                      }\n                      goto LAB_00016346;\n',
+     '                        goto LAB_00015c92;\n                      }\n                  g_party_spell[slot] = g_random_target;\n                  goto LAB_0001644c;\n'),
+    ('                    if ((prompt_member_number(4)) == FALSE) goto LAB_00015c92;\n                  }\n',
+     '                    if ((prompt_member_number(4)) == FALSE) goto LAB_00015c92;\n                  g_party_spell[slot] = g_random_target;\n                  goto LAB_0001644c;\n                  }\n'),
+    ('                      if ((prompt_member_number(1)) == FALSE) goto LAB_00015c92;\n                    }\n',
+     '                      if ((prompt_member_number(1)) == FALSE) goto LAB_00015c92;\n                  g_party_spell[slot] = g_random_target;\n                  goto LAB_0001644c;\n                    }\n'),
+    ('                  }\nLAB_00016346:\n                  g_party_spell[slot] = g_random_target;\n                  goto LAB_0001644c;\n                }\n',
+     '                  }\n                }\n'),
+
+    ('          do {\n            set_valid_choices((g_text_row - 2) - nOptions + 1,g_text_row - 2);\n',
+     '          do {\nLAB_00015f42:\n            set_valid_choices((g_text_row - 2) - nOptions + 1,g_text_row - 2);\n'),
+    ('            for (next = 0; next < 7; next++) {\n              if (key == g_action_keys[next]) {\n                if ((g_action_mask[next] == 0) || ((mask & g_action_mask[next]) != 0)) {\n',
+     '            next = 0;\nLAB_00015fde:\n            if (7 <= next) goto LAB_00015f42;\n            if (key != g_action_keys[next]) {\n              next++;\n              goto LAB_00015fde;\n            }\n                if ((g_action_mask[next] == 0) || ((mask & g_action_mask[next]) != 0)) {\n'),
+    ('                  }\n                }\n                break;\n              }\n            }\n          } while( true );\n',
+     '                  }\n                }\n          } while( true );\n'),
+
+    # The program clears d0 before jumping to the epilogue here and nowhere
+    # else, so this one exit carries a value the callers throw away.
+    ('    if ((resolve_hit_check()) != 0) {\nLAB_00015c3c:\n      g_combat_over = 1;\n      return;\n',
+     '    if ((resolve_hit_check()) != 0) {\nLAB_00015c3c:\n      g_combat_over = 1;\n      return 0;\n'),
+
+    # The doppleganger check sits right after the bard store, which is what
+    # makes it the code before LAB_0001644c -- and so the block crossjump
+    # keeps when the other two stores branch there.  Parked past the loops,
+    # as the decompiler had it, commonseq anchors on the earliest instead.
+    ('                      g_party_spell[slot] = key;\n                      goto LAB_0001644c;\n                    }\n                  }\n                }\n          } while( true );\n      }\n      goto LAB_00016478;\n    }\n    goto LAB_ASK;\n  } while( true );\nLAB_0001644c:\n  if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {\n    g_party_action[slot] = 8;\n  }\nLAB_00016478:\n  g_unread_word = 0;\n  slot++;\n  goto LAB_00015c88;\n',
+     '                      g_party_spell[slot] = key;\nLAB_0001644c:\n  if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {\n    g_party_action[slot] = 8;\n  }\nLAB_00016478:\n  g_unread_word = 0;\n  slot++;\n  goto LAB_00015c88;\n                    }\n                  }\n                }\n          } while( true );\n      }\n      goto LAB_00016478;\n    }\n    goto LAB_ASK;\n  } while( true );\n'),
 ]
 
 
@@ -9738,7 +9773,7 @@ def choose_actions_layout(text):
     store-and-advance -- in exactly the order the program has them, with the
     0x29 arm and the target-prompt arm branching forward to them as the
     program's own bra.w do."""
-    sig = "void combat_choose_actions(void)"
+    sig = "short combat_choose_actions(void)"
     if sig not in text:
         return text
     a = text.index(sig)
@@ -10577,7 +10612,7 @@ def split_choose_actions(text):
     reads as nonsense once the counting has a name.  Run late: the casts on
     these lines come from passes above.
     """
-    if "void combat_choose_actions(void)" not in text:
+    if "short combat_choose_actions(void)" not in text:
         return text
     text = text.replace("  short next;\n", "  short next;\n  short result;\n")
     for was, now in (
@@ -11112,7 +11147,7 @@ COMBAT_LOCALS = [
       ("local_e", "targetAc"), ("local_c", "effect"),  # the damage dice code
       ("local_a", "stBonus"), ("local_8", "bonus"),
       ("local_6", "blow")]),
-    ("void combat_choose_actions(void)",
+    ("short combat_choose_actions(void)",
      [("sVar3", "next"),        # the next option index, and four call results
       ("iVar1", "hit"), ("uVar5", "scope"),   # what the spell may be aimed at,
                                               # and once the erratic chance
@@ -11215,7 +11250,7 @@ MORE_LOCALS = [
      [('BVar1', 'key')]),
     ('BOOL16 mangars_tower_entry(void)',
      [('BVar2', 'key')]),
-    ('void combat_choose_actions(void)',
+    ('short combat_choose_actions(void)',
      [('BVar4', 'ok'), ('BVar6', 'value'), ('pBVar7', 'pField')]),
     ('short report_attack_damage(void)',
      [('ppcVar4', 'ppMsg')]),
