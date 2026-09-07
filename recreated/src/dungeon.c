@@ -1839,9 +1839,7 @@ LAB_000286f4:
       clear_requester();
       draw_picture_by_name("Throne");
       print_string("You are at the Baron\'s throne. Who wishes to sit on it?");
-      key = prompt_cancel();
-      g_current_actor = key;
-      if (g_current_actor == 0) {
+      if ((g_current_actor = prompt_cancel()) == 0) {
         return 6;
       }
       clear_requester();
