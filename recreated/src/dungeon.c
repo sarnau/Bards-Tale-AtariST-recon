@@ -2573,8 +2573,7 @@ LAB_00028ff2:
     do {
                     /* code 57 -- possesses a random front-rank member -- MATK_POSSESS through
                        apply_status_effect -- and then starts a scripted fight */
-      g_current_actor = pick_random_front_target();
-    } while (g_current_actor == 0);
+    } while ((g_current_actor = pick_random_front_target()) == 0);
     g_monster_special = MATK_POSSESS;
     g_damage_total = 0;
     key = apply_status_effect(g_current_actor);
