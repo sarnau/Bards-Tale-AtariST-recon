@@ -155,9 +155,7 @@ LAB_00021878:
     g_city_facing = g_city_facing + 3 & 3;
     goto LAB_00021878;
   case 'C':
-    if ((prompt_spell_target()) == 0xff) {
-      return 0;
-    }
+    if ((prompt_spell_target()) == 0xff) goto ret0;
     clear_requester();
     goto city_loop_top;
   case INPUT_KEY_F1:
@@ -166,7 +164,8 @@ LAB_00021878:
   case INPUT_KEY_F4:
   case INPUT_KEY_F5:
   case INPUT_KEY_F6:
-    do_class_action(key - 0x103a);
+    if ((do_class_action(key - 0x103a)) == 0xff) goto ret0;
+    clear_requester();
     goto city_loop_top;
   case INPUT_P:
     g_scripted_fight = 1;
@@ -458,6 +457,7 @@ LAB_00021efe:
         menu_row = g_text_row;
         while( true ) {
           while( true ) {
+LAB_00021f2c:
             set_valid_choices(menu_row - 1,menu_row);
             g_text_row = 10;
             print_string(g_prompt_exit);
@@ -476,7 +476,7 @@ LAB_00021efe:
             if ((key == 0x45) || (key == INPUT_MENU_12)) {
               return CITY_STAY;
             }
-            goto LAB_00021efe;
+            goto LAB_00021f2c;
           }
           {
             clear_requester();
