@@ -559,6 +559,27 @@ LAB_000140f6:
       }
     }
   }
+                    /* THE NINE THIS FUNCTION STILL MISSES, and they are one knot.
+                       The program spends one `moveq #1,d0` here, sitting last so it
+                       falls into the epilogue, and keeps the find_last_active_member
+                       check in TWO places -- inside the poison case, which five other
+                       cases branch to, and in the death block.  Ours spends four
+                       instructions (target = 1; return target) and one check.
+
+                       cc2sim replayed the alternatives over cc2 itself, no builds:
+                         plain `return 1` last, LAB_00014588 inlined ....... 9
+                         + the tail duplicated into every breaking case ..... 83
+                         + the shared block moved into the poison case ...... 47
+                         + an extra copy in the poison case ................. 9, merged away
+                       The 47 and the 83 are the same failure: cc2 hoists the switch
+                       dispatch by arm 4b, and 4b needs the switch break-label jump to be
+                       a FORWARD bra to the code after the switch.  Putting the check
+                       there -- which is where the program has it -- makes that jump
+                       backward or removes it, and the dispatch stops moving.  So in our
+                       cc2 model the hoisted dispatch and the poison-case check cannot
+                       both come out of one source; the program has both, so something
+                       about cc0 emission order here is still not understood.  Do not
+                       re-sweep these four -- they are measured. */
 LAB_0001459c:
   target = 1;
 switchD_00014112_default:
