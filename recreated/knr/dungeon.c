@@ -2316,8 +2316,7 @@ LAB_00028af6:
       if (g_characters[g_party_slot_to_char[key]].pItems[7] == 0) {
         if (49999 < g_characters[g_party_slot_to_char[key]].dwGold) {
           add_item_to_inventory(key,ITEMID_MASTER_KEY);
-          g_characters[g_party_slot_to_char[key]].dwGold =
-               g_characters[g_party_slot_to_char[key]].dwGold - 50000;
+          g_characters[g_party_slot_to_char[key]].dwGold -= 50000;
           print_cast_list_entry(key);
           print_line_delay(" got a key.");
           goto LAB_00028af6;
