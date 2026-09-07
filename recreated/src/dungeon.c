@@ -2770,8 +2770,8 @@ short trap_triggered(void)
   if (g_trap_is_area[(short)g_trap_type] == 0) {
     g_current_actor = pick_random_front_target();
   }
-  g_monster_special = g_floor_trap_effect[(short)g_trap_type];
   do {
+    g_monster_special = g_floor_trap_effect[(short)g_trap_type];
     g_caster_slot = 0x80;
     g_damage_total = (long)damage;
     g_monster_group_id[0] = g_dungeon_level * '\x10' + 1;

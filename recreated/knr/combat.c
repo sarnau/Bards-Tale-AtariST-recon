@@ -1088,7 +1088,7 @@ short award_treasure_and_xp()
         target = 6;
       }
       if (at == 6) {
-        return;
+        return 0;
       }
       at++;
     }
@@ -2994,7 +2994,10 @@ short spell_summon_special()
   if (g_caster_slot <= 0x7f) goto LAB_party;
   for (at = 0; ((short)at <= 3 && (g_mgroup_count[(short)at] != 0)); at++) {
   }
-  if (3 < (short)at) goto LAB_done;
+  if (3 < (short)at) {
+    redraw_status2();
+    return 0;
+  }
   monster_id = g_summon_monster_id[which];
   add_monster_to_group(monster_id,at);
   if (127 < ((byte *)g_spell_param)[(short)g_spell_index]) {
