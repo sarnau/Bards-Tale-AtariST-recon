@@ -47,7 +47,12 @@ def blocks(ins, tgt_of):
         out.append((s, body, succ))
     return out
 
-def colours(bs, rounds=4):
+def colours(bs, rounds=0):
+    """rounds=0 is CONTENT-ONLY and is the right default for a function that
+    still differs: Weisfeiler-Lehman refinement propagates any local difference
+    to every neighbour, so on a function with 43 wrong instructions four rounds
+    poison every colour and nothing matches (37 of 37 'surplus').  Refinement
+    only helps when the two sides are already near-identical."""
     col = [hashlib.md5(("|".join(STRIP(x) for x in b)).encode()).hexdigest()[:10] for _, b, _ in bs]
     pred = collections.defaultdict(list)
     for i, (_, _, ss) in enumerate(bs):
