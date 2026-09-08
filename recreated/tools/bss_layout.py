@@ -118,8 +118,44 @@ def main(argv):
         if got[trim(n)] != at:
             print("     %-18s bucket %2d  rule says %08x, ld says %08x"
                   % (n, sum(map(ord, n)) % 64, at, got[trim(n)]))
-    print("  bss ends at %08x" % (rows[-1][0] + rows[-1][2]))
-    return 0 if right == len(rows) else 1
+    end = rows[-1][0] + rows[-1][2]
+    print("  bss ends at %08x" % end)
+    return 0 if right == len(rows) and check_total(where, base, end) else 1
+
+
+def check_total(where, base, end):
+    """Cross-check the placement against the segment sizes LD actually wrote.
+
+    ld lays bss out as [every object's own BSSD][the commons], so the space
+    below the first common is the archives' -- LIBAES header.o's 126 bytes of
+    AES parameter blocks, LIBVDI vdi.o's 20, and four bytes each from LIBC's
+    gemdos.o, bios.o and xbios.o -- and the commons have to finish exactly at
+    the declared end.  When they finish SHORT, the missing bytes are commons ld
+    allocated that the rule was never asked to place: a tentative definition
+    here for something an archive object already defines in its own bss, which
+    gets space twice under one name.  That cost 158 bytes until the thirteen
+    went into gen_c.FROM_ARCHIVE_GLOBALS, and the shortfall is the only way to
+    see it -- every symbol still lands where the rule says.
+    """
+    size = where / "size.txt"
+    if not size.exists():
+        print("  (no size.txt, so the total is unchecked)")
+        return True
+    n = [int(x) for x in re.match(r"\s*([\d+]+)", size.read_text()).group(1).split("+")]
+    shri, prvi, bssi, shrd, prvd, bssd = n[:6]
+    start = shri + prvi + shrd + prvd
+    print("  bss runs %08x..%08x, %d bytes; the %d below the first common are"
+          " the archives' own" % (start, start + bssd, bssd, base - start))
+    if end == start + bssd:
+        return True
+    print("  *** the commons finish %d bytes SHORT of the declared end."
+          % (start + bssd - end))
+    print("  *** ld allocated common space the rule never placed -- look for a"
+          " global declared")
+    print("  *** here that an archive object already defines in its own BSSD,"
+          " and add it to")
+    print("  *** gen_c.FROM_ARCHIVE_GLOBALS.")
+    return False
 
 
 if __name__ == "__main__":
