@@ -397,25 +397,34 @@ BT_CITY_ACTION city_building_dispatch(short row,short col)
     print_string("\n\nI don\'t know. code == ");
                     /* THE ONE INSTRUCTION THIS TREE STILL MISSES.  The program has
                        clr.l d0 / move.b -2(a6),d0 / asr.l #3,d0; this gives lsr.l.
-                       MWC has exactly ONE direct byte->32-bit conversion, the
-                       two-instruction clr.l+move.b, and it carries a sign FLAVOUR set
-                       by the context that asked for it:
-                         arithmetic  (cell + 0L, | 0L, * 1L, ?: with a long arm,
-                                      << 0L, - 0L, % 0x100)  -> UNSIGNED, hence lsr.l
-                         assignment to a long lvalue                -> SIGNED, hence
-                                      asr.l -- but the store always comes with it
-                       Every other route that yields a sign-carrying long goes via int, and
-                       int->long is swap/clr/swap: (long)cell and (ulong)cell cost 5
-                       instructions, (short)cell + 0L costs 4 (clr/move.b/ext.l).
-                       So the expression `(t = cell) >> 3`, with a long t, emits the
-                       three program instructions exactly, in the program order,
-                       plus one move.l d0,<slot>.  The program has no such store, and
-                       this frame (link a6,-4: panel word at -4, cell byte at -2) has
-                       no room for a long.  MWC 1.0.4 rejects prototypes outright
-                       ("argument list has incorrect syntax"), so the argument
-                       conversion is not a route either.  About seventy spellings
-                       probed, across every conversion context the compiler has.
-                       This is the floor. */
+                       Settled at the tree level -- CC3 will dump the CC0 tree, and the
+                       three trees say the whole story:
+
+                         (cell + 0L) >> 3     >> U32 / + U32 / Conversion U32 (Aid U8)
+                         (t = cell) >> 3      >> S32 / = S32 / Conversion S32 (Aid U8)
+                         (long)cell >> 3      >> S32 / Cast S32 (Aid U8)
+
+                       MWC has two different node kinds for widening.  Conversion is the
+                       implicit one and it has a direct S32<-U8 and U32<-U8 entry, both
+                       of them the two-instruction clr.l+move.b.  Cast is the one a
+                       source-level (long) builds, and it has no U8 entry at all: it goes
+                       U8 -> U16 -> S32 and costs clr/move.b/swap/clr/swap, five.
+                       cc1 reads the sign off the LEAF conversion, not off the shift:
+                       (long)(cell + 0L) >> 3 folds the cast by retyping the + node to
+                       S32 in place, leaving Conversion U32 underneath -- and still
+                       emits lsr.l.
+
+                       So the one tree that would do it is a bare
+                       `>> S32 / Conversion S32 (Aid U8)`, and cc0 only ever builds a
+                       naked Conversion over a leaf for an assignment, a return, or a
+                       prototyped argument.  A return cannot be shifted, MWC 1.0.4
+                       rejects prototypes outright ("argument list has incorrect
+                       syntax"), and the assignment drags its store along: `(t = cell)
+                       >> 3` emits the three program instructions exactly, in the
+                       program order, plus one move.l d0,<slot> -- and this frame
+                       (link a6,-4: panel word at -4, cell byte at -2) has no room for
+                       a long, nor does the program have the store.  Not a spelling we
+                       have failed to guess; there is no such spelling. */
     print_number((cell + 0L) >> 3,2);
 shown:
     prompt_exit();
