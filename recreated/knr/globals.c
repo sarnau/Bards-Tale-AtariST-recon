@@ -30,9 +30,7 @@ BOOL8 g_bPhase_door = 0;
 char g_apport_offset[8] = {
     0, 4, 0, 3, 3, 1, 5, 0
 };
-char g_empty_string[4] = {
-    0, 0, 0x5b, 0x61
-};
+char g_empty_string[8] = "\000\000[a] \000";
 char *g_spell_handlers[82] = {
     start_light, spell_damage_one_foe, spell_self_protection, spell_trap_zap,
     spell_freeze_foes, start_compass, spell_boost_character, spell_heal_restore,
@@ -191,9 +189,7 @@ char g_cast_row_text[7][37] = {
     "S4               2   64           So",
     "S5               0   62           Ma"
 };
-char g_cursor_char[2] = {
-    0x20, 0x20
-};
+char g_cursor_char[22] = "                     ";
 char *g_item_name_ptrs[128] = {
     NULL, "Torch", "Lamp", "Broadsword",
     "Short Sword", "Dagger", "War Axe", "Halbard",

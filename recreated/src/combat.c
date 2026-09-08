@@ -3098,7 +3098,7 @@ short spell_summon_special(void)
   for (at = 0; ((short)at <= 3 && (g_monster_group_count[(short)at] != 0)); at++) {
   }
   if (3 < (short)at) {
-    redraw_status2();
+    redraw_status_area2();
     return 0;
   }
   monster_id = g_summon_monster_id[which];

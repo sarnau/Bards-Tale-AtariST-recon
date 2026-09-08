@@ -140,6 +140,11 @@ RENAME_ALL = {
     "linea_text_blt": "linea8",
     "linea_show_mouse": "linea9",
     "linea_hide_mouse": "lineaa",
+    # 000179B0 answers to both names in the database, and the definition side
+    # is spelled redraw_status_area2 everywhere -- SIG_OVERRIDE and TAIL_RETURN
+    # both use it.  One call site kept the other spelling and nothing defined
+    # it, so `make link` failed with an undefined reference.
+    "redraw_status2": "redraw_status_area2",
 }
 
 # (first address, file name, one-line description)
@@ -383,7 +388,10 @@ EXTRA_GLOBALS = [
     (0x2CE11, "g_msg_text", "char[37]", 37, ""),
     (0x2CE36, "g_hp_text", "char[7][5]", 35, ""),
     (0x2CE59, "g_cast_row_text", "char[7][37]", 259, ""),
-    (0x2CF5C, "g_cursor_char", "char[2]", 2, ""),
+    # 21 spaces and a NUL, not two spaces: this is the buffer
+    # g_cursor_element draws through, and at two bytes it blanks one column
+    # where the program blanks twenty-one.
+    (0x2CF5C, "g_cursor_char", "char[22]", 22, ""),
 
     # The VDI's five parameter arrays.  v_opnvwk fills the parameter block with
     # all five addresses in a row -- intin 0x37292, ptsin 0x39b1e, intout
@@ -1503,6 +1511,11 @@ GLOBAL_BOOL = ("g_fGuild_menu", "g_fMember_prompt")
 # in include/bt.h.  The only difference is that Ghidra writes an array as
 # "ushort[8] pItems" where C writes "ushort pItems[8]".
 GLOBAL_TYPE = {
+    # g_empty_string is EIGHT bytes -- 0,0,'[','a',']',' ',0,0 -- and the
+    # database says four.  print_monster_groups writes the group letter into
+    # [3] and prints from +2, so at four bytes it prints "[a" and then
+    # whatever follows in the data segment instead of "[a] ".
+    'g_empty_string': ('char g_empty_string[4]', 'char g_empty_string[8]', None),
     # asr.l to halve it and ble to compare it: the running damage is a
     # signed long, which is why every arithmetic use casts it to one.
     "g_damage_total": ("uint g_damage_total", "long g_damage_total", None),
@@ -4813,7 +4826,7 @@ FINAL = [
     # difference as a source problem until it has been reproduced on the
     # MAKE path.
     ('{\n  const BT_SUMMON_NPC *pNpc;\n  byte monster_id;\n  byte hpRandom;\n  long roll;\n  ushort ch;\n  ushort hp;\n  byte hpBase;\n  ushort hpRoll;\n  ushort at;\n  char *pRow;\n  byte which;\n  \n  which = g_spell_param[(short)g_spell_index] & 0x3f;\n  if ((g_spell_param[(short)g_spell_index] & 0x40) != 0) {\n                    /* long Random(void)   [XBIOS $11] */\n    roll = Random();\n    which += (roll & 1);\n  }\n  if (g_caster_slot == 0) {\n    redraw_status_area2();\n    return 0;\n  }\n    if (0x7f < g_caster_slot) goto LAB_summon_group;\n      monster_id = g_summon_monster_id[(short)which];\n      if (monster_id < 6) {\n        pNpc = g_summon_npc_ptrs[monster_id >> 1];\n        pRow = g_cast_rows[g_party_slot_to_char[0]].pText;\n        for (at = 0; (short)at < 0x10; at++) {\n          *pRow = pNpc->pName[(short)at];\n          pRow++;\n        }\n        pRow[0x12] = \'-\';\n        pRow[0x13] = \'-\';\n        if (pNpc->fHostile == 0) {\n          g_characters[g_party_slot_to_char[0]].status = 0;\n        }\n        else {\n          g_characters[g_party_slot_to_char[0]].status = 0x8000;\n        }\n        for (at = 0; (short)at < 4; at++) {\n          g_characters[g_party_slot_to_char[0]].pItems[(short)at] =\n               (ushort)pNpc->pItems[(short)at];\n        }\n        g_characters[g_party_slot_to_char[0]].wSt =\n             (ushort)pNpc->bSt;\n        g_characters[g_party_slot_to_char[0]].race =\n             (ushort)pNpc->race;\n        g_characters[g_party_slot_to_char[0]].nAc =\n             10 - (ushort)pNpc->bAc_bonus;\n        hpBase = pNpc->bHp_base;\n        hpRandom = pNpc->bHp_random;\n                    /* long Random(void)   [XBIOS $11] */\n        roll = Random();\n        hpRoll = (ushort)hpBase + ((ushort)hpRandom & (ushort)roll);\n        if (0xff < hpRoll) {\n          hpRoll = 0xff;\n        }\n        g_characters[g_party_slot_to_char[0]].nHp = hpRoll;\n        g_characters[g_party_slot_to_char[0]].nHp_max = hpRoll;\n      }\n      else {\n        ch = g_party_slot_to_char[0];\n        hp = roll_monster_hp((ushort)monster_id);\n        g_characters[(short)ch].nHp_max = hp;\n        g_characters[(short)ch].nHp = hp;\n        roll_attributes_for_race((ushort)monster_id);\n      }\n      if (g_spell_param[(short)g_spell_index] < 0x80) {\n        g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;\n      }\n      else {\n        g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_BARD;\n        g_characters[g_party_slot_to_char[0]].status =\n             g_characters[g_party_slot_to_char[0]].status | 0x4000;\n      }\n      for (at = 1; (short)at < 7; at++) {\n        if ((g_party_action[(short)at] == ACT_ATTACK_FOES) &&\n           (g_party_spell[(short)at] == 0)) {\n          g_party_action[(short)at] = ACT_DEFEND;\n        }\n      }\n      return redraw_status_area2();\n    for (at = 0; ((short)at < 4 && (g_monster_group_count[(short)at] != 0));\n        at = at + 1) {\n    }\n    if ((short)at < 4) {\n      monster_id = g_summon_monster_id[(short)which];\n      add_monster_to_group(monster_id,at);\n      if (0x7f < g_spell_param[(short)g_spell_index]) {\n        g_group_summoned[(short)at] = 1;\n      }\n      print_string(" and a ");\n      g_fPlural = 0;\n      print_string(g_monster_name_ptrs[(ushort)(monster_id - 1)]);\n      print_string(" appears!\\n\\n");\n      refresh_after_message();\n      return 0;\n    }\nLAB_summon_group:\n  redraw_status_area2();\n  return 0;\n}',
-     '{\n  byte which;\n  const BT_SUMMON_NPC *pNpc;\n  char *pRow;\n  byte monster_id;\n  ushort at;\n  \n  which = g_spell_param[(short)g_spell_index] & 0x3f;\n  if ((g_spell_param[(short)g_spell_index] & 0x40) != 0) {\n                    /* long Random(void)   [XBIOS $11] */\n    which += Random() & 1;\n  }\n  if (g_caster_slot == 0) {\n    redraw_status_area2();\n    return 0;\n  }\n  if (g_caster_slot <= 0x7f) goto LAB_party;\n  for (at = 0; ((short)at <= 3 && (g_monster_group_count[(short)at] != 0)); at++) {\n  }\n  if (3 < (short)at) {\n    redraw_status2();\n    return 0;\n  }\n  monster_id = g_summon_monster_id[which];\n  add_monster_to_group(monster_id,at);\n  if (127 < ((byte *)g_spell_param)[(short)g_spell_index]) {\n    g_group_summoned[(short)at] = 1;\n  }\n  print_string(" and a ");\n  g_fPlural = 0;\n  print_string(g_monster_name_ptrs[(ushort)(monster_id + -1)]);\n  print_string(" appears!\\n\\n");\n  refresh_after_message();\n  return 0;\nLAB_party:\n  which = g_summon_monster_id[which];\n  if (which <= 5) goto LAB_npc;\n  g_characters[g_party_slot_to_char[0]].nHp = g_characters[g_party_slot_to_char[0]].nHp_max = roll_monster_hp(which);\n  roll_attributes_for_race(which);\n  goto LAB_class;\nLAB_npc:\n  pNpc = g_summon_npc_ptrs[(ushort)(which >> 1)];\n  pRow = g_cast_rows[g_party_slot_to_char[0]].pText;\n  for (at = 0; (short)at < 0x10; at++) {\n    *pRow++ = pNpc->pName[(short)at];\n  }\n  pRow[0x12] = \'-\';\n  pRow[0x13] = \'-\';\n  if (pNpc->fHostile != 0) {\n    g_characters[g_party_slot_to_char[0]].status = 0x8000;\n  }\n  else {\n    g_characters[g_party_slot_to_char[0]].status = 0;\n  }\n  for (at = 0; (short)at <= 3; at++) {\n    g_characters[g_party_slot_to_char[0]].pItems[(short)at] = ((byte *)pNpc)[(short)at + 0x11];\n  }\n  g_characters[g_party_slot_to_char[0]].wSt = pNpc->bSt;\n  g_characters[g_party_slot_to_char[0]].race = pNpc->race;\n  g_characters[g_party_slot_to_char[0]].nAc = 10 - pNpc->bAc_bonus;\n                    /* long Random(void)   [XBIOS $11] */\n  at = (Random() & pNpc->bHp_random) + pNpc->bHp_base;\n  if (0xff < (short)at) {\n    at = 0xff;\n  }\n  g_characters[g_party_slot_to_char[0]].nHp = at;\n  g_characters[g_party_slot_to_char[0]].nHp_max = at;\nLAB_class:\n  if (127 < ((byte *)g_spell_param)[(short)g_spell_index]) {\n    g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_BARD;\n    g_characters[g_party_slot_to_char[0]].status |= 0x4000;\n  }\n  else {\n    g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;\n  }\n  for (at = 1; (short)at <= 6; at++) {\n    if ((g_party_action[(short)at] == ACT_ATTACK_FOES) &&\n       (g_party_spell[(short)at] == 0)) {\n      g_party_action[(short)at] = ACT_DEFEND;\n    }\n  }\nLAB_done:\n  redraw_status_area2();\n}'),
+     '{\n  byte which;\n  const BT_SUMMON_NPC *pNpc;\n  char *pRow;\n  byte monster_id;\n  ushort at;\n  \n  which = g_spell_param[(short)g_spell_index] & 0x3f;\n  if ((g_spell_param[(short)g_spell_index] & 0x40) != 0) {\n                    /* long Random(void)   [XBIOS $11] */\n    which += Random() & 1;\n  }\n  if (g_caster_slot == 0) {\n    redraw_status_area2();\n    return 0;\n  }\n  if (g_caster_slot <= 0x7f) goto LAB_party;\n  for (at = 0; ((short)at <= 3 && (g_monster_group_count[(short)at] != 0)); at++) {\n  }\n  if (3 < (short)at) {\n    redraw_status_area2();\n    return 0;\n  }\n  monster_id = g_summon_monster_id[which];\n  add_monster_to_group(monster_id,at);\n  if (127 < ((byte *)g_spell_param)[(short)g_spell_index]) {\n    g_group_summoned[(short)at] = 1;\n  }\n  print_string(" and a ");\n  g_fPlural = 0;\n  print_string(g_monster_name_ptrs[(ushort)(monster_id + -1)]);\n  print_string(" appears!\\n\\n");\n  refresh_after_message();\n  return 0;\nLAB_party:\n  which = g_summon_monster_id[which];\n  if (which <= 5) goto LAB_npc;\n  g_characters[g_party_slot_to_char[0]].nHp = g_characters[g_party_slot_to_char[0]].nHp_max = roll_monster_hp(which);\n  roll_attributes_for_race(which);\n  goto LAB_class;\nLAB_npc:\n  pNpc = g_summon_npc_ptrs[(ushort)(which >> 1)];\n  pRow = g_cast_rows[g_party_slot_to_char[0]].pText;\n  for (at = 0; (short)at < 0x10; at++) {\n    *pRow++ = pNpc->pName[(short)at];\n  }\n  pRow[0x12] = \'-\';\n  pRow[0x13] = \'-\';\n  if (pNpc->fHostile != 0) {\n    g_characters[g_party_slot_to_char[0]].status = 0x8000;\n  }\n  else {\n    g_characters[g_party_slot_to_char[0]].status = 0;\n  }\n  for (at = 0; (short)at <= 3; at++) {\n    g_characters[g_party_slot_to_char[0]].pItems[(short)at] = ((byte *)pNpc)[(short)at + 0x11];\n  }\n  g_characters[g_party_slot_to_char[0]].wSt = pNpc->bSt;\n  g_characters[g_party_slot_to_char[0]].race = pNpc->race;\n  g_characters[g_party_slot_to_char[0]].nAc = 10 - pNpc->bAc_bonus;\n                    /* long Random(void)   [XBIOS $11] */\n  at = (Random() & pNpc->bHp_random) + pNpc->bHp_base;\n  if (0xff < (short)at) {\n    at = 0xff;\n  }\n  g_characters[g_party_slot_to_char[0]].nHp = at;\n  g_characters[g_party_slot_to_char[0]].nHp_max = at;\nLAB_class:\n  if (127 < ((byte *)g_spell_param)[(short)g_spell_index]) {\n    g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_BARD;\n    g_characters[g_party_slot_to_char[0]].status |= 0x4000;\n  }\n  else {\n    g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;\n  }\n  for (at = 1; (short)at <= 6; at++) {\n    if ((g_party_action[(short)at] == ACT_ATTACK_FOES) &&\n       (g_party_spell[(short)at] == 0)) {\n      g_party_action[(short)at] = ACT_DEFEND;\n    }\n  }\nLAB_done:\n  redraw_status_area2();\n}'),
 
     # choose_spell_class: the mask and the count lead the frame, then the
     # menu row, the key, the four key letters, and the four class levels
@@ -12765,20 +12778,49 @@ def keep_long_move(text, addr, forced):
 # part, so an addressless part crashes it.  This storage has no address in the
 # program's text at all -- it is bss, and it exists only so the gcc link has
 # somewhere to put what LIBC.A would have supplied.
-LINEA0_BSS = """| Storage the archives supply, which our transcripts of them do not carry.
-|
-| linea0.o (LIBC.A) brings a 16-byte bss symbol along with its instructions: the
-| movem.l at 0002B2A6 in libarchive.s writes into it.  The Mark Williams link
-| gets it from the archive with the code; this file is here so a link that
-| assembles src/ instead has the same storage.  Both names are one object --
-| the database called it linea_regs, the C calls it la_init.
-\t.globl\tla_init
-\t.globl\tlinea_regs
-\t.bss
-la_init:
-linea_regs:
-\t.space\t16
-"""
+def arch_bss():
+    """Storage and constant tables the archives supply, for a link without them.
+
+    Every address in FROM_ARCHIVE_GLOBALS is defined by an object inside
+    LIBAES.A, LIBVDI.A or LIBC.A, so the Mark Williams link gets it with the
+    code that uses it and globals.c must not declare it -- see the comment
+    there.  A link that assembles src/ instead has no archives, so the same
+    storage has to come from somewhere: this file.  The ones the program leaves
+    zero go in bss; ctrl_cnts and _ctype carry the archive's own bytes, which
+    is why they are emitted as data rather than reserved.
+    """
+    img = relocated()
+    gl = {a: (n, sz) for a, n, _, sz, _ in load_globals()}
+    bss, data = [], []
+    for a in sorted(FROM_ARCHIVE_GLOBALS):
+        if a not in gl:
+            continue
+        name, size = gl[a]
+        names = [name]
+        if a in RENAME and RENAME[a][1] != name:
+            names.append(RENAME[a][1])
+        if a in RENAME and RENAME[a][0] != name:
+            names.append(RENAME[a][0])
+        b = img[a - TEXT_BASE + FILE_HDR:a - TEXT_BASE + FILE_HDR + size]
+        rows = ["\t.globl\t%s" % n for n in names] + ["%s:" % n for n in names]
+        if any(b):
+            rows += ["\t.byte\t" + ",".join("0x%02x" % c for c in b[k:k + 12])
+                     for k in range(0, len(b), 12)]
+            data += rows
+        else:
+            rows.append("\t.space\t%d" % size)
+            bss += rows
+    out = ["| The Bard's Tale (Atari ST) -- storage the archives supply",
+           "|",
+           "| GENERATED by tools/gen_c.py.  See arch_bss() there for why this",
+           "| file exists and gen_c.FROM_ARCHIVE_GLOBALS for what is in it."]
+    if data:
+        out += ["", "\t.data"] + data
+    if bss:
+        out += ["", "\t.bss"] + bss
+    return "\n".join(out) + "\n"
+
+
 
 
 # GNU as always folds an immediate source into the dedicated ORI/CMPI/ADDI
@@ -13210,7 +13252,7 @@ def main():
                     "Mark Williams: that link pulls\n| them from the archives and gets "
                     "the same bytes.", funcs, gl,
                     owners=FROM_ARCHIVE))
-                (SRC / "archbss.s").write_text(LINEA0_BSS)
+                (SRC / "archbss.s").write_text(arch_bss())
                 counts["library.s"] = len(ours)
                 counts["libarchive.s"] = len(theirs)
                 continue
