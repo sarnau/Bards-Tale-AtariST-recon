@@ -1770,11 +1770,10 @@ LAB_00028504:
     scroll_delay(6);
 LAB_000285be:
     g_mgroup_id[0] = 0x69;
-    goto LAB_000285d4;
+    g_fixed_encounter = g_mgroup_count[0] = 1;
 LAB_000285d4:
     g_group_count = 0;
 LAB_000285da:
-    g_fixed_encounter = g_mgroup_count[0] = 1;
     if ((combat_round()) == 0xff) {
       return 0xff;
     }
@@ -1793,6 +1792,7 @@ LAB_000285e8:
                 );
     prompt_continue();
     g_mgroup_id[0] = 0x59;
+    g_fixed_encounter = g_mgroup_count[0] = 1;
     goto LAB_000285d4;
   case 0x16:
                     /* code 22 -- the burial chamber of King Aildrek -- the Witch King rises */
@@ -1848,10 +1848,7 @@ LAB_000285e8:
     }
     print_string("\n\nThe sound of grating stone is heard.");
     scroll_delay(6);
-    row = 0x52;
-    key = g_party_row;
-LAB_000287a8:
-    store_maze_wall(row,key,g_party_col);
+    store_maze_wall(0x52,g_party_row,g_party_col);
     break;
   case 0x19:
                     /* code 25 -- the Captain of the Guard, who attacks */
@@ -2120,9 +2117,8 @@ LAB_00028af6:
     if ((short)(strcmp(g_pInput_text,"SINISTER")) == 0) {
       print_line_delay("\n\"Right...\"");
       clear_requester();
-      row = 0x58;
-      key = 6;
-      goto LAB_000287a8;
+      store_maze_wall(0x58,6,1);
+      break;
     }
     print_line_delay("\n\"Wrong...\"");
     goto LAB_00028504;
@@ -2360,6 +2356,7 @@ LAB_00028af6:
     clear_requester();
     print_and_wait_continue("A Vampire Lord rises from the coffin. He seems rather disturbed.");
     g_mgroup_id[0] = 0x6e;
+    g_mgroup_count[0] = g_fixed_encounter = 1;
     goto LAB_000285d4;
   case 0x30:
                     /* code 48 -- two sleeping dragons.  A bard's song keeps them asleep --
@@ -2372,8 +2369,8 @@ LAB_00028af6:
     print_string("Two sleeping dragons awaken at your passage. \"Hmm, humans for dinner again,");
     print_and_wait_continue(" Gor,\" says the small one. \"Why don\'t we get any pork up here?\"");
     g_mgroup_id[0] = g_mgroup_id[1] = 0x65;
-    g_mgroup_count[1] = 1;
-    g_group_count = 1;
+    g_fixed_encounter = g_group_count =
+         g_mgroup_count[0] = g_mgroup_count[1] = 1;
     goto LAB_000285da;
   case 0x31:
                     /* code 49 -- magic mouth -- "Name the greatest son of Odin"; the reward is a
@@ -2493,8 +2490,8 @@ LAB_00028af6:
               "This is Mangar\'s treasure trove. Two dragons are here, and they\'re very hungry. I think you\'re in some real trouble."
               );
     g_mgroup_id[0] = g_mgroup_id[1] = 0x75;
-    g_group_count = 1;
-    g_mgroup_count[1] = 1;
+    g_mgroup_count[0] = g_mgroup_count[1] =
+         g_fixed_encounter = g_group_count = 1;
     goto LAB_000285da;
   case 0x38:
                     /* code 56 -- magic mouth -- "Death to those who would attack the mighty one!"

@@ -9095,6 +9095,21 @@ no_move:
     # scroll_delay left in d0.  Only --edges can see it.
     ('          print_string(" lost his voice!\\n\\n");\n          scroll_delay(4);\n          return;\n',
      '          print_string(" lost his voice!\\n\\n");\n          scroll_delay(4);\n          return 0;\n'),
+
+    ('LAB_000285be:\n    g_monster_group_id[0] = 0x69;\n    goto LAB_000285d4;\nLAB_000285d4:\n    g_group_count = 0;\nLAB_000285da:\n    g_fixed_encounter = g_monster_group_count[0] = 1;\n    key = combat_round();\n',
+     'LAB_000285be:\n    g_monster_group_id[0] = 0x69;\n    g_fixed_encounter = g_monster_group_count[0] = 1;\nLAB_000285d4:\n    g_group_count = 0;\nLAB_000285da:\n    key = combat_round();\n'),
+    ('    g_monster_group_id[0] = 0x59;\n    goto LAB_000285d4;\n',
+     '    g_monster_group_id[0] = 0x59;\n    g_fixed_encounter = g_monster_group_count[0] = 1;\n    goto LAB_000285d4;\n'),
+    ('    g_monster_group_id[0] = 0x6e;\n    goto LAB_000285d4;\n',
+     '    g_monster_group_id[0] = 0x6e;\n    g_monster_group_count[0] = g_fixed_encounter = 1;\n    goto LAB_000285d4;\n'),
+    ('    g_monster_group_id[0] = g_monster_group_id[1] = 0x65;\n    g_monster_group_count[1] = 1;\n    g_group_count = 1;\n    goto LAB_000285da;\n',
+     '    g_monster_group_id[0] = g_monster_group_id[1] = 0x65;\n    g_fixed_encounter = g_group_count =\n         g_monster_group_count[0] = g_monster_group_count[1] = 1;\n    goto LAB_000285da;\n'),
+    ('    g_monster_group_id[0] = g_monster_group_id[1] = 0x75;\n    g_group_count = 1;\n    g_monster_group_count[1] = 1;\n    goto LAB_000285da;\n',
+     '    g_monster_group_id[0] = g_monster_group_id[1] = 0x75;\n    g_monster_group_count[0] = g_monster_group_count[1] =\n         g_fixed_encounter = g_group_count = 1;\n    goto LAB_000285da;\n'),
+    ('    row = 0x52;\n    key = g_party_row;\nLAB_000287a8:\n    store_maze_wall(row,key,g_party_col);\n    break;\n',
+     '    store_maze_wall(0x52,g_party_row,g_party_col);\n    break;\n'),
+    ('      row = 0x58;\n      key = 6;\n      goto LAB_000287a8;\n',
+     '      store_maze_wall(0x58,6,1);\n      break;\n'),
 ]
 
 
