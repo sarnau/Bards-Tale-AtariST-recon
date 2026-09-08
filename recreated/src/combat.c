@@ -447,44 +447,68 @@ LAB_00013ee4:
       if ((g_kill_type[(short)at] == 0) ||
          (g_kill_type[(short)at] == g_monster_group_id[target])) goto LAB_00014588;
     }
+    goto LAB_0001459c;
+LAB_00014588:
+    g_kill_type[(short)at] = g_monster_group_id[target];
+    g_kill_count[(short)at]++;
+    goto LAB_0001459c;
   }
   else {
-    if ((g_characters[g_party_slot_to_char[target]].status & ST_EMPTY) == 0) {
+    if ((g_characters[g_party_slot_to_char[target]].status & ST_EMPTY) != 0)
+    goto LAB_0001459c;
+    {
       if ((g_characters[g_party_slot_to_char[target]].status & ST_DEAD) != 0) {
-        if (g_monster_special != MATK_POSSESS) goto LAB_0001459c;
+        if (g_monster_special == MATK_POSSESS) goto LAB_000140f6;
+        goto LAB_0001459c;
       }
       else {
         if ((g_characters[g_party_slot_to_char[target]].status & ST_STONED) != 0)
         goto LAB_0001459c;
-        if ((long)(short)g_characters[g_party_slot_to_char[target]].nHp > g_damage_total) {
-          g_characters[g_party_slot_to_char[target]].nHp -= g_damage_total;
-        }
-        else {
-switchD_00014112_caseD_7:
-                    /* MATK_DEATH -- hit points to 0, wIsHostile cleared, ST_DEAD set,
-                       check_bard_interrupted.  Ordinary damage arrives here too when it is at least
-                       the target's remaining hit points, so dying of a sword and dying of a death
-                       spell are the same few lines. */
-        g_characters[g_party_slot_to_char[target]].nHp = 0;
-        g_characters[g_party_slot_to_char[target]].wIsHostile = 0;
-        g_characters[g_party_slot_to_char[target]].status |= ST_DEAD;
-        check_bard_interrupted();
-        g_random_target = find_last_active_member();
-        if (g_random_target == 0) {
-          party_wiped_out();
-          return 0xff;
-        }
-        goto LAB_0001459c;
-        }
+        if ((long)(short)g_characters[g_party_slot_to_char[target]].nHp <= g_damage_total)
+        goto switchD_00014112_caseD_7;
+        g_characters[g_party_slot_to_char[target]].nHp -= g_damage_total;
       }
 LAB_000140f6:
+                    /* The shape here is load-bearing, and four things had to be true
+                       together before it came out byte for byte.
+
+                       (1) MATK_DEATH is case 7 and it is the LAST case; the damage test
+                       above reaches it with a goto, which is what Ghidra was naming when
+                       it invented switchD_00014112_caseD_7.  The test must be an `if`
+                       with a goto and NO else, so the node in front of the switch label
+                       is `sub d0,(a0)` and not a jump -- an else arm ends in a bra, and
+                       cc2 arm 4b then takes the jump that skips the else as its `n`,
+                       hoists the whole switch in front of the damage code and moves the
+                       else arm to the far end.  All 597 instructions stay right and the
+                       layout still goes to pieces.
+
+                       (2) The find_last_active_member check is written out ONCE, inside
+                       MATK_POISON at LAB_0001413a, and cases 3, 4, 5 and 6 goto it.
+                       Case 7 carries its own copy and jumps into the middle of the first
+                       one at LAB_00014150.
+
+                       (3) `LAB_0001459c: return 1;` is the last statement of case 7, so
+                       the last case body ends in a forward bra and 4b can hoist the
+                       dispatch.
+
+                       (4) There is no `default:` and nothing at all after the switch, so
+                       the break label coalesces with the epilogue: the out-of-range bhi
+                       and the dead bra after `jmp (a0)` both land on unlk, which is what
+                       falling off the end of this function does.  Anything parked after
+                       the switch -- LAB_00014588, or a `target = 1; return target` tail
+                       -- joins that label run and both branches point at it instead. */
         switch(g_monster_special) {
         case 0:
           return 0;
         case 1:
                     /* MATK_POISON -- sets ST_POISONED. */
           g_characters[g_party_slot_to_char[target]].status |= ST_POISONED;
-          break;
+LAB_0001413a:
+          g_random_target = find_last_active_member();
+          if (g_random_target != 0) goto LAB_0001459c;
+LAB_00014150:
+          party_wiped_out();
+          return 0xff;
         case 2:
                     /* MATK_DRAIN -- one level, then restore_level_xp and set_experience_from_acc to
                        put the experience back in step with it.  Refused on slot 0 and on a level 1
@@ -499,7 +523,7 @@ LAB_000140f6:
         case 3:
                     /* MATK_INSANE -- sets ST_INSANE. */
           g_characters[g_party_slot_to_char[target]].status |= ST_INSANE;
-          break;
+          goto LAB_0001413a;
         case 4:
                     /* MATK_AGE -- copies all five attributes into their _base backups and sets
                        every one to 1, then sets ST_OLD.  It runs only when ST_OLD is not already
@@ -527,7 +551,7 @@ LAB_000140f6:
             g_characters[g_party_slot_to_char[target]].wLk = 1;
             g_characters[g_party_slot_to_char[target]].status |= ST_OLD;
           }
-          break;
+          goto LAB_0001413a;
         case 5:
                     /* MATK_POSSESS -- hit points to 100, ST_POSSESSED set and ST_DEAD cleared, so a
                        dead character can be possessed back onto their feet.  When the caster is a
@@ -539,61 +563,31 @@ LAB_000140f6:
           }
           g_characters[g_party_slot_to_char[target]].status |= ST_POSSESSED;
           g_characters[g_party_slot_to_char[target]].status &= ~ST_DEAD;
-          break;
+          goto LAB_0001413a;
         case 6:
                     /* MATK_STONE -- hit points to 0 and ST_STONED, with check_bard_interrupted in
                        case the victim was the one playing. */
           g_characters[g_party_slot_to_char[target]].nHp = 0;
           check_bard_interrupted();
           g_characters[g_party_slot_to_char[target]].status |= ST_STONED;
-          break;
+          goto LAB_0001413a;
         case 7:
-          goto switchD_00014112_caseD_7;
-        default:
-          goto switchD_00014112_default;
+switchD_00014112_caseD_7:
+                    /* MATK_DEATH -- hit points to 0, wIsHostile cleared, ST_DEAD set,
+                       check_bard_interrupted.  Ordinary damage arrives here too when it is at least
+                       the target's remaining hit points, so dying of a sword and dying of a death
+                       spell are the same few lines. */
+          g_characters[g_party_slot_to_char[target]].nHp = 0;
+          g_characters[g_party_slot_to_char[target]].wIsHostile = 0;
+          g_characters[g_party_slot_to_char[target]].status |= ST_DEAD;
+          check_bard_interrupted();
+          g_random_target = find_last_active_member();
+          if (g_random_target == 0) goto LAB_00014150;
+LAB_0001459c:
+          return 1;
         }
-        g_random_target = find_last_active_member();
-      if (g_random_target == 0) {
-        party_wiped_out();
-        return 0xff;
-      }
     }
   }
-                    /* THE NINE THIS FUNCTION STILL MISSES, and they are one knot.
-                       The program spends one `moveq #1,d0` here, sitting last so it
-                       falls into the epilogue, and keeps the find_last_active_member
-                       check in TWO places -- inside the poison case, which five other
-                       cases branch to, and in the death block.  Ours spends four
-                       instructions (target = 1; return target) and one check.
-
-                       cc2sim replayed the alternatives over cc2 itself, no builds:
-                         plain `return 1` last, LAB_00014588 inlined ....... 9
-                         + the tail duplicated into every breaking case ..... 83
-                         + the shared block moved into the poison case ...... 47
-                         + an extra copy in the poison case ................. 9, merged away
-                       CORRECTED, after dumping cc0 and cc1 for switch probes.  cc0
-                       puts the expression first, the case bodies next and the TABLE
-                       LAST, then the break label; the forward jump to a dispatch is
-                       cc1s doing.  cc2 arm 4b then hoists the dispatch, and the block
-                       it moves runs from the dispatch label to lab-1, where lab is the
-                       break jumps target AFTER T1 has chased it.  The break label sits
-                       right after the table, so normally that block is just dispatch +
-                       table.  Empty the code after the switch and the break label
-                       coalesces into the next label run, T1 chases the break jump past
-                       it, lab lands far away, and 4b drags the whole tail along.  That
-                       -- not the direction of the jump -- is what the 47, 49 and 51
-                       runs all are.  Probes b, c and e hoist correctly with the tail
-                       inside a case, so the shape is legal; what is still missing is
-                       whatever the program keeps after its switch.  Do not re-sweep
-                       these -- they are measured. */
-LAB_0001459c:
-  target = 1;
-switchD_00014112_default:
-  return target;
-LAB_00014588:
-  g_kill_type[(short)at] = g_monster_group_id[target];
-  g_kill_count[(short)at]++;
-  goto LAB_0001459c;
 }
 
 
