@@ -1835,8 +1835,13 @@ LAB_000285e8:
         return 6;
       }
       clear_requester();
-      if (g_characters[g_party_slot_to_char[g_current_actor]].cls ==
-          CLASS_BARD) break;
+      if (g_characters[g_party_slot_to_char[g_current_actor]].cls !=
+          CLASS_BARD) goto LAB_000287b6;
+      print_string("\n\nThe sound of grating stone is heard.");
+      scroll_delay(6);
+      store_maze_wall(0x52,g_party_row,g_party_col);
+      goto LAB_00028408;
+LAB_000287b6:
       g_damage_total = 0xf;
       g_monster_special = MATK_NONE;
       if ((apply_status_effect(g_current_actor)) == 0xff) {
@@ -1846,9 +1851,6 @@ LAB_000285e8:
       scroll_delay(6);
       redraw_status();
     }
-    print_string("\n\nThe sound of grating stone is heard.");
-    scroll_delay(6);
-    store_maze_wall(0x52,g_party_row,g_party_col);
     break;
   case 0x19:
                     /* code 25 -- the Captain of the Guard, who attacks */
@@ -1946,14 +1948,15 @@ LAB_000289ac:
       clear_requester();
       print_string("\"What say thee?\"\n\n");
       prompt_name_input();
-      if ((short)(strcmp(g_pInput_text,"VAMPIRE")) == 0) break;
+      if ((short)(strcmp(g_pInput_text,"VAMPIRE")) != 0) goto LAB_00028b02;
+      clear_requester();
+      clear_current_cell_bits(0xfb);
+      print_line_delay("\"Pass at your leisure,\" the Master Sorcerer says.");
+      goto LAB_00028af6;
+LAB_00028b02:
       clear_requester();
       print_line_delay("\"Wrong,\" he says.");
     }
-    clear_requester();
-    clear_current_cell_bits(0xfb);
-    print_line_delay("\"Pass at your leisure,\" the Master Sorcerer says.");
-    goto LAB_00028af6;
 LAB_00028af6:
     return 1;
   case 0x1d:
@@ -2080,15 +2083,16 @@ LAB_00028af6:
       clear_requester();
       print_string("\"Speak up, youngster!\"\n\n");
       prompt_name_input();
-      if (((short)(strcmp(g_pInput_text,"SKULL")) == 0) || ((short)(strcmp(g_pInput_text,"SKULL TAVERN")) == 0))
-      break;
+      if (((short)(strcmp(g_pInput_text,"SKULL")) != 0) && ((short)(strcmp(g_pInput_text,"SKULL TAVERN")) != 0))
+      goto LAB_00028f72;
+      clear_requester();
+      clear_current_cell_bits(0xfb);
+      print_line_delay("\"Pass, oh learned ones,\" he says.");
+      goto LAB_00028af6;
+LAB_00028f72:
       clear_requester();
       print_line_delay("\"Wrong,\" the old man says.");
     }
-    clear_requester();
-    clear_current_cell_bits(0xfb);
-    print_line_delay("\"Pass, oh learned ones,\" he says.");
-    goto LAB_00028af6;
   case 0x25:
                     /* code 37 -- magic mouth -- "Name the one of cold, foretold twofold", answer
                        STONE GOLEM */
@@ -2101,6 +2105,7 @@ LAB_00028af6:
     if ((short)(strcmp(g_pInput_text,"STONE GOLEM")) == 0) {
       g_party_row = 8;
       g_party_col = 9;
+LAB_00028ff2:
       clear_requester();
       return 1;
     }
@@ -2229,11 +2234,7 @@ LAB_00028af6:
     if ((prompt_name_input()) == 0) {
       return 6;
     }
-    if ((short)(strcmp(g_pInput_text,"CIRCLE")) != 0) {
-      clear_requester();
-      print_line_delay("\"Wrong!\"");
-      return 6;
-    }
+    if ((short)(strcmp(g_pInput_text,"CIRCLE")) != 0) goto LAB_00029446;
     clear_requester();
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       if ((short)(find_item_slot(g_current_actor,ITEMID_SILVR_CIRCLE)) != 0) {
@@ -2244,6 +2245,10 @@ LAB_00028af6:
       }
     }
     break;
+LAB_00029446:
+    clear_requester();
+    print_line_delay("\"Wrong!\"");
+    return 6;
   case 0x2d:
                     /* code 45 -- the Keymaster, who sells an item or fights */
     clear_requester();
@@ -2301,7 +2306,7 @@ LAB_00028af6:
       } while ((key = prompt_cancel()) == 0);
       clear_requester();
       if (g_characters[g_party_slot_to_char[key]].pItems[7] == 0) {
-        if (49999 < g_characters[g_party_slot_to_char[key]].dwGold) {
+        if (50000 <= g_characters[g_party_slot_to_char[key]].dwGold) {
           add_item_to_inventory(key,ITEMID_MASTER_KEY);
           g_characters[g_party_slot_to_char[key]].dwGold -= 50000;
           print_cast_list_entry(key);
@@ -2323,21 +2328,15 @@ LAB_00028af6:
     print_string(g_msg_magic_mouth);
     print_string("Speak the seven of the One God, in Sequence, and seek the lost stairs:\"");
     clear_current_cell_bits(0xfb);
-    key = 0;
-    while( true ) {
-      if (7 <= key) {
-        clear_requester();
-        print_line_delay("\"Well done, oh faithful one.\"");
-        store_maze_content(2,9,3);
-        return 1;
-      }
+    for (key = 0; key < 7; key++) {
       print_string("\n");
       scroll_delay(1);
       prompt_name_input();
-      if ((short)(strcmp(g_pInput_text,g_apszSpidergod_words[key])) != 0) break;
-      key++;
+      if ((short)(strcmp(g_pInput_text,g_apszSpidergod_words[key])) != 0) goto LAB_00028ff2;
     }
     clear_requester();
+    print_line_delay("\"Well done, oh faithful one.\"");
+    store_maze_content(2,9,3);
     return 1;
   case 0x2f:
                     /* code 47 -- a large black coffin; open it and a Vampire Lord rises */
@@ -2442,10 +2441,11 @@ LAB_00028af6:
       return 1;
     }
     g_current_actor = 1;
-    while( true ) {
-      if (7 <= g_current_actor) return 1;
-      if ((short)(find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE)) != 0) break;
+LAB_00029ab0:
+    if (7 <= g_current_actor) return 1;
+    if ((short)(find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE)) == 0) {
       g_current_actor++;
+      goto LAB_00029ab0;
     }
     clear_requester();
     pick_party_member(g_current_actor);
@@ -2502,18 +2502,13 @@ LAB_00028af6:
     print_string(g_msg_magic_mouth);
     print_line_delay("Death to those who would attack the mighty one!\"");
     g_monster_special = MATK_NONE;
-    row = 0;
-    while( true ) {
-      if (7 <= (short)row) {
-        clear_current_cell_bits(0xfb);
-        redraw_screen();
-        return 1;
-      }
+    for (row = 0; (short)row < 7; row++) {
       g_damage_total = 0xf;
-      if ((apply_status_effect(row)) == 0xff) break;
-      row++;
+      if ((apply_status_effect(row)) == 0xff) return 0xff;
     }
-    return 0xff;
+    clear_current_cell_bits(0xfb);
+    redraw_screen();
+    return 1;
   case 0x39:
     do {
                     /* code 57 -- possesses a random front-rank member -- MATK_POSSESS through

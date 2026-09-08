@@ -9110,6 +9110,32 @@ no_move:
      '    store_maze_wall(0x52,g_party_row,g_party_col);\n    break;\n'),
     ('      row = 0x58;\n      key = 6;\n      goto LAB_000287a8;\n',
      '      store_maze_wall(0x58,6,1);\n      break;\n'),
+
+    # the Baron's throne: the program falls into the grating-stone arm and
+    # branches away to the damage one.
+    ('      if (g_characters[g_party_slot_to_char[g_current_actor]].cls ==\n          CLASS_BARD) break;\n      g_damage_total = 0xf;\n      g_monster_special = MATK_NONE;\n      key = apply_status_effect(g_current_actor);\n      if (key == 0xff) {\n        return 0xff;\n      }\n      print_string("\\n\\nOuch! That hurt!");\n      scroll_delay(6);\n      redraw_status_area();\n    }\n    print_string("\\n\\nThe sound of grating stone is heard.");\n    scroll_delay(6);\n    store_maze_wall(0x52,g_party_row,g_party_col);\n    break;\n',
+     '      if (g_characters[g_party_slot_to_char[g_current_actor]].cls !=\n          CLASS_BARD) goto LAB_000287b6;\n      print_string("\\n\\nThe sound of grating stone is heard.");\n      scroll_delay(6);\n      store_maze_wall(0x52,g_party_row,g_party_col);\n      goto LAB_00028408;\nLAB_000287b6:\n      g_damage_total = 0xf;\n      g_monster_special = MATK_NONE;\n      key = apply_status_effect(g_current_actor);\n      if (key == 0xff) {\n        return 0xff;\n      }\n      print_string("\\n\\nOuch! That hurt!");\n      scroll_delay(6);\n      redraw_status_area();\n    }\n    break;\n'),
+
+    ('      g_party_row = 8;\n      g_party_col = 9;\n      clear_requester();\n      return 1;\n',
+     '      g_party_row = 8;\n      g_party_col = 9;\nLAB_00028ff2:\n      clear_requester();\n      return 1;\n'),
+    ('    key = 0;\n    while( true ) {\n      if (7 <= key) {\n        clear_requester();\n        print_line_delay("\\"Well done, oh faithful one.\\"");\n        store_maze_content(2,9,3);\n        return 1;\n      }\n      print_string("\\n");\n      scroll_delay(1);\n      prompt_name_input();\n      cmp = strcmp(g_pInput_text,g_apszSpidergod_words[key]);\n      if ((short)cmp != 0) break;\n      key++;\n    }\n    clear_requester();\n    return 1;\n',
+     '    for (key = 0; key < 7; key++) {\n      print_string("\\n");\n      scroll_delay(1);\n      prompt_name_input();\n      cmp = strcmp(g_pInput_text,g_apszSpidergod_words[key]);\n      if ((short)cmp != 0) goto LAB_00028ff2;\n    }\n    clear_requester();\n    print_line_delay("\\"Well done, oh faithful one.\\"");\n    store_maze_content(2,9,3);\n    return 1;\n'),
+
+    ('      cmp = strcmp(g_pInput_text,"VAMPIRE");\n      if ((short)cmp == 0) break;\n      clear_requester();\n      print_line_delay("\\"Wrong,\\" he says.");\n    }\n    clear_requester();\n    clear_current_cell_bits(0xfb);\n    print_line_delay("\\"Pass at your leisure,\\" the Master Sorcerer says.");\n    goto LAB_00028af6;\n',
+     '      cmp = strcmp(g_pInput_text,"VAMPIRE");\n      if ((short)cmp != 0) goto LAB_00028b02;\n      clear_requester();\n      clear_current_cell_bits(0xfb);\n      print_line_delay("\\"Pass at your leisure,\\" the Master Sorcerer says.");\n      goto LAB_00028af6;\nLAB_00028b02:\n      clear_requester();\n      print_line_delay("\\"Wrong,\\" he says.");\n    }\n'),
+    ('      cmp = strcmp(g_pInput_text,"SKULL");\n      if (((short)cmp == 0) || (cmp = strcmp(g_pInput_text,"SKULL TAVERN"), (short)cmp == 0))\n      break;\n      clear_requester();\n      print_line_delay("\\"Wrong,\\" the old man says.");\n    }\n    clear_requester();\n    clear_current_cell_bits(0xfb);\n    print_line_delay("\\"Pass, oh learned ones,\\" he says.");\n    goto LAB_00028af6;\n',
+     '      cmp = strcmp(g_pInput_text,"SKULL");\n      if (((short)cmp != 0) && (cmp = strcmp(g_pInput_text,"SKULL TAVERN"), (short)cmp != 0))\n      goto LAB_00028f72;\n      clear_requester();\n      clear_current_cell_bits(0xfb);\n      print_line_delay("\\"Pass, oh learned ones,\\" he says.");\n      goto LAB_00028af6;\nLAB_00028f72:\n      clear_requester();\n      print_line_delay("\\"Wrong,\\" the old man says.");\n    }\n'),
+    ('    cmp = strcmp(g_pInput_text,"CIRCLE");\n    if ((short)cmp != 0) {\n      clear_requester();\n      print_line_delay("\\"Wrong!\\"");\n      return 6;\n    }\n    clear_requester();\n',
+     '    cmp = strcmp(g_pInput_text,"CIRCLE");\n    if ((short)cmp != 0) goto LAB_00029446;\n    clear_requester();\n'),
+    ('        goto LAB_00028408;\n      }\n    }\n    break;\n  case 0x2d:\n',
+     '        goto LAB_00028408;\n      }\n    }\n    break;\nLAB_00029446:\n    clear_requester();\n    print_line_delay("\\"Wrong!\\"");\n    return 6;\n  case 0x2d:\n'),
+
+    ('    g_current_actor = 1;\n    while( true ) {\n      if (7 <= g_current_actor) return 1;\n      slot = find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE);\n      if ((short)slot != 0) break;\n      g_current_actor++;\n    }\n    clear_requester();\n',
+     '    g_current_actor = 1;\nLAB_00029ab0:\n    if (7 <= g_current_actor) return 1;\n    slot = find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE);\n    if ((short)slot == 0) {\n      g_current_actor++;\n      goto LAB_00029ab0;\n    }\n    clear_requester();\n'),
+    ('    g_monster_special = MATK_NONE;\n    row = 0;\n    while( true ) {\n      if (7 <= (short)row) {\n        clear_current_cell_bits(0xfb);\n        redraw_screen();\n        return 1;\n      }\n      g_damage_total = 0xf;\n      key = apply_status_effect(row);\n      if (key == 0xff) break;\n      row++;\n    }\n    return 0xff;\n',
+     '    g_monster_special = MATK_NONE;\n    for (row = 0; (short)row < 7; row++) {\n      g_damage_total = 0xf;\n      key = apply_status_effect(row);\n      if (key == 0xff) return 0xff;\n    }\n    clear_current_cell_bits(0xfb);\n    redraw_screen();\n    return 1;\n'),
+    ('    if (49999 < g_characters[g_party_slot_to_char[key]].dwGold) {\n',
+     '    if (50000 <= g_characters[g_party_slot_to_char[key]].dwGold) {\n'),
 ]
 
 
