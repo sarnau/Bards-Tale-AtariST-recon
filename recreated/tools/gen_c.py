@@ -9149,6 +9149,47 @@ no_move:
     ('    if ((short)slot == 0) {\n      g_current_actor++;\n      goto LAB_00029ab0;\n    }\n    clear_requester();\n    pick_party_member(g_current_actor);\n    print_line_delay(" found something.");\n    goto LAB_00028af6;\n',
      '    if ((short)slot == 0) goto LAB_00029afc;\n    clear_requester();\n    pick_party_member(g_current_actor);\n    print_line_delay(" found something.");\n    goto LAB_00028af6;\nLAB_00029afc:\n    g_current_actor++;\n    goto LAB_00029ab0;\n'),
 
+
+    # 0x28408 is the cell-clear inside case 0x11, the only copy in the
+    # program; the trailing one goes and every switch-level break names it.
+    # `return 0xff` then ends the function, preceded by the for back edge --
+    # which is what stops 4b splicing the block to the head of the cases.
+    ('    g_scripted_fight = 1;\n    key = combat_round();\n    if (key == 0xff) {\n      return 0xff;\n    }\n    break;\n',
+     '    g_scripted_fight = 1;\n    key = combat_round();\n    if (key != 0xff) goto LAB_00028408;\n    goto LAB_00029e6a;\n'),
+    ('LAB_000285e8:\n    if (g_combat_over != 0) {\n      return 6;\n    }\n    goto LAB_00028408;\n',
+     'LAB_000285e8:\n    if (g_combat_over == 0) goto LAB_00028408;\n    goto LAB_00028420;\n'),
+    ('    if (g_combat_over == 0) {\n      clear_current_cell_bits(0xfb);\n      return 1;\n    }\nLAB_0002841a:\n    clear_requester();\n    return 6;\n',
+     '    if (g_combat_over != 0) goto LAB_0002841a;\nLAB_00028408:\n    clear_current_cell_bits(0xfb);\n    return 1;\nLAB_0002841a:\n    clear_requester();\nLAB_00028420:\n    return 6;\n'),
+    ('    return 0xff;\n  }\nLAB_00028408:\n  clear_current_cell_bits(0xfb);\n  return 1;\n}',
+     'LAB_00029e6a:\n    return 0xff;\n  }\n}'),
+    ('              (\n              "...proclaimed himself a god in Skara Brae a hundred years ago. His image is locked in stone until made whole again...\\""\n              );\n    clear_requester();\n    break;\n',
+     '              (\n              "...proclaimed himself a god in Skara Brae a hundred years ago. His image is locked in stone until made whole again...\\""\n              );\n    clear_requester();\n    goto LAB_00028408;\n'),
+    ('        scroll_delay(4);\n        goto LAB_00028408;\n      }\n    }\n    break;\n',
+     '        scroll_delay(4);\n        goto LAB_00028408;\n      }\n    }\n    goto LAB_00028408;\n'),
+    ('      print_string("\\n\\nOuch! That hurt!");\n      scroll_delay(6);\n      redraw_status_area();\n    }\n    break;\n',
+     '      print_string("\\n\\nOuch! That hurt!");\n      scroll_delay(6);\n      redraw_status_area();\n    }\n    goto LAB_00028408;\n'),
+    ('      print_string("You found some robes.");\n      scroll_delay(4);\n      goto LAB_00028408;\n    }\n    break;\n',
+     '      print_string("You found some robes.");\n      scroll_delay(4);\n      goto LAB_00028408;\n    }\n    goto LAB_00028408;\n'),
+    ('          goto LAB_00028408;\n        }\n      }\n    }\n    break;\n',
+     '          goto LAB_00028408;\n        }\n      }\n    }\n    goto LAB_00028408;\n'),
+    ('        break;\n      }\n    }\n    print_line_delay("Kylearan vanishes.");\n    break;\n',
+     '        break;\n      }\n    }\n    print_line_delay("Kylearan vanishes.");\n    goto LAB_00028408;\n'),
+    ('        scroll_delay(4);\n        goto LAB_00028408;\n      }\n    }\n    break;\n',
+     '        scroll_delay(4);\n        goto LAB_00028408;\n      }\n    }\n    goto LAB_00028408;\n'),
+    ('          goto LAB_00028408;\n        }\n      }\n    }\n    break;\n',
+     '          goto LAB_00028408;\n        }\n      }\n    }\n    goto LAB_00028408;\n'),
+    ('  case 0x32:\n                    /* code 50 -- sets g_fWalls_swapped, which makes get_wall_type report solid\n                       walls as doors and doors as walls for the rest of the level */\n    g_fWalls_swapped = true;\n    break;\n',
+     '  case 0x32:\n                    /* code 50 -- sets g_fWalls_swapped, which makes get_wall_type report solid\n                       walls as doors and doors as walls for the rest of the level */\n    g_fWalls_swapped = true;\n    goto LAB_00028408;\n'),
+    ('    if ((short)cmp == 0) {\n      print_line_delay("\\n\\"Right...\\"");\n      clear_requester();\n      store_maze_wall(0x58,6,1);\n      break;\n',
+     '    if ((short)cmp == 0) {\n      print_line_delay("\\n\\"Right...\\"");\n      clear_requester();\n      store_maze_wall(0x58,6,1);\n      goto LAB_00028408;\n'),
+    ('      key = combat_round();\n      if (key == 0xff) {\n        return 0xff;\n      }\n      if (g_combat_over != 0) break;\n',
+     '      key = combat_round();\n      if (key == 0xff) {\n        return 0xff;\n      }\n      if (g_combat_over != 0) goto LAB_0002841a;\n'),
+    ('    if (g_song_active != false) {\n      print_and_wait_continue("Your music caused two sleeping dragons to continue slumbering.");\n      break;\n',
+     '    if (g_song_active != false) {\n      print_and_wait_continue("Your music caused two sleeping dragons to continue slumbering.");\n      goto LAB_00028408;\n'),
+    ('LAB_00029e6a:\n    return 0xff;\n  }\n}',
+     'LAB_00029e6a:\n    return 0xff;\n  }\n  return 0;\n}'),
+    ('  switch(a1) {\n  default:\n    return 0;\n  case 10:\n',
+     '  switch(a1) {\n  case 10:\n'),
 ]
 
 

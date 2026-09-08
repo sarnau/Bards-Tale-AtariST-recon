@@ -1653,8 +1653,6 @@ short a1;
   short row;
   
   switch(a1) {
-  default:
-    return 0;
   case 10:
                     /* code 10 -- the square is trapped -- straight into trap_triggered */
     return trap_triggered();
@@ -1695,12 +1693,13 @@ short a1;
     if ((combat_round()) == 0xff) {
       return 0xff;
     }
-    if (g_combat_over == 0) {
-      clear_current_cell_bits(0xfb);
-      return 1;
-    }
+    if (g_combat_over != 0) goto LAB_0002841a;
+LAB_00028408:
+    clear_current_cell_bits(0xfb);
+    return 1;
 LAB_0002841a:
     clear_requester();
+LAB_00028420:
     return 6;
   case 0x12:
                     /* code 18 -- a light beam mirrored down from the surface; the party cannot pass
@@ -1756,7 +1755,7 @@ LAB_00028504:
               "...proclaimed himself a god in Skara Brae a hundred years ago. His image is locked in stone until made whole again...\""
               );
     clear_requester();
-    break;
+    goto LAB_00028408;
   case 0x14:
                     /* code 20 -- the living chambers of Bashar Kavilor, who attacks */
     clear_requester();
@@ -1778,10 +1777,8 @@ LAB_000285da:
       return 0xff;
     }
 LAB_000285e8:
-    if (g_combat_over != 0) {
-      return 6;
-    }
-    goto LAB_00028408;
+    if (g_combat_over == 0) goto LAB_00028408;
+    goto LAB_00028420;
   case 0x15:
                     /* code 21 -- the High Priest's treasure chamber, guarded by his pet dragon */
     clear_requester();
@@ -1820,7 +1817,7 @@ LAB_000285e8:
         goto LAB_00028408;
       }
     }
-    break;
+    goto LAB_00028408;
   case 0x18:
     while( true ) {
                     /* code 24 -- the Baron's throne: whoever sits on it hears grating stone, or
@@ -1851,7 +1848,7 @@ LAB_000287b6:
       scroll_delay(6);
       redraw_status();
     }
-    break;
+    goto LAB_00028408;
   case 0x19:
                     /* code 25 -- the Captain of the Guard, who attacks */
     clear_requester();
@@ -1895,7 +1892,7 @@ LAB_000287b6:
       scroll_delay(4);
       goto LAB_00028408;
     }
-    break;
+    goto LAB_00028408;
   case 0x1b:
                     /* code 27 -- gives the Crystal sword to whoever has room */
     clear_requester();
@@ -1995,7 +1992,7 @@ LAB_00028af6:
         }
       }
     }
-    break;
+    goto LAB_00028408;
   case 0x1f:
                     /* code 31 -- a gate rather than an event: it walks the party looking for item
                        0x10, the robes, and sets robed_men_encounter on anyone who is not carrying
@@ -2123,7 +2120,7 @@ LAB_00028ff2:
       print_line_delay("\n\"Right...\"");
       clear_requester();
       store_maze_wall(0x58,6,1);
-      break;
+      goto LAB_00028408;
     }
     print_line_delay("\n\"Wrong...\"");
     goto LAB_00028504;
@@ -2167,7 +2164,7 @@ LAB_00028ff2:
       if ((combat_round()) == 0xff) {
         return 0xff;
       }
-      if (g_combat_over != 0) break;
+      if (g_combat_over != 0) goto LAB_0002841a;
       for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
         if ((find_equipped_item_of_power(g_current_actor,9)) != 0) goto LAB_00028408;
       }
@@ -2209,7 +2206,7 @@ LAB_00028ff2:
       }
     }
     print_line_delay("Kylearan vanishes.");
-    break;
+    goto LAB_00028408;
   case 0x2b:
                     /* code 43 -- magic mouth -- "Perseverence in all things." */
     clear_requester();
@@ -2244,7 +2241,7 @@ LAB_00028ff2:
         goto LAB_00028408;
       }
     }
-    break;
+    goto LAB_00028408;
 LAB_00029446:
     clear_requester();
     print_line_delay("\"Wrong!\"");
@@ -2363,7 +2360,7 @@ LAB_00029446:
     clear_requester();
     if (g_song_active != false) {
       print_and_wait_continue("Your music caused two sleeping dragons to continue slumbering.");
-      break;
+      goto LAB_00028408;
     }
     print_string("Two sleeping dragons awaken at your passage. \"Hmm, humans for dinner again,");
     print_and_wait_continue(" Gor,\" says the small one. \"Why don\'t we get any pork up here?\"");
@@ -2391,12 +2388,12 @@ LAB_00029446:
         }
       }
     }
-    break;
+    goto LAB_00028408;
   case 0x32:
                     /* code 50 -- sets g_fWalls_swapped, which makes get_wall_type report solid
                        walls as doors and doors as walls for the rest of the level */
     g_fWalls_swapped = true;
-    break;
+    goto LAB_00028408;
   case 0x33:
                     /* code 51 -- the three etched shapes: it wants the silver square, triangle and
                        circle, items 0x7A, 0x7B and 0x7C */
@@ -2521,10 +2518,8 @@ LAB_00029afc:
     }
     redraw_status();
     g_scripted_fight = 1;
-    if ((combat_round()) == 0xff) {
-      return 0xff;
-    }
-    break;
+    if ((combat_round()) != 0xff) goto LAB_00028408;
+    goto LAB_00029e6a;
   case 0x3a:
                     /* code 58 -- Mangar the Dark himself: "Die, mortals!", and three groups of his
                        close friends */
@@ -2573,11 +2568,10 @@ LAB_00029afc:
       add_experience(g_current_actor,(long)300000);
       add_gold(g_current_actor,(long)300000);
     }
+LAB_00029e6a:
     return 0xff;
   }
-LAB_00028408:
-  clear_current_cell_bits(0xfb);
-  return 1;
+  return 0;
 }
 
 
