@@ -1784,7 +1784,7 @@ LAB_000285e8:
     if (g_combat_over != 0) {
       return 6;
     }
-    break;
+    goto LAB_00028408;
   case 0x15:
                     /* code 21 -- the High Priest's treasure chamber, guarded by his pet dragon */
     clear_requester();
@@ -2292,13 +2292,12 @@ LAB_00029446:
               "An old man is here, and says to you:\n\"I am the Keymaster. I have something to sell you for the low price of 50000 gold pieces."
               );
     do {
-      do {
-        clear_requester();
-        print_string("Will you:\n\nBuy item\nFight him");
-        row = g_text_row;
-        g_text_row = 10;
-        print_string(g_prompt_exit);
-        while( true ) {
+      clear_requester();
+      print_string("Will you:\n\nBuy item\nFight him");
+      row = g_text_row;
+      g_text_row = 10;
+      print_string(g_prompt_exit);
+      while( true ) {
           set_valid_choices(0xb,0xb);
           set_valid_choices(row - 1,row);
           clear_current_cell_bits(0xfb);
@@ -2310,7 +2309,25 @@ LAB_00029446:
           if (key == INPUT_MENU_12) {
             return 1;
           }
-          if ((key == 0x42) || ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) == key)) break;
+          if ((key == 0x42) || ((BT_INPUT)(row + INPUT_ENCOUNTER_ALT) == key)) {
+            clear_requester();
+            print_string("Who will pay?");
+            if ((key = prompt_cancel()) == 0) break;
+            clear_requester();
+            if (g_characters[g_party_slot_to_char[key]].pItems[7] != 0) {
+              print_line_delay("\nYour pockets are full.");
+              break;
+            }
+            if (50000 <= g_characters[g_party_slot_to_char[key]].dwGold) {
+              add_item_to_inventory(key,ITEMID_MASTER_KEY);
+              g_characters[g_party_slot_to_char[key]].dwGold -= 50000;
+              print_cast_list_entry(key);
+              print_line_delay(" got a key.");
+              goto LAB_00028af6;
+            }
+            print_line_delay("Not enough gold.");
+            break;
+          }
           if ((key == 0x46) || ((BT_INPUT)(row + INPUT_MENU_1) == key)) {
             clear_requester();
             print_and_wait_continue
@@ -2330,23 +2347,6 @@ LAB_00029446:
             }
             return 6;
           }
-        }
-        clear_requester();
-        print_string("Who will pay?");
-      } while ((key = prompt_cancel()) == 0);
-      clear_requester();
-      if (g_characters[g_party_slot_to_char[key]].pItems[7] == 0) {
-        if (50000 <= g_characters[g_party_slot_to_char[key]].dwGold) {
-          add_item_to_inventory(key,ITEMID_MASTER_KEY);
-          g_characters[g_party_slot_to_char[key]].dwGold -= 50000;
-          print_cast_list_entry(key);
-          print_line_delay(" got a key.");
-          goto LAB_00028af6;
-        }
-        print_line_delay("Not enough gold.");
-      }
-      else {
-        print_line_delay("\nYour pockets are full.");
       }
     } while( true );
   case 0x2e:
@@ -2481,14 +2481,14 @@ LAB_00029446:
 LAB_00029ab0:
     if (7 <= g_current_actor) return 1;
     slot = find_item_slot(g_current_actor,ITEMID_SPECTRE_SNARE);
-    if ((short)slot == 0) {
-      g_current_actor++;
-      goto LAB_00029ab0;
-    }
+    if ((short)slot == 0) goto LAB_00029afc;
     clear_requester();
     pick_party_member(g_current_actor);
     print_line_delay(" found something.");
     goto LAB_00028af6;
+LAB_00029afc:
+    g_current_actor++;
+    goto LAB_00029ab0;
   case 0x36:
                     /* code 54 -- a pool of boiling liquid: dive in, or not */
     clear_requester();
