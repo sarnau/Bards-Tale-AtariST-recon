@@ -37,8 +37,11 @@ LINK_NAMES = {
     # One: MWC appends '_' to every C identifier and its ld keeps only the
     # first 16 characters, so a name has to be unique within fifteen.  These
     # were not -- g_monster_group_count and g_monster_group_type were both
-    # g_monster_group_ -- and ctrl_cnts additionally collided with a real
-    # symbol in LIBAES's crystal.o.
+    # g_monster_group_.  ctrl_cnts USED to be here too, on the grounds that it
+    # "collided with a real symbol in LIBAES's crystal.o" -- but that collision
+    # is the design: header.o declares ctrl_cnts_ undefined and crystal.o
+    # defines it, and the table is the archive's, not ours.  See
+    # FROM_ARCHIVE_GLOBALS.
     #
     # Two: the VDI arrays.  LIBVDI's modules reach for contrl/intin/intout/
     # ptsin/ptsout by those names, and the program's own arrays are the ones
@@ -66,7 +69,6 @@ LINK_NAMES = {
     "chain_prev_handler_b":     "chain_prev_hnd_b",
     "g_ahead_wall_src_dx":      "g_ahead_wall_dx",
     "clear_requester_body":     "clear_req_body",
-    "ctrl_cnts":                "g_ctrl_cnts",
     "g_side_wall_src_dx":       "g_side_wall_dx",
     "g_dungeon_palette":        "g_dungeon_pal",
     "g_dungeon_palette_ptr":    "g_dungeon_palptr",

@@ -1548,7 +1548,7 @@ char * input_string(void)
   at = 0;
   do {
     if ((g_input_buffer.pName[at] = wait_for_input()) == INPUT_RETURN) goto done;
-    if (((((((char *)&ctrl_cnts[0x74].bN_intin)[(short)(g_input_buffer.pName[at] + 1)] & 0xb) != 0) ||
+    if (((((_ctype[(short)(g_input_buffer.pName[at] + 1)] & 0xb) != 0) ||
          (g_input_buffer.pName[at] == ' ')) || (g_input_buffer.pName[at] == '.')) ||
        (g_input_buffer.pName[at] == ',')) {
       if ((14 <= at) || (0x12 <= (ushort)(g_text_col * 6 + (g_text_x + 4)) / 6))

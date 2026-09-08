@@ -413,6 +413,13 @@ def main():
                 strs[a] = bs[:bs.index(0) + 1][:-1] if 0 in bs else bs
     cdefs, handled, inlined = cdata.build(em.byte, em.long, names, ends, relocs, decls,
                                  funcs, dead_head, data[1], strs, types, cspans)
+    # An INITIALISED global can be the archives' too -- LIBC's _ctype is theirs,
+    # bytes and all -- so the same rule the bss loop applies below applies here:
+    # declare it, never define it, or the archive's copy is pulled in as well.
+    archived = {names[a] for a in gen_c.FROM_ARCHIVE_GLOBALS if a in names}
+    cdefs = [d for d in cdefs
+             if not any(re.match(r"^[\w \*]*\b%s\s*[\[=;]" % re.escape(n), d)
+                        for n in archived)]
     # A run of names whose only readers were tables is dead now that those
     # tables carry the text inline: emitting it would put every race name in
     # the program twice.  Nothing names it, so nothing needs it.

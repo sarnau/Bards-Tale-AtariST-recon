@@ -1969,6 +1969,7 @@ extern const short g_tune_instr1[6];
 extern const short g_tune_instr2[6];
 extern volatile BOOL16 g_snd_driver_on;
 extern AES_CTRL_CNT ctrl_cnts[120];
+extern const char _ctype[130];
 extern long g_bss_size;
 extern BT_DIRENT g_input_buffer;
 extern long g_last_poison_tick;
