@@ -56,6 +56,9 @@ RENAME = {0x3a320: ("g_monster_group_type", "g_monster_group_id"),
           # for monsters, where cmpi.w #1 turns it into "a " or "some ".
           0x2cd5c: ("g_attack_msg", "g_targets_left"),
           0x2cdfc: ("g_fItems_loaded", "g_fGarth_stock_read"),
+          # Not the game's: LIBC's own _stksize, the four bytes CRTSG.O reads
+          # to size the stack.  See FROM_ARCHIVE_GLOBALS.
+          0x33a1c: ("g_bss_size", "_stksize"),
           # Ghidra put one 128-byte blob at 0x2E120 -- g_gate_facing -- across
           # five separate tables, so everything after the first ten bytes is
           # reached as g_gate_facing plus a constant.  These are the three the
@@ -113,6 +116,13 @@ FROM_ARCHIVE_GLOBALS = {
     # rounds our three-byte struct up.
     0x3383e,     # ctrl_cnts   -> crystal.o's    348
     0x3399a,     # _ctype      -> LIBC's         130
+    # LIBC's _stksize, which the database calls g_bss_size.  CRTSG.O -- which
+    # IS the program's start.s, byte for byte -- reads it to size the stack and
+    # then writes the heap top back over it, and the four bytes sit at the very
+    # end of the data segment, after _ctype and so inside the archive region.
+    # Defining it here as well left the image with two of them: LIBC's, which
+    # the startup reads, and ours, which nothing did.
+    0x33a1c,     # g_bss_size  -> LIBC's _stksize  4
 }
 
 # Renames that have to reach the code as well as the declaration.  RENAME above
@@ -367,27 +377,20 @@ EXTRA_GLOBALS = [
     # per BT_CLASS.  Ghidra has it as BYTE_ARRAY_0002e12a, and with no name the
     # C reached it by running off the end of its neighbour.
     (0x2E12A, "g_class_hp_die", "byte[10]", 10, "const"),
-    # The seven cast-list lines the panel draws, and the one character
-    # print_char pushes through.  Ghidra has them as strings named after
-    # whatever was left in them -- s_Michael_Quarles_LO_9876_1234_123_0002ce59
-    # -- but they are buffers the game writes, not text: 37 bytes a row, seven
-    # rows, ending exactly where the cursor's own buffer starts.  Without names
-    # the TEXT_ELEMENT that points at them cannot be written in C at all.
-    # The picture caption's own buffer, nineteen bytes ending exactly where
-    # g_panel_text starts.  Ghidra sees eighteen spaces and a NUL and calls it
-    # a string, so C got a literal -- and draw_picture_by_name writes the
-    # caption into it on every picture, seventeen bytes at a time.
-    (0x2CDFE, "g_title_text", "char[19]", 19, ""),
-    # The status panel's text buffers.  Ghidra sees eight strings and the
-    # digits left in them from whenever the disk was imaged; they are the
-    # message line and one five-byte slot per party row, each element of
-    # g_text_elements writing into its own.  Declared as one block the
-    # elements would point into it by offset, which says the wrong thing --
-    # and as eight literals two of them read "  96", which the compiler
-    # folds onto one address so two rows share a buffer.
-    (0x2CE11, "g_msg_text", "char[37]", 37, ""),
-    (0x2CE36, "g_hp_text", "char[7][5]", 35, ""),
-    (0x2CE59, "g_cast_row_text", "char[7][37]", 259, ""),
+    # ONE OBJECT, not four.  These are the buffers the panel draws through --
+    # the picture caption at +0 (draw_picture_by_name writes seventeen bytes
+    # into it on every picture), the message line at +19, seven five-byte HP
+    # slots from +56 and seven 37-byte cast-list rows from +91, ending exactly
+    # where the cursor's own buffer starts.  Ghidra sees strings, named after
+    # whatever was left in them when the disk was imaged
+    # (s_Michael_Quarles_LO_9876_1234_123_0002ce59), and this had them as four
+    # named arrays for a while -- but MWC puts every global on an even address
+    # and the program has the message line at 0002CE11, odd and hard against
+    # the nineteen bytes in front of it.  Four objects cannot do that; one
+    # can.  Nothing outside globals.c names any of it: the three TEXT_ELEMENT
+    # tables carry the only pointers, and they now say the offset, which is
+    # what the program says.
+    (0x2CDFE, "g_panel_text", "char[350]", 350, ""),
     # 21 spaces and a NUL, not two spaces: this is the buffer
     # g_cursor_element draws through, and at two bytes it blanks one column
     # where the program blanks twenty-one.

@@ -76,9 +76,9 @@ short g_palette_saved[32] = {
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
 };
-TEXT_ELEMENT g_title_element = { 0xf, 0, 0x100, 0x12, 0x6a, 1, g_title_text, NULL };
-TEXT_ELEMENT g_text_elements[8] = { { 0, 2, 0x100, 0xf, 0x85, 0, g_msg_text, NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, g_hp_text[0], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, g_hp_text[1], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, g_hp_text[2], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, g_hp_text[3], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, g_hp_text[4], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, g_hp_text[5], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, g_hp_text[6], NULL } };
-TEXT_ELEMENT g_cast_rows[7] = { { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text[0], &g_text_elements[1] }, { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text[1], &g_text_elements[2] }, { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text[2], &g_text_elements[3] }, { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text[3], &g_text_elements[4] }, { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text[4], &g_text_elements[5] }, { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text[5], &g_text_elements[6] }, { 0, 2, 0x100, 0xf, 0x85, 0, g_cast_row_text[6], &g_text_elements[7] } };
+TEXT_ELEMENT g_title_element = { 0xf, 0, 0x100, 0x12, 0x6a, 1, g_panel_text, NULL };
+TEXT_ELEMENT g_text_elements[8] = { { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[19], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[56], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[61], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[66], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[71], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[76], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[81], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[86], NULL } };
+TEXT_ELEMENT g_cast_rows[7] = { { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[91], &g_text_elements[1] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[128], &g_text_elements[2] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[165], &g_text_elements[3] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[202], &g_text_elements[4] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[239], &g_text_elements[5] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[276], &g_text_elements[6] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[313], &g_text_elements[7] } };
 TEXT_ELEMENT g_cursor_element = { 0, 0xf, 0x100, 0xb0, 0x11, 1, g_cursor_char, NULL };
 HOTSPOT g_hotspot_recs[24] = { { 15, 133, 304, 140, 0, 83 }, { 15, 141, 304, 148, 0, 49 }, { 15, 149, 304, 156, 0, 50 }, { 15, 157, 304, 164, 0, 51 }, { 15, 165, 304, 172, 0, 52 }, { 15, 173, 304, 180, 0, 53 }, { 15, 181, 304, 188, 0, 54 }, { 17, 15, 115, 40, 0, 4168 }, { 17, 70, 115, 100, 0, 4176 }, { 67, 41, 115, 69, 0, 4173 }, { 17, 41, 66, 69, 0, 4171 }, { 173, 17, 292, 24, 0, 270 }, { 173, 25, 292, 32, 0, 271 }, { 173, 33, 292, 40, 0, 272 }, { 173, 41, 292, 48, 0, 273 }, { 173, 49, 292, 56, 0, 274 }, { 173, 57, 292, 64, 0, 275 }, { 173, 65, 292, 72, 0, 276 }, { 173, 73, 292, 80, 0, 277 }, { 173, 81, 292, 88, 0, 278 }, { 173, 89, 292, 96, 0, 279 }, { 173, 97, 292, 104, 0, 280 }, { 173, 105, 292, 112, 0, 281 }, { 293, 15, 304, 113, 0, 282 } };
 HOTSPOT *g_hotspots[25] = {
@@ -200,26 +200,7 @@ byte g_reserved_2cdf8[2] = {
 };
 BT_TUNE g_song_tune_copy = 0;
 BOOL8 g_fGarth_stock_read = 0;
-char g_title_text[19] = "                  ";
-char g_msg_text[37] = "                                    ";
-char g_hp_text[7][5] = {
-    "9876",
-    " 101",
-    "  96",
-    "  83",
-    "  96",
-    "  64",
-    "  62",
-};
-char g_cast_row_text[7][37] = {
-    "Michael Quarles LO 9876 1234 1234 Pa",
-    "S0              LO 9999           Ma",
-    "S1              -9   96           Ba",
-    "S2              -3   83           Ro",
-    "S3              -1   96           Wi",
-    "S4               2   64           So",
-    "S5               0   62           Ma",
-};
+char g_panel_text[350] = "                  \000                                    \0009876\000 101\000  96\000  83\000  96\000  64\000  62\000Michael Quarles LO 9876 1234 1234 Pa\000S0              LO 9999           Ma\000S1              -9   96           Ba\000S2              -3   83           Ro\000S3              -1   96           Wi\000S4               2   64           So\000S5               0   62           Ma";
 char g_cursor_char[22] = "                     ";
 char *g_item_name_ptrs[128] = {
     NULL, "Torch", "Lamp", "Broadsword",
@@ -1548,7 +1529,6 @@ const short g_tune_instr2[6] = {
     3, 2, 3, 3, 3, 3,
 };
 volatile BOOL16 g_snd_driver_on = 0;
-long g_bss_size = 0x800;
 
 /* Uninitialised: the loader zeroes these. */
 
