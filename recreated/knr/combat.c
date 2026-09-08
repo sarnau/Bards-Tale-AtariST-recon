@@ -12,6 +12,9 @@ short g_unread_word = 0;
 /* ---- data  0002C176 ---- */
 BOOL8 g_bPhase_door = 0;
 
+/* ---- data  0002C178 ---- */
+char g_doppleganger[16] = "DOPPLEGANGER   ";
+
 /* ---- data  0002C188 ---- */
 char g_apport_offset[8] = {
     0, 4, 0, 3, 3, 1, 5, 0
@@ -3007,7 +3010,7 @@ short spell_disbelieve()
             wIsDoppleganger != 0)) {
           pDst = g_cast_rows[g_party_slot_to_char[(short)slot]]
                     .pText;
-          pSrc = "DOPPLEGANGER   ";
+          pSrc = g_doppleganger;
           for (n = 0; n < 0xf; n++) {
             *pDst++ = *pSrc++;
           }

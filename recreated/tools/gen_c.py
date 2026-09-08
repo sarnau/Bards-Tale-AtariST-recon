@@ -435,6 +435,11 @@ EXTRA_GLOBALS = [
     # gen_data.py works out which module a global belongs to from the literals
     # around it.
     (0x2CDA6, "g_prompt_done", "char[17]", 17, ""),
+    # The row spell_disbelieve writes over an impostor's name, fifteen
+    # characters of it.  Even-aligned at 0002C178 and ending exactly where the
+    # next global starts, so it is an object of combat.c's and not a literal
+    # in its pool -- and as a literal it split that module's data in two.
+    (0x2C178, "g_doppleganger", "char[16]", 16, ""),
     # Two rows of six command letters, which speed_slider_dialog picks from
     # with the row the click landed on and the column its x falls in.  Ghidra
     # wrote the table as a literal with the shape cast onto it --
@@ -1247,7 +1252,7 @@ def put_strings_back(text, data):
 # c_string(), the same call put_strings_back() uses, so the literal written
 # here and the literal matched there cannot drift apart.
 STRING_GLOBALS = [(0x2CD94, "g_prompt_exit"), (0x2CDA6, "g_prompt_done"),
-                  (0x2F4D4, "g_click_keys"),
+                  (0x2C178, "g_doppleganger"), (0x2F4D4, "g_click_keys"),
                   (0x2CDB8, "g_prompt_continue"),
                   (0x2CDC8, "g_prompt_cancel"), (0x2CDD8, "g_prompt_no_gold"),
                   (0x2DCC2, "g_level_suffix"), (0x30FDE, "g_msg_max_level"),

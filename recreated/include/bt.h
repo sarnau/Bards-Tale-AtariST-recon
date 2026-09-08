@@ -1683,6 +1683,7 @@ extern char *g_apPanel_turns[5];
 extern const char g_race_name_strings[47];
 extern short g_unread_word;
 extern BOOL8 g_bPhase_door;
+extern char g_doppleganger[16];
 extern char g_apport_offset[8];
 extern char g_empty_string[8];
 extern const void *g_spell_handlers[82];
