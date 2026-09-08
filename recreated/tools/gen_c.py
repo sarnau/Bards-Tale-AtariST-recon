@@ -428,6 +428,47 @@ EXTRA_GLOBALS = [
     (0x2CDC8, "g_prompt_cancel", "char[15]", 15, ""),
     (0x2CDD8, "g_prompt_no_gold", "char[22]", 22, ""),
     (0x2DCC2, "g_level_suffix", "char[12]", 12, ""),
+
+    # The three NPCs summon_npc can put in slot 0.  g_summon_npc_ptrs is
+    # BT_SUMMON_NPC *[3] and points at them, but the database named neither
+    # the records nor their type, so the pointers landed on sixteen spaces of
+    # name, Ghidra read that as text and the table came out three string
+    # literals -- 51 bytes where the program has 78.  Everything past the name
+    # went with it: pNpc->fHostile, the four pItems, the attributes and the
+    # hit-point roll were all being read from whatever followed the literal.
+    (0x2DD2C, "g_summon_npcs", "BT_SUMMON_NPC[3]", 78, "const"),
+
+    # Between g_race_attack_spell's 512 bytes and g_race_attack_msg: nine
+    # words that climb 0, 0x30, 0xB0, 0x1A0, 0x2B4, 0x3E0, 0x548, 0x6F8, 0x8E4
+    # and then nine sets of four longs, x1/y1/x2/y2 nested about the middle of
+    # the screen and ending on the whole view window -- the dungeon's nine
+    # depth steps, the same shape g_city_thru_dst has in shorts.  Nothing
+    # reads either: no relocation in the program points anywhere into the
+    # range, and both neighbours are indexed by an eight-bit id that stops
+    # before it.  They are in the image, so they are here.
+    (0x2D94A, "g_unread_offsets", "short[9]", 18, "const"),
+    (0x2D95C, "g_unread_rects", "long[9][4]", 144, "const"),
+
+    # Objects in the data segment that no label covers, no relocation points
+    # at and nothing reads -- but that are in the image, and were dropped
+    # from ours.  They cannot be alignment: MWC puts every global on an even
+    # address, so a one-byte object costs two, and two bytes between two named
+    # globals is one whole object of somebody's.  Three of them are not even
+    # zero.  Sized to the gap, as the database sizes its neighbours.
+    #
+    # 2CD26 and 2CD2A sit in the run of two-byte spell amounts -- freeze,
+    # selfprot, partydef -- and look like two more of them.
+    (0x2CD22, "g_reserved_2cd22", "byte[2]", 2, ""),
+    (0x2CD32, "g_reserved_2cd32", "byte[2]", 2, ""),
+    (0x2CD52, "g_reserved_2cd52", "byte[2]", 2, ""),
+    (0x2CD58, "g_reserved_2cd58", "byte[2]", 2, ""),
+    (0x2CD62, "g_reserved_2cd62", "byte[4]", 4, ""),
+    (0x2CD78, "g_reserved_2cd78", "byte[2]", 2, ""),
+    (0x2CDF8, "g_reserved_2cdf8", "byte[2]", 2, ""),
+    (0x2DD26, "g_reserved_2dd26", "byte[2]", 2, ""),
+    (0x2DD2A, "g_reserved_2dd2a", "byte[2]", 2, ""),
+    (0x2F098, "g_reserved_2f098", "byte[2]", 2, ""),
+    (0x30078, "g_reserved_30078", "byte[2]", 2, ""),
     (0x30FDE, "g_msg_max_level", "char[46]", 46, ""),
     (0x31FC2, "g_msg_magic_mouth", "char[56]", 56, ""),
 
@@ -1621,6 +1662,49 @@ GLOBAL_TYPE = {
     # g_class_row[cls * 13 + level + 10], so the highest a level-12 Wizard
     # reaches is 139.  The export says sixteen bytes.
     "g_class_row": ("byte g_class_row[16]", "byte g_class_row[140]", None),
+    # NOT A STRUCT ARRAY.  roll_attribute reads it as
+    # ((char (*)[5])g_race_attr_min)[race][attrib], so the stride is five --
+    # and the thirty-five bytes end exactly where the guild's text begins.
+    # A five-byte struct cannot produce that: MWC rounds every struct up to an
+    # even size, so BT_RACE_ATTR[7] is 42 bytes here and the program's is 35,
+    # and every race but the first would read its minimums from the wrong
+    # offset.  Seven rows of five bytes is what the original declared.
+    "g_race_attr_min": ("BT_RACE_ATTR g_race_attr_min[7]",
+                        "byte g_race_attr_min[7][5]", None),
+    # Five more the export cut short, all of them found the same way: the
+    # bytes between the end of the declared size and the next symbol are in
+    # the program, no relocation points into them, and nothing else can own
+    # them.  Each was checked against what reads it.
+    #
+    # guarded_gate walks g_gate_id two bytes at a time while gate < 0x15 and
+    # halves the answer, so it hands back a gate number of 0 to 10 -- ten
+    # gates, the same ten g_gate_id has as (row, column) pairs -- and
+    # guardian_statue indexes g_statue_monster with it.  Eight is two short.
+    "g_statue_monster": ("byte g_statue_monster[8]",
+                         "byte g_statue_monster[10]", None),
+    # Thirty summon ids and then the item-to-spell table combat_round reaches
+    # as g_summon_monster_id[item][0x1e]; both live inside these seventy
+    # bytes, and the export stops at sixty-four, in the middle of the second.
+    "g_summon_monster_id": ("const byte g_summon_monster_id[64]",
+                            "const byte g_summon_monster_id[70]", None),
+    # lookup_spell_by_code walks from the front and stops at the first zero,
+    # which is at +348, so the export's 349 is right about the codes -- but
+    # eleven more bytes follow before g_class_row, and they are the table's
+    # own trailing bytes as far as anything here can tell.
+    "g_spell_code_table": ("const byte g_spell_code_table[349]",
+                           "const byte g_spell_code_table[360]", None),
+    # Thirty-two shorts, of which fade_to_palette fills and reads the first
+    # sixteen; the other sixteen are zero and nothing touches them.  At
+    # sixteen the zeros were simply dropped from the data segment.
+    "g_palette_saved": ("short g_palette_saved[16]",
+                        "short g_palette_saved[32]", None),
+    # A NUL-TERMINATED STRING THAT DID NOT FIT.  The message is 76 characters
+    # and the export says sixty-four, so globals.c emitted it cut off after
+    # "gigantic" with no terminator at all, and city_gate's
+    # print_and_wait_continue(g_msg_building_shut) ran off the end of it into
+    # whatever followed.
+    "g_msg_building_shut": ("char g_msg_building_shut[64]",
+                            "char g_msg_building_shut[77]", None),
     # Two sets of eleven, not fifteen bytes: spell_damage_undead_demon starts
     # at 0 for the undead spells and at 0xB for the demon ones, then walks
     # eleven entries, so the highest index is 21.  The second set is four
