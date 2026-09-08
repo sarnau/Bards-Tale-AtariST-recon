@@ -52,6 +52,24 @@ SKIP = {"libarchive.s", "start.s", "archbss.s"}
 CANNOT_ASSEMBLE = (r"^\tmovep", r"^\tmove\.[wl]\t#\S+,%(?:sr|ccr)\b")
 
 
+def plain_immediate(code):
+    """A gen_c.immediate_form() macro call, back as the instruction it stands for.
+
+    src/*.s spells ten sites through macros because GNU as ALWAYS folds an
+    immediate source into ORI/CMPI/ADDI and the program has the OR/CMP/ADD
+    forms.  This assembler does not fold: `cmp.w $0x2,d2` gives B47C, which is
+    what the program has, so the macros are a GNU as crutch like the .set above
+    and they come out here.  Checked, not assumed -- AS.PRG's isr.o and digi.o
+    are the program's bytes at all ten, and verify_mwc.py compares the whole
+    object end to end.
+    """
+    m = re.match(r"^(\w+)_([bwl])_imm (\d),(\S+)$", code)
+    if not m:
+        return None
+    op, size, dn, imm = m.groups()
+    return "%s.%s\t#%s,%%d%s" % (op, size, imm, dn)
+
+
 def mask(regs, predecrement):
     """A movem register list as the number the assembler wants.
 
@@ -141,12 +159,18 @@ def convert(path, names, literal):
           (re.search(r"\|\s+([0-9A-F]{8})\s", l) for l in path.read_text().splitlines())
           if m]
     ends = dict(zip(at, at[1:]))
-    consts, out = {}, []
+    consts, out, in_macro = {}, [], [False]
     for line in path.read_text().splitlines():
         m = re.match(r"^\t\.set\t(\S+),(\S+)$", line.partition("|")[0].rstrip())
         if m:
             consts[instruction(m.group(1), names, literal)] = m.group(2)
     for line in path.read_text().splitlines():
+        # gen_c.immediate_form()'s macro block, comments and all: a GNU as
+        # crutch this assembler does not need -- see plain_immediate().
+        if in_macro[0] or line in gen_c.IMM_MACROS or line.startswith("\t.macro"):
+            in_macro[0] = not line.startswith("\t.endm") and (
+                in_macro[0] or line.startswith("\t.macro"))
+            continue
         code, sep, note = line.partition("|")
         code = code.rstrip()
         if not code:
@@ -163,6 +187,9 @@ def convert(path, names, literal):
             out.append("%s:" % instruction(m.group(1), names, literal))
             continue
         if code.startswith("\t"):
+            back = plain_immediate(code.strip())
+            if back:
+                code = "\t" + back
             # This assembler cannot encode movep.  Every a0@(d) spelling gives
             # the right opcode word and then drops the displacement with an
             # error, and 0(a0) gives the wrong opcode outright -- so the
@@ -186,6 +213,15 @@ def convert(path, names, literal):
     text = "\n".join(out).rstrip() + "\n"
     for name, value in consts.items():
         text = re.sub(r"\$%s\b" % re.escape(name), "$" + value, text)
+    # Nothing GNU as invents may reach this file.  These two modules assemble
+    # to the program's bytes end to end (verify_mwc.py), and the way that gets
+    # broken is a new crutch in src/*.s coming through untranslated -- which is
+    # exactly what the immediate-form macros did until they were caught by a
+    # hand-read diff rather than by anything here.
+    left = [l for l in text.splitlines()
+            if re.match(r"\s*\.(macro|endm|set|skip)\b", l) or "_imm " in l]
+    assert not left, "%s: GNU as directives reached the MWC output:\n%s" % (
+        path.name, "\n".join(left))
     return text
 
 
