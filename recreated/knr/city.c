@@ -396,16 +396,26 @@ short col;
                        for them shipped in the retail binary. */
     print_string("\n\nI don\'t know. code == ");
                     /* THE ONE INSTRUCTION THIS TREE STILL MISSES.  The program has
-                       clr.l d0 / move.b -2(a6),d0 / asr.l #3,d0 and this gives lsr.l,
-                       because MWC converts a byte to 32 bits two different ways:
-                       byte->unsigned long, which an arithmetic operand of type long
-                       forces, is the one-instruction clr.l+move.b and is UNSIGNED, so
-                       the shift is lsr; byte->long by cast goes through a word and
-                       costs swap/clr/swap -- asr, but three instructions too many.
-                       Only the assignment conversion to a long lvalue is both one-step
-                       and asr -- and it always emits the store, and this
-                       frame (-4: cell at -2, panel at -4) has no long in it.  Thirty
-                       spellings probed; none reaches clr.l+move.b+asr.l. */
+                       clr.l d0 / move.b -2(a6),d0 / asr.l #3,d0; this gives lsr.l.
+                       MWC has exactly ONE direct byte->32-bit conversion, the
+                       two-instruction clr.l+move.b, and it carries a sign FLAVOUR set
+                       by the context that asked for it:
+                         arithmetic  (cell + 0L, | 0L, * 1L, ?: with a long arm,
+                                      << 0L, - 0L, % 0x100)  -> UNSIGNED, hence lsr.l
+                         assignment to a long lvalue                -> SIGNED, hence
+                                      asr.l -- but the store always comes with it
+                       Every other route that yields a sign-carrying long goes via int, and
+                       int->long is swap/clr/swap: (long)cell and (ulong)cell cost 5
+                       instructions, (short)cell + 0L costs 4 (clr/move.b/ext.l).
+                       So the expression `(t = cell) >> 3`, with a long t, emits the
+                       three program instructions exactly, in the program order,
+                       plus one move.l d0,<slot>.  The program has no such store, and
+                       this frame (link a6,-4: panel word at -4, cell byte at -2) has
+                       no room for a long.  MWC 1.0.4 rejects prototypes outright
+                       ("argument list has incorrect syntax"), so the argument
+                       conversion is not a route either.  About seventy spellings
+                       probed, across every conversion context the compiler has.
+                       This is the floor. */
     print_number((long)((cell + 0L) >> 3),2);
 shown:
     prompt_exit();
