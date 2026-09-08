@@ -108,7 +108,7 @@ void redraw_panel(BT_PANEL panel)
     (la_init.pLa_vars)->nY1 = g_panel_desc[(short)panel].nY;
     (la_init.pLa_vars)->nX2 = 164;
     (la_init.pLa_vars)->nY2 =
-         g_panel_desc[(short)panel].nHeight + g_panel_desc[(short)panel].nY + -1;
+         g_panel_desc[(short)panel].nY + g_panel_desc[(short)panel].nHeight + -1;
     (la_init.pLa_vars)->nColbit0 = 0;
     (la_init.pLa_vars)->nColbit1 = 1;
     (la_init.pLa_vars)->nColbit2 = 0;

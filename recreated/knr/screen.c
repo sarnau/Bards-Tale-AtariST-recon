@@ -268,7 +268,7 @@ LAB_0001cecc:
       }
       g_click_x = g_nMouse_x;
       g_click_y = g_nMouse_y;
-      hot = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
+      hot = find_menu_hotspot(g_hotspots,g_click_x,g_click_y);
       if (((INPUT_PARTY_1 <= hot) && (hot <= INPUT_PARTY_6)) && (g_fModal_dialog == FALSE)) {
         over = hot - 0x2f;
         set_cast_row_color(over);

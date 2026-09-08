@@ -165,7 +165,7 @@ LAB_000135c8:
                 }
               }
               g_current_actor = g_random_target;
-              if ((g_random_target == 0) &&
+              if ((g_current_actor == 0) &&
                  ((g_characters[g_party_slot_to_char[0]].status & 0x4000) == 0)) {
                 g_characters[g_party_slot_to_char[0]].status |= 0x8000;
               }
@@ -367,14 +367,14 @@ void reset_combat_state(void)
     *pHp++ = '\0';
   }
   for (i = 0; i < 7; i++) {
-    g_slot_weapon_bonus[i] = g_slot_attr_bonus[i] = g_slot_protection[i] = '\0';
+    g_slot_protection[i] = g_slot_attr_bonus[i] = g_slot_weapon_bonus[i] = '\0';
   }
   for (i = 0; i < 4; i++) {
-    g_group_song_effect[i] = g_monster_ac_mod[i] = g_group_blind[i] =
-         g_monster_hit_bonus[i] = g_group_summoned[i] = (g_actor_effect[1] = '\0');
+    g_group_summoned[i] = g_monster_hit_bonus[i] = g_group_blind[i] =
+         g_monster_ac_mod[i] = g_group_song_effect[i] = (g_actor_effect[1] = '\0');
   }
   for (i = 0; i < 0x10; i++) {
-    g_kill_count[i] = g_kill_type[i] = '\0';
+    g_kill_type[i] = g_kill_count[i] = '\0';
   }
   g_eff_fear = 0;
   g_eff_party_ac = 0;
