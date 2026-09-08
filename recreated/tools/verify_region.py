@@ -102,19 +102,22 @@ def main():
         print("     same length; %d byte%s differ, in %d place%s"
               % (len(diff), "" if len(diff) == 1 else "s",
                  len(runs), "" if len(runs) == 1 else "s"))
-        # Each difference has to be a single opcode word where the program uses
-        # the general instruction -- effective address 7/4, the low six bits
-        # 111100 -- and GNU as used the dedicated ORI/CMPI/ADDI, whose opcodes
-        # all start 0000.  Anything else is a real mistake, not a spelling.
+        # There is nothing left to tolerate here: every module assembles byte
+        # for byte.  The ten sites that used to differ were opcode words where
+        # the program reached its immediate through effective address 7/4 and
+        # GNU as picked the dedicated ORI/CMPI/ADDI, and they now go through the
+        # macros at the top of isr.s and digi.s.  A line below is a mistake --
+        # and if it is a single word with the program's low six bits 111100
+        # against a 0000-prefixed one of ours, it is a site that lost its macro.
         for a, b in runs:
             ow = int.from_bytes(want[a:a + 2], "big")
             gw = int.from_bytes(got[a:a + 2], "big")
-            ok = (b - a == 2 and ow & 0x3F == 0x3C and gw & 0xF000 == 0)
+            lost = (b - a == 2 and ow & 0x3F == 0x3C and gw & 0xF000 == 0)
             print("       %08X  program %s  assembled %s   %s"
                   % (lo + a, want[a:b].hex(" "), got[a:b].hex(" "),
-                     "immediate operand, as documented" if ok else "*** UNEXPECTED"))
-            if not ok:
-                bad += 1
+                     "*** lost its immediate-operand macro" if lost
+                     else "*** UNEXPECTED"))
+            bad += 1
     return 1 if bad else 0
 
 

@@ -7,6 +7,25 @@
 |
 	.text
 
+| GNU as always folds an immediate source into the dedicated ORI/CMPI/ADDI
+| opcodes.  The original assembler did not: it emitted OR, CMP and ADD with the
+| immediate reached through effective address 7/4, which is the same operation
+| in the same number of bytes but a different opcode word, and gas offers no
+| mnemonic, syntax or flag that asks for it -- MRI mode included.  These three
+| macros emit the program's opcode word and let gas emit the operand after it,
+| so the bytes match without hand-assembling the immediate.  They take the data
+| register NUMBER rather than %dN, because it goes in bits 11-9 of the opcode.
+	.macro	cmp_w_imm dn, imm
+	.short	0xb07c + (\dn << 9), \imm
+	.endm
+	.macro	add_l_imm dn, imm
+	.short	0xd0bc + (\dn << 9)
+	.long	\imm
+	.endm
+	.macro	or_b_imm dn, imm
+	.short	0x803c + (\dn << 9), \imm
+	.endm
+
 	.globl	critical_error_handler
 | void critical_error_handler(void)
 critical_error_handler:
@@ -63,11 +82,11 @@ smooth_scroll_text:
 	move.w	#0x2,%d0                       | 000201C8  move.w #0x2,D0w
 .L000201CC:
 	move.w	g_frame_tick:l,%d2             | 000201CC  move.w (0x00020620).l,D2w
-	cmp.w	#0x2,%d2                        | 000201D2  cmp.w #0x2,D2w
+	cmp_w_imm 2,0x2                       | 000201D2  cmp.w #0x2,D2w
 	bne.w	.L000201CC                      | 000201D6  bne.w 0x000201cc
 .L000201DA:
 	move.w	g_frame_tick:l,%d2             | 000201DA  move.w (0x00020620).l,D2w
-	cmp.w	#0x2,%d2                        | 000201E0  cmp.w #0x2,D2w
+	cmp_w_imm 2,0x2                       | 000201E0  cmp.w #0x2,D2w
 	beq.w	.L000201DA                      | 000201E4  beq.w 0x000201da
 	dbf	%d0,.L000201CC                    | 000201E8  dbf D0w,0x000201cc
 .L000201EC:
@@ -121,8 +140,8 @@ mirror_view_rows:
 	movea.l	#g_abBit_reverse,%a2          | 00020252  movea.l #0x3c03a,A2
 	move.l	g_pView_buf:l,%d0              | 00020258  move.l (0x0003a328).l,D0
 	move.l	%d0,%d1                        | 0002025E  move.l D0,D1
-	add.l	#0x19,%d0                       | 00020260  add.l #0x19,D0
-	add.l	#0x31,%d1                       | 00020266  add.l #0x31,D1
+	add_l_imm 0,0x19                      | 00020260  add.l #0x19,D0
+	add_l_imm 1,0x31                      | 00020266  add.l #0x31,D1
 	moveq.l	#0x0,%d2                      | 0002026C  moveq 0x0,D2
 	moveq.l	#0x0,%d3                      | 0002026E  moveq 0x0,D3
 	move.w	#0x57,%d7                      | 00020270  move.w #0x57,D7w
@@ -147,8 +166,8 @@ mirror_view_rows:
 	move.b	(%a0),%d2                      | 000202AE  move.b (A0),D2b
 	move.b	0x0(%a2,%d2.w),(%a0)+          | 000202B0  move.b (0x0,A2,D2w*0x1),(A0)+
 	addq.l	#0x1,%a0                       | 000202B4  addq.l #0x1,A0
-	add.l	#0x38,%d0                       | 000202B6  add.l #0x38,D0
-	add.l	#0x38,%d1                       | 000202BC  add.l #0x38,D1
+	add_l_imm 0,0x38                      | 000202B6  add.l #0x38,D0
+	add_l_imm 1,0x38                      | 000202BC  add.l #0x38,D1
 	dbf	%d7,.L00020274                    | 000202C2  dbf D7w,0x00020274
 	rts                                   | 000202C6  rts
 
@@ -183,11 +202,11 @@ swap_reverse_bytes:
 | void blit_view_to_screen(void)
 blit_view_to_screen:
 	move.w	g_frame_tick:l,%d0             | 00020306  move.w (0x00020620).l,D0w
-	cmp.w	#0x4,%d0                        | 0002030C  cmp.w #0x4,D0w
+	cmp_w_imm 0,0x4                       | 0002030C  cmp.w #0x4,D0w
 	bne.w	blit_view_to_screen             | 00020310  bne.w 0x00020306
 .L00020314:
 	move.w	g_frame_tick:l,%d0             | 00020314  move.w (0x00020620).l,D0w
-	cmp.w	#0x4,%d0                        | 0002031A  cmp.w #0x4,D0w
+	cmp_w_imm 0,0x4                       | 0002031A  cmp.w #0x4,D0w
 	beq.w	.L00020314                      | 0002031E  beq.w 0x00020314
 	movea.l	g_screen_base:l,%a1           | 00020322  movea.l (0x0003a308).l,A1
 	adda.l	#0x968,%a1                     | 00020328  adda.l #0x968,A1
@@ -363,7 +382,7 @@ vbl_isr:
 .L000205E2:
 	move.b	#0x7,PSG_SELECT:l              | 000205E2  move.b #0x7,(0x00ff8800).l
 	move.b	PSG_SELECT:l,%d0               | 000205EA  move.b (0x00ff8800).l,D0b
-	or.b	#0x3f,%d0                        | 000205F0  or.b #0x3f,D0b
+	or_b_imm 0,0x3f                       | 000205F0  or.b #0x3f,D0b
 	move.b	#0x7,PSG_SELECT:l              | 000205F4  move.b #0x7,(0x00ff8800).l
 	move.b	%d0,PSG_WRITE:l                | 000205FC  move.b D0b,(0x00ff8802).l
 .L00020602:

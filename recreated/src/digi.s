@@ -7,6 +7,25 @@
 |
 	.text
 
+| GNU as always folds an immediate source into the dedicated ORI/CMPI/ADDI
+| opcodes.  The original assembler did not: it emitted OR, CMP and ADD with the
+| immediate reached through effective address 7/4, which is the same operation
+| in the same number of bytes but a different opcode word, and gas offers no
+| mnemonic, syntax or flag that asks for it -- MRI mode included.  These three
+| macros emit the program's opcode word and let gas emit the operand after it,
+| so the bytes match without hand-assembling the immediate.  They take the data
+| register NUMBER rather than %dN, because it goes in bits 11-9 of the opcode.
+	.macro	cmp_w_imm dn, imm
+	.short	0xb07c + (\dn << 9), \imm
+	.endm
+	.macro	add_l_imm dn, imm
+	.short	0xd0bc + (\dn << 9)
+	.long	\imm
+	.endm
+	.macro	or_b_imm dn, imm
+	.short	0x803c + (\dn << 9), \imm
+	.endm
+
 
 	.globl	g_pDigi_pos
 g_pDigi_pos:			| 0002A950
@@ -43,7 +62,7 @@ digi_begin:
 	move.b	#0x0,(%a1)                     | 0002A9B4  move.b #0x0,(A1)
 	move.b	#0x7,(%a0)                     | 0002A9B8  move.b #0x7,(A0)
 	move.b	(%a0),%d0                      | 0002A9BC  move.b (A0),D0b
-	or.b	#0x3f,%d0                        | 0002A9BE  or.b #0x3f,D0b
+	or_b_imm 0,0x3f                       | 0002A9BE  or.b #0x3f,D0b
 	move.b	#0x7,(%a0)                     | 0002A9C2  move.b #0x7,(A0)
 	move.b	%d0,(%a1)                      | 0002A9C6  move.b D0b,(A1)
 	move.l	g_pDigi_sample:l,g_pDigi_pos:l | 0002A9C8  move.l (0x0003be58).l,(0x0002a950).l

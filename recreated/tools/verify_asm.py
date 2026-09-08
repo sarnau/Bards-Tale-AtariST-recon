@@ -111,14 +111,20 @@ def main():
     for path in sorted((ROOT / "src").glob("*.s")):
         # the immediates a routine reaches through a symbol are set at the end
         # of its file, deliberately after the use; a routine assembled on its
-        # own has to carry them along
-        sets = [l for l in path.read_text().splitlines()
-                if l.startswith("\t.set\t.Lq")]
+        # own has to carry them along, and so are the .macro definitions that
+        # give the immediate-source opcodes the program uses
+        lines = path.read_text().splitlines()
+        sets = [l for l in lines if l.startswith("\t.set\t.Lq")]
+        macros, inside = [], False
+        for l in lines:
+            if l.startswith("\t.macro\t"): inside = True
+            if inside: macros.append(l)
+            if l.startswith("\t.endm"): inside = False
         for name, addr, body in routines(path, set(names)):
             # ld gives .text a four-byte alignment, so start from the boundary
             # below the routine and drop the padding again afterwards.
             pad = addr & 3
-            src = ["\t.text"] + (["\t.byte " + ",".join(["0"] * pad)] if pad else [])
+            src = ["\t.text"] + macros + (["\t.byte " + ",".join(["0"] * pad)] if pad else [])
             for at, ins, _ in body:
                 src.append(ins if at is None else "\t" + ins)
             asm = "\n".join(src + sets) + "\n"
@@ -184,24 +190,25 @@ def main():
                     print("      #%-4d %-34s in the original %s" % (i, x, y))
 
     if alt:
+        bad += len(alt)
         print("\n%d instructions assemble to a different encoding of the same "
-              "instruction.\n" % len(alt))
+              "instruction -- A REGRESSION, not a tolerance.\n" % len(alt))
         print("Whenever the source is an immediate and the destination is a data")
         print("register the 68000 can encode the instruction two ways: the general")
         print("one, with the immediate reached through addressing mode 7/4, or the")
-        print("dedicated ORI/CMPI/ADDI.  They are the same length, set the same")
-        print("flags and take the same time.  The original's assembler chose the")
-        print("general form; GNU as always chooses the dedicated one, and offers no")
-        print("mnemonic, syntax or flag that asks for the other.  Only the opcode")
-        print("word differs -- the immediate that follows it is identical.\n")
+        print("dedicated ORI/CMPI/ADDI.  The original chose the general form and GNU")
+        print("as always chooses the dedicated one; no mnemonic, syntax or flag asks")
+        print("for the other, MRI mode included.  The ten sites where that mattered")
+        print("go through the cmp_w_imm / add_l_imm / or_b_imm macros at the top of")
+        print("isr.s and digi.s, which emit the program's opcode word and let gas")
+        print("emit the operand.  A line here means a site lost its macro.\n")
         print("  %-22s %-9s %-18s %-22s %-18s %s"
               % ("routine", "address", "in the program", "", "as assembled", ""))
         for name, at, ob, gb, o_txt, g_txt in alt:
             print("  %-22s %08X  %-18s %-22s %-18s %s"
                   % (name, at, ob.hex(" "), o_txt, gb.hex(" "), g_txt))
-    print("\n%d of %d routines match the program instruction for instruction%s"
-          % (total - bad, total,
-             ", the %d above aside." % len(alt) if alt else "."))
+    print("\n%d of %d routines match the program instruction for instruction."
+          % (total - bad, total))
     return 1 if bad else 0
 
 
