@@ -1710,7 +1710,7 @@ LAB_00028420:
       return 0;
     }
     print_string(
-                "A light beam from the surface is mirrored down here and focused to a burning ray, blocking the corridor. Do you wish to:\n\nTry crossing"
+                g_msg_lightbeam
                 );
     row = g_text_row;
     g_text_row = 10;
@@ -1737,7 +1737,7 @@ LAB_00028420:
     }
     redraw_status_area();
     clear_requester();
-    print_line_delay("\nYou try but are unable to pass through burning ray of light!");
+    print_line_delay(g_msg_burnray);
     goto LAB_00028504;
 LAB_00028504:
     goto LAB_0002841a;
@@ -1749,12 +1749,12 @@ LAB_00028504:
     draw_picture_by_name("Mouth...");
     print_and_wait_continue
               (
-              "A magic mouth on the wall speaks: \"Know this, that a man called Tarjan, thought to many to be insane, had through wizardly powers"
+              g_msg_tarjan_1
               );
     clear_requester();
     print_and_wait_continue
               (
-              "...proclaimed himself a god in Skara Brae a hundred years ago. His image is locked in stone until made whole again...\""
+              g_msg_tarjan_2
               );
     clear_requester();
     goto LAB_00028408;
@@ -1763,8 +1763,8 @@ LAB_00028504:
     clear_requester();
     load_bpics_wrapper(BPIC_BASHA_KAVILOR);
     draw_picture_by_name("Bashar Kavilor");
-    print_string("You have entered the living chambers of Bashar Kavilor, the High Priest. ");
-    print_string("He screams, \"Infidel! Face now the wrath of a servant of the Mad One!\"\n\n");
+    print_string(g_msg_kavilor_1);
+    print_string(g_msg_kavilor_2);
     prompt_continue();
     clear_requester();
     print_string("\n\nI think you\'re in trouble.");
@@ -1788,7 +1788,7 @@ LAB_000285e8:
     load_bpics(BPIC_TREASURE);
     draw_picture_by_name("");
     print_string(
-                "This is the High Priest\'s treasure chamber. His pet dragon, Sphynx, peers at you hungrily. \"Sphynx eat now,\" it growls."
+                g_msg_sphynx
                 );
     prompt_continue();
     g_monster_group_id[0] = 0x59;
@@ -1799,8 +1799,8 @@ LAB_000285e8:
     clear_requester();
     load_bpics_wrapper(BPIC_WITCH_KING);
     draw_picture_by_name("Witch King");
-    print_string("Before you lies the ancient burial chamber of King Aildrek, now a creature ");
-    print_string("of darkness. \"Now, mortal man, I will drink of your souls,\" he hisses.");
+    print_string(g_msg_aildrek_1);
+    print_string(g_msg_aildrek_2);
     prompt_continue();
     g_monster_group_id[0] = 0x6b;
     g_fixed_encounter = g_monster_group_count[0] = 1;
@@ -1832,7 +1832,7 @@ LAB_000285e8:
       }
       clear_requester();
       draw_picture_by_name("Throne");
-      print_string("You are at the Baron\'s throne. Who wishes to sit on it?");
+      print_string(g_msg_throne);
       if ((g_current_actor = prompt_cancel()) == 0) {
         return 6;
       }
@@ -1861,7 +1861,7 @@ LAB_000287b6:
     load_bpics_wrapper(BPIC_GUARD_CAPTAIN);
     draw_picture_by_name("Guard Captain");
     print_string(
-                "You see the Captain of the Guard standing before you.\n\"Die, scum!\" he screams as he runs insanely toward you."
+                g_msg_captain
                 );
     prompt_continue();
     g_monster_group_id[0] = 0x54;
@@ -1874,8 +1874,8 @@ LAB_000287b6:
     clear_requester();
     load_bpics_wrapper(BPIC_ROBED_MEN);
     draw_picture_by_name("Robed Men");
-    print_string("Before you stand six warriors, dressed in bright green robes. \"Intruders!\" ");
-    print_string("They scream battle cries as they run toward you with drawn swords.");
+    print_string(g_msg_robes_1);
+    print_string(g_msg_robes_2);
     prompt_continue();
     g_monster_group_id[0] = 0x42;
     g_fixed_encounter = g_monster_group_count[0] = 6;
@@ -1930,12 +1930,12 @@ LAB_000289ac:
     while( true ) {
       clear_requester();
       print_and_wait_continue
-                ("A wizened man appears before you, saying, \"Answer this riddle to pass:\"");
+                (g_msg_wizened);
       clear_requester();
       print_and_wait_continue
-                ("\"Once man alive\nNow living death\nIt drinketh blood\nN\' stealeth breath.\"");
+                (g_msg_rid_vampire);
       clear_requester();
-      print_string("Will you:\n\nAnswer riddle\nFight him");
+      print_string(g_msg_rid_menu);
       row = g_text_row;
       g_text_row = 10;
       print_string(g_prompt_exit);
@@ -1989,10 +1989,10 @@ LAB_00028af6:
     clear_requester();
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
-    print_and_wait_continue("A magic mouth on the wall speaks to you, saying this riddle:");
+    print_and_wait_continue(g_msg_mouth_riddle);
     clear_requester();
-    print_string("Past warscapes fought by men long dead, and treasures lost on bloodied fields, ");
-    print_string("the One God lifts his thorn-crowned head, and lays a strength on friendly..\n\n");
+    print_string(g_msg_rid_god_1);
+    print_string(g_msg_rid_god_2);
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"SHIELDS");
     if ((short)cmp == 0) {
@@ -2041,7 +2041,7 @@ LAB_00028af6:
     do {
       clear_requester();
       print_string(
-                  "An old statue of a fifteen foot tall warrior stands before you. Will you:\n\nApproach it"
+                  g_msg_statue_old
                   );
       row = g_text_row;
       g_text_row = 10;
@@ -2069,7 +2069,7 @@ LAB_00028af6:
       clear_requester();
       print_and_wait_continue
                 (
-                "An old man stands before you saying, \"Answer this question to pass:\n\nWhat tavern lies off Night Archer street?\""
+                g_msg_rid_tavern
                 );
       do {
         clear_requester();
@@ -2114,7 +2114,7 @@ LAB_00028f72:
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
     print_string(g_msg_magic_mouth);
-    print_string("Name the one of cold, foretold twofold:\"\n\n");
+    print_string(g_msg_rid_cold);
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"STONE GOLEM");
     if ((short)cmp == 0) {
@@ -2132,7 +2132,7 @@ LAB_00028ff2:
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
     print_string(g_msg_magic_mouth);
-    print_string("Name the endless byway and your path shall be guaranteed:\"\n");
+    print_string(g_msg_rid_byway);
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"SINISTER");
     if ((short)cmp == 0) {
@@ -2167,7 +2167,7 @@ LAB_00028ff2:
       draw_picture_by_name("Golem!");
       clear_requester();
       print_string(
-                  "A crystal statue comes to life before you, ready to attack! Will you:\n\nFight it"
+                  g_msg_statue_crystal
                   );
       row = g_text_row;
       g_text_row = 10;
@@ -2191,7 +2191,7 @@ LAB_00028ff2:
         key = find_equipped_item_of_power(g_current_actor,9);
         if (key != 0) goto LAB_00028408;
       }
-      print_line_delay("Something is happening to the golem\'s shattered body...");
+      print_line_delay(g_msg_golem);
     }
     goto LAB_0002841a;
   case 0x29:
@@ -2206,20 +2206,20 @@ LAB_00028ff2:
     draw_picture_by_name("Kylearan");
     print_and_wait_continue
               (
-              "Greetings! I am Kylearan, oh perseverent ones, the good wizard of Skara Brae. Put away your weapons, for I am your ally, not an enemy.\n"
+              g_msg_kylearan_1
               );
     clear_requester();
     print_and_wait_continue
               (
-              "You have passed my tests, and can now continue on to your true quest, the source of evil in Skara Brae -- Mangar the Dark, my nemesis.\n"
+              g_msg_kylearan_2
               );
     clear_requester();
     print_and_wait_continue
               (
-              "Mangar\'s tower, at the opposite corner of Skara Brae, is a five level deathtrap, which can only be entered by use of an onyx key.\n"
+              g_msg_kylearan_3
               );
     clear_requester();
-    print_line_delay("Good luck, and remember, seeing is not always believing.\n\n");
+    print_line_delay(g_msg_kylearan_4);
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       slot = find_item_slot(g_current_actor,ITEMID_ONYX_KEY);
       if ((short)slot != 0) {
@@ -2230,7 +2230,7 @@ LAB_00028ff2:
         break;
       }
     }
-    print_line_delay("Kylearan vanishes.");
+    print_line_delay(g_msg_kylearan_5);
     goto LAB_00028408;
   case 0x2b:
                     /* code 43 -- magic mouth -- "Perseverence in all things." */
@@ -2253,7 +2253,7 @@ LAB_00028ff2:
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
     print_string(g_msg_magic_mouth);
-    print_string("Two shapes yours,\n  one\'s around;\n Speak the shape\n  and final found\"\n\n");
+    print_string(g_msg_rid_shapes);
     len = prompt_name_input();
     if (len == 0) {
       return 6;
@@ -2286,7 +2286,7 @@ LAB_00029446:
     draw_picture_by_name("Keymaster");
     print_and_wait_continue
               (
-              "An old man is here, and says to you:\n\"I am the Keymaster. I have something to sell you for the low price of 50000 gold pieces."
+              g_msg_keymaster
               );
     do {
       clear_requester();
@@ -2329,7 +2329,7 @@ LAB_00029446:
             clear_requester();
             print_and_wait_continue
                       (
-                      "The man speaks briefly and 6 friends appear. \"Most unfriendly,\" he says. His friends look very angry."
+                      g_msg_keyfoes
                       );
             g_monster_group_id[2] = 0x7f;
             g_monster_group_id[0] = g_monster_group_id[1] = 0x3c;
@@ -2353,7 +2353,7 @@ LAB_00029446:
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
     print_string(g_msg_magic_mouth);
-    print_string("Speak the seven of the One God, in Sequence, and seek the lost stairs:\"");
+    print_string(g_msg_rid_seven);
     clear_current_cell_bits(0xfb);
     for (key = 0; key < 7; key++) {
       print_string("\n");
@@ -2369,7 +2369,7 @@ LAB_00029446:
   case 0x2f:
                     /* code 47 -- a large black coffin; open it and a Vampire Lord rises */
     clear_requester();
-    print_string("There is a large black coffin in this tomb. Do you wish to:\n\nOpen it");
+    print_string(g_msg_coffin);
     row = g_text_row;
     g_text_row = 10;
     print_string(g_prompt_exit);
@@ -2381,7 +2381,7 @@ LAB_00029446:
       if ((key == 0x45) || (key == INPUT_MENU_12)) goto LAB_0002841a;
     } while ((key != 0x4f) && ((BT_INPUT)(row + INPUT_MENU_1) != key));
     clear_requester();
-    print_and_wait_continue("A Vampire Lord rises from the coffin. He seems rather disturbed.");
+    print_and_wait_continue(g_msg_vamplord);
     g_monster_group_id[0] = 0x6e;
     g_monster_group_count[0] = g_fixed_encounter = 1;
     goto LAB_000285d4;
@@ -2390,11 +2390,11 @@ LAB_00029446:
                        otherwise they wake and talk before they fight */
     clear_requester();
     if (g_song_active != false) {
-      print_and_wait_continue("Your music caused two sleeping dragons to continue slumbering.");
+      print_and_wait_continue(g_msg_dragons_1);
       goto LAB_00028408;
     }
-    print_string("Two sleeping dragons awaken at your passage. \"Hmm, humans for dinner again,");
-    print_and_wait_continue(" Gor,\" says the small one. \"Why don\'t we get any pork up here?\"");
+    print_string(g_msg_dragons_2);
+    print_and_wait_continue(g_msg_dragons_3);
     g_monster_group_id[0] = g_monster_group_id[1] = 0x65;
     g_fixed_encounter = g_group_count =
          g_monster_group_count[0] = g_monster_group_count[1] = 1;
@@ -2406,7 +2406,7 @@ LAB_00029446:
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
     print_string(g_msg_magic_mouth);
-    print_string("Name the greatest son of Odin and win his aid.\"");
+    print_string(g_msg_rid_odin);
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"THOR");
     if ((short)cmp == 0) {
@@ -2432,7 +2432,7 @@ LAB_00029446:
                        circle, items 0x7A, 0x7B and 0x7C */
     clear_requester();
     print_line_delay(
-                    "On the wall to the north are etched 3 geometric shapes: a square, a circle, and a triangle."
+                    g_msg_rid_etched
                     );
     clear_current_cell_bits(0xfb);
     ok = party_has_item(ITEMID_SILVR_SQUARE);
@@ -2468,7 +2468,7 @@ LAB_00029446:
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
     print_string(g_msg_magic_mouth);
-    print_string("What can bind the mightiest foes?\"\n\n");
+    print_string(g_msg_rid_bind);
     prompt_name_input();
     cmp = strcmp(g_pInput_text,"SPECTRE SNARE");
     if ((short)cmp != 0) {
@@ -2523,7 +2523,7 @@ LAB_00029afc:
     clear_requester();
     print_and_wait_continue
               (
-              "This is Mangar\'s treasure trove. Two dragons are here, and they\'re very hungry. I think you\'re in some real trouble."
+              g_msg_trove
               );
     g_monster_group_id[0] = g_monster_group_id[1] = 0x75;
     g_monster_group_count[0] = g_monster_group_count[1] =
@@ -2536,7 +2536,7 @@ LAB_00029afc:
     load_bpics(BPIC_MAGIC_MOUTH);
     draw_picture_by_name("Mouth...");
     print_string(g_msg_magic_mouth);
-    print_line_delay("Death to those who would attack the mighty one!\"");
+    print_line_delay(g_msg_mighty_one);
     g_monster_special = MATK_NONE;
     for (row = 0; (short)row < 7; row++) {
       g_damage_total = 0xf;
@@ -2568,13 +2568,13 @@ LAB_00029afc:
     clear_requester();
     load_bpics_wrapper(BPIC_MANGAR);
     draw_picture_by_name("Mangar!");
-    print_string("You stand in the antechamber of Mangar the Dark, evil Archmage of Skara ");
+    print_string(g_msg_mangar_1);
     print_and_wait_continue
-              ("Brae. Mangar glares at you with deep hatred. \"Die, mortals!\" he screams.");
+              (g_msg_mangar_2);
     clear_requester();
     print_and_wait_continue
               (
-              "With a wave of his hand a few of his close friends drop by. They don\'t look like a fun group."
+              g_msg_mangar_3
               );
     clear_requester();
     g_monster_group_id[0] = 0x7e;
@@ -2594,19 +2594,19 @@ LAB_00029afc:
     clear_requester();
     load_bpics_wrapper(BPIC_KYLERAN);
     draw_picture_by_name("Kylearan");
-    print_string("Kylearan, the good Archmage, appears before you in a flash of light. \"Well");
+    print_string(g_msg_victory_1);
     print_and_wait_continue
-              (" done!\" he cries, beaming. \"Your quest in Skara Brae is now finished!\"");
+              (g_msg_victory_2);
     clear_requester();
     print_and_wait_continue
-              ("\"The evil one is now defeated, and his spell of winter will soon end.\"");
+              (g_msg_victory_3);
     clear_requester();
     print_and_wait_continue
               (
-              "\"You will all, as a symbol of my gratitude, receive a gold and experience bonus of 300,000 units. Fare well and live long!\""
+              g_msg_victory_4
               );
     clear_requester();
-    print_line_delay("Kylearan vanishes.");
+    print_line_delay(g_msg_victory_5);
     for (g_current_actor = 1; g_current_actor < 7; g_current_actor++) {
       add_experience(g_current_actor,300000);
       add_gold(g_current_actor,300000);

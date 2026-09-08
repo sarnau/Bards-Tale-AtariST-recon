@@ -1578,7 +1578,7 @@ mad_god_redraw:
   do {
     clear_requester();
     print_string(
-                "\nThis is the temple of the Mad God. What is thy business, unbeliever?\n\nSpeak to priest"
+                g_msg_temple_in
                 );
     first = g_text_row;
     do {
@@ -1607,13 +1607,13 @@ mad_god_redraw:
                        strcmp. */
     clear_requester();
     print_string(
-                "\nOnly those who know the name of the Mad One are welcome.\nWhat wilt thou say?\n\n"
+                g_msg_temple_name
                 );
     prompt_name_input();
     if ((short)(strcmp(g_pInput_text,"TARJAN")) == 0) goto believer;
                     /* Any other answer: "Quit thy babbling," a six-tick delay, and back to the
                        prompt.  Unlimited attempts, no penalty. */
-    print_string("\n\"Quit thy babbling,\" the priest says.");
+    print_string(g_msg_temple_hush);
     scroll_delay(6);
   } while( true );
 believer:
@@ -1622,7 +1622,7 @@ believer:
                      and PICSET_MAD_GOD and returns TRUE, which city_building_dispatch turns into
                      3: leave the city for the catacombs. */
     print_line_delay(
-                    "\n\"Speak not the name of the High One so loudly, lest he awaken,\" the priest says. \"Enter the catacombs, believer.\""
+                    g_msg_temple_open
                     );
     g_dungeon_number = 1;
     g_picture_set = PICSET_MAD_GOD;
@@ -2100,8 +2100,8 @@ BOOL16 kylearans_tower_entry()
   load_bpics(BPIC_TOWER);
   draw_picture_by_name("Amber Tower");
   clear_requester();
-  print_string("This is the entry chamber to Kylearan\'s Amber Tower. A stairwell leads up ");
-  print_string("to a lofty level of chambers. You can:\n\nTake stairs");
+  print_string(g_msg_amber_in);
+  print_string(g_msg_amber_up);
   first = g_text_row;
   g_text_row = 10;
   print_string(g_prompt_exit);

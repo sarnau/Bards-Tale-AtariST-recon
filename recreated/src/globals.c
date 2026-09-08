@@ -1359,6 +1359,12 @@ byte g_iron_gate_pos[8] = {
 byte g_iron_gate_facing[4] = {
     3, 2, 0, 1,
 };
+char g_msg_temple_in[87] = "\nThis is the temple of the Mad God. What is thy business, unbeliever?\n\nSpeak to priest";
+char g_msg_temple_name[80] = "\nOnly those who know the name of the Mad One are welcome.\nWhat wilt thou say?\n\n";
+char g_msg_temple_hush[39] = "\n\"Quit thy babbling,\" the priest says.";
+char g_msg_temple_open[115] = "\n\"Speak not the name of the High One so loudly, lest he awaken,\" the priest says. \"Enter the catacombs, believer.\"";
+char g_msg_amber_in[75] = "This is the entry chamber to Kylearan's Amber Tower. A stairwell leads up ";
+char g_msg_amber_up[52] = "to a lofty level of chambers. You can:\n\nTake stairs";
 char *g_apszCredits[9] = {
     "THE BARD'S TALE Atari ST was from an original design by Michael Cranford.",
     "It was created at Interplay Productions, in Newport Beach, California.",
@@ -1454,6 +1460,58 @@ const char *g_trap_name_ptrs[8] = {
     "Basilisk snare!",
 };
 char g_msg_magic_mouth[56] = "A magic mouth on the wall speaks to you, saying this:\n\"";
+char g_msg_lightbeam[135] = "A light beam from the surface is mirrored down here and focused to a burning ray, blocking the corridor. Do you wish to:\n\nTry crossing";
+char g_msg_burnray[62] = "\nYou try but are unable to pass through burning ray of light!";
+char g_msg_tarjan_1[130] = "A magic mouth on the wall speaks: \"Know this, that a man called Tarjan, thought to many to be insane, had through wizardly powers";
+char g_msg_tarjan_2[119] = "...proclaimed himself a god in Skara Brae a hundred years ago. His image is locked in stone until made whole again...\"";
+char g_msg_kavilor_1[74] = "You have entered the living chambers of Bashar Kavilor, the High Priest. ";
+char g_msg_kavilor_2[73] = "He screams, \"Infidel! Face now the wrath of a servant of the Mad One!\"\n\n";
+char g_msg_sphynx[120] = "This is the High Priest's treasure chamber. His pet dragon, Sphynx, peers at you hungrily. \"Sphynx eat now,\" it growls.";
+char g_msg_aildrek_1[76] = "Before you lies the ancient burial chamber of King Aildrek, now a creature ";
+char g_msg_aildrek_2[71] = "of darkness. \"Now, mortal man, I will drink of your souls,\" he hisses.";
+char g_msg_throne[56] = "You are at the Baron's throne. Who wishes to sit on it?";
+char g_msg_captain[110] = "You see the Captain of the Guard standing before you.\n\"Die, scum!\" he screams as he runs insanely toward you.";
+char g_msg_robes_1[76] = "Before you stand six warriors, dressed in bright green robes. \"Intruders!\" ";
+char g_msg_robes_2[67] = "They scream battle cries as they run toward you with drawn swords.";
+char g_msg_wizened[72] = "A wizened man appears before you, saying, \"Answer this riddle to pass:\"";
+char g_msg_rid_vampire[72] = "\"Once man alive\nNow living death\nIt drinketh blood\nN' stealeth breath.\"";
+char g_msg_rid_menu[35] = "Will you:\n\nAnswer riddle\nFight him";
+char g_msg_mouth_riddle[61] = "A magic mouth on the wall speaks to you, saying this riddle:";
+char g_msg_rid_god_1[80] = "Past warscapes fought by men long dead, and treasures lost on bloodied fields, ";
+char g_msg_rid_god_2[78] = "the One God lifts his thorn-crowned head, and lays a strength on friendly..\n\n";
+char g_msg_statue_old[87] = "An old statue of a fifteen foot tall warrior stands before you. Will you:\n\nApproach it";
+char g_msg_rid_tavern[112] = "An old man stands before you saying, \"Answer this question to pass:\n\nWhat tavern lies off Night Archer street?\"";
+char g_msg_rid_cold[43] = "Name the one of cold, foretold twofold:\"\n\n";
+char g_msg_rid_byway[60] = "Name the endless byway and your path shall be guaranteed:\"\n";
+char g_msg_statue_crystal[80] = "A crystal statue comes to life before you, ready to attack! Will you:\n\nFight it";
+char g_msg_golem[56] = "Something is happening to the golem's shattered body...";
+char g_msg_kylearan_1[136] = "Greetings! I am Kylearan, oh perseverent ones, the good wizard of Skara Brae. Put away your weapons, for I am your ally, not an enemy.\n";
+char g_msg_kylearan_2[136] = "You have passed my tests, and can now continue on to your true quest, the source of evil in Skara Brae -- Mangar the Dark, my nemesis.\n";
+char g_msg_kylearan_3[131] = "Mangar's tower, at the opposite corner of Skara Brae, is a five level deathtrap, which can only be entered by use of an onyx key.\n";
+char g_msg_kylearan_4[59] = "Good luck, and remember, seeing is not always believing.\n\n";
+char g_msg_kylearan_5[19] = "Kylearan vanishes.";
+char g_msg_rid_shapes[72] = "Two shapes yours,\n  one's around;\n Speak the shape\n  and final found\"\n\n";
+char g_msg_keymaster[127] = "An old man is here, and says to you:\n\"I am the Keymaster. I have something to sell you for the low price of 50000 gold pieces.";
+char g_msg_keyfoes[102] = "The man speaks briefly and 6 friends appear. \"Most unfriendly,\" he says. His friends look very angry.";
+char g_msg_rid_seven[72] = "Speak the seven of the One God, in Sequence, and seek the lost stairs:\"";
+char g_msg_coffin[69] = "There is a large black coffin in this tomb. Do you wish to:\n\nOpen it";
+char g_msg_vamplord[65] = "A Vampire Lord rises from the coffin. He seems rather disturbed.";
+char g_msg_dragons_1[63] = "Your music caused two sleeping dragons to continue slumbering.";
+char g_msg_dragons_2[76] = "Two sleeping dragons awaken at your passage. \"Hmm, humans for dinner again,";
+char g_msg_dragons_3[64] = " Gor,\" says the small one. \"Why don't we get any pork up here?\"";
+char g_msg_rid_odin[48] = "Name the greatest son of Odin and win his aid.\"";
+char g_msg_rid_etched[92] = "On the wall to the north are etched 3 geometric shapes: a square, a circle, and a triangle.";
+char g_msg_rid_bind[37] = "What can bind the mightiest foes?\"\n\n";
+char g_msg_trove[117] = "This is Mangar's treasure trove. Two dragons are here, and they're very hungry. I think you're in some real trouble.";
+char g_msg_mighty_one[49] = "Death to those who would attack the mighty one!\"";
+char g_msg_mangar_1[73] = "You stand in the antechamber of Mangar the Dark, evil Archmage of Skara ";
+char g_msg_mangar_2[73] = "Brae. Mangar glares at you with deep hatred. \"Die, mortals!\" he screams.";
+char g_msg_mangar_3[94] = "With a wave of his hand a few of his close friends drop by. They don't look like a fun group.";
+char g_msg_victory_1[75] = "Kylearan, the good Archmage, appears before you in a flash of light. \"Well";
+char g_msg_victory_2[71] = " done!\" he cries, beaming. \"Your quest in Skara Brae is now finished!\"";
+char g_msg_victory_3[71] = "\"The evil one is now defeated, and his spell of winter will soon end.\"";
+char g_msg_victory_4[124] = "\"You will all, as a symbol of my gratitude, receive a gold and experience bonus of 300,000 units. Fare well and live long!\"";
+char g_msg_victory_5[19] = "Kylearan vanishes.";
 char *g_apszSpidergod_words[7] = {
     "LIE",
     "WITH",
