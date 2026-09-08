@@ -24,6 +24,9 @@ BOOL8 g_fWalls_swapped = 0;
 /* ---- data  00031BDC ---- */
 char g_bSquare_msg_shown = 0;
 
+/* ---- data  00031BDE ---- */
+char g_msg_wandering[84] = "A wandering creature offers to join your party. You can:\n\nAllow it to join\nFight it";
+
 /* ---- data  00031C32 ---- */
 byte g_picset_level_base[8] = {
     0, 0, 1, 4, 7, 0xa, 0xb, 0
@@ -626,7 +629,7 @@ LAB_00026434:
     clear_requester();
     g_combat_picture = 0;
     show_party_picture();
-    print_string("A wandering creature offers to join your party. You can:\n\nAllow it to join\nFight it");
+    print_string(g_msg_wandering);
     n = g_text_row;
     g_text_row = 10;
     print_string(g_prompt_exit);

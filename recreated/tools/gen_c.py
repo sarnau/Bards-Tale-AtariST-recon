@@ -440,6 +440,12 @@ EXTRA_GLOBALS = [
     # next global starts, so it is an object of combat.c's and not a literal
     # in its pool -- and as a literal it split that module's data in two.
     (0x2C178, "g_doppleganger", "char[16]", 16, ""),
+    # The wandering-creature offer.  dungeon_loop reaches it at +066C, AFTER
+    # it reaches 00031C42 at +0400 and 00031C4B at +0572 -- and a routine's
+    # literals are written out in the order it first uses them, so a target
+    # that goes backwards is not one of them.  It is an object: eighty-four
+    # bytes ending exactly where g_picset_level_base starts.
+    (0x31BDE, "g_msg_wandering", "char[84]", 84, ""),
     # Two rows of six command letters, which speed_slider_dialog picks from
     # with the row the click landed on and the column its x falls in.  Ghidra
     # wrote the table as a literal with the shape cast onto it --
@@ -496,7 +502,6 @@ EXTRA_GLOBALS = [
     (0x2DD2A, "g_reserved_2dd2a", "byte[2]", 2, ""),
     (0x2F098, "g_reserved_2f098", "byte[2]", 2, ""),
     (0x30078, "g_reserved_30078", "byte[2]", 2, ""),
-    (0x30FDE, "g_msg_max_level", "char[46]", 46, ""),
     (0x31FC2, "g_msg_magic_mouth", "char[56]", 56, ""),
 
     # Space in bss that no label covers and no instruction touches, but
@@ -1252,10 +1257,11 @@ def put_strings_back(text, data):
 # c_string(), the same call put_strings_back() uses, so the literal written
 # here and the literal matched there cannot drift apart.
 STRING_GLOBALS = [(0x2CD94, "g_prompt_exit"), (0x2CDA6, "g_prompt_done"),
-                  (0x2C178, "g_doppleganger"), (0x2F4D4, "g_click_keys"),
+                  (0x2C178, "g_doppleganger"), (0x31BDE, "g_msg_wandering"),
+                  (0x2F4D4, "g_click_keys"),
                   (0x2CDB8, "g_prompt_continue"),
                   (0x2CDC8, "g_prompt_cancel"), (0x2CDD8, "g_prompt_no_gold"),
-                  (0x2DCC2, "g_level_suffix"), (0x30FDE, "g_msg_max_level"),
+                  (0x2DCC2, "g_level_suffix"),
                   (0x31FC2, "g_msg_magic_mouth")]
 
 

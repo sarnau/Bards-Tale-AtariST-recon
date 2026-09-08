@@ -161,9 +161,6 @@ char *g_apszCredits[9] = {
     NULL,
 };
 
-/* ---- data  00030FDE ---- */
-char g_msg_max_level[46] = "\n\nThou art at highest level of spell ability!";
-
 /* ---- city_main_loop  00021742 ---- */
 
 /* Skara Brae: load the city, draw it, then take one key and dispatch on it.
@@ -1885,7 +1882,7 @@ review_cmd_exit:
   clear_requester();
   if ((nClasses = msg_not_a_spellcaster(slot,1)) == -1) goto LAB_00023a66;
   if (7 <= nClasses) {
-    print_line_delay(g_msg_max_level);
+    print_line_delay("\n\nThou art at highest level of spell ability!");
     goto LAB_00023a64;
   }
   {
@@ -1920,7 +1917,7 @@ review_cmd_exit:
     }
     goto LAB_00023a66;
   }
-  print_line_delay(g_msg_max_level);
+  print_line_delay("\n\nThou art at highest level of spell ability!");
   goto LAB_00023a64;
   case 3:
   case 'C':
