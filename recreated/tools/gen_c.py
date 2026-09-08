@@ -79,7 +79,31 @@ RENAME = {0x3a320: ("g_monster_group_type", "g_monster_group_id"),
 # name matches) but must not ALSO emit a tentative definition -- that would
 # give the linker two separate blocks under two different names, one of
 # them never written by the archive object at all.
-FROM_ARCHIVE_GLOBALS = {0x35ae8}   # la_init, linea0.o's own -- see RENAME
+FROM_ARCHIVE_GLOBALS = {
+    # LIBAES header.o's own BSSD, 126 bytes: the AES parameter blocks.  The
+    # RENAMEs already point our declarations at the archive's names, so the
+    # symbols resolve to its storage -- but a tentative definition here made
+    # the linker reserve 126 bytes of common as well, which nothing ever wrote.
+    0x35a4a,     # aes_pblock   -> c_        24
+    0x35a62,     # aes_control  -> control_   8
+    0x35a6a,     # aes_global   -> global_   30
+    0x35a88,     # aes_int_in   -> int_in_   32
+    0x35aa8,     # aes_int_out  -> int_out_  14
+    0x35ab6,     # aes_addr_in  -> addr_in_   8
+    0x35abe,     # aes_addr_out -> addr_out_  4
+    0x35ac2,     # gl_apid      -> gl_apid_   2
+    0x35ac4,     # ad_c         -> ad_c_      4
+    # LIBVDI vdi.o's own BSSD, 20 bytes.  What the database calls vdi_pblock
+    # IS that block: four unnamed bytes then iioff_/pioff_/iooff_/pooff_, the
+    # VDI trap-dispatch offsets.  It is not a game global at all.
+    0x35ac8,     # vdi_pblock                20
+    # LIBC gemdos.o / bios.o / xbios.o, four bytes of BSSD each: the saved
+    # return address their trap wrappers park while the trap runs.
+    0x35adc,     # gemdos_saveret             4
+    0x35ae0,     # bios_saveret               4
+    0x35ae4,     # xbios_saveret              4
+    0x35ae8,     # la_init, linea0.o's own -- see RENAME
+}
 
 # Renames that have to reach the code as well as the declaration.  RENAME above
 # only relabels the global; these are names the routines spell out.
@@ -12733,6 +12757,57 @@ linea_regs:
 """
 
 
+# GNU as always folds an immediate source into the dedicated ORI/CMPI/ADDI
+# opcodes.  The original assembler did not: it emitted OR, CMP and ADD with the
+# immediate reached through effective address 7/4 -- the same operation in the
+# same number of bytes, a different opcode word -- and gas offers no mnemonic,
+# syntax or flag that asks for it, MRI mode included.  The forward-symbol trick
+# that keeps a move.l from shrinking to a moveq cannot help either, because this
+# choice is syntactic rather than value-driven.  So the ten sites where the two
+# disagree are emitted through macros that write the program's opcode word and
+# let gas write the operand after it; nothing is hand-assembled.
+IMM_FORMS = (
+    (re.compile(r"^\tcmp\.w\t#(0x[0-9a-f]+),%d(\d)$"), "cmp_w_imm"),
+    (re.compile(r"^\tadd\.l\t#(0x[0-9a-f]+),%d(\d)$"), "add_l_imm"),
+    (re.compile(r"^\tor\.b\t#(0x[0-9a-f]+),%d(\d)$"),  "or_b_imm"),
+)
+IMM_MACROS = [
+    "| The three below emit OR, CMP and ADD with an immediate source rather than",
+    "| the ORI, CMPI and ADDI GNU as would choose -- see IMM_FORMS in gen_c.py.",
+    "| They take the data register NUMBER, because it goes in bits 11-9.",
+    "\t.macro\tcmp_w_imm dn, imm",
+    "\t.short\t0xb07c + (\\dn << 9), \\imm",
+    "\t.endm",
+    "\t.macro\tadd_l_imm dn, imm",
+    "\t.short\t0xd0bc + (\\dn << 9)",
+    "\t.long\t\\imm",
+    "\t.endm",
+    "\t.macro\tor_b_imm dn, imm",
+    "\t.short\t0x803c + (\\dn << 9), \\imm",
+    "\t.endm",
+]
+
+
+def immediate_form(out):
+    """Rewrite the immediate-source sites, and define the macros if any fired."""
+    hit = False
+    for i, line in enumerate(out):
+        if not line.startswith("\t") or "|" not in line:
+            continue
+        ins, _, cmt = line.partition("|")
+        for rx, macro in IMM_FORMS:
+            m = rx.match(ins.rstrip())
+            if m:
+                out[i] = ("\t%s %s,%s" % (macro, m.group(2), m.group(1))
+                          ).ljust(len(ins)) + "|" + cmt
+                hit = True
+                break
+    if hit:
+        j = out.index("\t.text")
+        out[j + 1:j + 1] = IMM_MACROS
+    return out
+
+
 def asm_module(items, title, note, funcs, gl, start=None, stop=None,
                owners=None):
     """Emit the hand-written routines as assembly rather than guessing at C.
@@ -12906,7 +12981,7 @@ def asm_module(items, title, note, funcs, gl, start=None, stop=None,
         for name in sorted(forced):
             out.append("\t.set\t%s,%s" % (name, forced[name]))
         out.append("")
-    return "\n".join(out) + "\n"
+    return "\n".join(immediate_form(out)) + "\n"
 
 
 # --------------------------------------------------------------------------

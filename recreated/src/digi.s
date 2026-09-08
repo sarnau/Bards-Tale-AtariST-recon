@@ -6,15 +6,9 @@
 | run without it, not because it was reconstructed: these are its own instructions.
 |
 	.text
-
-| GNU as always folds an immediate source into the dedicated ORI/CMPI/ADDI
-| opcodes.  The original assembler did not: it emitted OR, CMP and ADD with the
-| immediate reached through effective address 7/4, which is the same operation
-| in the same number of bytes but a different opcode word, and gas offers no
-| mnemonic, syntax or flag that asks for it -- MRI mode included.  These three
-| macros emit the program's opcode word and let gas emit the operand after it,
-| so the bytes match without hand-assembling the immediate.  They take the data
-| register NUMBER rather than %dN, because it goes in bits 11-9 of the opcode.
+| The three below emit OR, CMP and ADD with an immediate source rather than
+| the ORI, CMPI and ADDI GNU as would choose -- see IMM_FORMS in gen_c.py.
+| They take the data register NUMBER, because it goes in bits 11-9.
 	.macro	cmp_w_imm dn, imm
 	.short	0xb07c + (\dn << 9), \imm
 	.endm
