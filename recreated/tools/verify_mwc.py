@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Compare what MWC's assembler made of mwc/*.s with the program.
+"""Compare what MWC's assembler made of the staged assembly with the program.
 
-Point this at the directory the .o files came back in.  Each object is read as
-the x.out it is -- header 0x30 bytes, text length a little-endian word at +10 --
-and its text is compared with the bytes the program has for the same routines.
+Point this at a directory stage_mwc.py filled and MAKE assembled -- the object
+names are worked out from stage_mwc's own lists, so 09.o and 15.o are read as
+isr.s and digi.s and STRCMP.o as the library member it is.  A directory
+somebody assembled by hand under the plain names works too.  Each object is
+read as the x.out it is -- header 0x30 bytes, text length a little-endian word
+at +10 -- and its text is compared with the bytes the program has for the same
+routines.
 
 Whole objects, not instructions.  A per-instruction check cannot see a
 truncated instruction: given `move.w $0x2500,sr` this assembler emits the
@@ -44,9 +48,15 @@ def routines(path):
     return out
 
 
-def expected(mod):
-    """The program's bytes for that module, in the order the file has them."""
-    src = ROOT / "src" / mod
+def expected(mod, src=None):
+    """The program's bytes for that module, in the order the file has them.
+
+    `src` is the file the routines come from.  For a whole module that is
+    src/<mod>, the GNU as original; for an archive member it is the member
+    itself, because src/ has no file of that name -- gen_libarchive.py cuts
+    strcmp out of mwc/library.s and there was never a src/strcmp.s.
+    """
+    src = src or ROOT / "src" / mod
     here = routines(src)
     # every routine runs to the start of the next one in the program, which is
     # not always the next one in the file: library.s and libarchive.s interleave
@@ -92,21 +102,48 @@ def compare(want, got):
     return None, relocs
 
 
+def staged():
+    """(name, the .s the routines come from, the object names to look for).
+
+    stage_mwc.py is the authority on both halves of this.  A module is copied
+    up as 00.s..16.s in link order, so AS.PRG writes 09.o and 15.o, not isr.o
+    and digi.o; a library member of ours is copied up under its own name in
+    upper case, so strcmp.s becomes STRCMP.o.  Both spellings are offered,
+    along with the plain <stem>.o, so this also reads a directory somebody
+    assembled by hand.
+
+    mwc/library.s is deliberately absent: gen_libarchive.py cuts it into the
+    members under mwc/libmine, and it is those that are assembled and linked.
+    Walking mwc/*.s alone had this tool asking for a library.o that no build
+    has produced since the split, and reporting it as a failure every time.
+    """
+    import stage_mwc
+    out = []
+    for i, mod in enumerate(stage_mwc.MODULES):
+        if not mod.endswith(".s"):
+            continue
+        out.append((mod, ROOT / "src" / mod, ["%02d.o" % i, mod[:-2] + ".o"]))
+    for mod in stage_mwc.LIBMINE:
+        src = ROOT / "mwc" / "libmine" / mod
+        out.append((mod, src, ["%s.o" % mod[:-2].upper(), mod[:-2] + ".o"]))
+    return out
+
+
 def main(argv):
     d = pathlib.Path(argv[1]) if len(argv) > 1 else ROOT / "obj" / "mwc"
     if not d.is_dir():
         print("  no assembled objects in %s" % d)
         return 1
     bad = 0
-    for mod in sorted(p.name for p in (ROOT / "mwc").glob("*.s")):
-        obj = d / (mod[:-2] + ".o")
-        if not obj.exists():
+    for mod, src, objs in staged():
+        obj = next((d / o for o in objs if (d / o).exists()), None)
+        if obj is None:
             print("  %-12s not assembled" % mod)
             bad += 1
             continue
         blob = obj.read_bytes()
         got = blob[HDR:HDR + int.from_bytes(blob[10:12], "little")]
-        want = expected(mod)
+        want = expected(mod, src)
         at, relocs = compare(want, got)
         if len(want) != len(got):
             print("  %-12s %5d bytes in the program, %d assembled" % (mod, len(want), len(got)))
