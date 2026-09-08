@@ -15,6 +15,13 @@ sit in the file.  Blocks are then matched by colour with multiplicity, and what
 is left over on our side is genuinely surplus.
 
     python3 labelmatch.py <function> [our.s | --sim <cc2-input-dump>]
+    python3 labelmatch.py --edges    <our .s files>   branch targets
+    python3 labelmatch.py --operands <our .s files>   data references
+
+The two sweeps exist because measure_mwc.py normalises both a branch
+target and an absolute operand to a placeholder, so a function can score
+instruction-for-instruction exact while branching somewhere else or
+reading a different global.  Neither is byte-identical.
 """
 import sys, re, hashlib, collections, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -157,7 +164,128 @@ def edge_check(paths):
             if d: bad.append((path, fn, d))
     return tot, bad
 
+
+# --- operands -------------------------------------------------------------
+# measure_mwc.py normalises an absolute operand to a placeholder, so
+# `adda.l $g_ctrl_cnts_+464` and `adda.l #0x3399a` compare EQUAL.  A function
+# can therefore read 100% exact while pointing at the wrong bytes -- which is
+# what input_string did for as long as the database mis-named LIBC's _ctype as
+# part of the ctrl_cnts in front of it.  This is --edges for data references:
+# resolve each side's absolute operand to (symbol, addend) and compare.
+
+def load_program_raw(fn):
+    """load_program, plus the untouched listing text each instruction came from."""
+    rows = [l for l in (V.ACACHE/("%08x.s" % V.addresses()[fn])).read_text().splitlines()
+            if ':' in l and l.strip()]
+    ins = [V.norm_program(l.split(':',1)[1]) for l in rows]
+    raw = [l.split(':',1)[1].strip() for l in rows]
+    return ins, None, None, raw
+
+def load_ours_raw(fn, path):
+    """load_ours for a .s on disk, plus the source line each instruction came from."""
+    ins, raw, inside = [], [], False
+    for l in pathlib.Path(path).read_text().replace('\r', '').splitlines():
+        if re.match(r'^%s_:\s*$' % fn, l): inside = True; continue
+        if inside and re.match(r'^\w+_:\s*$', l): break
+        if not inside: continue
+        if re.match(r'^(L\d+):', l): continue
+        if l.startswith('\t') and not l.lstrip().startswith(('.', '/')):
+            ins.append(V.norm_mwc(l)); raw.append(l.split('|')[0].strip())
+    return ins, None, None, raw
+
+def _symtab():
+    """(address, name) for every function and global, ascending."""
+    import gen_c
+    t = {a: n for n, a in V.addresses().items()}
+    for a, n, _, _, _ in gen_c.load_globals():
+        t.setdefault(a, n)
+    return sorted(t.items())
+
+_LOCAL = re.compile(r'^L\d+$')
+
+def _addr_of():
+    """OUR name for a thing -> the address the program keeps it at.
+
+    Built the way verify_globals.py builds it, which is the only mapping that
+    already knows every rename: the database, plus RENAME's new spellings, plus
+    RENAME_ALL, plus the function table (which answers to both spellings), plus
+    the shortened forms LINK_NAMES gives the linker.  A symbol this cannot place
+    is SKIPPED, never reported -- the check is only allowed to speak when it
+    knows what the right answer is."""
+    import gen_c
+    # A name the database uses TWICE is ambiguous -- there are two g_anim_frame
+    # entries, at 0002F17E and 00035AF8 -- so it is dropped rather than guessed.
+    seen = collections.Counter(n for _, n, _, _, _ in gen_c.load_globals())
+    m = {n: a for a, n, _, _, _ in gen_c.load_globals() if seen[n] == 1}
+    for a, (was, now) in getattr(gen_c, 'RENAME', {}).items():
+        m.setdefault(now, a)
+    for was, now in getattr(gen_c, 'RENAME_ALL', {}).items():
+        if was in m: m.setdefault(now, m[was])
+    m.update(V.addresses())
+    for long_, short in V.LINK_NAMES.items():
+        if long_ in m: m.setdefault(short, m[long_])
+    return m
+
+def _ours_operands(text):
+    """The symbols an instruction of ours names, with their addends."""
+    out = []
+    for name, addend in re.findall(r'\$?\b([A-Za-z_.][\w.]*_)\b(?:\s*\+\s*(\d+))?', text):
+        if _LOCAL.match(name[:-1]): continue
+        out.append((name[:-1], int(addend or 0)))
+    return out
+
+def _prog_addrs(text):
+    return [int(m.group(1), 16) for m in re.finditer(r'0x([0-9a-f]{4,8})\b', text)]
+
+def operand_check(paths):
+    """--edges for data references.
+
+    measure_mwc.py normalises an absolute operand to a placeholder, so
+    `adda.l $g_ctrl_cnts_+464` and `adda.l #0x3399a` compare EQUAL: a function
+    can read 100%% exact while pointing at the wrong bytes.  input_string did,
+    for as long as the database mis-named LIBC's _ctype as part of the
+    ctrl_cnts in front of it.  For every function whose instruction stream
+    already matches, this resolves each symbol WE name to the address the
+    program keeps it at and checks the program's instruction actually holds
+    that address."""
+    where = _addr_of()
+    bad, tot, seen = [], 0, 0
+    for path in paths:
+        p = pathlib.Path(path)
+        if not p.exists(): continue
+        for fn in V.mwc_functions(p):
+            if fn not in V.addresses(): continue
+            try:
+                pi, _, _, pr = load_program_raw(fn)
+                mi, _, _, mr = load_ours_raw(fn, path)
+            except Exception: continue
+            if pi != mi: continue
+            tot += 1
+            wrong = []
+            for n, (a, b) in enumerate(zip(pr, mr)):
+                if BR.match(pi[n]): continue          # --edges owns those
+                have = _prog_addrs(a)
+                if not have: continue
+                for name, addend in _ours_operands(b):
+                    if name not in where: continue
+                    seen += 1
+                    want = where[name] + addend
+                    if want not in have:
+                        wrong.append((n, name, addend, have))
+            if wrong: bad.append((fn, wrong))
+    return tot, seen, bad
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--operands':
+        tot, seen, bad = operand_check(sys.argv[2:])
+        print("%d functions with a matching instruction stream, %d resolved data "
+              "references; %d have WRONG OPERANDS" % (tot, seen, len(bad)))
+        for fn, w in bad:
+            print("  %-28s %d wrong: %s" % (fn, len(w),
+                  ", ".join("instr %d we mean %s+%d, program reads %s"
+                            % (i, n, d, " ".join("%08X" % h for h in have))
+                            for i, n, d, have in w[:3])))
+        sys.exit(1 if bad else 0)
     if sys.argv[1] == '--edges':
         tot, bad = edge_check(sys.argv[2:])
         print("%d functions with a matching instruction stream; %d have WRONG BRANCH TARGETS" % (tot, len(bad)))
