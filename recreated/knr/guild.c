@@ -146,6 +146,7 @@ LAB_0001a6b4:
   print_string("\nLeave game");
   print_string("\nEnter the city");
   do {
+guild_loop_top:
     set_valid_choices(4,10);
     g_fGuild_menu = TRUE;
     g_fMember_prompt = TRUE;
@@ -274,6 +275,14 @@ LAB_0001a99c:
   case INPUT_N:
       reorder_marching_order();
       goto LAB_0001a6b4;
+  default:
+                    /* Not the same place as falling out of the switch.  The
+                       table's last entry is the default and it points at the top
+                       of this loop; the bra after jmp (a0) -- the break -- goes to
+                       the exit.  Without this arm the two collapse onto each other
+                       and a key that is not in the table leaves the menu instead of
+                       asking again. */
+      goto guild_loop_top;
     }
     goto LAB_0001a6b4;
   } while( true );

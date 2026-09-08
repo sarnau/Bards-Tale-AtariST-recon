@@ -301,7 +301,18 @@ read: ;
                        view_item_menu_top
                        The top of the item menu's input loop, and the table's default: every command
                        returns here, and so does any key not in the table. */
+view_item_menu_top:
     switch (wait_for_input()) {
+  default:
+                    /* Not the same place as falling out of the switch.  The
+                       table's last entry is the default and it points at the top
+                       of this loop; the bra after jmp (a0) -- the break -- goes to
+                       the exit.  Without this arm the two collapse onto each other
+                       and a key that is not in the table leaves the menu instead of
+                       asking again.  It is FIRST in the body on purpose: with it
+                       last, cc2 cross-jumps a tail the program keeps and the
+                       routine comes out six bytes short. */
+      goto view_item_menu_top;
   case INPUT_T:
   case INPUT_MENU_5:
       give_item_to(key,party_slot);
