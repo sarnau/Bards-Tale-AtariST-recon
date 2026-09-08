@@ -9233,6 +9233,11 @@ no_move:
      '  switch(a1) {\n  case 10:\n'),
     ('    (la_init.pLa_vars)->nY2 =\n         g_panel_desc[(short)panel].nHeight + g_panel_desc[(short)panel].nY + -1;\n',
      '    (la_init.pLa_vars)->nY2 =\n         g_panel_desc[(short)panel].nY + g_panel_desc[(short)panel].nHeight + -1;\n'),
+    # The chest menu's last line is "Leave chest" in the program, not
+    # "Leave it" -- three characters of visible text, and the string that
+    # carries them is 86 bytes in the data segment against our 83.
+    ('Trap Zap\\nLeave it");',
+     'Trap Zap\\nLeave chest");'),
 ]
 
 

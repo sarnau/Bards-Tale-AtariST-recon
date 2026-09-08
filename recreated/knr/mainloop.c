@@ -169,7 +169,7 @@ short chest_encounter()
   g_party_spell[0] = 0;
 LAB_0001f854:
   clear_requester();
-  print_string("There is a chest here. Will you:\n\nExamine it\nOpen chest\nDisarm it\nTrap Zap\nLeave it");
+  print_string("There is a chest here. Will you:\n\nExamine it\nOpen chest\nDisarm it\nTrap Zap\nLeave chest");
 LAB_0001f868:
   set_valid_choices(3,7);
   key = wait_for_input();
