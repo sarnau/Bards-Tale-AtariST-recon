@@ -102,15 +102,16 @@ def main(argv):
         libmine_objs.append("%s.o" % mod[:-2].upper())
         print("  %-14s -> %s" % ("libmine/" + mod, dst.name))
 
-    # Archive order: sorting every routine in this address range by where it
-    # actually landed (gen_c.FROM_ARCHIVE for the 23 archive ones, the 19
-    # ours) shows LIBAES's block first, then LIBVDI's, THEN a run where
-    # strcmp/exit/_cleanup/_exit/gemdos/bios/xbios/linea/the long-math/
-    # crystal/the two MFDB setters interleave -- which only happens if a
-    # linker revisits an earlier archive once a later one asks for something
-    # from it (crystal, LIBC's, is pulled dead last, after everything LIBAES
-    # needed).  E.A V.A first, C.A and L.A interleaved after, matches that.
-    tail = "-o bt.prg S.O %s E.A V.A C.A L.A" % " ".join(o.upper() for o in objs)
+    # Archive order: LIBAES's block first, then LIBVDI's, then LIBC's -- which
+    # is the order the routines land in in the program.  L.A GOES BEFORE C.A,
+    # not after.  LIBC.A has a strcmp of its own (56 bytes, framed) and the
+    # program has the game's 24-byte leaf; an archive member is pulled by the
+    # FIRST archive that can satisfy the symbol, so with C.A first the game's
+    # own strcmp is never reached and the image is 32 bytes long.  L.A before
+    # C.A puts strcmp at 0002B218 with exit at 0002B230 exactly as shipped,
+    # and it is where the program's own layout says it belongs: between
+    # LIBVDI's last routine and LIBC's first.
+    tail = "-o bt.prg S.O %s E.A V.A L.A C.A" % " ".join(o.upper() for o in objs)
     if len(tail) > 125:
         raise SystemExit("  the link command is %d bytes; the tail holds 125" % len(tail))
 
