@@ -6,6 +6,164 @@
 #include "bt.h"
 
 
+/* ---- data  00030018 ---- */
+char *g_apszStreet_names[20] = {
+    "Alley",
+    "Rakhir",
+    "Blacksmith",
+    "Main",
+    "Trumpet",
+    "Gray Knife",
+    "Stonework",
+    "Emerald",
+    "Hawk Scabard",
+    "Bard Blazon",
+    "Tempest",
+    "Fargoer",
+    "a Blue Highway",
+    "Night Archer",
+    "Serpentskin",
+    "Corbomite",
+    "Sinister",
+    "Marksman",
+    "Dilvish",
+    "Death Archer"
+};
+
+/* ---- data  00030068 ---- */
+char *g_apszFacing_names[4] = {
+    "north.",
+    "east.",
+    "south.",
+    "west."
+};
+
+/* ---- data  00030078 ---- */
+byte g_reserved_30078[2] = {
+    0, 0
+};
+
+/* ---- data  0003007A ---- */
+char g_item_price_packed[128] = {
+    0, 0x28, 0x78, 0x41, 0x19, 0x11, 0x39, 0x12,
+    0x31, 0x11, 0x21, 0xa, 0x39, 0x79, 0x1a, 0x3a,
+    0x21, 0x29, 0x41, 0x21, 0x69, 0x69, 0x69, 0x1a,
+    0x22, 0x2a, 0x4a, 0x2a, 0x32, 0x3a, 0x62, 0xb,
+    0x12, 0x1a, 0x22, 0x1a, 0x1a, 0x13, 0x1a, 0xb,
+    0x3a, 0xa, 0x6a, 0x32, 0x3a, 0x22, 0xb, 0x2a,
+    0x32, 0x2a, 0x2a, 0x1a, 0x22, 0x2a, 0x22, 0x32,
+    0x32, 0xb, 0x42, 0x62, 0x42, 0x22, 0x42, 0x62,
+    -0x7e, 0xb, 0x13, 0x13, 0x2b, 0x33, 0x5a, 0x7a,
+    0x23, 0x43, 0x1b, 0x3b, 0xc, 0x63, 0x62, 0xb,
+    0x42, 0x5a, 0x1a, 0x32, 0x43, 0x23, 0x4b, 0x63,
+    0x23, 0x7b, 0x23, 0x1b, 0x43, 0x73, 0x33, 0x13,
+    0x14, 0x14, 0x1c, 0x1c, 0x24, 0x34, 0xc, 0x14,
+    0xc, 0xc, 0x1c, 0x2c, 0x42, 0xb, 0x44, 0xd,
+    0xd, 0x2a, 0x3c, 0xc, 0x34, 0xb, 0x62, 0x2c,
+    0x62, 0x64, 0xb, 0xb, 0xb, 0x13, 0x7a, 0x15
+};
+
+/* ---- data  000300FA ---- */
+byte g_gate_msg[10] = {
+    1, 3, 4, 3, 2, 2, 2, 0,
+    1, 1
+};
+
+/* ---- data  00030104 ---- */
+char *g_gate_msg_ptrs[5] = {
+    "the statue of a Samurai warrior",
+    "the statue of a Stone giant",
+    "the statue of an Ogre Lord",
+    "a stone Golem",
+    "the statue of a Grey Dragon"
+};
+
+/* ---- data  00030118 ---- */
+byte g_hour_phrase[24] = {
+    0, 0, 1, 1, 1, 1, 2, 2,
+    2, 3, 3, 4, 4, 4, 5, 5,
+    5, 6, 6, 7, 7, 7, 7, 0
+};
+
+/* ---- data  00030130 ---- */
+char *g_apszTime_of_day[8] = {
+    "midnight.",
+    "after midnight.",
+    "early morning.",
+    "mid morning.",
+    "noon.",
+    "afternoon.",
+    "dusk.",
+    "evening."
+};
+
+/* ---- data  00030150 ---- */
+char g_msg_building_shut[77] = "You stand before the city gates, which are blocked by a gigantic snow drift.";
+
+/* ---- data  0003019E ---- */
+char *g_apszBarkeep_hints[6] = {
+    "\"The guardians can be deadly,\" the barkeep smirks.",
+    "\"A taste of wine might turn to ready adventure,\" the barkeep chuckles.",
+    "\"Look for the Review Board on Trumpet Street,\" the barkeep whispers.",
+    "\"The gates cannot be scaled, but an entrance always exists,\" the barkeep stutters.",
+    "\"The Stone Golem has been spoken of twofold,\" the barkeep smiles.",
+    "\"The Spectre Snare can draw in even the mightiest,\" the barkeep grumbles."
+};
+
+/* ---- data  000301B6 ---- */
+byte g_tavern_rows[6] = {
+    3, 2, 4, 6, 1, 3
+};
+
+/* ---- data  000301BC ---- */
+byte g_tavern_keys[6] = {
+    0x41, 0x42, 0x4d, 0x46, 0x47, 0x57
+};
+
+/* ---- data  000301C2 ---- */
+byte g_iron_gate_pos[8] = {
+    2, 0x19, 4, 0x1b, 0x19, 2, 0x1b, 4
+};
+
+/* ---- data  000301CA ---- */
+byte g_iron_gate_facing[4] = {
+    3, 2, 0, 1
+};
+
+/* ---- data  000301CE ---- */
+char g_msg_temple_in[87] = "\nThis is the temple of the Mad God. What is thy business, unbeliever?\n\nSpeak to priest";
+
+/* ---- data  00030226 ---- */
+char g_msg_temple_name[80] = "\nOnly those who know the name of the Mad One are welcome.\nWhat wilt thou say?\n\n";
+
+/* ---- data  00030276 ---- */
+char g_msg_temple_hush[39] = "\n\"Quit thy babbling,\" the priest says.";
+
+/* ---- data  0003029E ---- */
+char g_msg_temple_open[115] = "\n\"Speak not the name of the High One so loudly, lest he awaken,\" the priest says. \"Enter the catacombs, believer.\"";
+
+/* ---- data  00030312 ---- */
+char g_msg_amber_in[75] = "This is the entry chamber to Kylearan's Amber Tower. A stairwell leads up ";
+
+/* ---- data  0003035E ---- */
+char g_msg_amber_up[52] = "to a lofty level of chambers. You can:\n\nTake stairs";
+
+/* ---- data  00030392 ---- */
+char *g_apszCredits[9] = {
+    "THE BARD'S TALE Atari ST was from an original design by Michael Cranford.",
+    "It was created at Interplay Productions, in Newport Beach, California.",
+    "Interplay wishes to express its gratitude to a number of people who worked on THE BARD'S TALE:",
+    "Todd Camasta\n(Artwork)",
+    "Michael Quarles\nTroy P. Worrell\n(Programming)",
+    "Dave Warhol\n(Music)",
+    "Brian Fargo\n(Dungeons)",
+    "Joe Ybarra\n(Producer)",
+    NULL
+};
+
+/* ---- data  00030FDE ---- */
+char g_msg_max_level[46] = "\n\nThou art at highest level of spell ability!";
+
 /* ---- city_main_loop  00021742 ---- */
 
 /* Skara Brae: load the city, draw it, then take one key and dispatch on it.

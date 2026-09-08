@@ -48,7 +48,17 @@ def main():
             w *= k
         size[n] = w
 
+    # The initialised globals live in the modules that define them now, each
+    # under a "/* ---- data  ADDR ---- */" marker; globals.c keeps the
+    # uninitialised ones.  Reading the marked blocks rather than the whole file
+    # is what keeps a local declaration inside a routine out of this list.
     src = (ROOT / "src" / "globals.c").read_text()
+    for f in sorted((ROOT / "src").glob("*.c")):
+        if f.name == "globals.c":
+            continue
+        for m in re.finditer(r"^/\* ---- data  [0-9A-F]{8} ---- \*/\n(.*?)(?=^/\* ---- |\Z)",
+                             f.read_text(), re.M | re.S):
+            src += "\n" + m.group(1)
     defined = sorted(set(re.findall(r"^(?:const |volatile )*[\w \*]+?\b(\w+)"
                                     r"\s*(?:\[\d+\])*\s*[=;]", src, re.M)))
 

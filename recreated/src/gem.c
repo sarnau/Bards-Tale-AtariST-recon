@@ -6,6 +6,1402 @@
 #include "bt.h"
 
 
+/* ---- data  0002C8FA ---- */
+byte g_party_slot_to_char[7] = {
+    0, 1, 2, 3, 4, 5, 6,
+};
+
+/* ---- data  0002C902 ---- */
+short g_palette_saved[32] = {
+    0, 0x70, 0x555, 0x333, 0, 0x31, 0x471, 0x407,
+    0x37, 0x700, 0x740, 0x770, 5, 0x500, 0x600, 0x777,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+};
+
+/* ---- data  0002C942 ---- */
+TEXT_ELEMENT g_title_element = { 0xf, 0, 0x100, 0x12, 0x6a, 1, g_panel_text, NULL };
+
+/* ---- data  0002C956 ---- */
+TEXT_ELEMENT g_text_elements[8] = { { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[19], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[56], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[61], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[66], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[71], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[76], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[81], NULL }, { 0xf, 2, 0x100, 0xcf, 0x85, 0, &g_panel_text[86], NULL } };
+
+/* ---- data  0002C9F6 ---- */
+TEXT_ELEMENT g_cast_rows[7] = { { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[91], &g_text_elements[1] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[128], &g_text_elements[2] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[165], &g_text_elements[3] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[202], &g_text_elements[4] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[239], &g_text_elements[5] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[276], &g_text_elements[6] }, { 0, 2, 0x100, 0xf, 0x85, 0, &g_panel_text[313], &g_text_elements[7] } };
+
+/* ---- data  0002CA82 ---- */
+TEXT_ELEMENT g_cursor_element = { 0, 0xf, 0x100, 0xb0, 0x11, 1, g_cursor_char, NULL };
+
+/* ---- data  0002CA96 ---- */
+HOTSPOT g_hotspot_recs[24] = { { 15, 133, 304, 140, 0, 83 }, { 15, 141, 304, 148, 0, 49 }, { 15, 149, 304, 156, 0, 50 }, { 15, 157, 304, 164, 0, 51 }, { 15, 165, 304, 172, 0, 52 }, { 15, 173, 304, 180, 0, 53 }, { 15, 181, 304, 188, 0, 54 }, { 17, 15, 115, 40, 0, 4168 }, { 17, 70, 115, 100, 0, 4176 }, { 67, 41, 115, 69, 0, 4173 }, { 17, 41, 66, 69, 0, 4171 }, { 173, 17, 292, 24, 0, 270 }, { 173, 25, 292, 32, 0, 271 }, { 173, 33, 292, 40, 0, 272 }, { 173, 41, 292, 48, 0, 273 }, { 173, 49, 292, 56, 0, 274 }, { 173, 57, 292, 64, 0, 275 }, { 173, 65, 292, 72, 0, 276 }, { 173, 73, 292, 80, 0, 277 }, { 173, 81, 292, 88, 0, 278 }, { 173, 89, 292, 96, 0, 279 }, { 173, 97, 292, 104, 0, 280 }, { 173, 105, 292, 112, 0, 281 }, { 293, 15, 304, 113, 0, 282 } };
+
+/* ---- data  0002CC76 ---- */
+HOTSPOT *g_hotspots[25] = {
+    g_hotspot_recs, &g_hotspot_recs[1], &g_hotspot_recs[2], &g_hotspot_recs[3],
+    &g_hotspot_recs[4], &g_hotspot_recs[5], &g_hotspot_recs[6], &g_hotspot_recs[7],
+    &g_hotspot_recs[8], &g_hotspot_recs[9], &g_hotspot_recs[10], &g_hotspot_recs[11],
+    &g_hotspot_recs[12], &g_hotspot_recs[13], &g_hotspot_recs[14], &g_hotspot_recs[15],
+    &g_hotspot_recs[16], &g_hotspot_recs[17], &g_hotspot_recs[18], &g_hotspot_recs[19],
+    &g_hotspot_recs[20], &g_hotspot_recs[21], &g_hotspot_recs[22], &g_hotspot_recs[23],
+    NULL,
+};
+
+/* ---- data  0002CCDA ---- */
+byte g_text_col = 0;
+
+/* ---- data  0002CCDC ---- */
+byte g_text_row = 0;
+
+/* ---- data  0002CCDE ---- */
+byte g_nArmor_bonus = 0;
+
+/* ---- data  0002CCE0 ---- */
+byte g_eff_song_ac = 0;
+
+/* ---- data  0002CCE2 ---- */
+byte g_fPlural = 0;
+
+/* ---- data  0002CCE4 ---- */
+byte g_close_call = 0;
+
+/* ---- data  0002CCE6 ---- */
+byte g_spell_variant = 0;
+
+/* ---- data  0002CCE8 ---- */
+byte g_eff_fear = 0;
+
+/* ---- data  0002CCEA ---- */
+byte g_eff_party_ac = 0;
+
+/* ---- data  0002CCEC ---- */
+byte g_eff_freeze = 0;
+
+/* ---- data  0002CCEE ---- */
+byte g_eff_song_misc = 0;
+
+/* ---- data  0002CCF0 ---- */
+byte g_eff_song_spell = 0;
+
+/* ---- data  0002CCF2 ---- */
+signed char g_eff_blind = 0;
+
+/* ---- data  0002CCF4 ---- */
+signed char g_eff_all_foes = 0;
+
+/* ---- data  0002CCF6 ---- */
+byte g_eff_hit_bonus = 0;
+
+/* ---- data  0002CCF8 ---- */
+byte g_summon_expired = 0;
+
+/* ---- data  0002CCFA ---- */
+byte g_eff_disbelieve = 0;
+
+/* ---- data  0002CCFC ---- */
+byte g_bAntimagic = 0;
+
+/* ---- data  0002CCFE ---- */
+BOOL8 g_fCombat_active = 0;
+
+/* ---- data  0002CD00 ---- */
+long g_combat_picture = 0;
+
+/* ---- data  0002CD04 ---- */
+byte g_caster_slot = 0;
+
+/* ---- data  0002CD06 ---- */
+long g_damage_total = 0;
+
+/* ---- data  0002CD0A ---- */
+byte g_attacker_group = 0;
+
+/* ---- data  0002CD0C ---- */
+byte g_song_was_playing = 0;
+
+/* ---- data  0002CD0E ---- */
+byte g_fSummon_acts = 0;
+
+/* ---- data  0002CD10 ---- */
+BOOL8 g_song_active = 0;
+
+/* ---- data  0002CD12 ---- */
+byte g_init_step = 0;
+
+/* ---- data  0002CD14 ---- */
+byte g_combat_over = 0;
+
+/* ---- data  0002CD16 ---- */
+BT_MONSTER_ATTACK g_monster_special = 0;
+
+/* ---- data  0002CD18 ---- */
+BT_SPELL g_spell_index = 0;
+
+/* ---- data  0002CD1A ---- */
+byte g_scripted_fight = 0;
+
+/* ---- data  0002CD1C ---- */
+BT_TUNE g_song_tune = 0;
+
+/* ---- data  0002CD1E ---- */
+byte g_current_actor = 0;
+
+/* ---- data  0002CD20 ---- */
+byte g_random_target = 0;
+
+/* ---- data  0002CD22 ---- */
+byte g_reserved_2cd22[2] = {
+    0, 0,
+};
+
+/* ---- data  0002CD24 ---- */
+BT_PICSET g_picture_set = 0;
+
+/* ---- data  0002CD26 ---- */
+BOOL8 g_fNight = 0;
+
+/* ---- data  0002CD28 ---- */
+byte g_dungeon_level = 0;
+
+/* ---- data  0002CD2A ---- */
+byte g_group_count = 0;
+
+/* ---- data  0002CD2C ---- */
+byte g_gen_group = 0;
+
+/* ---- data  0002CD2E ---- */
+byte g_fixed_encounter = 0;
+
+/* ---- data  0002CD30 ---- */
+byte g_gen_size_mask = 0;
+
+/* ---- data  0002CD32 ---- */
+byte g_reserved_2cd32[2] = {
+    0, 0,
+};
+
+/* ---- data  0002CD34 ---- */
+byte g_magic_class = 0;
+
+/* ---- data  0002CD36 ---- */
+byte g_bSpell_level_req = 0;
+
+/* ---- data  0002CD38 ---- */
+byte g_song_bard_slot = 0;
+
+/* ---- data  0002CD3A ---- */
+long g_bard_song_save = 0;
+
+/* ---- data  0002CD3E ---- */
+long g_city_row = 0;
+
+/* ---- data  0002CD42 ---- */
+long g_city_col = 0;
+
+/* ---- data  0002CD46 ---- */
+long g_city_facing = 0;
+
+/* ---- data  0002CD4A ---- */
+BOOL8 g_spell_blocked = 0;
+
+/* ---- data  0002CD4C ---- */
+byte g_dungeon_number = 0;
+
+/* ---- data  0002CD4E ---- */
+byte g_cCompass_turns = 0;
+
+/* ---- data  0002CD50 ---- */
+byte g_cLevitation_turns = 0;
+
+/* ---- data  0002CD52 ---- */
+byte g_reserved_2cd52[2] = {
+    0, 0,
+};
+
+/* ---- data  0002CD54 ---- */
+byte g_light_radius = 0;
+
+/* ---- data  0002CD56 ---- */
+byte g_cLight_turns = 0;
+
+/* ---- data  0002CD58 ---- */
+byte g_reserved_2cd58[2] = {
+    0, 0,
+};
+
+/* ---- data  0002CD5A ---- */
+byte g_bSee_secret_doors = 0;
+
+/* ---- data  0002CD5C ---- */
+byte g_targets_left = 0;
+
+/* ---- data  0002CD5E ---- */
+byte g_bDetect_level = 0;
+
+/* ---- data  0002CD60 ---- */
+byte g_cDetect_turns = 0;
+
+/* ---- data  0002CD62 ---- */
+byte g_reserved_2cd62[4] = {
+    0, 0, 0, 0,
+};
+
+/* ---- data  0002CD66 ---- */
+byte g_cArmor_turns = 0;
+
+/* ---- data  0002CD68 ---- */
+byte g_spell_caster_slot = 0;
+
+/* ---- data  0002CD6A ---- */
+BOOL8 g_fSp_regen_square = 0;
+
+/* ---- data  0002CD6C ---- */
+BOOL8 g_fApport_square = 0;
+
+/* ---- data  0002CD6E ---- */
+BOOL8 g_fDamage_square = 0;
+
+/* ---- data  0002CD70 ---- */
+long g_damage_seen = 0;
+
+/* ---- data  0002CD74 ---- */
+uint g_number_acc = 0;
+
+/* ---- data  0002CD78 ---- */
+byte g_reserved_2cd78[2] = {
+    0, 0,
+};
+
+/* ---- data  0002CD7A ---- */
+BOOL8 g_fTune_oneshot = 0;
+
+/* ---- data  0002CD7C ---- */
+short g_sky_colour = 0;
+
+/* ---- data  0002CD7E ---- */
+char g_fExploring = 0;
+
+/* ---- data  0002CD80 ---- */
+BOOL8 g_fGuild_menu = 0;
+
+/* ---- data  0002CD82 ---- */
+BOOL8 g_fMember_prompt = 0;
+
+/* ---- data  0002CD84 ---- */
+byte g_hour = 0;
+
+/* ---- data  0002CD86 ---- */
+byte g_scroll_speed = 7;
+
+/* ---- data  0002CD88 ---- */
+byte g_song_arg = 0;
+
+/* ---- data  0002CD8A ---- */
+BT_CHEST_TRAP g_trap_type = 0;
+
+/* ---- data  0002CD8C ---- */
+short g_party_row = 0;
+
+/* ---- data  0002CD8E ---- */
+short g_party_col = 0;
+
+/* ---- data  0002CD90 ---- */
+BT_FACING g_facing = 0;
+
+/* ---- data  0002CD92 ---- */
+BOOL8 g_fEnter_level = 0;
+
+/* ---- data  0002CD94 ---- */
+char g_prompt_exit[17] = "~\n     (EXIT)   ";
+
+/* ---- data  0002CDA6 ---- */
+char g_prompt_done[17] = "~\n     (DONE)   ";
+
+/* ---- data  0002CDB8 ---- */
+char g_prompt_continue[16] = "~\n   (CONTINUE)";
+
+/* ---- data  0002CDC8 ---- */
+char g_prompt_cancel[15] = "~\n    (CANCEL)";
+
+/* ---- data  0002CDD8 ---- */
+char g_prompt_no_gold[22] = "~\nNot enough gold.   ";
+
+/* ---- data  0002CDEE ---- */
+byte g_fPause_upkeep = 0;
+
+/* ---- data  0002CDF0 ---- */
+BOOL16 g_fTamper_detected = 0;
+
+/* ---- data  0002CDF2 ---- */
+char g_cSong_turns = 0;
+
+/* ---- data  0002CDF4 ---- */
+BOOL8 g_sound_enabled = 1;
+
+/* ---- data  0002CDF6 ---- */
+BOOL8 g_bInput_was_mouse = 0;
+
+/* ---- data  0002CDF8 ---- */
+byte g_reserved_2cdf8[2] = {
+    1, 0,
+};
+
+/* ---- data  0002CDFA ---- */
+BT_TUNE g_song_tune_copy = 0;
+
+/* ---- data  0002CDFC ---- */
+BOOL8 g_fGarth_stock_read = 0;
+
+/* ---- data  0002CDFE ---- */
+char g_panel_text[350] = "                  \000                                    \0009876\000 101\000  96\000  83\000  96\000  64\000  62\000Michael Quarles LO 9876 1234 1234 Pa\000S0              LO 9999           Ma\000S1              -9   96           Ba\000S2              -3   83           Ro\000S3              -1   96           Wi\000S4               2   64           So\000S5               0   62           Ma";
+
+/* ---- data  0002CF5C ---- */
+char g_cursor_char[22] = "                     ";
+
+/* ---- data  0002CF72 ---- */
+char *g_item_name_ptrs[128] = {
+    NULL, "Torch", "Lamp", "Broadsword",
+    "Short Sword", "Dagger", "War Axe", "Halbard",
+    "Mace", "Staff", "Buckler", "Tower Shield",
+    "Leather Armor", "Chain Mail", "Scale Armor", "Plate Armor",
+    "Robes", "Helm", "Leather Glvs.", "Gauntlets",
+    "Mandolin", "Harp", "Flute", "Mthr Sword",
+    "Mthr Shield", "Mthr Chain", "Mthr Scale", "Samurai Fgn",
+    "Bracers [6]", "Bardsword", "Fire Horn", "Lightwand",
+    "Mthr Dagger", "Mthr Helm", "Mthr Gloves", "Mthr Axe",
+    "Mthr Mace", "Mthr Plate", "Ogre Fgn", "Lak's Lyre",
+    "Shield Ring", "Dork Ring", "Fin's Flute", "Kael's Axe",
+    "Blood Axe", "Dayblade", "Shield Staff", "Elf Cloak",
+    "Hawkblade", "Admt Sword", "Admt Shield", "Admt Dagger",
+    "Admt Helm", "Admt Gloves", "Admt Mace", "Broom",
+    "Pureblade", "Exorwand", "Ali's Carpet", "Magic Mouth",
+    "Luckshield", "Giant Fgn", "Admt Chain", "Admt Scale",
+    "Admt Plate", "Bracers [4]", "Arcshield", "Pure Shield",
+    "Mage Staff", "War Staff", "Thief Dagger", "Soul Mace",
+    "Wither Staff", "Sorcerstaff", "Sword of Pak", "Heal Harp",
+    "Galt's Flute", "Frost Horn", "Dmnd Sword", "Dmnd Shield",
+    "Dmnd Dagger", "Dmnd Helm", "Golem Fgn", "Titan Fgn",
+    "Conjurstaff", "Arc's Hammer", "Staff of Lor", "Powerstaff",
+    "Mournblade", "Dragonshield", "Dmnd Plate", "Wargloves",
+    "Lorehelm", "Dragonwand", "Kiels Compass", "Speedboots",
+    "Flame Horn", "Truthdrum", "Spiritdrum", "Pipes of Pan",
+    "Ring of Power", "Deathring", "Ybarrashield", "Spectre Mace",
+    "Dag Stone", "Arc's Eye", "Ogrewand", "Spirithelm",
+    "Dragon Fgn", "Mage Fgn", "Troll Ring", "Troll Staff",
+    "Onyx Key", "Crystal Sword", "Stoneblade", "Travelhelm",
+    "Death Dagger", "Mongo Fgn", "Lich Fgn", "Eye",
+    "Master Key", "WizWand", "Silvr Square", "Silvr Circle",
+    "Silvr Triang", "Thor Fgn", "Old Man Fgn", "Spectre Snare",
+};
+
+/* ---- data  0002D172 ---- */
+char *g_item_type_name_ptrs[11] = {
+    "Item",
+    "Weapon",
+    "Shield",
+    "Armor",
+    "Helm",
+    "Gloves",
+    "Instrument",
+    "Figurine",
+    "Ring",
+    "Wand",
+    "Misc. Item",
+};
+
+/* ---- data  0002D19E ---- */
+const char *g_class_name_ptrs[10] = {
+    "Warrior",
+    "Paladin",
+    "Rogue",
+    "Bard",
+    "Hunter",
+    "Monk",
+    "Conjurer",
+    "Magician",
+    "Sorcerer",
+    "Wizard",
+};
+
+/* ---- data  0002D1C6 ---- */
+const byte g_class_item_mask[138] = {
+    0x80, 4, 0x10, 8, 2, 1, 0x40, 0x40,
+    0x40, 0x20, 0, 0, 0, 1, 0x20, 0,
+    1, 0x40, 0x20, 0x20, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 1, 0, 0, 0, 0, 0, 0x21,
+    0, 0, 0, 0, 0, 1, 0x20, 0,
+    0, 0, 0, 0, 0, 4, 5, 0x22,
+    0x40, 0, 0x22, 1, 0, 0, 0, 0,
+    0x20, 0, 0x41, 0, 0, 0, 0, 0,
+    1, 0, 0, 0, 0, 0, 0x22, 0x23,
+    4, 0x21, 2, 2, 0x22, 0, 0, 0,
+    1, 0, 0, 0, 0, 0, 2, 0x23,
+    4, 0x22, 0x41, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0x22, 0, 0, 0, 0, 0, 0,
+    0, 3, 0, 0x41, 0x22, 0, 2, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0x43,
+};
+
+/* ---- data  0002D250 ---- */
+const byte g_level_bonus[128] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 1, 2, 2, 3, 4, 5,
+    1, 1, 1, 1, 0, 0, 0, 0x10,
+    3, 4, 5, 0, 4, 0x10, 0, 0,
+    0x10, 2, 2, 0x10, 0, 6, 0, 0,
+    2, 0, 2, 0x20, 0x20, 0x10, 0x12, 2,
+    0, 0x20, 4, 0x20, 3, 3, 0x20, 0x20,
+    0, 0, 2, 0, 2, 0, 5, 6,
+    7, 6, 3, 5, 2, 0, 0, 0x10,
+    0x20, 0x32, 0x20, 0, 0, 0, 0x30, 5,
+    0x30, 4, 0, 0, 0x20, 0x10, 0x10, 0x10,
+    0x10, 3, 8, 5, 2, 1, 0, 1,
+    0, 0, 0, 2, 0, 1, 3, 0x50,
+    0, 0, 1, 3, 0, 0, 0, 0x40,
+    0, 0x10, 0x10, 3, 0x30, 0, 0, 0,
+    0, 2, 1, 1, 1, 0, 0, 0x18,
+};
+
+/* ---- data  0002D2D0 ---- */
+const BT_ITEM_TYPE g_item_type_by_id[128] = {
+    0, 0, 0, 1, 1, 1, 1, 1,
+    1, 1, 2, 2, 3, 3, 3, 3,
+    3, 4, 5, 5, 6, 6, 6, 1,
+    2, 3, 3, 7, 3, 1, 6, 9,
+    1, 4, 5, 1, 1, 3, 7, 6,
+    8, 8, 6, 0x11, 1, 1, 1, 0xa,
+    1, 1, 2, 1, 4, 5, 1, 1,
+    1, 9, 0xa, 0xa, 2, 7, 3, 3,
+    3, 3, 2, 2, 1, 1, 1, 0x51,
+    0x41, 1, 1, 6, 6, 6, 1, 2,
+    1, 4, 7, 7, 1, 1, 0x31, 1,
+    0x21, 2, 3, 5, 4, 9, 0xa, 0xa,
+    6, 6, 6, 6, 8, 8, 2, 0x21,
+    0xa, 0xa, 9, 4, 7, 7, 8, 1,
+    0, 1, 0x61, 4, 0x71, 7, 7, 0xa,
+    7, 9, 0xa, 0xa, 0xa, 7, 7, 0x71,
+};
+
+/* ---- data  0002D350 ---- */
+const byte g_item_class_mask[128] = {
+    0, 0xff, 0xff, 0x8e, 0x9e, 0xff, 0x8e, 0x87,
+    0x9f, 0xff, 0xbf, 0x8e, 0xbf, 0x8e, 0x8e, 0x84,
+    0xff, 0x8e, 0xbf, 0x86, 8, 8, 8, 0x9e,
+    0x9f, 0x8e, 0xce, 0xff, 0xff, 8, 8, 0x60,
+    0xff, 0x9e, 0xbe, 0x8f, 0x9f, 0x84, 0xff, 8,
+    0xff, 0xff, 8, 0x8e, 2, 0xce, 0xe6, 0xbc,
+    0x8e, 0x8e, 0x8e, 0xff, 0x8e, 0x8e, 0x9e, 0x60,
+    4, 0x60, 0x71, 0x70, 0xff, 0xff, 0x8e, 0x84,
+    0x80, 0x7b, 0x9f, 4, 0x60, 0xfa, 0x10, 0x22,
+    0x33, 0x60, 0x82, 8, 8, 8, 0x86, 0x80,
+    0xbc, 0x84, 0xff, 0xff, 0x60, 0x8e, 0x40, 0x60,
+    2, 0x86, 0x80, 0x8c, 0xac, 0x60, 0xfb, 0x79,
+    8, 8, 8, 8, 0x60, 0x62, 0x8c, 0xa2,
+    4, 0x60, 0x60, 0x82, 0xff, 0xff, 0xff, 0xfa,
+    0xff, 0x8e, 0x82, 0x8c, 0xbb, 0xff, 0xff, 0xff,
+    0xff, 0x20, 0xff, 0xff, 0xff, 0xff, 0xff, 0xaa,
+};
+
+/* ---- data  0002D3D0 ---- */
+const byte g_item_power_by_id[128] = {
+    0, 0xb0, 0xb1, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0xbc, 0, 5, 0x2b, 0x90,
+    0, 0, 0, 0, 0, 0, 0xb4, 5,
+    0, 0, 0, 0, 0, 0x90, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0x96,
+    0x97, 0xa4, 0x96, 0x9e, 6, 0xb3, 0, 0,
+    0, 0, 0x9f, 0, 2, 0, 8, 0,
+    0, 0x1a, 0xa5, 0x91, 0x93, 0x2d, 0, 0,
+    0, 0, 0xbe, 0xbd, 4, 0xa0, 0xa3, 0x12,
+    0, 0x2d, 0, 0, 0x9c, 0x2c, 0x9d, 7,
+    0x2f, 0x1a, 0xa5, 0x94, 0x1b, 0xa7, 0xa2, 0,
+    0x19, 0x9c, 0x95, 0xa5, 0xb2, 0xba, 1, 1,
+    0xe, 9, 0, 0x98, 0, 0xb5, 0xbb, 0xa,
+    0xf, 0xa6, 0xb, 0xc, 0xd, 0x39, 0xb7, 0x28,
+};
+
+/* ---- data  0002D450 ---- */
+const byte g_power_spell_id[64] = {
+    0, 1, 2, 3, 4, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 7, 0xb, 0xc, 0xf, 0x12, 0x13, 0x14,
+    0x15, 0x22, 0x26, 0x27, 0x2b, 0x2f, 0x33, 0x37,
+    0x3a, 0x3e, 0x3f, 0x40, 0x47, 0x44, 0x48, 0x49,
+    0x4a, 0x4d, 0x4e, 0x57, 0x59, 0x4f, 0x50, 0x51,
+    0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x61,
+    0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69,
+};
+
+/* ---- data  0002D490 ---- */
+const byte g_spell_cost[80] = {
+    2, 3, 3, 2, 3, 3, 4, 4,
+    5, 5, 4, 5, 6, 6, 6, 7,
+    7, 7, 9, 8, 0xc, 0xf, 3, 2,
+    2, 3, 4, 4, 4, 4, 5, 6,
+    6, 5, 7, 6, 7, 7, 8, 8,
+    0xa, 9, 0xc, 0xb, 3, 3, 2, 2,
+    4, 5, 5, 5, 6, 6, 7, 6,
+    8, 7, 7, 8, 8, 8, 9, 0xa,
+    0xc, 0xe, 6, 4, 8, 8, 0xa, 0xa,
+    0xc, 0xb, 0xe, 0xd, 0xf, 0x12, 0x16, 0,
+};
+
+/* ---- data  0002D4E0 ---- */
+const byte g_spell_flags[106] = {
+    0x1c, 0xb, 0xc, 0x14, 0xa, 0x1c, 8, 0x19,
+    0xa, 0x1c, 0x1d, 0x8a, 0x1c, 0x99, 0xb, 0x1c,
+    8, 0x4a, 0x1c, 0x1d, 0x9d, 0x14, 0x8b, 0xd,
+    0x1c, 0xa, 0xd, 0xc, 0x8b, 0xa, 0x1c, 0xc,
+    0x9c, 0xa, 0x1d, 0x1c, 0xd, 0x1c, 0xd, 0x8e,
+    0x1c, 0xb, 0x1c, 0x9c, 8, 0xc, 0x1c, 0x14,
+    0x6b, 0xb, 8, 0x5c, 0x1d, 9, 0xd, 0xa,
+    0x6b, 0xa, 0x1c, 0xd, 0xd, 0xb, 0x14, 0x1d,
+    0x9d, 0xb, 0x1d, 0xa, 0x1d, 0x2b, 0x1d, 0xd8,
+    0x1d, 0x18, 0xa, 0x2a, 0x1d, 0xf8, 0x1d, 0x2a,
+    0xa, 0xa, 0xa, 0x4a, 0x6a, 0x6a, 0xa, 0x8a,
+    0xaa, 0xca, 0x1c, 0x1c, 0x1d, 0x1d, 0x1d, 0x1d,
+    0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d,
+    0x1d, 0,
+};
+
+/* ---- data  0002D54A ---- */
+const byte g_monster_flags[128] = {
+    0, 0x12, 0x12, 0x22, 0x22, 0x21, 0x22, 0x21,
+    0x21, 0x22, 0x21, 0x21, 0x21, 0x22, 0x22, 0x21,
+    0x22, 0x21, 0x22, 0x21, 0x21, 0x21, 0x21, 0x21,
+    0x21, 0x32, 0x32, 0x32, 0x31, 0x31, 0x31, 0x31,
+    0x32, 0x31, 0x31, 0x32, 0x32, 0x32, 0x31, 0x32,
+    0x32, 0x31, 0x30, 0x42, 0x32, 0x32, 0x41, 0x42,
+    0x42, 0x42, 0x41, 0x42, 0x42, 0x42, 0x42, 0x41,
+    0x41, 0x42, 0x42, 0x41, 0x42, 0x42, 0x42, 0x41,
+    0x42, 0x42, 0x42, 0x42, 0x42, 0x41, 0x42, 0x41,
+    0x52, 0x53, 0x52, 0x53, 0x52, 0x52, 0x52, 0x50,
+    0x52, 0x52, 0x52, 0x51, 0x52, 0x52, 0x53, 0x52,
+    0x50, 0x51, 0x52, 0x53, 0x50, 0x52, 0x52, 0x62,
+    0x54, 0x15, 0x51, 0x64, 0x66, 0x61, 0x62, 0x52,
+    0x52, 0x52, 0x53, 0x62, 0x62, 0x61, 0x61, 0x62,
+    0x61, 0x63, 0x64, 0x15, 0x62, 0x62, 0x70, 0x60,
+    0x62, 0x62, 0x62, 0x66, 0x72, 0x72, 0x72, 0x71,
+};
+
+/* ---- data  0002D5CA ---- */
+const byte g_monster_stats[128] = {
+    0, 0x40, 0x60, 0x21, 0x61, 0x22, 0x42, 0x21,
+    0x21, 0x63, 0x84, 0x84, 0x44, 0x43, 0xa4, 0x85,
+    0xa4, 0x23, 0xc5, 0xc6, 0xc5, 0x23, 0x23, 0x23,
+    0x23, 0x46, 0x25, 0x26, 0x45, 0x86, 0x66, 0x86,
+    0xc6, 0xc7, 0xa5, 0x25, 0x25, 0x25, 0x25, 0x86,
+    0xc6, 0x46, 0x87, 0x27, 0xe7, 0xe8, 0x28, 0x69,
+    0x28, 0x48, 0x69, 0x29, 0x27, 0x27, 0x27, 0x67,
+    0x88, 0x89, 0x49, 0x89, 0xaa, 0x49, 0xca, 0xea,
+    0x4a, 0x6b, 0xaa, 0xa9, 0xa9, 0xc9, 0xa9, 0xeb,
+    0x2b, 0x2a, 0x2a, 0x6a, 0x4b, 0x4b, 0xac, 0x4a,
+    0x2b, 0x2b, 0x2b, 0x4b, 0x6c, 0x6d, 0x4d, 0x4c,
+    0x6c, 0x8c, 0x4b, 0x2b, 0x4c, 0x4d, 0x8d, 0x2e,
+    0xce, 0xaf, 0xef, 0x50, 0x2f, 0x50, 0x70, 0xed,
+    0xed, 0xed, 0xcf, 0x50, 0x71, 0x30, 0x72, 0xd3,
+    0x2f, 0x70, 0xb2, 0xb0, 0x91, 0xb3, 0xf4, 0xd3,
+    0xb2, 0xf4, 0xf3, 0xd3, 0xf4, 0x54, 0xf4, 0x14,
+};
+
+/* ---- data  0002D64A ---- */
+const byte g_monster_hd[128] = {
+    0, 0, 0, 1, 1, 1, 1, 0,
+    0, 2, 2, 2, 2, 1, 3, 2,
+    3, 4, 3, 3, 4, 2, 2, 2,
+    2, 4, 0x24, 3, 4, 5, 0x84, 4,
+    5, 5, 4, 4, 4, 4, 4, 6,
+    0x26, 7, 6, 8, 7, 7, 7, 8,
+    7, 7, 8, 0x88, 6, 6, 6, 6,
+    0xa, 9, 9, 0xa, 0x6a, 0xa, 0xb, 0xb,
+    0xd, 0x6b, 0xb, 8, 8, 8, 8, 0xb,
+    0xc, 0x2b, 0xc, 0xab, 0xc, 0x4d, 0x8e, 0xc,
+    0xa, 0xa, 0xa, 0xa, 0xee, 0xf, 0xf, 0xe,
+    0x90, 0x11, 0xd0, 0x30, 0x10, 0x12, 0x53, 0x74,
+    0x13, 0x13, 0x14, 0x14, 0x10, 0x17, 0x16, 0x10,
+    0x10, 0x10, 0x13, 0x56, 0x18, 0x36, 0x59, 0xbb,
+    0x12, 0x15, 0x15, 0x15, 0x18, 0x1a, 0xf8, 0x1c,
+    0x1c, 0x1e, 0x9d, 0x75, 0xb7, 0x15, 0xdf, 0xff,
+};
+
+/* ---- data  0002D6CA ---- */
+const byte g_monster_xp[128] = {
+    0x32, 0x3c, 0x46, 0x50, 0x50, 0x5a, 0x5a, 0x64,
+    0x64, 0x64, 0x6e, 0x78, 0x96, 0xb4, 0xc8, 0xdc,
+    1, 1, 1, 2, 2, 2, 2, 3,
+    3, 4, 4, 4, 4, 4, 4, 4,
+    5, 5, 5, 5, 6, 6, 6, 6,
+    7, 7, 7, 7, 8, 8, 8, 8,
+    9, 9, 9, 9, 9, 9, 9, 9,
+    0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa,
+    0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa,
+    0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb,
+    0xb, 0xb, 0xb, 0xb, 0xc, 0xc, 0xc, 0xc,
+    0xc, 0xc, 0xc, 0xc, 0xc, 0xc, 0xc, 0xc,
+    0xd, 0xd, 0xd, 0xd, 0xd, 0xd, 0xd, 0xd,
+    0xd, 0xd, 0xd, 0xd, 0xe, 0xe, 0xe, 0xe,
+    0xe, 0xe, 0xe, 0xe, 0xe, 0xe, 0xe, 0xe,
+    0xe, 0xe, 0xe, 0xe, 0xf, 0xf, 0xf, 0xf,
+};
+
+/* ---- data  0002D74A ---- */
+byte g_race_attack_spell[512] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 1, 1, 2,
+    0, 0, 0x19, 0x13, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 1, 2, 3,
+    0, 0x19, 0x13, 0x1b, 0, 0xb, 0xb, 0xc,
+    0, 1, 0x19, 0x22, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 1, 3, 4,
+    0, 0x1b, 0x1c, 0x1d, 0, 0xb, 0xc, 0xd,
+    0, 4, 0x1b, 0x22, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0xfe, 0xfe, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0x57, 0x57,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 3, 4, 5, 0, 0x1b, 0x1d, 0x1e,
+    0, 0xe, 0x10, 0x11, 0, 4, 0x1d, 0x23,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0x58, 0x58,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0x59, 0x59,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 5, 6, 6,
+    0, 0x1b, 0x1e, 0x1f, 0, 6, 0x1d, 0x23,
+    0, 0x10, 0x11, 0x12, 0, 0, 0x4f, 0x4f,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0x11, 0, 0, 0, 0x14,
+    0, 9, 8, 7, 0, 0x1d, 0x1c, 0x1f,
+    0, 0x12, 0x15, 0x16, 0, 0x25, 0x24, 0x1f,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0x50, 0x50,
+    0, 0, 0, 0, 0, 0, 0x1d, 0xe,
+    0, 0, 0xfe, 0xfe, 0, 0, 0, 0,
+    0, 0, 0, 0xd, 0, 0, 0, 0x50,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0x20, 0x20, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0x51, 0x51,
+    0, 0, 0, 0, 0, 0xa, 9, 9,
+    0, 0x1f, 0x20, 0x21, 0, 0x15, 0x16, 0x18,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0x1e, 0x1f, 0x21,
+    0, 0, 0x24, 0x21, 0, 0, 0x25, 0x52,
+    0, 0x25, 0x26, 0x26, 0, 0, 0x20, 7,
+    0, 0, 0, 0x15, 0, 0, 0, 0,
+    0, 0, 0x53, 0x53, 0, 0, 0x54, 0x54,
+    0x26, 0x18, 0x21, 0x1f, 0, 0, 0, 0,
+    0, 0, 0x55, 0x55, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0x21,
+    0, 0x26, 0x21, 0xd, 0x26, 0x18, 0x21, 0x1f,
+    0, 0, 0x26, 0x56, 0, 0, 0x15, 0x15,
+};
+
+/* ---- data  0002D94A ---- */
+const short g_unread_offsets[9] = {
+    0, 0x30, 0xb0, 0x1a0, 0x2b4, 0x3e0, 0x548, 0x6f8,
+    0x8e4,
+};
+
+/* ---- data  0002D95C ---- */
+const long g_unread_rects[9][4] = {
+    { 0x43, 0x34, 0x4d, 0x3f },
+    { 0x41, 0x31, 0x4f, 0x40 },
+    { 0x3e, 0x2f, 0x52, 0x42 },
+    { 0x3c, 0x2e, 0x54, 0x44 },
+    { 0x3b, 0x2d, 0x55, 0x45 },
+    { 0x38, 0x2a, 0x58, 0x47 },
+    { 0x35, 0x27, 0x5b, 0x4a },
+    { 0x32, 0x24, 0x5e, 0x4c },
+    { 0x11, 0xf, 0x7f, 0x66 },
+};
+
+/* ---- data  0002D9EC ---- */
+byte g_race_attack_msg[128] = {
+    0, 0, 0, 0, 0, 4, 0, 0,
+    0, 0, 2, 0, 3, 3, 0, 0,
+    3, 1, 0, 0, 6, 0, 0, 0,
+    0, 4, 3, 4, 2, 0, 6, 1,
+    0, 0, 4, 0, 0, 0, 0, 4,
+    3, 1, 0, 5, 0, 2, 1, 2,
+    6, 0, 4, 6, 0, 0, 0, 0,
+    1, 3, 3, 2, 6, 2, 5, 2,
+    1, 6, 0, 0, 0, 0, 0, 2,
+    5, 7, 0, 0, 1, 6, 2, 0,
+    0, 0, 0, 0, 4, 5, 0, 5,
+    6, 2, 3, 7, 0, 5, 2, 2,
+    3, 0, 0, 0, 1, 2, 5, 0,
+    0, 0, 6, 6, 5, 7, 2, 2,
+    0, 5, 0, 3, 2, 2, 5, 5,
+    7, 5, 6, 0, 6, 0, 2, 0,
+};
+
+/* ---- data  0002DA6C ---- */
+const byte g_spell_param[106] = {
+    0, 1, 0, 0, 0, 0x28, 0, 2,
+    0, 1, 0, 4, 0, 6, 1, 2,
+    1, 8, 1, 1, 0x86, 0, 2, 0,
+    0x14, 0, 1, 0x82, 3, 0, 0x80, 1,
+    0x3c, 1, 3, 0x83, 1, 0x81, 0xff, 0xa,
+    0x84, 3, 0x85, 0xff, 1, 2, 4, 0,
+    6, 4, 2, 0x14, 0x28, 2, 2, 6,
+    0xc, 8, 5, 0, 6, 6, 0, 0xff,
+    0x8f, 7, 0x47, 0x10, 9, 0x20, 0x4a, 0,
+    0xc, 5, 0, 0x20, 0x4d, 0, 0x4f, 0x18,
+    0x20, 0x28, 0x30, 0x22, 0x2c, 0x40, 0x48, 0x10,
+    0x12, 0x14, 6, 7, 0x11, 0x12, 0x13, 0x14,
+    0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c,
+    0x1d, 0,
+};
+
+/* ---- data  0002DAD6 ---- */
+const byte g_level_song_spell[8] = {
+    1, 1, 2, 2, 2, 3, 3, 4,
+};
+
+/* ---- data  0002DADE ---- */
+const byte g_level_type_mask[8] = {
+    0xf, 0xf, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f,
+};
+
+/* ---- data  0002DAE6 ---- */
+const byte g_group_size_mask[8] = {
+    1, 3, 7, 0xf, 0x1f, 0x3f, 0x7f, 0xff,
+};
+
+/* ---- data  0002DAEE ---- */
+const byte g_level_type_base[8] = {
+    0, 8, 8, 0x10, 0x20, 0x30, 0x40, 0x51,
+};
+
+/* ---- data  0002DAF6 ---- */
+byte g_class_hit_dice[26] = {
+    1, 3, 2, 2, 2, 1, 1, 3,
+    1, 1, 1, 1, 2, 2, 2, 3,
+    3, 3, 3, 4, 4, 4, 4, 5,
+    5, 6,
+};
+
+/* ---- data  0002DB10 ---- */
+const byte g_level_poison[8] = {
+    1, 2, 4, 6, 8, 0xa, 0x10, 0x14,
+};
+
+/* ---- data  0002DB18 ---- */
+char *g_apszMelee_verbs[16] = {
+    " swings at ",
+    " slashes at ",
+    " kicks at ",
+    " punches at ",
+    " claws at ",
+    " tears at ",
+    " bites at ",
+    " gnaws on ",
+    " stabs at ",
+    " slices at ",
+    " slams ",
+    " strikes at ",
+    " gropes at ",
+    " reaches toward ",
+    " peers at ",
+    " stares at ",
+};
+
+/* ---- data  0002DB58 ---- */
+char *g_apszAttack_effects[8] = {
+    ", killing ",
+    " and poisons ",
+    " and drains a level from ",
+    " and inflicts insanity on ",
+    " and withers ",
+    " and possesses ",
+    " and stones ",
+    " and critically hits ",
+};
+
+/* ---- data  0002DB78 ---- */
+char *g_apszEncounter_intros[4] = {
+    "\nBefore you, you see ",
+    "\nThe sudden scream of battle brings your party to a halt. You face ",
+    "\nThe denizens of this mystic place assault you without warning. You see ",
+    "\nYou face death itself in the form of ",
+};
+
+/* ---- data  0002DB88 ---- */
+const byte g_action_keys[7] = {
+    0x41, 0x44, 0x43, 0x55, 0x48, 0x42, 0x50,
+};
+
+/* ---- data  0002DB90 ---- */
+const byte g_action_mask[7] = {
+    1, 0, 2, 0, 4, 8, 0,
+};
+
+/* ---- data  0002DB98 ---- */
+const byte g_level_gold_mask[8] = {
+    0x3f, 0x7f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+};
+
+/* ---- data  0002DBA0 ---- */
+const byte g_light_turns[12] = {
+    0x28, 0x3c, 0x50, 0xff, 0x1e, 0x3c, 0x1c, 0x24,
+    0x20, 0x28, 0x30, 0x38,
+};
+
+/* ---- data  0002DBAC ---- */
+const byte g_light_detect[12] = {
+    0, 0x3c, 0x50, 0, 0, 0x3c, 0, 0,
+    0, 0x10, 0x18, 0x20,
+};
+
+/* ---- data  0002DBB8 ---- */
+BT_BPIC g_portrait_by_type[128] = {
+    0, 0x30, 0xf, 0x30, 0xf, 0x17, 0x1b, 0x11,
+    0x11, 0x1b, 0x16, 0x31, 0x1a, 0x18, 0x31, 0x10,
+    0x18, 0x1e, 0x1b, 0x10, 0x12, 0x11, 0x11, 0x1d,
+    0x1d, 0x1f, 0x1a, 0x17, 0x18, 0xe, 0x32, 0x22,
+    0x10, 0x30, 0x17, 0x11, 0x11, 0x1d, 0x1d, 0x17,
+    0x1a, 0x1e, 0x12, 0x15, 0xe, 0x18, 0x22, 0x14,
+    0x1c, 0xf, 0x1f, 0x32, 0x11, 0x11, 0x1d, 0x1d,
+    0x1e, 0x18, 0x20, 0x14, 0x13, 0x21, 0x15, 0x14,
+    0x1e, 0x13, 0x31, 0x11, 0x11, 0x1d, 0x1d, 0x14,
+    0x15, 0x1c, 0xe, 0x12, 0x22, 0x13, 0x13, 0x19,
+    0x11, 0x11, 0x1d, 0x1d, 0x17, 0x15, 0x10, 0x31,
+    0x21, 0x14, 0x20, 0x1c, 0x12, 0x22, 0x27, 0x13,
+    0x18, 0x21, 0x19, 0x1f, 0x12, 0x14, 0x15, 0x11,
+    0x11, 0x1d, 0x21, 0x28, 0x15, 0x1c, 0x27, 0x13,
+    0x1d, 0x2e, 0x10, 0x21, 0x20, 0x14, 0x2c, 0x22,
+    0x1c, 0x15, 0x13, 0xd, 0x28, 0x11, 0x29, 0x19,
+};
+
+/* ---- data  0002DC38 ---- */
+byte g_pic_impersonal[52] = {
+    0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xff, 0xff, 0xff, 1, 1, 1,
+    1, 1, 0, 0, 0, 0, 0, 1,
+    0, 1, 0, 0, 0, 1, 1, 0,
+    0, 0, 0, 0xff, 0xff, 0, 0, 0,
+    0, 0, 0, 0, 1, 0, 1, 0,
+    0, 1, 0, 0,
+};
+
+/* ---- data  0002DC6C ---- */
+const char *g_damage_msg_ptrs[21] = {
+    " and fries it for ",
+    " and froze it for ",
+    " and shocks it for ",
+    " and drains it for ",
+    " and burns it for ",
+    " and chokes it for ",
+    " and steams it for ",
+    " and fries him for ",
+    " and froze him for ",
+    " and shocks him for ",
+    " and drains him for ",
+    " and burns him for ",
+    " and chokes him for ",
+    " and steams him for ",
+    "is fried for ",
+    "is frozen for ",
+    "is shocked for ",
+    "is drained for ",
+    "is burnt for ",
+    "is choked for ",
+    "is steamed for ",
+};
+
+/* ---- data  0002DCC0 ---- */
+const byte g_fear_amount[2] = {
+    1, 3,
+};
+
+/* ---- data  0002DCC2 ---- */
+char g_level_suffix[12] = "  level^^s^";
+
+/* ---- data  0002DCCE ---- */
+const byte g_levit_turns[2] = {
+    0x14, 0xff,
+};
+
+/* ---- data  0002DCD0 ---- */
+char *g_apszCompass_names[4] = {
+    "north",
+    "east",
+    "south",
+    "west",
+};
+
+/* ---- data  0002DCE0 ---- */
+const byte g_boost_amount[3] = {
+    4, 0xa, 7,
+};
+
+/* ---- data  0002DCE4 ---- */
+const byte g_level_max_items[8] = {
+    1, 1, 1, 1, 2, 2, 2, 2,
+};
+
+/* ---- data  0002DCEC ---- */
+const byte g_undead_types[22] = {
+    0xa, 0x14, 0x1e, 0x33, 0x3c, 0x41, 0x58, 0x5e,
+    0x6b, 0x6e, 0x7c, 0x4e, 0x5f, 0x6f, 0x7e, 0xff,
+    0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+};
+
+/* ---- data  0002DD22 ---- */
+const byte g_freeze_amount[2] = {
+    1, 0,
+};
+
+/* ---- data  0002DD24 ---- */
+const byte g_selfprot_amount[2] = {
+    1, 5,
+};
+
+/* ---- data  0002DD26 ---- */
+byte g_reserved_2dd26[2] = {
+    1, 0,
+};
+
+/* ---- data  0002DD28 ---- */
+const byte g_partydef_amount[2] = {
+    1, 4,
+};
+
+/* ---- data  0002DD2A ---- */
+byte g_reserved_2dd2a[2] = {
+    3, 0,
+};
+
+/* ---- data  0002DD2C ---- */
+const BT_SUMMON_NPC g_summon_npcs[3] = { { { 0x44, 0x75, 0x6d, 0x6d, 0x79, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20 }, 0, { 0xff, 0xff, 0xff, 0xff }, 1, 0, 0xb, 3, 1 }, { { 0x4a, 0x6f, 0x65, 0x20, 0x74, 0x68, 0x65, 0x20, 0x53, 0x77, 0x6f, 0x72, 0x64, 0x20, 0x20, 0x20 }, 0, { 0, 0, 0, 0 }, 5, 0, 0xd, 0, 0x14 }, { { 0x54, 0x68, 0x6f, 0x72, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20 }, 0, { 0, 0, 0, 0 }, 0xff, 0, 0x15, 0x3f, 0x80 } };
+
+/* ---- data  0002DD7A ---- */
+const BT_SUMMON_NPC *g_summon_npc_ptrs[3] = {
+    g_summon_npcs, &g_summon_npcs[1], &g_summon_npcs[2],
+};
+
+/* ---- data  0002DD86 ---- */
+const byte g_summon_monster_id[70] = {
+    0x10, 0x1d, 0, 0xf, 0x65, 0x79, 2, 0xa,
+    0x14, 0x4e, 0x33, 0x3c, 0x5f, 0x7c, 0x6b, 0x6f,
+    0x7e, 0x3b, 0x55, 0x1d, 0x62, 0x4f, 0x7f, 0x6b,
+    4, 0x70, 0x7c, 0x19, 0x66, 0x5d, 0, 1,
+    4, 6, 8, 0xb, 0xc, 0xe, 0x10, 0x11,
+    0x12, 0xb, 0x17, 0x19, 0x38, 0x1d, 0x1e, 0x21,
+    0x23, 0x24, 0x25, 0x11, 0x28, 0x29, 0x2a, 0x31,
+    0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3d, 0x41,
+    0x42, 0x44, 0x46, 0x48, 0x4e, 0,
+};
+
+/* ---- data  0002DDCC ---- */
+const byte g_spell_code_table[360] = {
+    1, 0xf1, 0x4d, 0x41, 0x46, 0x4c, 0x41, 0x52,
+    0x46, 0x49, 0x53, 0x4f, 0x53, 0x48, 0x54, 0x52,
+    0x5a, 0x50, 2, 0x46, 0x52, 0x46, 0x4f, 0x4d,
+    0x41, 0x43, 0x4f, 0x42, 0x41, 0x53, 0x4b, 0x57,
+    0x4f, 0x48, 0x4c, 3, 0x4d, 0x41, 0x53, 0x54,
+    0x4c, 0x45, 0x52, 0x45, 0x4c, 0x45, 0x56, 0x49,
+    0x57, 0x41, 0x53, 0x54, 4, 0x49, 0x4e, 0x57,
+    0x4f, 0x46, 0x4c, 0x52, 0x45, 0x50, 0x4f, 0x53,
+    0x54, 5, 0x47, 0x52, 0x52, 0x45, 0x57, 0x52,
+    0x4f, 0x56, 0x53, 0x48, 0x53, 0x50, 6, 0x49,
+    0x4e, 0x4f, 0x47, 0x4d, 0x41, 0x4c, 0x45, 7,
+    0x46, 0x4c, 0x41, 0x4e, 0x41, 0x50, 0x41, 0x52,
+    1, 0xf0, 0x4d, 0x49, 0x4a, 0x41, 0x50, 0x48,
+    0x42, 0x4c, 0x4c, 0x4f, 0x54, 0x52, 0x48, 0x59,
+    0x49, 0x4d, 2, 0x44, 0x49, 0x53, 0x42, 0x54,
+    0x41, 0x44, 0x55, 0x4d, 0x49, 0x46, 0x49, 0x46,
+    0x45, 0x41, 0x52, 3, 0x57, 0x49, 0x57, 0x4f,
+    0x56, 0x41, 0x4e, 0x49, 0x53, 0x45, 0x53, 0x49,
+    0x43, 0x55, 0x52, 0x53, 4, 0x43, 0x41, 0x45,
+    0x59, 0x57, 0x49, 0x57, 0x41, 0x49, 0x4e, 0x56,
+    0x49, 5, 0x57, 0x49, 0x4f, 0x47, 0x44, 0x49,
+    0x49, 0x4c, 0x4d, 0x49, 0x42, 0x4c, 6, 0x57,
+    0x49, 0x44, 0x52, 0x4d, 0x49, 0x57, 0x50, 7,
+    0x57, 0x49, 0x47, 0x49, 0x53, 0x4f, 0x53, 0x49,
+    1, 0xf2, 0x56, 0x4f, 0x50, 0x4c, 0x41, 0x49,
+    0x41, 0x52, 0x53, 0x54, 0x4c, 0x49, 0x53, 0x43,
+    0x53, 0x49, 2, 0x48, 0x4f, 0x57, 0x41, 0x57,
+    0x49, 0x53, 0x54, 0x4d, 0x41, 0x47, 0x41, 0x41,
+    0x52, 0x45, 0x4e, 3, 0x4d, 0x59, 0x53, 0x48,
+    0x4f, 0x47, 0x53, 0x54, 0x4d, 0x49, 0x4d, 0x49,
+    0x53, 0x54, 0x46, 0x4c, 4, 0x53, 0x50, 0x54,
+    0x4f, 0x44, 0x52, 0x42, 0x52, 0x53, 0x54, 0x53,
+    0x49, 5, 0x41, 0x4e, 0x4d, 0x41, 0x41, 0x4e,
+    0x53, 0x57, 0x53, 0x54, 0x54, 0x4f, 6, 0x50,
+    0x48, 0x44, 0x4f, 0x59, 0x4d, 0x43, 0x41, 7,
+    0x52, 0x45, 0x53, 0x54, 0x44, 0x45, 0x53, 0x54,
+    1, 0xf3, 0x53, 0x55, 0x44, 0x45, 0x52, 0x45,
+    0x44, 0x45, 2, 0x4c, 0x45, 0x53, 0x55, 0x44,
+    0x45, 0x42, 0x41, 3, 0x53, 0x55, 0x50, 0x48,
+    0x44, 0x49, 0x53, 0x50, 4, 0x50, 0x52, 0x53,
+    0x55, 0x41, 0x4e, 0x44, 0x45, 5, 0x53, 0x50,
+    0x42, 0x49, 0x44, 0x4d, 0x53, 0x54, 6, 0x53,
+    0x50, 0x53, 0x50, 0x42, 0x45, 0x44, 0x45, 7,
+    0x47, 0x52, 0x53, 0x55, 0, 0, 0x80, 0x20,
+    0x40, 0x40, 0x40, 0x10, 8, 4, 2, 1,
+};
+
+/* ---- data  0002DF34 ---- */
+byte g_class_row[140] = {
+    0, 7, 5, 6, 8, 9, 3, 4,
+    2, 1, 0, 0x13, 0x23, 0x3b, 0x53, 0x7b,
+    0x14, 0x1c, 0x2c, 0x44, 0x5c, 0x7c, 0x15, 0,
+    0x13, 0x23, 0x3b, 0x53, 0x7b, 0x14, 0x1c, 0x2c,
+    0x44, 0x5c, 0x7c, 0x15, 0, 0x13, 0x23, 0x3b,
+    0x53, 0x7b, 0x14, 0x1c, 0x2c, 0x44, 0x5c, 0x7c,
+    0x15, 0, 0x13, 0x23, 0x3b, 0x53, 0x7b, 0x14,
+    0x1c, 0x2c, 0x44, 0x5c, 0x7c, 0x15, 0, 0x13,
+    0x23, 0x3b, 0x53, 0x7b, 0x14, 0x1c, 0x2c, 0x44,
+    0x5c, 0x7c, 0x15, 0, 0x92, 0x23, 0x33, 0xc,
+    0x73, 0x9b, 0xeb, 0x2c, 0x4c, 0x64, 0x8c, 0xbc,
+    0, 0x92, 0x23, 0x33, 0xc, 0x73, 0x9b, 0xeb,
+    0x2c, 0x4c, 0x64, 0x8c, 0xbc, 0, 0x92, 0x23,
+    0x33, 0xc, 0x73, 0x9b, 0xeb, 0x2c, 0x4c, 0x64,
+    0x8c, 0xbc, 0, 0x3b, 0x7b, 0xcb, 0x24, 0x34,
+    0x44, 0xd, 0x6c, 0x8c, 0xb4, 0x1d, 0x25, 0,
+    0x14, 0x2c, 0x44, 0x64, 0x84, 0x15, 0xcc, 0x1d,
+    0x25, 0x35, 0x4d, 0x6d,
+};
+
+/* ---- data  0002DFC0 ---- */
+const byte g_level_bonus2[128] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 1, 2, 2, 3, 4, 5,
+    1, 1, 1, 1, 0, 0, 0, 0x10,
+    3, 4, 5, 0, 4, 0x10, 0, 0,
+    0x10, 2, 2, 0x10, 0, 6, 0, 0,
+    2, 0, 2, 0x20, 0x20, 0x10, 0x12, 2,
+    0, 0x20, 4, 0x20, 3, 3, 0x20, 0x20,
+    0, 0, 2, 0, 2, 0, 5, 6,
+    7, 6, 3, 5, 2, 0, 0, 0x10,
+    0x20, 0x32, 0x20, 0, 0, 0, 0x30, 5,
+    0x30, 4, 0, 0, 0x20, 0x10, 0x10, 0x10,
+    0x10, 3, 8, 5, 2, 1, 0, 1,
+    0, 0, 0, 2, 0, 1, 3, 0x50,
+    0, 0, 1, 3, 0, 0, 0, 0x40,
+    0, 0x10, 0x10, 3, 0x30, 0, 0, 0,
+    0, 2, 1, 1, 1, 0, 0, 0x18,
+};
+
+/* ---- data  0002E040 ---- */
+const byte g_class_spell_cost[10] = {
+    2, 0, 0, 0, 0, 1, 1, 2,
+    2, 3,
+};
+
+/* ---- data  0002E04A ---- */
+const byte g_spell_effect[128] = {
+    0, 0, 0, 1, 0x20, 0, 1, 0x40,
+    0x20, 0x20, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 1,
+    0, 0, 0, 0, 0, 0x21, 0, 0,
+    0, 0, 0, 1, 0x20, 0, 0, 0,
+    0, 0, 0, 4, 5, 0x22, 0x40, 0,
+    0x22, 1, 0, 0, 0, 0, 0x20, 0,
+    0x41, 0, 0, 0, 0, 0, 1, 0,
+    0, 0, 0, 0, 0x22, 0x23, 4, 0x21,
+    2, 2, 0x22, 0, 0, 0, 1, 0,
+    0, 0, 0, 0, 2, 0x23, 4, 0x22,
+    0x41, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0x22,
+    0, 0, 0, 0, 0, 0, 0, 3,
+    0, 0x41, 0x22, 0, 2, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0x43,
+};
+
+/* ---- data  0002E0CA ---- */
+const byte g_dice_mask[8] = {
+    3, 7, 0xf, 0x1f, 0x3f, 0x7f, 0xff, 1,
+};
+
+/* ---- data  0002E0D2 ---- */
+byte g_monster_spell_effect[32] = {
+    0, 1, 2, 3, 4, 0x23, 0x23, 0x24,
+    0x24, 0x25, 0x25, 0x25, 0x25, 0x26, 0x26, 0x26,
+    0x44, 0x44, 0x44, 0x44, 0x45, 0x45, 0x45, 0x45,
+    0x63, 0x63, 0x63, 0x64, 0x64, 0x64, 0x65, 0x66,
+};
+
+/* ---- data  0002E0F2 ---- */
+short g_spell_level_cost[8] = {
+    0, 0, 0x3e8, 0x7d0, 0xfa0, 0x1b58, 0x2710, 0x4e20,
+};
+
+/* ---- data  0002E102 ---- */
+byte g_gate_id[20] = {
+    0x1a, 4, 0x1a, 6, 0x18, 6, 0x16, 6,
+    0xe, 3, 6, 3, 6, 6, 6, 0x1b,
+    3, 0x16, 2, 0x15,
+};
+
+/* ---- data  0002E116 ---- */
+byte g_statue_monster[10] = {
+    0x2b, 0x5d, 0x59, 0x5d, 0x4a, 0x4a, 0x4a, 0x19,
+    0x2b, 0x2b,
+};
+
+/* ---- data  0002E120 ---- */
+byte g_gate_facing[10] = {
+    3, 3, 1, 2, 0, 0, 0, 0,
+    0, 3,
+};
+
+/* ---- data  0002E12A ---- */
+const byte g_class_hp_die[10] = {
+    0xf, 7, 7, 3, 3, 7, 0xf, 0xf,
+    0xf, 7,
+};
+
+/* ---- data  0002E134 ---- */
+const byte g_light_radius_by_spell[12] = {
+    3, 4, 5, 5, 3, 5, 2, 2,
+    2, 3, 4, 5,
+};
+
+/* ---- data  0002E140 ---- */
+byte g_scroll_units_by_speed[10] = {
+    1, 3, 6, 9, 0xc, 0xf, 0x12, 0x15,
+    0x18, 0x1b,
+};
+
+/* ---- data  0002E14A ---- */
+char *g_attribute_name_ptrs[5] = {
+    "strength.",
+    "I.Q.",
+    "dexterity.",
+    "constitution.",
+    "luck",
+};
+
+/* ---- data  0002E15E ---- */
+char *g_spell_names_by_class[4][22] = {
+    "MIND JAB",
+    "PHASE BLUR",
+    "LOCATE TRAPS",
+    "HYPNOTIC IMAGE",
+    "DISBELIEVE",
+    "TARGET-DUMMY",
+    "MIND FIST",
+    "WORD OF FEAR",
+    "WIND WOLF",
+    "VANISHING SPELL",
+    "SECOND SIGHT",
+    "CURSE",
+    "CAT EYES",
+    "WIND WARRIOR",
+    "INVISIBILITY",
+    "WIND OGRE",
+    "DISRUPT ILL.",
+    "MIND BLADE",
+    "WIND DRAGON",
+    "MIND WARP",
+    "WINDGIANT",
+    "SORCERER SIGHT",
+    "MAGE FLAME",
+    "ARC FIRE",
+    "SORCERER SHIELD",
+    "TRAP ZAP",
+    "FREEZE FOES",
+    "MAGIC COMPASS",
+    "BATTLESKILL",
+    "WORD OF HEALING",
+    "MAGESTAR",
+    "LESSER REV.",
+    "LEVITATION",
+    "WARSTRIKE",
+    "INSTANT WOLF",
+    "FLESH RESTORE",
+    "POISON STRIKE",
+    "GREATER REV.",
+    "WRATH OF VAL.",
+    "SHOCK-SPHERE",
+    "INSTANT OGRE",
+    "MAJOR LEV.",
+    "FLESH ANEW",
+    "APPORT ARCANE",
+    "VORPAL PLATING",
+    "AIR ARMOR",
+    "STEELIGHT SPELL",
+    "SCRY SITE",
+    "HOLY WATER",
+    "WITHER STRIKE",
+    "MAGE GAUNTLETS",
+    "AREA ENCHANT",
+    "MYSTIC SHIELD",
+    "OGRESTRENGTH",
+    "MITHRIL MIGHT",
+    "STARFLARE",
+    "SPECTRE TOUCH",
+    "DRAGON BREATH",
+    "STONELIGHT",
+    "ANTI-MAGIC",
+    "ANIMATED SWORD",
+    "STONE TOUCH",
+    "PHASE DOOR",
+    "MYSTICAL ARMOR",
+    "RESTORATION",
+    "DEATHSTRIKE",
+    "SUMMON DEAD",
+    "REPEL DEAD",
+    "LESSER SUMMON",
+    "DEMON BANE",
+    "SUMMON PHANTOM",
+    "DISPOSSESS",
+    "PRIME SUMMONING",
+    "ANIMATE DEAD",
+    "SPELL BIND",
+    "DEMON STRIKE",
+    "SPELL SPIRIT",
+    "BEYOND DEATH",
+    "GREATER SUMMON",
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+};
+
+/* ---- data  0002E2BE ---- */
+byte g_spell_menu_level[44] = {
+    0, 0, 0, 0, 1, 1, 1, 1,
+    2, 2, 2, 2, 3, 3, 3, 4,
+    4, 4, 5, 5, 6, 6, 0, 0,
+    1, 1, 2, 2, 3, 3, 4, 4,
+    5, 5, 6, 0, 0, 0, 0, 0,
+    0, 0, 0, 0,
+};
+
+/* ---- data  0002E2EA ---- */
+const byte g_abSpells_thru_level[14] = {
+    4, 8, 0xc, 0xf, 0x12, 0x14, 0x16, 2,
+    4, 6, 8, 0xa, 0xc, 0xd,
+};
+
+/* ---- data  0002E2F8 ---- */
+short g_temple_price[8] = {
+    0, 0x190, 0x12c, 0x384, 0x460, 0xdc, 0x1f4, 0x258,
+};
+
+/* ---- data  0002E308 ---- */
+short g_temple_rate = 0x384;
+
+/* ---- data  0002F094 ---- */
+BOOL16 g_view_flag = 0;
+
+/* ---- data  0002F096 ---- */
+volatile BOOL16 g_view_flag2 = 0;
+
+/* ---- data  0002F098 ---- */
+byte g_reserved_2f098[2] = {
+    0, 0,
+};
+
+/* ---- data  0002F09A ---- */
+void *g_light_frames[4] = {
+    g_icons_data, &g_icons_data[500], &g_icons_data[1000], &g_icons_data[1500],
+};
+
+/* ---- data  0002F0AA ---- */
+void *g_levitation_frames[4] = {
+    &g_icons_data[2000], &g_icons_data[2420], &g_icons_data[2840], &g_icons_data[3260],
+};
+
+/* ---- data  0002F0BA ---- */
+void *g_detect_frames[4] = {
+    &g_icons_data[3680], &g_icons_data[3980], &g_icons_data[4280], &g_icons_data[4580],
+};
+
+/* ---- data  0002F0CA ---- */
+void *g_compass_frames[4] = {
+    &g_icons_data[4880], &g_icons_data[5420], &g_icons_data[5960], &g_icons_data[6500],
+};
+
+/* ---- data  0002F0DA ---- */
+void *g_armor_frames[1] = {
+    &g_icons_data[7040],
+};
+
+/* ---- data  0002F0DE ---- */
+PANEL_DESC g_panel_desc[5] = { { g_light_frames, 25, 10 }, { g_levitation_frames, 21, 35 }, { g_compass_frames, 27, 56 }, { g_detect_frames, 15, 85 }, { g_armor_frames, 19, 103 } };
+
+/* ---- data  0002F106 ---- */
+short g_dungeon_palette[9] = {
+    0, 0x111, 0x222, 0x333, 0x444, 0x555, 0x666, 0x777,
+    0x770,
+};
+
+/* ---- data  0002F118 ---- */
+short g_split_palette[9] = {
+    0x200, 0x407, 0x37, 0x700, 0x740, 0x770, 5, 0x500,
+    0x600,
+};
+
+/* ---- data  0002F12A ---- */
+short g_raster_palette[10] = {
+    0x700, 0x770, 0x31, 0x471, 0x300, 0x700, 0x740, 0x235,
+    0x666, 0x333,
+};
+
+/* ---- data  0002F13E ---- */
+signed char g_raster_table[6] = {
+    0x20, 0x16, 0x1d, 0x12, 0x13, 0,
+};
+
+/* ---- data  0002F144 ---- */
+short g_anim_seq_light[5] = {
+    0, 1, 2, 3, -1,
+};
+
+/* ---- data  0002F14E ---- */
+short g_anim_seq_levit[5] = {
+    0, 1, 2, 3, -1,
+};
+
+/* ---- data  0002F158 ---- */
+short g_anim_seq_detect[19] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 1, 2, 3,
+    2, 1, -1,
+};
+
+/* ---- data  0002F17E ---- */
+short g_anim_frame = 0;
+
+/* ---- data  0002F180 ---- */
+short g_mouse_buttons = 0;
+
+/* ---- data  0002F182 ---- */
+long g_next_poll_tick = 0;
+
+/* ---- data  0002F186 ---- */
+const byte g_abBit_mask[8] = {
+    1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80,
+};
+
 /* ---- gem_init  0001B41A ---- */
 
 /* Open GEM and a VDI virtual workstation.

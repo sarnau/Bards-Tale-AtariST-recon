@@ -6,6 +6,30 @@
 #include "bt.h"
 
 
+/* ---- data  0002F528 ---- */
+BT_MONSTER_ATTACK g_trap_effect[8] = {
+    0, 1, 0, 0, 1, 0, 3, 5
+};
+
+/* ---- data  0002F530 ---- */
+byte g_trap_damage[8] = {
+    1, 1, 2, 4, 3, 7, 1, 1
+};
+
+/* ---- data  0002F538 ---- */
+byte g_level_trap[32] = {
+    0, 0, 1, 1, 1, 1, 2, 3,
+    3, 4, 4, 5, 3, 4, 5, 5,
+    5, 6, 6, 7, 5, 6, 7, 7,
+    6, 5, 7, 7, 5, 6, 7, 7
+};
+
+/* ---- data  0002F558 ---- */
+char *g_apszTrap_names[8] = {
+    NULL, "POISON NEEDLE", "BLADES", "DARTS",
+    "GAS CLOUD", "SHOCKER", "CRAZYCLOUD", "MINDTRAP"
+};
+
 /* ---- write_char_record  0001F438 ---- */
 
 void write_char_record(handle, idx, buf)

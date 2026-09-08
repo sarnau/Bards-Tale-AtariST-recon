@@ -6,6 +6,85 @@
 #include "bt.h"
 
 
+/* ---- data  0002F444 ---- */
+BOOL16 g_fList_window = 0;
+
+/* ---- data  0002F446 ---- */
+BOOL16 g_fSlider_dialog = 0;
+
+/* ---- data  0002F448 ---- */
+short g_text_x = 0;
+
+/* ---- data  0002F44A ---- */
+short g_wind_msg_arg = 0;
+
+/* ---- data  0002F44C ---- */
+short g_click_x = 0;
+
+/* ---- data  0002F44E ---- */
+short g_click_y = 0;
+
+/* ---- data  0002F450 ---- */
+short g_evnt_mx = 0;
+
+/* ---- data  0002F452 ---- */
+short g_evnt_my = 0;
+
+/* ---- data  0002F454 ---- */
+short g_evnt_kstate = 0;
+
+/* ---- data  0002F456 ---- */
+short g_evnt_scratch = 0;
+
+/* ---- data  0002F458 ---- */
+BOOL16 g_fModal_dialog = 0;
+
+/* ---- data  0002F45A ---- */
+short g_scroll_delay = 0;
+
+/* ---- data  0002F45C ---- */
+short g_mouse_hide_depth = 0;
+
+/* ---- data  0002F45E ---- */
+short g_anim_count = 0;
+
+/* ---- data  0002F460 ---- */
+MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, &g_mform_arrow_up }, { 0xff, &g_mform_arrow_down }, { 0xff, &g_mform_arrow_left }, { 0xff, &g_mform_arrow_right }, { 3, NULL }, { 0xff, &g_mform_default }, { 7, NULL } };
+
+/* ---- data  0002F490 ---- */
+BT_CURSOR g_cursor = 0;
+
+/* ---- data  0002F492 ---- */
+ushort g_valid_choice_mask = 0;
+
+/* ---- data  0002F494 ---- */
+long g_last_hour_tick = 0;
+
+/* ---- data  0002F498 ---- */
+long g_last_spell_tick = 0;
+
+/* ---- data  0002F49C ---- */
+long g_tick = 0;
+
+/* ---- data  0002F4A0 ---- */
+const short g_hour_colour[24] = {
+    1, 1, 1, 0x102, 0x103, 0x304, 0x427, 0x357,
+    0x267, 0x267, 0x67, 0x67, 0x67, 0x67, 0x267, 0x256,
+    0x146, 0x347, 0x346, 0x335, 0x125, 0x113, 0x102, 1,
+};
+
+/* ---- data  0002F4D0 ---- */
+short g_anim_tick = 0;
+
+/* ---- data  0002F4D2 ---- */
+short g_list_sel = 0;
+
+/* ---- data  0002F4D4 ---- */
+byte g_click_keys[2][6] = {
+    { 0x43, 0x50, 0x42, 0x41, 0x44, 0x3f },
+    { 0x4e, 0x55, 0x54, 0x2a, 0x2a, 0x2a },
+};
+
 /* ---- update_cast_class_label  0001C8E4 ---- */
 
 void update_cast_class_label(short party_slot)

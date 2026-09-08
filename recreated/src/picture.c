@@ -579,7 +579,7 @@ short speed_slider_dialog(void)
       if ((0 <= col) &&
          ((col <= 5 &&
           (key = (BT_INPUT)
-                      ((char (*)[6])"CPBAD?NUT***LO")[row][col],
+                      ((char (*)[6])g_click_keys)[row][col],
           key == 0x2a)))) {
         key = INPUT_WIND_MSG;
       }

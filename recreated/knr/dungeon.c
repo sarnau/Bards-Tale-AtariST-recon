@@ -6,6 +6,295 @@
 #include "bt.h"
 
 
+/* ---- data  00031BD2 ---- */
+short g_step_row = 0;
+
+/* ---- data  00031BD4 ---- */
+short g_step_col = 0;
+
+/* ---- data  00031BD6 ---- */
+BOOL8 g_fSpinner = 0;
+
+/* ---- data  00031BD8 ---- */
+BOOL8 g_fDarkness = 0;
+
+/* ---- data  00031BDA ---- */
+BOOL8 g_fWalls_swapped = 0;
+
+/* ---- data  00031BDC ---- */
+char g_bSquare_msg_shown = 0;
+
+/* ---- data  00031C32 ---- */
+byte g_picset_level_base[8] = {
+    0, 0, 1, 4, 7, 0xa, 0xb, 0
+};
+
+/* ---- data  00031C3A ---- */
+byte g_light_clip[8] = {
+    0xf, 0x66, 0x14, 0x61, 0x1c, 0x51, 0x27, 0x47
+};
+
+/* ---- data  00031D20 ---- */
+short g_feature_sprite[4][5] = {
+    { -1, -1, -1, -1, -1 },
+    { -1, -1, -1, -1, -1 },
+    { -1, 3, 4, 5, -1 },
+    { -1, 0, 1, 2, -1 }
+};
+
+/* ---- data  00031D48 ---- */
+VDI_RECT g_feature_dst[6] = { { 48, 72, 63, 78 }, { 48, 61, 63, 63 }, { 48, 52, 63, 53 }, { 0, 72, 7, 77 }, { 8, 60, 23, 62 }, { 24, 52, 39, 53 } };
+
+/* ---- data  00031D78 ---- */
+VDI_RECT g_feature_src[6] = { { 0, 0, 15, 6 }, { 0, 0, 15, 2 }, { 0, 0, 15, 1 }, { 0, 0, 7, 5 }, { 0, 0, 15, 2 }, { 0, 0, 15, 1 } };
+
+/* ---- data  00031DA8 ---- */
+short g_feature_src_dx[6] = {
+    0x10, 0x10, 0x10, 8, 0x10, 0x10
+};
+
+/* ---- data  00031DB4 ---- */
+short g_feature_dst_dy[6] = {
+    0x45, 0x2b, 0x18, 0x44, 0x29, 0x18
+};
+
+/* ---- data  00031DC0 ---- */
+short g_side_wall_sprite[4][5] = {
+    { -1, -1, -1, 0xa, -1 },
+    { -1, -1, 8, 9, -1 },
+    { 4, 5, 6, 7, -1 },
+    { 0, 1, 2, 3, -1 }
+};
+
+/* ---- data  00031DE8 ---- */
+VDI_RECT g_side_wall_dst[11] = { { 9, 0, 103, 85 }, { 29, 13, 83, 66 }, { 40, 24, 72, 56 }, { 48, 33, 64, 49 }, { 0, 0, 8, 85 }, { 0, 13, 28, 66 }, { 7, 24, 39, 56 }, { 31, 33, 47, 49 }, { 0, 24, 6, 56 }, { 14, 33, 30, 49 }, { 0, 33, 13, 49 } };
+
+/* ---- data  00031E40 ---- */
+VDI_RECT g_side_wall_src[11] = { { 1, 0, 95, 85 }, { 5, 0, 59, 53 }, { 0, 0, 32, 32 }, { 0, 0, 16, 16 }, { 87, 0, 95, 85 }, { 31, 0, 59, 53 }, { 0, 0, 32, 32 }, { 0, 0, 16, 16 }, { 26, 0, 32, 32 }, { 0, 0, 16, 16 }, { 3, 0, 16, 16 } };
+
+/* ---- data  00031E98 ---- */
+short g_side_wall_dx[11] = {
+    0x60, 0x38, 0x28, 0x18, 0x60, 0x38, 0x28, 0x18,
+    0x28, 0x18, 0x18
+};
+
+/* ---- data  00031EAE ---- */
+short g_ahead_wall_sprite[4][5] = {
+    { -1, -1, -1, 8, 9 },
+    { -1, -1, 7, 5, 6 },
+    { 0, 1, 2, 3, 4 },
+    { -1, -1, -1, -1, -1 }
+};
+
+/* ---- data  00031ED6 ---- */
+VDI_RECT g_ahead_wall_dst[10] = { { 0, 0, 8, 88 }, { 9, 0, 28, 84 }, { 29, 14, 39, 65 }, { 40, 25, 47, 55 }, { 48, 34, 51, 48 }, { 8, 24, 29, 55 }, { 30, 32, 42, 49 }, { 0, 21, 7, 60 }, { 0, 24, 13, 55 }, { 14, 32, 26, 49 } };
+
+/* ---- data  00031F26 ---- */
+VDI_RECT g_ahead_wall_src[10] = { { 0, 0, 8, 88 }, { 1, 0, 20, 84 }, { 5, 0, 15, 51 }, { 0, 0, 7, 30 }, { 0, 0, 3, 14 }, { 0, 0, 21, 31 }, { 6, 0, 18, 17 }, { 0, 0, 7, 39 }, { 8, 0, 21, 31 }, { 6, 0, 18, 17 } };
+
+/* ---- data  00031F76 ---- */
+short g_ahead_wall_dx[10] = {
+    0x10, 0x18, 0x10, 8, 8, 0x18, 0x10, 8,
+    0x18, 0x10
+};
+
+/* ---- data  00031F8A ---- */
+BT_MONSTER_ATTACK g_floor_trap_effect[8] = {
+    0, 0, 0, 1, 1, 0, 0, 6
+};
+
+/* ---- data  00031F92 ---- */
+byte g_trap_is_area[8] = {
+    1, 1, 1, 1, 0, 0, 1, 0
+};
+
+/* ---- data  00031F9A ---- */
+byte g_trap_damage_dice[8] = {
+    1, 2, 2, 1, 2, 4, 3, 1
+};
+
+/* ---- data  00031FA2 ---- */
+char *g_trap_name_ptrs[8] = {
+    "pit!",
+    "spiked pit!",
+    "timed Warstrike spell!",
+    "poison gas cloud!",
+    "tripwire, which caused poison darts to shoot!",
+    "tripwire, which caused a stone block to fall!",
+    "tripwire, which caused several crossbows to fire at you!",
+    "Basilisk snare!"
+};
+
+/* ---- data  00031FC2 ---- */
+char g_msg_magic_mouth[56] = "A magic mouth on the wall speaks to you, saying this:\n\"";
+
+/* ---- data  00031FFA ---- */
+char g_msg_lightbeam[135] = "A light beam from the surface is mirrored down here and focused to a burning ray, blocking the corridor. Do you wish to:\n\nTry crossing";
+
+/* ---- data  00032082 ---- */
+char g_msg_burnray[62] = "\nYou try but are unable to pass through burning ray of light!";
+
+/* ---- data  000320C0 ---- */
+char g_msg_tarjan_1[130] = "A magic mouth on the wall speaks: \"Know this, that a man called Tarjan, thought to many to be insane, had through wizardly powers";
+
+/* ---- data  00032142 ---- */
+char g_msg_tarjan_2[119] = "...proclaimed himself a god in Skara Brae a hundred years ago. His image is locked in stone until made whole again...\"";
+
+/* ---- data  000321BA ---- */
+char g_msg_kavilor_1[74] = "You have entered the living chambers of Bashar Kavilor, the High Priest. ";
+
+/* ---- data  00032204 ---- */
+char g_msg_kavilor_2[73] = "He screams, \"Infidel! Face now the wrath of a servant of the Mad One!\"\n\n";
+
+/* ---- data  0003224E ---- */
+char g_msg_sphynx[120] = "This is the High Priest's treasure chamber. His pet dragon, Sphynx, peers at you hungrily. \"Sphynx eat now,\" it growls.";
+
+/* ---- data  000322C6 ---- */
+char g_msg_aildrek_1[76] = "Before you lies the ancient burial chamber of King Aildrek, now a creature ";
+
+/* ---- data  00032312 ---- */
+char g_msg_aildrek_2[71] = "of darkness. \"Now, mortal man, I will drink of your souls,\" he hisses.";
+
+/* ---- data  0003235A ---- */
+char g_msg_throne[56] = "You are at the Baron's throne. Who wishes to sit on it?";
+
+/* ---- data  00032392 ---- */
+char g_msg_captain[110] = "You see the Captain of the Guard standing before you.\n\"Die, scum!\" he screams as he runs insanely toward you.";
+
+/* ---- data  00032400 ---- */
+char g_msg_robes_1[76] = "Before you stand six warriors, dressed in bright green robes. \"Intruders!\" ";
+
+/* ---- data  0003244C ---- */
+char g_msg_robes_2[67] = "They scream battle cries as they run toward you with drawn swords.";
+
+/* ---- data  00032490 ---- */
+char g_msg_wizened[72] = "A wizened man appears before you, saying, \"Answer this riddle to pass:\"";
+
+/* ---- data  000324D8 ---- */
+char g_msg_rid_vampire[72] = "\"Once man alive\nNow living death\nIt drinketh blood\nN' stealeth breath.\"";
+
+/* ---- data  00032520 ---- */
+char g_msg_rid_menu[35] = "Will you:\n\nAnswer riddle\nFight him";
+
+/* ---- data  00032544 ---- */
+char g_msg_mouth_riddle[61] = "A magic mouth on the wall speaks to you, saying this riddle:";
+
+/* ---- data  00032582 ---- */
+char g_msg_rid_god_1[80] = "Past warscapes fought by men long dead, and treasures lost on bloodied fields, ";
+
+/* ---- data  000325D2 ---- */
+char g_msg_rid_god_2[78] = "the One God lifts his thorn-crowned head, and lays a strength on friendly..\n\n";
+
+/* ---- data  00032620 ---- */
+char g_msg_statue_old[87] = "An old statue of a fifteen foot tall warrior stands before you. Will you:\n\nApproach it";
+
+/* ---- data  00032678 ---- */
+char g_msg_rid_tavern[112] = "An old man stands before you saying, \"Answer this question to pass:\n\nWhat tavern lies off Night Archer street?\"";
+
+/* ---- data  000326E8 ---- */
+char g_msg_rid_cold[43] = "Name the one of cold, foretold twofold:\"\n\n";
+
+/* ---- data  00032714 ---- */
+char g_msg_rid_byway[60] = "Name the endless byway and your path shall be guaranteed:\"\n";
+
+/* ---- data  00032750 ---- */
+char g_msg_statue_crystal[80] = "A crystal statue comes to life before you, ready to attack! Will you:\n\nFight it";
+
+/* ---- data  000327A0 ---- */
+char g_msg_golem[56] = "Something is happening to the golem's shattered body...";
+
+/* ---- data  000327D8 ---- */
+char g_msg_kylearan_1[136] = "Greetings! I am Kylearan, oh perseverent ones, the good wizard of Skara Brae. Put away your weapons, for I am your ally, not an enemy.\n";
+
+/* ---- data  00032860 ---- */
+char g_msg_kylearan_2[136] = "You have passed my tests, and can now continue on to your true quest, the source of evil in Skara Brae -- Mangar the Dark, my nemesis.\n";
+
+/* ---- data  000328E8 ---- */
+char g_msg_kylearan_3[131] = "Mangar's tower, at the opposite corner of Skara Brae, is a five level deathtrap, which can only be entered by use of an onyx key.\n";
+
+/* ---- data  0003296C ---- */
+char g_msg_kylearan_4[59] = "Good luck, and remember, seeing is not always believing.\n\n";
+
+/* ---- data  000329A8 ---- */
+char g_msg_kylearan_5[19] = "Kylearan vanishes.";
+
+/* ---- data  000329BC ---- */
+char g_msg_rid_shapes[72] = "Two shapes yours,\n  one's around;\n Speak the shape\n  and final found\"\n\n";
+
+/* ---- data  00032A04 ---- */
+char g_msg_keymaster[127] = "An old man is here, and says to you:\n\"I am the Keymaster. I have something to sell you for the low price of 50000 gold pieces.";
+
+/* ---- data  00032A84 ---- */
+char g_msg_keyfoes[102] = "The man speaks briefly and 6 friends appear. \"Most unfriendly,\" he says. His friends look very angry.";
+
+/* ---- data  00032AEA ---- */
+char g_msg_rid_seven[72] = "Speak the seven of the One God, in Sequence, and seek the lost stairs:\"";
+
+/* ---- data  00032B32 ---- */
+char g_msg_coffin[69] = "There is a large black coffin in this tomb. Do you wish to:\n\nOpen it";
+
+/* ---- data  00032B78 ---- */
+char g_msg_vamplord[65] = "A Vampire Lord rises from the coffin. He seems rather disturbed.";
+
+/* ---- data  00032BBA ---- */
+char g_msg_dragons_1[63] = "Your music caused two sleeping dragons to continue slumbering.";
+
+/* ---- data  00032BFA ---- */
+char g_msg_dragons_2[76] = "Two sleeping dragons awaken at your passage. \"Hmm, humans for dinner again,";
+
+/* ---- data  00032C46 ---- */
+char g_msg_dragons_3[64] = " Gor,\" says the small one. \"Why don't we get any pork up here?\"";
+
+/* ---- data  00032C86 ---- */
+char g_msg_rid_odin[48] = "Name the greatest son of Odin and win his aid.\"";
+
+/* ---- data  00032CB6 ---- */
+char g_msg_rid_etched[92] = "On the wall to the north are etched 3 geometric shapes: a square, a circle, and a triangle.";
+
+/* ---- data  00032D12 ---- */
+char g_msg_rid_bind[37] = "What can bind the mightiest foes?\"\n\n";
+
+/* ---- data  00032D38 ---- */
+char g_msg_trove[117] = "This is Mangar's treasure trove. Two dragons are here, and they're very hungry. I think you're in some real trouble.";
+
+/* ---- data  00032DAE ---- */
+char g_msg_mighty_one[49] = "Death to those who would attack the mighty one!\"";
+
+/* ---- data  00032DE0 ---- */
+char g_msg_mangar_1[73] = "You stand in the antechamber of Mangar the Dark, evil Archmage of Skara ";
+
+/* ---- data  00032E2A ---- */
+char g_msg_mangar_2[73] = "Brae. Mangar glares at you with deep hatred. \"Die, mortals!\" he screams.";
+
+/* ---- data  00032E74 ---- */
+char g_msg_mangar_3[94] = "With a wave of his hand a few of his close friends drop by. They don't look like a fun group.";
+
+/* ---- data  00032ED2 ---- */
+char g_msg_victory_1[75] = "Kylearan, the good Archmage, appears before you in a flash of light. \"Well";
+
+/* ---- data  00032F1E ---- */
+char g_msg_victory_2[71] = " done!\" he cries, beaming. \"Your quest in Skara Brae is now finished!\"";
+
+/* ---- data  00032F66 ---- */
+char g_msg_victory_3[71] = "\"The evil one is now defeated, and his spell of winter will soon end.\"";
+
+/* ---- data  00032FAE ---- */
+char g_msg_victory_4[124] = "\"You will all, as a symbol of my gratitude, receive a gold and experience bonus of 300,000 units. Fare well and live long!\"";
+
+/* ---- data  0003302A ---- */
+char g_msg_victory_5[19] = "Kylearan vanishes.";
+
+/* ---- data  0003303E ---- */
+char *g_apszSpidergod_words[7] = {
+    "LIE",
+    "WITH",
+    "PASSION",
+    "AND",
+    "BE",
+    "FOREVER",
+    "DAMNED"
+};
+
 /* ---- dungeon_loop  00025E3C ---- */
 
 /* The dungeon: load a level, then loop on player input until the party leaves or dies.

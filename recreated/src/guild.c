@@ -6,6 +6,25 @@
 #include "bt.h"
 
 
+/* ---- data  0002C66E ---- */
+ushort g_dir_count = 0;
+
+/* ---- data  0002C670 ---- */
+byte g_race_class_mask[7] = {
+    0xff, 0xef, 0x3f, 0xed, 0xed, 0xd5, 0xf5,
+};
+
+/* ---- data  0002C678 ---- */
+byte g_race_attr_min[7][5] = {
+    { 0xa, 6, 8, 8, 5 },
+    { 8, 9, 9, 6, 6 },
+    { 0xc, 6, 7, 0xa, 3 },
+    { 4, 6, 0xc, 5, 0xa },
+    { 9, 8, 9, 7, 6 },
+    { 0xb, 3, 8, 0xb, 4 },
+    { 9, 0xa, 7, 3, 4 },
+};
+
 /* ---- adventurers_guild_menu  0001A488 ---- */
 
 /* The Adventurer's Guild: the menu the game starts and returns to.

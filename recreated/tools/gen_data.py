@@ -132,6 +132,154 @@ TRIMMED = [
 ]
 
 
+# A definition this puts back into a module, and the marker that lets a later
+# run take it out again.  Same shape as the one gen_c.py writes ahead of a
+# routine, so a module file reads as one sequence of "here is the next thing
+# the program has".
+DATA_MARK = "/* ---- data  %08X ---- */"
+DATA_RE = re.compile(r"^/\* ---- data  [0-9A-F]{8} ---- \*/$", re.M)
+
+
+def strip_data(text):
+    """A module file as gen_c.py wrote it, with any placed data taken out.
+
+    Runs before the module is read for what it uses and before anything is put
+    back, so a second gen_data.py over the same tree cannot count a definition
+    as a use of itself or insert it twice.
+    """
+    out, drop = [], False
+    for line in text.splitlines(True):
+        if DATA_RE.match(line.rstrip("\n")):
+            drop = True
+            continue
+        if drop:
+            if line.startswith("/* ---- "):
+                drop = False
+            else:
+                continue
+        out.append(line)
+    return "".join(out)
+
+
+def literal_owners(image, relocs, lo, hi, spans):
+    """{address of a string literal: the routine that emits it}.
+
+    A literal belongs to one module -- the compiler writes it out for the
+    routine that uses it -- so the literals are what say which module a stretch
+    of the data segment is, and the routine that owns one names the file.
+    Checked before it was relied on: of the 497 literals in the game's own data
+    not one is reached from two modules, and their order follows the order of
+    the routines that reach them.
+
+    A relocation that lands INSIDE a declared global is not a literal, however
+    much the bytes there look like text -- reset_dungeon_view reaching
+    g_light_clip + 1 is the case that taught this.
+    """
+    import bisect
+    starts = [a for a, _, _, _ in spans]
+    funcs = sorted((a, n) for a, n, _ in gen_c.load_functions())
+    fa = [a for a, _ in funcs]
+    text_end = gen_c.TEXT_BASE + struct.unpack_from(">I", gen_c.PRG.read_bytes(), 2)[0]
+
+    def inside(a):
+        i = bisect.bisect_right(starts, a) - 1
+        return i >= 0 and spans[i][0] <= a < spans[i][1]
+
+    def byte(a):
+        return image[a - gen_c.TEXT_BASE + gen_c.FILE_HDR]
+
+    owner = {}
+    for site in sorted(relocs):
+        if not gen_c.TEXT_BASE <= site < text_end:
+            continue
+        t = struct.unpack_from(">I", image, site - gen_c.TEXT_BASE + gen_c.FILE_HDR)[0]
+        if not lo < t < hi or t in owner or inside(t) or byte(t - 1) != 0:
+            continue
+        e = t
+        while e < hi and byte(e):
+            e += 1
+        b = bytes(byte(x) for x in range(t, e))
+        if len(b) < 2 or not all(32 <= c < 127 or c in (9, 10, 13) for c in b):
+            continue
+        i = bisect.bisect_right(fa, site) - 1
+        owner[t] = funcs[i][1] if i >= 0 else None
+    # A module's literals sit together, in link order, so walking them by
+    # address has to walk the modules forwards.  A step backwards means
+    # something in the list is not a literal at all -- an even-aligned string
+    # that is really an object, which is how g_prompt_done was found: left as a
+    # literal it made every global between the prompts and the disk names look
+    # like character.c's.
+    where = {}
+    mstarts = [m[0] for m in gen_c.MODULES]
+    for a, n, _ in gen_c.load_functions():
+        i = bisect.bisect_right(mstarts, a) - 1
+        if i >= 0:
+            where[n] = i
+    seen, bad = -1, []
+    for t in sorted(owner):
+        k = where.get(owner[t], -1)
+        if k < seen:
+            bad.append("  %08X is %s's, after %s's" % (t, gen_c.MODULES[k][1],
+                                                       gen_c.MODULES[seen][1]))
+        seen = max(seen, k)
+    assert not bad, ("literals out of module order -- name these as globals:\n%s"
+                     % "\n".join(bad))
+    return owner
+
+
+def place(addrs, owner):
+    """{address of a global: a routine in the module that defines it}.
+
+    THE COMPILER POOLS: cc3 writes a module's data as every file-scope
+    definition, in source order, and THEN the string literals, in order of
+    first use -- whatever order the source puts them in.  Our own objects show
+    it (screen.o is 24 globals of zeros and then "LO", "DEAD", "STON"..., from
+    a file whose data sits in the middle), and so does the program: its private
+    data alternates globals, literals, globals, literals for nineteen runs
+    without a single break in the pattern.  Each pair is one compilation unit.
+
+    So a global belongs with the literals that FOLLOW it, not the ones before,
+    and where in the file the definition goes does not matter at all.
+    """
+    import bisect
+    lits = sorted(owner)
+    out = {}
+    for a in addrs:
+        i = bisect.bisect_left(lits, a)
+        out[a] = owner[lits[i]] if i < len(lits) else owner[lits[-1]]
+    return out
+
+
+def put_back(placed, defs):
+    """Write each module's own data back into it, ahead of its routines.
+
+    Address order among themselves, because that is the order the program has
+    them in and cc3 keeps the source's; ahead of the routines because a reader
+    wants them there, and because cc3 pools the literals after them either way.
+    """
+    import bisect
+    where, starts = {}, [m[0] for m in gen_c.MODULES]
+    for a, n, _ in gen_c.load_functions():
+        i = bisect.bisect_right(starts, a) - 1
+        if i >= 0:
+            where[n] = gen_c.MODULES[i][1]
+    first = gen_c.MODULES[1][1]
+    by_file = {}
+    for addr, text in defs:
+        fn = placed.get(addr)
+        by_file.setdefault(where.get(fn, first), []).append((addr, text))
+    n = 0
+    for fname, items in sorted(by_file.items()):
+        path = SRC / fname
+        body = strip_data(path.read_text())
+        block = "".join("%s\n%s\n\n" % (DATA_MARK % a, t) for a, t in sorted(items))
+        m = re.search(r'^#include "bt.h"\n+', body, re.M)
+        at = m.end() if m else 0
+        path.write_text(body[:at] + block + body[at:])
+        n += len(items)
+    return n, len(by_file)
+
+
 def prune_dead_labels(lines):
     """Drop the anonymous labels nothing names any more.
 
@@ -417,7 +565,7 @@ def main():
     # bytes and all -- so the same rule the bss loop applies below applies here:
     # declare it, never define it, or the archive's copy is pulled in as well.
     archived = {names[a] for a in gen_c.FROM_ARCHIVE_GLOBALS if a in names}
-    cdefs = [d for d in cdefs
+    cdefs = [(a, d) for a, d in cdefs
              if not any(re.match(r"^[\w \*]*\b%s\s*[\[=;]" % re.escape(n), d)
                         for n in archived)]
     # A run of names whose only readers were tables is dead now that those
@@ -429,20 +577,23 @@ def main():
     for f in sorted(SRC.glob("*.c")):
         if f.name == "globals.c":
             continue
-        body = re.sub(r"/\*.*?\*/", " ", f.read_text(), flags=re.S)
+        # strip_data first: a definition this put back on an earlier run must
+        # not read as a use of itself, or the run it belongs to stops being
+        # dropped and every race name lands in the program twice
+        body = re.sub(r"/\*.*?\*/", " ", strip_data(f.read_text()), flags=re.S)
         used |= set(re.findall(r"[A-Za-z_]\w*", re.sub(r"//[^\n]*", " ", body)))
     for n in ("isr.s", "digi.s", "library.s", "start.s"):
         used |= set(re.findall(r"[A-Za-z_]\w*", "\n".join(
             l.partition("|")[0] for l in (SRC / n).read_text().splitlines())))
     used |= set(re.findall(r"[A-Za-z_]\w*",
-                           "\n".join(d.split("=", 1)[1] for d in cdefs if "=" in d)))
+                           "\n".join(d.split("=", 1)[1] for _, d in cdefs if "=" in d)))
     keep, dropped = [], 0
-    for d in cdefs:
+    for a, d in cdefs:
         m = re.match(r"^(?:const |volatile )*char\s+(\w+)\s*[\[=]", d)
         if m and m.group(1) not in used:
             dropped += 1
             continue
-        keep.append(d)
+        keep.append((a, d))
     cdefs = keep
 
     banner = [
@@ -455,11 +606,15 @@ def main():
         '#include "bt.h"',
         "",
     ]
-    text = "\n".join(banner + cdefs) + "\n"
-    (SRC / "globals.c").write_text(text)
-    # globals.c did not exist when the emitter worked out what to export, and a
-    # table that moved into it still names the labels it points at
-    em.exported |= set(re.findall(r"[A-Za-z_]\w*", "\n".join(cdefs)))
+    # THE MODULE THAT DEFINES A GLOBAL IS THE MODULE THE PROGRAM PUTS IT IN.
+    # Gathering all of them into one globals.c gave the right bytes in the
+    # wrong order: the program interleaves each module's globals with that
+    # module's string literals, and a run of literals is packed while a global
+    # is aligned, so one run per module instead of several cost twelve pad
+    # bytes -- the whole of the data segment's remaining shortfall.
+    owner = literal_owners(image, relocs, dead_head, 0x3383E, cspans)
+    placed = place([a for a, _ in cdefs], owner)
+    em.exported |= set(re.findall(r"[A-Za-z_]\w*", "\n".join(d for _, d in cdefs)))
 
 
     # what is left is whatever falls between the pieces that went elsewhere;
@@ -497,12 +652,20 @@ def main():
             continue
         bdefs.append("%s;" % d.strip())
         bcount += 1
-    out = "\n".join(banner + cdefs
-                    + ["", "/* Uninitialised: the loader zeroes these. */", ""]
+    # globals.c keeps only these.  A tentative definition reserves common,
+    # which the linker places by name rather than by module, so it does not
+    # matter which file it is written in -- and gathering them keeps one place
+    # to read the program's uninitialised storage off.
+    out = "\n".join(banner
+                    + ["/* Uninitialised: the loader zeroes these.  The"
+                       " initialised ones are in the",
+                       "   modules that define them -- see put_back() in"
+                       " tools/gen_data.py. */", ""]
                     + bdefs) + "\n"
     (SRC / "globals.c").write_text(out)
     if (SRC / "bss.s").exists():
         (SRC / "bss.s").unlink()
+    nput, nfiles = put_back(placed, cdefs)
 
     print("  data.s   %d bytes of data segment, from %08X"
           % (data[1] - dead_head, dead_head))
@@ -514,8 +677,8 @@ def main():
           % unreached)
     print("           %d bytes of orphaned data left out, in %d region%s"
           % (trimmed, len(TRIMMED), "" if len(TRIMMED) == 1 else "s"))
-    print("  globals.c %d globals written as C, %d bytes moved out of data.s"
-          % (len(cdefs), sum(b - a for a, b in handled.items())))
+    print("  %d globals written as C into the %d modules that define them, "
+          "%d bytes" % (nput, nfiles, sum(b - a for a, b in handled.items())))
     if dropped:
         print("           %d name runs left out; their tables carry the text now"
               % dropped)

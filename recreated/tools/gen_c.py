@@ -427,6 +427,25 @@ EXTRA_GLOBALS = [
     # copy in the image means one object in the source.  Four of them sit in a
     # run ending exactly where g_title_text starts, which is the same block.
     (0x2CD94, "g_prompt_exit", "char[17]", 17, ""),
+    # Nothing reads this one -- no relocation anywhere points at it -- but it
+    # is an object all the same: it starts on an even address in the middle of
+    # a run of them, which a pooled literal cannot do.  It has to be named
+    # rather than left as a literal in view_character, because a literal there
+    # would put character.c's data where the program has the prompts, and
+    # gen_data.py works out which module a global belongs to from the literals
+    # around it.
+    (0x2CDA6, "g_prompt_done", "char[17]", 17, ""),
+    # Two rows of six command letters, which speed_slider_dialog picks from
+    # with the row the click landed on and the column its x falls in.  Ghidra
+    # wrote the table as a literal with the shape cast onto it --
+    # ((char (*)[6])"CPBAD?NUT***LO") -- and as a literal it went into
+    # picture.c's pool, fifteen bytes in the wrong module.  It is twelve bytes
+    # of screen.c's data: the "LO" refresh_cast_list prints begins at 0002F4E0,
+    # hard against the end of the table.
+    # byte, not char: the rows are exactly six characters, and MWC refuses
+    # `char x[6] = "CPBAD?"` -- "too many initializers", because the NUL does
+    # not fit.  The use site casts to char (*)[6] anyway.
+    (0x2F4D4, "g_click_keys", "byte[2][6]", 12, ""),
     (0x2CDB8, "g_prompt_continue", "char[16]", 16, ""),
     (0x2CDC8, "g_prompt_cancel", "char[15]", 15, ""),
     (0x2CDD8, "g_prompt_no_gold", "char[22]", 22, ""),
@@ -1227,7 +1246,9 @@ def put_strings_back(text, data):
 # the name rather than repeating the text.  Spelled from the image through
 # c_string(), the same call put_strings_back() uses, so the literal written
 # here and the literal matched there cannot drift apart.
-STRING_GLOBALS = [(0x2CD94, "g_prompt_exit"), (0x2CDB8, "g_prompt_continue"),
+STRING_GLOBALS = [(0x2CD94, "g_prompt_exit"), (0x2CDA6, "g_prompt_done"),
+                  (0x2F4D4, "g_click_keys"),
+                  (0x2CDB8, "g_prompt_continue"),
                   (0x2CDC8, "g_prompt_cancel"), (0x2CDD8, "g_prompt_no_gold"),
                   (0x2DCC2, "g_level_suffix"), (0x30FDE, "g_msg_max_level"),
                   (0x31FC2, "g_msg_magic_mouth")]

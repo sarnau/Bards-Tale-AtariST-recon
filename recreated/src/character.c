@@ -6,6 +6,37 @@
 #include "bt.h"
 
 
+/* ---- data  0002B882 ---- */
+volatile BOOL16 g_fVbl_palette_enable = 0;
+
+/* ---- data  0002B884 ---- */
+char *g_dpics_filename = "dpics2";
+
+/* ---- data  0002B888 ---- */
+BOOL16 g_fUi_ready = 0;
+
+/* ---- data  0002B88A ---- */
+const char *g_race_name_ptrs[7] = {
+    "Human",
+    "Elf",
+    "Dwarf",
+    "Hobbit",
+    "Half-Elf",
+    "Half-Orc",
+    "Gnome",
+};
+
+/* ---- data  0002B8A6 ---- */
+const byte g_class_spell_base[4] = {
+    1, 0, 2, 3,
+};
+
+/* ---- data  0002B8AA ---- */
+char *g_apPanel_turns[5] = {
+    &g_cLight_turns, &g_cLevitation_turns, &g_cCompass_turns, &g_cDetect_turns,
+    &g_cArmor_turns,
+};
+
 /* ---- main  00010054 ---- */
 
 /* Program entry (called from _start at 0x10000).
@@ -272,7 +303,7 @@ LAB_00010748:
     print_string(" Wizd:");
     print_number((uint)g_characters[g_party_slot_to_char[(ushort)party_slot]].
                        pSpell_level[3],2);
-    print_string("~\n     (DONE)   ");
+    print_string(g_prompt_done);
     set_valid_choices(1,8);
     set_valid_choices(0xb,0xb);
     key = wait_for_input();

@@ -182,7 +182,7 @@ class Ctx:
 
 def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings,
           types=None, spans=()):
-    """(list of C definitions, set of addresses handled)."""
+    """([(address, C definition)], addresses handled, strings inlined)."""
     defs, done, inlined = [], {}, set()
     ctx = Ctx(byte_at, long_at, relocs, is_func, strings, names, decls, spans)
     for addr in sorted(names):
@@ -210,8 +210,8 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
                 if v is not None:
                     inlined |= ctx.inlined
                 if v is not None:
-                    defs.append("%s = %s;" % (text.strip(),
-                                              v if dims else v))
+                    defs.append((addr, "%s = %s;" % (text.strip(),
+                                                     v if dims else v)))
                     done[addr] = addr + count * w
                     continue
         if stars and dims:                       # a table of pointers
@@ -227,7 +227,7 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
             v = ctx.pointer(addr)
             if v is None:
                 continue
-            defs.append("%s = %s;" % (text.strip(), v))
+            defs.append((addr, "%s = %s;" % (text.strip(), v)))
             done[addr] = addr + 4
             continue
         elif not stars and (types.base(base) if types else base) in SCALAR:
@@ -269,13 +269,13 @@ def build(byte_at, long_at, names, ends, relocs, decls, is_func, lo, hi, strings
 
         decl = text.strip()
         if len(body) == 1 and not dims:
-            defs.append("%s = %s;" % (decl, body[0]))
+            defs.append((addr, "%s = %s;" % (decl, body[0])))
         elif len(body) == 1 and body[0].startswith('"'):
-            defs.append("%s = %s;" % (decl, body[0]))
+            defs.append((addr, "%s = %s;" % (decl, body[0])))
         else:
             per = 1 if body and body[0][:1] in '"{' else (
                 8 if all(len(b) <= 6 for b in body) else 4)
-            defs.append("%s = {\n%s\n};" % (decl, "\n".join(wrap(body, per))))
+            defs.append((addr, "%s = {\n%s\n};" % (decl, "\n".join(wrap(body, per)))))
         done[addr] = addr + (count * 4 if stars and dims else room)
     return defs, done, inlined | ctx.inlined
 

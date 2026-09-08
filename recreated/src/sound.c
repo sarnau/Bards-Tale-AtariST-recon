@@ -6,6 +6,53 @@
 #include "bt.h"
 
 
+/* ---- data  00033772 ---- */
+const short g_anNote_periods[12] = {
+    0x8e1, 0x861, 0x7e9, 0x777, 0x70c, 0x6a7, 0x647, 0x5ed,
+    0x598, 0x547, 0x4fc, 0x4b4,
+};
+
+/* ---- data  0003378A ---- */
+SND_CHANNEL g_snd_channels[3] = { { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL } };
+
+/* ---- data  000337DE ---- */
+const short g_tune_tempo[6] = {
+    6, 6, 6, 5, 7, 6,
+};
+
+/* ---- data  000337EA ---- */
+const short g_tune_score0[6] = {
+    0, 0, 0, 0, 0, 0,
+};
+
+/* ---- data  000337F6 ---- */
+const short g_tune_score1[6] = {
+    1, 2, 1, 2, 1, 1,
+};
+
+/* ---- data  00033802 ---- */
+const short g_tune_score2[6] = {
+    2, 1, 2, 3, 3, 3,
+};
+
+/* ---- data  0003380E ---- */
+const short g_tune_instr0[6] = {
+    0, 1, 0, 0, 0, 0,
+};
+
+/* ---- data  0003381A ---- */
+const short g_tune_instr1[6] = {
+    0, 3, 0, 0, 0, 0,
+};
+
+/* ---- data  00033826 ---- */
+const short g_tune_instr2[6] = {
+    3, 2, 3, 3, 3, 3,
+};
+
+/* ---- data  00033832 ---- */
+volatile BOOL16 g_snd_driver_on = 0;
+
 /* ---- sound_driver_tick  0002A348 ---- */
 
 void sound_driver_tick(void)

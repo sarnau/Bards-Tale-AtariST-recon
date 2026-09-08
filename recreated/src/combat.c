@@ -6,6 +6,45 @@
 #include "bt.h"
 
 
+/* ---- data  0002BDFE ---- */
+short g_unread_word = 0;
+
+/* ---- data  0002C176 ---- */
+BOOL8 g_bPhase_door = 0;
+
+/* ---- data  0002C188 ---- */
+char g_apport_offset[8] = {
+    0, 4, 0, 3, 3, 1, 5, 0,
+};
+
+/* ---- data  0002C190 ---- */
+char g_empty_string[8] = "\000\000[a] \000";
+
+/* ---- data  0002C198 ---- */
+const void *g_spell_handlers[82] = {
+    start_light, spell_damage_one_foe, spell_self_protection, spell_trap_zap,
+    spell_freeze_foes, start_compass, spell_boost_character, spell_heal_restore,
+    spell_blind_group, start_light, start_levitation, spell_damage_group,
+    spell_summon_special, spell_heal_restore, spell_status_one_foe, start_light,
+    spell_boost_character, spell_damage_group, spell_summon_special, start_levitation,
+    spell_heal_restore, spell_apport_arcane, spell_damage_one_foe, spell_party_defence,
+    start_detection, spell_blind_group, spell_disbelieve, spell_summon_special,
+    spell_damage_one_foe, spell_fear_curse, spell_summon_special, spell_self_protection,
+    start_detection, spell_fear_curse, start_light, spell_summon_special,
+    spell_party_defence, spell_summon_special, spell_disbelieve, spell_damage_all_foes,
+    spell_summon_special, spell_status_one_foe, spell_summon_special, start_detection,
+    spell_weapon_enchant, spell_self_protection, start_light, spell_scry_site,
+    spell_damage_undead_demon, spell_status_one_foe, spell_weapon_enchant, start_detection,
+    start_party_armor, spell_boost_character, spell_party_defence, spell_damage_group,
+    spell_spectre_touch, spell_damage_group, start_light, start_antimagic,
+    spell_summon_special, spell_status_one_foe, spell_phase_door, start_party_armor,
+    spell_heal_restore, spell_status_one_foe, spell_summon_special, spell_damage_undead_demon,
+    spell_summon_special, spell_damage_undead_demon, spell_summon_special, spell_heal_restore,
+    spell_summon_special, spell_status_one_foe, spell_spellbind, spell_damage_undead_demon,
+    spell_summon_special, spell_heal_restore, spell_summon_special, start_light,
+    start_light, spell_summon_special,
+};
+
 /* ---- combat_round  000131CA ---- */
 
 /* Run a fight to its conclusion. Returns 0xFF if the party was wiped out.

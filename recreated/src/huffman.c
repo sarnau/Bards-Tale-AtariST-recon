@@ -6,6 +6,15 @@
 #include "bt.h"
 
 
+/* ---- data  0002F710 ---- */
+long g_huff_node_count = 0;
+
+/* ---- data  0002F714 ---- */
+HUFF_NODE g_huff_root = { NULL, NULL, 0 };
+
+/* ---- data  0002F71E ---- */
+BOOL8 g_fHuff_active = 0;
+
 /* ---- open_compressed_file  0001FD7A ---- */
 
 void open_compressed_file(short fhandle)

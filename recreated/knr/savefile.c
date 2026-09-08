@@ -6,6 +6,12 @@
 #include "bt.h"
 
 
+/* ---- data  0002F1A6 ---- */
+char *g_apszDisk_names[2] = {
+    "Program",
+    "Picture"
+};
+
 /* ---- open_file_with_disk_prompt  0001BDC8 ---- */
 
 short open_file_with_disk_prompt(filename, flags)
