@@ -971,10 +971,33 @@ LAB_00017e56:
   goto LAB_00017e48;
   print_string(" at ");
   print_actor_name();
-  if ((resolve_hit_check()) != 0) {
-    if (g_close_call == 0) goto LAB_00017edc;
+                    /* THE MISS ARM IS WRITTEN HERE, IN LINE, AND JUMPED OVER.  The program
+                       pools " but it had no effect!" at 00002DA3, between " at " and
+                       " point^^s^ of damage" -- but its only reference is at 000180D6,
+                       after both.  cc3 pools a literal where the SOURCE first uses it and
+                       cc2 moves the block; the two orders are not the same one.
+
+                       Written as `if (...) goto tail;` with the tail at the end -- which
+                       is where the decompiler put it -- the code is right and the literal
+                       is 45 bytes late.  Written as an arm of the if, whether it ends in
+                       refresh_after_message() or in a goto to the shared tail, cc2 leaves
+                       it where it stands: both spellings collapse to the same six
+                       instructions, 226 of 234, and cost two bytes.
+
+                       This is the third shape and it gives both.  The block is straight-
+                       line code in the middle, so it is parsed here; every other path
+                       gotos past it, so cc2 is free to sink it to the end, where it
+                       prints and falls into the shared refresh/clear/unlk/rts exactly as
+                       the program does.  234 of 234. */
+  if ((resolve_hit_check()) == 0) goto have_damage;
+  if (g_close_call != 0) {
     g_damage_total = (long)g_damage_total >> 1;
+    goto have_damage;
   }
+  print_string(" but it had no effect!\n\n");
+  refresh_after_message();
+  return 0;
+have_damage:
   if (g_monster_special == MATK_NONE) {
     msgIdx = (g_spell_flags[g_spell_index] >> 4 & 0xe) >> 1;
     pic = 0;
@@ -1028,10 +1051,6 @@ LAB_00017e79:
 LAB_00017ee2:
   if (g_mgroup_count[(uint)(g_current_actor & 0x7f)] != 0) goto LAB_00017e56;
   redraw_status2();
-  return 0;
-LAB_00017edc:
-  print_string(" but it had no effect!\n\n");
-  refresh_after_message();
   return 0;
 }
 
