@@ -4653,6 +4653,23 @@ LAB_00026626:
 LATE_SEEN = set()
 
 LATE = [
+    # THE CAUSATION WAS BACKWARDS, and it came from a Ghidra plate comment, so
+    # FIXUPS cannot reach it: the decompiler's text lives in .cache/, which is
+    # gitignored derived output, and the only supported way to change it from
+    # this repo is here.  It said the 0x172 read was "why g_mform_arrow_up
+    # through g_mform_default are contiguous".  A read cannot cause a layout.
+    # ld places a common by the character sum of its name, so the contiguity
+    # had to be DECLARED -- which is what made the five one array.  See
+    # RENAME_ALL and RESIZED 0x3A32C.
+    ("   g_icon_data, the font, and CURS read straight over the five MFORM cursors as one\n"
+     "   0x172-byte block -- which is why g_mform_arrows[0] through g_mform_arrows[4] are\n"
+     "   contiguous and in that order.",
+     "   g_icon_data, the font, and CURS read straight into g_mform_arrows as one\n"
+     "   0x172-byte block: 370 bytes, five 74-byte MFORMs.  That single read is why the\n"
+     "   five cursors have to be ONE ARRAY rather than five globals -- ld places a common\n"
+     "   by the character sum of its name, so five separate declarations could not be\n"
+     "   relied on to land back to back, and the read would have gone over whatever the\n"
+     "   hash had put there instead."),
     ("""void print_item_entry(ushort item,short party_slot,short width)
 
 {
