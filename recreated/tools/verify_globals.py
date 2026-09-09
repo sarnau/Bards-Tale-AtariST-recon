@@ -5,7 +5,8 @@ The globals are C definitions now, not .byte directives under a label, so the
 question is no longer "does the type match the storage" but the stronger one:
 does the value the C says produce the bytes the program has?
 
-For each global bt.h declares and globals.c defines, this finds it in the
+For each global bt.h declares and globals.c defines -- and for the handful
+gen_c.STATIC_BSS keeps out of bt.h on purpose -- this finds it in the
 linked ELF and compares its bytes with the original at the address the database
 gives.  Longwords the original relocates are skipped: those hold addresses, and
 this build's addresses are its own.  A global the compiler put in .bss holds
@@ -47,6 +48,21 @@ def main():
         for k in dims:
             w *= k
         size[n] = w
+    # The four the original declared static have no extern -- that is the whole
+    # point of them, see gen_c.STATIC_BSS -- so the loop above never sees them
+    # and they were counting as "no size", which reads as an unexplained gap in
+    # a report whose job is to have none.  They are bss on both sides, so what
+    # this can say about them is that the program keeps them zero too, and it
+    # can only say it if it knows how wide they are.
+    for decl in (d for _, d in gen_c.STATIC_BSS.values()):
+        body = decl[len("static "):] if decl.startswith("static ") else decl
+        mm = re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", body)
+        pr = cdata.parse_decl(body, mm.group(1))
+        _, b, dims, stars = pr
+        w = types.width(b, "*" if stars else "")
+        for k in dims:
+            w *= k
+        size[mm.group(1)] = w
 
     # The initialised globals live in the modules that define them now, each
     # under a "/* ---- data  ADDR ---- */" marker; globals.c keeps the
