@@ -27,25 +27,28 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import verify_c as V
 
-# what a .s is named after, so its function count can be checked against the
-# C -- same order and indices as stage_mwc.py's MODULES, isr.s/digi.s slots
-# included so "10.s" means font.c here too, not city.c.  complete() skips
-# them on its own: knr/ has no isr.s or digi.s for it to find, and no .s ever
-# lands at those numbers since nothing runs -S on hand-written assembly.
-MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "savefile.c",
-           "screen.c", "picture.c", "mainloop.c", "huffman.c", "isr.s",
-           "font.c", "city.c", "cityview.c", "dungeon.c", "sound.c",
-           "digi.s", "globals.c"]
+# What a .s is named after, so its function count can be checked against the C.
+# Asked of stage_mwc rather than copied: this list was a copy once, and it went
+# stale the moment the modules were split -- five new units and a rename from
+# 00.s..16.s to one character each, none of which it knew.  Every .s then
+# failed the isdigit() test, complete() returned None for all of them, and the
+# refusal that exists to catch a short compile could not fire at all.
+# stage_mwc.objname is the one place that knows the naming; the isr.s and
+# digi.s slots stay in the list so the indices line up, and complete() skips
+# them on its own because knr/ has no such file.
+import stage_mwc
+MODULES = stage_mwc.MODULES
+STEM = dict((stage_mwc.objname(i).lower(), i) for i in range(len(MODULES)))
 
 DEFINITION = re.compile(r"^[A-Za-z_][\w \*]*\w\([^;]*$", re.M)
 
 
 def complete(path):
     """(found, wanted) functions for one .s, or None if it is not a C module."""
-    stem = path.stem
-    if not stem.isdigit() or int(stem) >= len(MODULES):
+    i = STEM.get(path.stem.lower())
+    if i is None:
         return None
-    src = ROOT / "knr" / MODULES[int(stem)]
+    src = ROOT / "knr" / MODULES[i]
     if not src.exists():
         return None
     return len(V.mwc_functions(path)), len(DEFINITION.findall(src.read_text()))
@@ -58,7 +61,7 @@ def load(where):
         n = complete(f)
         if n and n[0] < n[1]:
             short.append("  %s has %d of %s's %d functions -- the compile did not finish"
-                         % (f.name, n[0], MODULES[int(f.stem)], n[1]))
+                         % (f.name, n[0], MODULES[STEM[f.stem.lower()]], n[1]))
         for name, body in V.mwc_functions(f).items():
             if name in seen:
                 dup.append("  %-28s is in both %s and %s" % (name, seen[name], f.name))
@@ -106,7 +109,8 @@ def covered(where):
     regression once and cost a while to unpick, so the modules present are
     printed rather than assumed.
     """
-    have = {int(f.stem) for f in pathlib.Path(where).glob("*.s") if f.stem.isdigit()}
+    have = set(STEM[f.stem.lower()] for f in pathlib.Path(where).glob("*.s")
+               if f.stem.lower() in STEM)
     return ([MODULES[i] for i in sorted(have) if i < len(MODULES)],
             [m for i, m in enumerate(MODULES) if i not in have])
 
