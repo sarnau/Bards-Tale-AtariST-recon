@@ -10,50 +10,44 @@ reproducing the program's bss order is a matter of choosing 110 names whose
 sums ascend in exactly the right places.  This asks whether that can be done
 with names that still describe what they name.
 
-IT CANNOT BE DONE.  Corrected 2026-09-10, after actually trying it: 101
-LINK_NAMES entries were generated from this file's answer, the K&R tree was
-rebuilt through MAKE, and ld put 37 of the 110 commons where the program has
-them instead of 110.  Every miss was a permutation INSIDE a bucket.
+IT IS DONE.  The bss commons now land exactly where the program has them --
+120 of 120, and the whole image is 7 bytes from identical.  It took two things,
+and only one of them is names.
 
-The reason is the half of the rule this file used to ignore.  A name chooses a
-common's BUCKET.  It does not choose the common's place inside that bucket:
-ld hands a bucket back in the REVERSE of the order it first met the symbols,
-and first-seen is the link order and the code, not the names.  So a bucket can
-only hold a run of positions whose first-seen strictly decreases along the
-program's own bss order -- and where the sequence forces more runs than there
-are buckets between two anchors, no naming can help.  It forces one immediately:
-positions 0..4 must fit buckets 0 and 1, because vdi_intin is pinned at position
-4, and their first-seen [616, 509, 617, 943, 942] needs three decreasing runs.
-Every one of the five ways to split that range fails.
+THE RULE HAS TWO HALVES.  A name fixes a common's BUCKET.  The place INSIDE the
+bucket is the reverse of the order ld first met the symbols, and that is the
+link order and the code.  Renaming alone was tried in full on 2026-09-10 -- 101
+generated LINK_NAMES entries, a K&R rebuild -- and ld placed 37 of 110, every
+miss a permutation inside a bucket.  Positions 0..4 have to fit buckets 0 and 1
+because vdi_intin is pinned at position 4, and their first-seen then needed
+three strictly-decreasing runs.  Infeasible with names ignored entirely.
 
-So the search below now returns no solution, prints that range as the evidence,
-and exits 1.  tools/bss_seen.json carries the first-seen indices, read off a
-staged build with bss_layout.commons(); regenerate it if the link order or the
-code changes.
+WHAT FIXED IT: globals.c LINKS FIRST.  Two facts made that free and exact.
 
-THIS FILE HAS NOW BEEN WRONG TWICE, IN THE SAME DIRECTION.  The first answer
-cost 1009 and handed four commons the same spelling, which is one symbol and
-one block to the linker.  The second required distinct names, cost 1097, and
-still modelled the within-bucket order as free.  Both reported success.  The
-lesson is that "the rule" here has two halves and only one of them is about
-names; a solution that satisfies buckets is not a solution, and the only proof
-that counts is a link.
+  It costs nothing.  globals.c holds only tentative definitions -- the
+  initialised globals were already put back into the modules that define them
+  -- so its object has SHRI, PRVI, BSSI, SHRD, PRVD, BSSD and REL all zero, and
+  nothing but a symbol table.  Moving it to the front of the link moves not one
+  byte of text or data.
 
-WHAT THE FLOOR STILL MEANS.  floor() below is unaffected and still worth
-having: it bounds the NAMING half, and says at most nineteen of the 110 could
-keep the name they have even if the rest were free.  That was never the whole
-constraint -- it is a lower bound on the price of a solution that does not
-exist.
+  The two reversals cancel.  cc3 sorts an object's symbol table by THE SAME
+  RULE ld uses: charsum of the stored sixteen-byte name mod 64, buckets
+  ascending, reverse insertion within a bucket.  So cc3 emits a bucket in
+  reverse declaration order, ld returns it in reverse first-seen, and what
+  comes out is the DECLARATION ORDER of globals.c.  gen_data already writes
+  those declarations in address order, which is the program's own bss order,
+  so within every bucket the order is right for free.
 
-THE LEVER THAT REMAINS is first-seen itself, and it is a restructuring rather
-than a rename.  A global is first met where it is first REFERENCED, so moving
-one means moving code between modules, which is what makes the text match.  But
-concentrating every definition in one late globals.c is ours, not the
-program's: g_reserved_36e62 is first seen at 943 only because globals.c is the
-sole mention of it.  The original very likely defined its globals in the
-modules that use them, which would give a different first-seen order and might
-well admit a solution.  Nobody has tried that, and it is a large change to the
-tree for an image whose bss is not stored in the file anyway.
+That leaves the bucket sequence, which is the naming problem this file solves
+below: the cheapest ascent costs 980, under distinct spellings, and check()
+confirms the offsets.  The spellings live in verify_c.BSS_ORDER and reach only
+knr/ -- src/ and include/bt.h keep the readable names.
+
+THIS FILE WAS WRONG THREE TIMES BEFORE IT WAS RIGHT.  A solution with four
+commons sharing one spelling (one symbol, one block, to the linker).  Then one
+that required distinctness but treated within-bucket order as free.  Then a
+flat "it cannot be done", which was true only of renaming with globals.c linked
+last.  Each reported confidently.  The only proof that ever counted was a link.
 
 CHECKED AGAINST THEIR USES, AND CORRECT AS THEY STAND.  Three passes have now
 gone through the out-of-range names looking for a better one; the third found
@@ -99,7 +93,13 @@ import sys, re, itertools, json
 import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import bss_layout as B
-from verify_c import LINK_NAMES
+from verify_c import LINK_NAMES, BSS_ORDER
+
+# The cost below is the price of the bss order, so it has to be measured
+# against the READABLE names -- what src/ and include/bt.h call these things --
+# not against the answer this file already produced.  BSS_ORDER is that answer,
+# now live in LINK_NAMES; strip it back off to get the baseline.
+LINK_NAMES = {k: v for k, v in LINK_NAMES.items() if k not in BSS_ORDER}
 
 def bucket(n): return sum(map(ord,(n+"_")[:16])) % 64
 
@@ -192,20 +192,16 @@ SEEN = json.loads((pathlib.Path(__file__).resolve().parent
 
 
 def decreasing(run):
-    """Can these positions share one bucket at all?
+    """Kept as the record of why renaming alone failed; no longer a constraint.
 
-    Within a bucket ld hands the blocks back in the REVERSE of the order it
-    first met the symbol, so a bucket's run comes out in decreasing first-seen
-    order.  first-seen is not ours to choose: it is which object references the
-    global first, which is the link order and the code.  So a run of positions
-    can share a bucket only if their first-seen indices strictly decrease along
-    the program's own bss order.
-
-    This is the constraint the first version of this file missed.  It solved
-    for buckets alone, reported 110 of 110, and the real link put 37 commons in
-    the right place -- every miss a permutation INSIDE a bucket.  bss_seen.json
-    carries the indices, read off a staged build with bss_layout.commons();
-    regenerate it if the link order or the code changes.
+    With globals.c linked LAST, a bucket's memory order was the reverse of the
+    order ld first met the symbols, which is the link order and the code, and
+    no naming could reach it -- this returned False for the very first stretch.
+    With globals.c linked FIRST every common is first met there, cc3's own
+    bucket sort cancels ld's, and the order inside a bucket is just the
+    declaration order, which gen_data already writes in the program's order.
+    So the search below is once again about buckets alone.  bss_seen.json is
+    the first-seen index from a staged build, kept for the same reason.
     """
     return all(SEEN[com[run[k]][2]] < SEEN[com[run[k - 1]][2]]
                for k in range(1, len(run)))
@@ -220,7 +216,6 @@ def match(run, b):
     a swap pass then trades any pair that is cheaper the other way round.
     Returns (cost, names) or None when the bucket cannot seat them all.
     """
-    if not decreasing(run): return None
     cand = []
     for i in run:
         c = alts[i].get(b) or ([(opts[i][b][1], opts[i][b][0])]

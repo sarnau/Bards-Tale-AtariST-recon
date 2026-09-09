@@ -47,7 +47,7 @@ BT_BPIC2 pic;
      handle  an open file, already positioned by load_bpics
    
    Reads the entry's three parts in order: ten palette words, the 0x1340-byte image
-   into g_scene_buf, and the animated icons through draw_icon_row. The image is then
+   into g_view_slot, and the animated icons through draw_icon_row. The image is then
    blitted row by row to the view window, fourteen longs at a time, source advancing
    56 bytes and destination 160.
    
@@ -67,8 +67,8 @@ short handle;
   register uint *pSrc;
   short colors [10];
   
-  pSrc = (uint *)g_scene_buf;
-  pDst = (uint *)((long)g_screen_base + 0x968);
+  pSrc = (uint *)g_view_slot;
+  pDst = (uint *)((long)g_screenlist + 0x968);
   load_citytree(handle);
   huffman_decompress(colors,(long)20);
   huffman_decompress((char *)pSrc,(long)0x1340);
@@ -126,8 +126,8 @@ short pic;
 /* Decompress the animated icons and set them up.
    
    Reads length-prefixed blocks out of the open Huffman stream until the length comes
-   back zero or negative, laying each one down in g_pPanel_icons and recording its
-   start in g_anim_bases. The count is whatever the data contained, not a constant,
+   back zero or negative, laying each one down in g_Panel_arr and recording its
+   start in g_anim_cur. The count is whatever the data contained, not a constant,
    and goes into g_anim_count.
    
    Then every animation is rewound: frame counter to zero, position to base.
@@ -139,19 +139,19 @@ void draw_icon_row()
   register short n;
   register byte *dest;
   
-  dest = g_pPanel_icons;
+  dest = g_Panel_arr;
   n = 0;
   while( true ) {
     huffman_decompress(&len,(long)2);
     if (len <= 0) break;
     huffman_decompress(dest,(long)len);
-    g_anim_bases[n++] = dest;
+    g_anim_cur[n++] = dest;
     dest += (long)(len / 2) * 2;
   }
   g_anim_count = n;
   for (n = 0; n < g_anim_count; n++) {
-    g_anim_frames[n] = 0;
-    g_animation_pos[n] = g_anim_bases[n];
+    g_animswork[n] = 0;
+    g_animation_po[n] = g_anim_cur[n];
   }
 }
 
@@ -164,9 +164,9 @@ void draw_icon_row()
    is set, so the icons animate at a fixed rate independent of how often the caller
    gets round to it.
    
-   Each of the g_anim_count animations has a base in g_anim_bases, a current position in
-   g_animation_pos and a frame counter in g_anim_frame; a sequence that runs out is rewound
-   to its base. The frames are blitted straight to g_screen_base.
+   Each of the g_anim_count animations has a base in g_anim_cur, a current position in
+   g_animation_po and a frame counter in g_anim_frame; a sequence that runs out is rewound
+   to its base. The frames are blitted straight to g_screenlist.
    
    It was called scroll_text_area, which it is not. */
 
@@ -179,10 +179,10 @@ void step_icon_anim()
   
   if ((6 < ++g_anim_tick) && (g_view_flag != FALSE)) {
     g_anim_tick = 0;
-    pScreen = g_screen_base;
+    pScreen = g_screenlist;
     for (i = 0; i < g_anim_count; i++) {
-      if (g_anim_frames[i]++ == *g_animation_pos[i]) {
-        for (pStep = ++g_animation_pos[i]; 0 < *pStep; pStep += 3) {
+      if (g_animswork[i]++ == *g_animation_po[i]) {
+        for (pStep = ++g_animation_po[i]; 0 < *pStep; pStep += 3) {
           pDst = (byte *)((long)pScreen + *pStep);
           *pDst ^= ((byte *)pStep)[2];
           pDst += 2;
@@ -192,10 +192,10 @@ void step_icon_anim()
           pDst += 2;
           *pDst ^= ((byte *)pStep)[5];
         }
-        g_animation_pos[i] = pStep;
-        g_anim_frames[i] = 0;
-        if (*++g_animation_pos[i] < 0) {
-          g_animation_pos[i] = g_anim_bases[i];
+        g_animation_po[i] = pStep;
+        g_animswork[i] = 0;
+        if (*++g_animation_po[i] < 0) {
+          g_animation_po[i] = g_anim_cur[i];
         }
       }
     }
@@ -283,15 +283,15 @@ short a1;
   
   clear_requester();
   g_view_flag2 = TRUE;
-  g_gem_window = wind_create(UPARROW | DNARROW | VSLIDE,173,15,132,97);
-  wind_open(g_gem_window,173,15,132,97);
+  g_gemswindowsp = wind_create(UPARROW | DNARROW | VSLIDE,173,15,132,97);
+  wind_open(g_gemswindowsp,173,15,132,97);
   g_fList_window = TRUE;
   do {
     mouse_visibility(FALSE);
     clear_req_body();
-    wind_set(g_gem_window, WF_VSLIDE,
+    wind_set(g_gemswindowsp, WF_VSLIDE,
              (short)((long)g_list_sel * 1000 / ((long)count - 0xb)));
-    wind_set(g_gem_window, WF_VSLSIZE, (1000 / count) * 0xb);
+    wind_set(g_gemswindowsp, WF_VSLSIZE, (1000 / count) * 0xb);
     for (local_6 = 0; (local_6 < 0xb && ((short)(g_list_sel + local_6) < count));
         local_6++) {
       if (local_6 != 0) {
@@ -307,8 +307,8 @@ short a1;
     do {
       BVar2 = wait_for_input();
       if ((BVar2 == INPUT_MENU_12) || (BVar2 == 0x43)) {
-        wind_close(g_gem_window);
-        wind_delete(g_gem_window);
+        wind_close(g_gemswindowsp);
+        wind_delete(g_gemswindowsp);
         g_fList_window = FALSE;
         g_view_flag2 = FALSE;
         clear_requester();
@@ -316,8 +316,8 @@ short a1;
         return -1;
       }
       if ((0x10e <= (short)BVar2) && ((short)BVar2 <= (short)(local_6 + 0x10d))) {
-        wind_close(g_gem_window);
-        wind_delete(g_gem_window);
+        wind_close(g_gemswindowsp);
+        wind_delete(g_gemswindowsp);
         g_fList_window = FALSE;
         g_view_flag2 = FALSE;
         clear_requester();
@@ -614,8 +614,8 @@ void draw_status_strip()
   register uint *pSrc;
   short unused;
   
-  pDst = (uint *)((long)g_screen_base + 0x5330);
-  pSrc = g_pControlp_data;
+  pDst = (uint *)((long)g_screenlist + 0x5330);
+  pSrc = g_Controlps;
   mouse_visibility(FALSE);
   for (row = 0; row < 58; row++) {
     for (n = 0; n < 0x20; n++) {

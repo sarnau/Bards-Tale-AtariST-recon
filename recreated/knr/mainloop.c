@@ -44,7 +44,7 @@ byte *buf;
   uint sum;
   
   pSrc = buf;
-  pDst = g_record_buf;
+  pDst = g_recordbuf;
   sum = 0;
   for (at = 0; at < 0x60; at++) {
     sum += (uint)*pSrc;
@@ -59,7 +59,7 @@ byte *buf;
   *pDst++ = *pSrc++;
   check ^= *pSrc;
   *pDst++ = *pSrc++;
-  pSrc = g_record_buf;
+  pSrc = g_recordbuf;
   for (at = 0; at < 0x60; at++) {
     *pSrc++ ^= (check ^ idx ^ at * 3) & 0xff;
   }
@@ -68,7 +68,7 @@ byte *buf;
     Fseek((long)idx * 100, handle, 0);
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      if (0 <= Fwrite(handle, 100, g_record_buf)) {
+      if (0 <= Fwrite(handle, 100, g_recordbuf)) {
         return;
       }
     } while (disk_error_retry() == FALSE);
@@ -94,10 +94,10 @@ byte *buf;
   Fseek((long)idx * 100, handle, 0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (0 <= Fread(handle, 100, g_record_buf)) break;
+    if (0 <= Fread(handle, 100, g_recordbuf)) break;
   } while (disk_error_retry() == FALSE);
   pDst = buf;
-  pSrc = g_record_buf;
+  pSrc = g_recordbuf;
   for (at = 0; at < 0x60; at++) {
     *pDst++ = *pSrc++;
   }
@@ -147,8 +147,8 @@ void game_main_loop()
   
   do {
     g_spell_blocked = false;
-    g_pfnRead_record = read_char_record;
-    g_pfnWrite_record = write_char_record;
+    g_pfnReads_list = read_char_record;
+    g_pfnWrite = write_char_record;
     for (action = PANEL_LIGHT; action < 5; action++) {
       close_panel(action);
     }
@@ -190,7 +190,7 @@ short chest_encounter()
                     /* long Random(void)   [XBIOS $11] */
   damage = (Random() & 3) + (ushort)g_dungeon_level * 4;
   g_trap_type = g_level_trap[damage];
-  g_party_spell[0] = 0;
+  g_partyspellp[0] = 0;
 LAB_0001f854:
   clear_requester();
   print_string("There is a chest here. Will you:\n\nExamine it\nOpen chest\nDisarm it\nTrap Zap\nLeave chest");
@@ -228,8 +228,8 @@ LAB_0001f994:
   clear_requester();
   print_string("\n\nWho will examine it?");
   if ((g_spell_caster_slot = prompt_cancel()) == 0) goto LAB_0001f854;
-  if ((1 << g_spell_caster_slot & g_party_spell[0]) != 0) goto LAB_0001fa7a;
-  g_party_spell[0] |= 1 << g_spell_caster_slot;
+  if ((1 << g_spell_caster_slot & g_partyspellp[0]) != 0) goto LAB_0001fa7a;
+  g_partyspellp[0] |= 1 << g_spell_caster_slot;
   if ((g_characters[g_party_slot_to_char[g_spell_caster_slot]].status &
       (ST_PARALYSED|ST_STONED|ST_DEAD|ST_EMPTY)) != 0) goto LAB_0001f854;
                     /* long Random(void)   [XBIOS $11] */
@@ -259,7 +259,7 @@ LAB_0001fa92:
   if ((prompt_name_input()) == 0) goto LAB_0001f854;
   print_string("\n\n");
   if ((g_trap_type != CHEST_TRAP_NONE) &&
-     ((short)(strcmp(g_pInput_text,g_apszTrap_names[(short)g_trap_type])) != 0)) {
+     ((short)(strcmp(g_Inputseqcur,g_apszTrap_names[(short)g_trap_type])) != 0)) {
     g_current_actor = g_spell_caster_slot;
                     /* long Random(void)   [XBIOS $11] */
     if ((uint)g_characters[g_party_slot_to_char[g_spell_caster_slot]].wLk < (Random() & 0xff)) {
@@ -300,7 +300,7 @@ LAB_0001fc26:
   do {
     g_monster_special = g_trap_effect[(short)g_trap_type];
     g_caster_slot = 0x80;
-    g_mgroup_id[0] = g_dungeon_level * 0x10 + 0x10;
+    g_mgroup_work[0] = g_dungeon_level * 0x10 + 0x10;
     if ((resolve_hit_check()) == 0) {
       if (g_close_call != 0) {
         g_damage_total = (long)g_damage_total >> 1;

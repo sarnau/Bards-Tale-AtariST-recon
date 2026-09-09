@@ -63,7 +63,7 @@ BT_DISK flags;
     drive[0] = 'A';
     drive[1] = 0;
     drive2 = 0;
-    if ((g_nMax_drive != 0) && (flags == DISK_PICTURE)) {
+    if ((g_Max_drives != 0) && (flags == DISK_PICTURE)) {
       drive[0] = path[at++] = 'B';
       path[at++] = ':';
       drive2 = 2;
@@ -176,7 +176,7 @@ BT_CHARACTER *ch;
   if ((pFound = find_dir_entry_by_name(name)) != (BT_DIRENT *)0x0) {
     if (pFound->type == DIRENT_CHARACTER) {
       handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-      (*g_pfnWrite_record)(handle,*(char *)&pFound->bSlot,ch);
+      (*g_pfnWrite)(handle,*(char *)&pFound->bSlot,ch);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
       Fclose(handle);
       return;
@@ -188,7 +188,7 @@ BT_CHARACTER *ch;
     ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;
     if (0 <= (slot = read_name_list((BT_DIRENT *)name))) {
       handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-      (*g_pfnWrite_record)(handle,slot,ch);
+      (*g_pfnWrite)(handle,slot,ch);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
       Fclose(handle);
       return;
@@ -356,7 +356,7 @@ again:
       pRow[at] = ' ';
     }
     fhandle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);
-    (*g_pfnRead_record)(fhandle,(short)name[0xf],
+    (*g_pfnReads_list)(fhandle,(short)name[0xf],
                         g_characters + g_party_slot_to_char[party_slot]);
     pName = g_class_name_ptrs
               [g_characters[g_party_slot_to_char[party_slot]].cls];

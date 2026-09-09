@@ -1324,7 +1324,7 @@ short g_temple_rate = 0x384;
    
    appl_init registers with the AES; graf_handle returns the physical workstation
    handle plus four font/box metrics the game discards; v_opnvwk then opens the
-   virtual workstation whose handle, g_nVdi_handle, every later vro_cpyfm and mouse
+   virtual workstation whose handle, g_Vdi_list_cur, every later vro_cpyfm and mouse
    call passes as its first argument.
    
    work_in is filled with 1s and a 2 in the last slot -- default attributes, raster
@@ -1336,14 +1336,14 @@ void gem_init()
   short i;
   
   appl_init();
-  g_nGem_handle = graf_handle(ptsout + 0x80,&g_nGem_hchar,&g_nGem_wbox,&g_nGem_hbox);
+  g_Gemhandlework = graf_handle(ptsout + 0x80,&g_Gem_hchar_buf,&g_Gemwbox,&g_Gem_hbox_buf);
   i = 0;
   while (i < 10) {
-    g_anVdi_work_in[i++] = 1;
+    g_Vdiworkin[i++] = 1;
   }
-  g_anVdi_work_in[10] = 2;
-  g_nVdi_handle = g_nGem_handle;
-  v_opnvwk(g_anVdi_work_in,&g_nVdi_handle,g_anVdi_work_out);
+  g_Vdiworkin[10] = 2;
+  g_Vdi_list_cur = g_Gemhandlework;
+  v_opnvwk(g_Vdiworkin,&g_Vdi_list_cur,g_Vdiworkout);
 }
 
 
@@ -1359,7 +1359,7 @@ short frame;
   register ushort *pDst;
   
   pSrc = g_panel_desc[(short)panel].pPapFrames[frame];
-  pDst = (ushort *)((long)g_screen_base + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
+  pDst = (ushort *)((long)g_screenlist + (short)(g_panel_desc[(short)panel].nY * 160) + 0x40);
   height = g_panel_desc[(short)panel].nHeight;
   for (rows = 0; rows < height; rows++) {
     *pDst++ = *pSrc++;
@@ -1385,7 +1385,7 @@ short frame;
    
    Does nothing if the panel is already active, so a spell recast while still running
    does not restart its animation. Otherwise it marks the panel active in
-   g_anPanel_active, resets its animation frame in g_abPanel_frame, and draws frame 0
+   g_pnl_act, resets its animation frame in g_abPanel_frame, and draws frame 0
    with the mouse hidden.
    
    The five panels are one per lasting effect and each is started by its own spell
@@ -1395,9 +1395,9 @@ short frame;
 void show_panel(panel)
 BT_PANEL panel;
 {
-  if (g_anPanel_active[(short)panel] == 0) {
-    g_anPanel_active[(short)panel] = 1;
-    g_anPanel_frame[(short)panel] = 0;
+  if (g_pnl_act[(short)panel] == 0) {
+    g_pnl_act[(short)panel] = 1;
+    g_Panel_slot[(short)panel] = 0;
     mouse_visibility(FALSE);
     draw_panel(panel,0);
     mouse_visibility(TRUE);
@@ -1413,8 +1413,8 @@ BT_PANEL panel;
   long pattern;
   
   pattern = -1;
-  if (g_anPanel_active[(short)panel] != 0) {
-    g_anPanel_active[(short)panel] = 0;
+  if (g_pnl_act[(short)panel] != 0) {
+    g_pnl_act[(short)panel] = 0;
     mouse_visibility(FALSE);
     (la_init.pLa_vars)->nX1 = 132;
     (la_init.pLa_vars)->nY1 = g_panel_desc[(short)panel].nY;
@@ -1445,35 +1445,35 @@ short next_animation_frame()
     return 0;
   }
   g_anim_frame = 0;
-  if (g_anPanel_active[0] != 0) {
-    frame = g_anPanel_frame[0] + 1;
+  if (g_pnl_act[0] != 0) {
+    frame = g_Panel_slot[0] + 1;
     if (g_anim_seq_light[frame] < 0) {
       frame = 0;
     }
-    if (g_anim_seq_light[frame] != g_anim_seq_light[g_anPanel_frame[0]]) {
+    if (g_anim_seq_light[frame] != g_anim_seq_light[g_Panel_slot[0]]) {
       draw_panel(PANEL_LIGHT,g_anim_seq_light[frame]);
     }
-    g_anPanel_frame[0] = frame;
+    g_Panel_slot[0] = frame;
   }
-  if (g_anPanel_active[1] != 0) {
-    frame = g_anPanel_frame[1] + 1;
+  if (g_pnl_act[1] != 0) {
+    frame = g_Panel_slot[1] + 1;
     if (g_anim_seq_levit[frame] < 0) {
       frame = 0;
     }
-    if (g_anim_seq_levit[frame] != g_anim_seq_levit[g_anPanel_frame[1]]) {
+    if (g_anim_seq_levit[frame] != g_anim_seq_levit[g_Panel_slot[1]]) {
       draw_panel(PANEL_LEVITATION,g_anim_seq_levit[frame]);
     }
-    g_anPanel_frame[1] = frame;
+    g_Panel_slot[1] = frame;
   }
-  if (g_anPanel_active[3] != 0) {
-    frame = g_anPanel_frame[3] + 1;
+  if (g_pnl_act[3] != 0) {
+    frame = g_Panel_slot[3] + 1;
     if (g_anim_seq_detect[frame] < 0) {
       frame = 0;
     }
-    if (g_anim_seq_detect[frame] != g_anim_seq_detect[g_anPanel_frame[3]]) {
+    if (g_anim_seq_detect[frame] != g_anim_seq_detect[g_Panel_slot[3]]) {
       draw_panel(PANEL_DETECT,g_anim_seq_detect[frame]);
     }
-    g_anPanel_frame[3] = frame;
+    g_Panel_slot[3] = frame;
   }
 }
 
@@ -1490,7 +1490,7 @@ void update_compass_panel(facing)
 BT_FACING facing;
 {
   mouse_visibility(FALSE);
-  if (g_anPanel_active[2] != 0) {
+  if (g_pnl_act[2] != 0) {
     draw_panel(PANEL_COMPASS,facing);
   }
   mouse_visibility(TRUE);
@@ -1524,7 +1524,7 @@ BT_MOUSE_EVENT poll_mouse_buttons()
   ushort wanted;
   ushort pressed;
   
-  vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
+  vq_mouse(g_Vdi_list_cur,&buttons,&mx,&my);
   if (g_mouse_buttons == buttons) {
     return MOUSE_NONE;
   }
@@ -1552,7 +1552,7 @@ BT_MOUSE_EVENT poll_mouse_buttons()
 
 /* ---- gem_shutdown  0001B91C ---- */
 
-/* Wait for a keypress, close g_gem_window, close the VDI workstation and leave GEM.
+/* Wait for a keypress, close g_gemswindowsp, close the VDI workstation and leave GEM.
    
    Dead code -- nothing calls it. The counterpart to gem_selftest, and between them a
    complete little GEM test harness left in the shipped binary. The real exit path is
@@ -1563,7 +1563,7 @@ void gem_shutdown()
 {
                     /* long Cconin(void)   [GEMDOS $01] */
   Cconin();
-  wind_close(g_gem_window);
-  v_clsvwk(g_nVdi_handle);
+  wind_close(g_gemswindowsp);
+  v_clsvwk(g_Vdi_list_cur);
   appl_exit();
 }

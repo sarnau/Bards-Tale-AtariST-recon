@@ -122,7 +122,7 @@ void sound_driver_tick()
         if ((cmd & 0x80) != 0) {
           if ((cmd & 0x40) != 0) {
             cmd &= 0x3f;
-            pCh->nNote_len = cmd * g_nTempo;
+            pCh->nNote_len = cmd * g_Tempo_buf;
           }
           else {
             cmd &= 0x3f;
@@ -223,7 +223,7 @@ void load_instruments()
   fh = Fopen("instrums", 2);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (0 <= (Fread(fh, 0x58, g_instruments))) break;
+    if (0 <= (Fread(fh, 0x58, g_instrumentsp))) break;
   } while ((disk_error_retry()) == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
@@ -237,9 +237,9 @@ void load_instruments()
      tune     0..5
      oneshot  0 for the looping variant, 1 for the one that ends
    
-   Sets g_nTempo from g_tune_tempo, then for each channel picks a part through
+   Sets g_Tempo_buf from g_tune_tempo, then for each channel picks a part through
    g_tune_score0..2 into g_score_ptrs and an instrument through g_tune_instr0..2 into
-   g_instruments, writing both into the SND_CHANNEL. Raising g_snd_driver_on at the
+   g_instrumentsp, writing both into the SND_CHANNEL. Raising g_snd_driver_on at the
    end is what lets the Timer B interrupt start stepping the score.
    
    The index is tune * 8 + oneshot * 4 + part, so a tune has four parts per variant
@@ -250,16 +250,16 @@ void load_song_voices(tune, oneshot)
 BT_TUNE2 tune;
 short oneshot;
 {
-  g_nTempo = g_tune_tempo[(short)tune];
+  g_Tempo_buf = g_tune_tempo[(short)tune];
   g_snd_channels[0].pScore_start = g_score_ptrs[(short)tune][oneshot][g_tune_score0[(short)tune]];
   g_snd_channels[0].pScore = g_score_ptrs[(short)tune][oneshot][g_tune_score0[(short)tune]];
-  g_snd_channels[0].pInstrument = g_instruments + g_tune_instr0[(short)tune];
+  g_snd_channels[0].pInstrument = g_instrumentsp + g_tune_instr0[(short)tune];
   g_snd_channels[1].pScore_start = g_score_ptrs[(short)tune][oneshot][g_tune_score1[(short)tune]];
   g_snd_channels[1].pScore = g_score_ptrs[(short)tune][oneshot][g_tune_score1[(short)tune]];
-  g_snd_channels[1].pInstrument = g_instruments + g_tune_instr1[(short)tune];
+  g_snd_channels[1].pInstrument = g_instrumentsp + g_tune_instr1[(short)tune];
   g_snd_channels[2].pScore_start = g_score_ptrs[(short)tune][oneshot][g_tune_score2[(short)tune]];
   g_snd_channels[2].pScore = g_score_ptrs[(short)tune][oneshot][g_tune_score2[(short)tune]];
-  g_snd_channels[2].pInstrument = g_instruments + g_tune_instr2[(short)tune];
+  g_snd_channels[2].pInstrument = g_instrumentsp + g_tune_instr2[(short)tune];
   g_snd_driver_on = TRUE;
 }
 

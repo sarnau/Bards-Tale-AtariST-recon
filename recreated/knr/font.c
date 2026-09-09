@@ -14,15 +14,15 @@ long g_font_checksum = 0;
 /* Read FONT.BIN and wire up the game font.
    
    Three reads in order, each retried through disk_error_retry: 0x58 bytes into
-   g_game_font -- a whole FONT_HDR, so the header ships in the file rather than being
+   g_game_arr -- a whole FONT_HDR, so the header ships in the file rather than being
    built -- then 0x580 bytes of glyph bitmap into g_font_data and 0x1C0 bytes of glyph
-   positions into g_glyph_offsets. The header's pDat_table and pOff_table are then
+   positions into g_glyph_buf. The header's pDat_table and pOff_table are then
    patched to point at the two buffers, since the values on disk cannot know where
    they landed.
    
    Afterwards it sums three regions into g_font_checksum: all 0x580 bytes of the glyph
    data, the first 0xE0 of the offsets -- half the table -- and all 0x1CFC bytes of
-   g_icon_data, which load_icons_and_cursor decompressed just before calling here.
+   g_icon_datas_p, which load_icons_and_cursor decompressed just before calling here.
    
    Nothing ever reads g_font_checksum. The sum is computed on every start-up and
    discarded, so this is an integrity check that was wired up and never connected --
@@ -39,7 +39,7 @@ void load_font()
   handle = Fopen("font.bin", 2);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (0 <= Fread(handle, 0x58, &g_game_font)) break;
+    if (0 <= Fread(handle, 0x58, &g_game_arr)) break;
   } while (disk_error_retry() == FALSE);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
@@ -47,25 +47,25 @@ void load_font()
   } while (disk_error_retry() == FALSE);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (0 <= Fread(handle, 0x1c0, g_glyph_offsets)) break;
+    if (0 <= Fread(handle, 0x1c0, g_glyph_buf)) break;
   } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(handle);
-  g_game_font.pDat_table = (ushort *)g_font_data;
-  g_game_font.pOff_table = (ushort *)g_glyph_offsets;
+  g_game_arr.pDat_table = (ushort *)g_font_data;
+  g_game_arr.pOff_table = (ushort *)g_glyph_buf;
   pFont = g_font_data;
   i = 0;
   while (i < 0x580) {
     i++;
     g_font_checksum += (uint)*pFont++;
   }
-  pFont = (byte *)g_glyph_offsets;
+  pFont = (byte *)g_glyph_buf;
   i = 0;
   while (i < 0xe0) {
     i++;
     g_font_checksum += (uint)*pFont++;
   }
-  pFont = g_icon_data;
+  pFont = g_icon_datas_p;
   i = 0;
   while (i < 0x1cfc) {
     i++;
@@ -83,7 +83,7 @@ void load_font()
      spacing  extra pixels between glyphs -- and a zero also selects the system font
    
    Zero spacing takes the standard 8x8 face from the Line-A font table
-   (la_init.pLa_fontbase[1]); any other value uses g_game_font. So the one
+   (la_init.pLa_fontbase[1]); any other value uses g_game_arr. So the one
    argument picks the face and the tracking together, which is why the system font is
    only ever drawn tight.
    
@@ -102,7 +102,7 @@ long spacing;
   register ushort glyph;
   
   lineav = la_init.pLa_vars;
-  font = spacing != 0 ? &g_game_font : la_init.pLa_fontbase[1];
+  font = spacing != 0 ? &g_game_arr : la_init.pLa_fontbase[1];
   (la_init.pLa_vars)->pFbase = (short *)font->pDat_table;
   (la_init.pLa_vars)->nFwidth = font->wForm_width;
   (la_init.pLa_vars)->nSourcey = 0;

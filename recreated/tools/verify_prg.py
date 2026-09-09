@@ -40,21 +40,17 @@ them are not ours to choose, because LIBVDI reaches for contrl, intin, intout,
 ptsin and ptsout by name.  Those five pin the ascent and every other common
 gets a range.
 
-AND RENAMING CANNOT REPRODUCE IT.  Tried for real on 2026-09-10: 101 generated
-LINK_NAMES entries, a full K&R rebuild through MAKE, and ld put 37 of the 110
-commons at the program's own offset instead of 110.  Every miss was a
-permutation INSIDE a bucket, which is the half of the rule the name does not
-reach -- ld returns a bucket in the REVERSE of the order it first met the
-symbols, and first-seen is the link order and the code.  Positions 0..4 alone
-settle it: they must fit buckets 0 and 1, because vdi_intin is pinned at
-position 4, and their first-seen needs three strictly-decreasing runs.
-tools/bss_names.py now reports that and exits 1; its floor() still bounds the
-naming half at nineteen of 110, which was never the whole constraint.
-
-The lever left is first-seen, and that is a restructuring: a global is first
-met where it is first REFERENCED.  Concentrating every definition in one late
-globals.c is ours, not the program's, and is what pins the unreferenced
-placeholders to the end.
+AND IT IS NOW REPRODUCED.  120 of 120, exactly.  Renaming alone could not do it
+-- tried in full, ld placed 37 of 110, every miss a permutation INSIDE a bucket,
+which is the half of the rule a name does not reach.  What closed it was
+linking globals.c FIRST.  It costs nothing (it holds only tentative
+definitions, so its object is empty but for a symbol table) and it makes the
+two reversals cancel: cc3 sorts an object's symbols by the same charsum-mod-64
+rule ld uses, reverse insertion within a bucket, so ld hands the bucket back in
+globals.c's DECLARATION order -- which gen_data already writes in address
+order, the program's own bss order.  The bucket sequence is then the naming
+problem, solved in verify_c.BSS_ORDER and confined to knr/.  See
+tools/bss_names.py.
 
 So the choice was between an image whose bss matches and a source that says
 what it means, and this tree keeps the source.  What the check reports is the
@@ -351,15 +347,17 @@ def main(argv):
     for pd, od, name in sorted(moved)[:20]:
         print("      %-30s program bss+%-6d ours bss+%-6d %+d" % (name, pd, od, od - pd))
     if away:
-        print("      REPORTED, NOT FAILED -- the commons' order is left as evidence,")
-        print("      deliberately.  ld places a common by the character sum of its")
-        print("      stored name mod 64 (tools/bss_layout.py), so the program's order")
-        print("      is a constraint on the names -- but NOT ONLY on the names, and")
-        print("      renaming alone cannot close it.  Tried in full: 101 generated link")
-        print("      names, a K&R rebuild, and ld placed 37 of 110 correctly, every miss")
-        print("      a permutation INSIDE a bucket.  ld returns a bucket in the reverse")
-        print("      of the order it first met the symbols, and that order is the link")
-        print("      order and the code, not the spelling.  See tools/bss_names.py.")
+        print("      THIS IS A REGRESSION.  The commons used to be in the wrong order")
+        print("      and were left that way on purpose; they are not any more -- 120 of")
+        print("      120 land on the program's own offset.  Two things hold that up and")
+        print("      either one breaking puts these lines back:")
+        print("        * globals.c must LINK FIRST (stage_mwc.MODULES).  It is free to")
+        print("          move -- only tentative definitions, so its object is empty but")
+        print("          for a symbol table -- and being first is what makes cc3's")
+        print("          symbol sort cancel ld's, leaving declaration order.")
+        print("        * verify_c.BSS_ORDER must be applied, and gen_data must keep")
+        print("          writing globals.c in ADDRESS order.")
+        print("      See tools/bss_names.py.")
     return 1 if (bad or diff or wrong or off_by) else 0
 
 

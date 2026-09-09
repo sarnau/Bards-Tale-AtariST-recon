@@ -52,7 +52,7 @@ short g_mouse_hide_depth = 0;
 short g_anim_count = 0;
 
 /* ---- data  0002F460 ---- */
-MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, g_mform_arrows }, { 0xff, &g_mform_arrows[1] }, { 0xff, &g_mform_arrows[2] }, { 0xff, &g_mform_arrows[3] }, { 3, NULL }, { 0xff, &g_mform_arrows[4] }, { 7, NULL } };
+MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, g_mform_list }, { 0xff, &g_mform_list[1] }, { 0xff, &g_mform_list[2] }, { 0xff, &g_mform_list[3] }, { 3, NULL }, { 0xff, &g_mform_list[4] }, { 7, NULL } };
 
 /* ---- data  0002F490 ---- */
 BT_CURSOR g_cursor = 0;
@@ -144,7 +144,7 @@ LAB_0001ca5c:
   do {
     do {
       if (((timer_expired()) != 0) && (expired != 0)) {
-        update_mouse_shape(g_nMouse_x,g_nMouse_y,g_fExploring);
+        update_mouse_shape(g_mou_xs,g_mou_ys,g_fExploring);
         secs = (read_system_timer()) / 200;
         if (g_tick != secs) {
           g_tick = secs;
@@ -228,7 +228,7 @@ LAB_0001ca5c:
         }
       }
       if (((mouse_in_area()) != 0) && (dragged != 0)) {
-        hot = find_menu_hotspot(g_hotspots,g_nMouse_x,g_nMouse_y);
+        hot = find_menu_hotspot(g_hotspots,g_mou_xs,g_mou_ys);
         if ((INPUT_PARTY_1 <= hot) && (hot <= INPUT_PARTY_6)) {
           if ((g_fExploring != 0) || (g_fGuild_menu != 0)) {
             if ((secs = hot - 0x2f) == over) goto LAB_0001cecc;
@@ -278,26 +278,26 @@ LAB_0001cecc:
         return hot;
       }
       if (((g_fList_window != 0) || (g_fSlider_dialog != 0)) &&
-         (((evnt_multi(0x30,0,0,0,0,0,0,0,0,0,0,0,0,0,g_aes_msg_buf,0x23,0,&g_evnt_mx,
+         (((evnt_multi(0x30,0,0,0,0,0,0,0,0,0,0,0,0,0,g_aes_msg_slot,0x23,0,&g_evnt_mx,
                        &g_evnt_my,&g_evnt_scratch,&g_evnt_scratch,&g_evnt_kstate,
                        &g_evnt_scratch)) & 0x10) != 0)) {
-        if ((g_aes_msg_buf[0] == 0x1a) || (g_aes_msg_buf[0] == 0x19)) {
-          g_wind_msg_arg = g_aes_msg_buf[4];
+        if ((g_aes_msg_slot[0] == 0x1a) || (g_aes_msg_slot[0] == 0x19)) {
+          g_wind_msg_arg = g_aes_msg_slot[4];
           return INPUT_WIND_MSG;
         }
-        if (g_aes_msg_buf[0] == 0x18) {
-          g_wind_msg_arg = -1 - g_aes_msg_buf[4];
+        if (g_aes_msg_slot[0] == 0x18) {
+          g_wind_msg_arg = -1 - g_aes_msg_slot[4];
           return INPUT_WIND_MSG;
         }
       }
       } while ((event = poll_mouse_buttons()) == MOUSE_NONE);
     if (event == MOUSE_LEFT_DOWN) {
-      update_mouse_shape(g_nMouse_x,g_nMouse_y,g_fExploring);
+      update_mouse_shape(g_mou_xs,g_mou_ys,g_fExploring);
       if ((g_cursor == CURSOR_ARROW) && (g_fSlider_dialog == 0)) {
         return INPUT_MOUSE_MOVED;
       }
-      g_click_x = g_nMouse_x;
-      g_click_y = g_nMouse_y;
+      g_click_x = g_mou_xs;
+      g_click_y = g_mou_ys;
       hot = find_menu_hotspot(g_hotspots,g_click_x,g_click_y);
       if (((INPUT_PARTY_1 <= hot) && (hot <= INPUT_PARTY_6)) && (g_fModal_dialog == FALSE)) {
         over = hot - 0x2f;
@@ -545,7 +545,7 @@ short party_slot;
   init -= g_eff_party_ac;
   init -= g_eff_song_ac;
   init += g_eff_freeze;
-  init -= g_slot_prot[party_slot];
+  init -= g_slot_slot[party_slot];
   if (10 < init) {
     init = 10;
   }
@@ -701,7 +701,7 @@ short fhandle;
     palette[i++] = 0;
   }
   fade_palette_to(palette,2);
-  img = g_screen_base;
+  img = g_screenlist;
   open_compressed_file(fhandle);
   huffman_decompress(&res,(long)2);
   huffman_decompress(palette,(long)0x20);
@@ -858,7 +858,7 @@ byte *s;
 
 /* Step the pen past one glyph.
 
-   g_glyph_offsets gives each glyph's x in the font strip, starting at space,
+   g_glyph_buf gives each glyph's x in the font strip, starting at space,
    so the gap between one entry and the next is that glyph's width.  Five
    comes off because print_char's column already contributes six pixels a
    character, which leaves one pixel between them. */
@@ -866,13 +866,13 @@ byte *s;
 void advance_text_x(ch)
 short ch;
 {
-  g_text_x += (g_glyph_offsets[ch - 0x1f] - g_glyph_offsets[ch - 0x20]) + -5;
+  g_text_x += (g_glyph_buf[ch - 0x1f] - g_glyph_buf[ch - 0x20]) + -5;
 }
 
 
 /* ---- print_string  0001DF1C ---- */
 
-/* Expand a string into g_print_buf and hand it to the wrapper.
+/* Expand a string into g_printsbufsp and hand it to the wrapper.
 
    The only work here is the plural mark.  `^one^many^` picks the first
    part when g_fPlural is clear and the second when it is set, so
@@ -885,7 +885,7 @@ char *s;
 {
   char *dst;
   
-  dst = g_print_buf;
+  dst = g_printsbufsp;
   do {
     if (*s == '^') {
       if (g_fPlural != 0) {
@@ -911,7 +911,7 @@ char *s;
       *dst = *s++;
     }
   } while (*dst++ != '\0');
-  wrap_text(g_print_buf);
+  wrap_text(g_printsbufsp);
 }
 
 
@@ -919,7 +919,7 @@ char *s;
 
 /* Break a line at the window edge and draw it.
 
-   Characters are copied into g_wrap_line while x accumulates their widths
+   Characters are copied into g_fold while x accumulates their widths
    the same way advance_text_x does, and limit is the column the line may
    reach -- twenty, less whatever the proportional width has already eaten.
    On reaching it the line is backed up to the last space, drawn, and a new
@@ -959,34 +959,34 @@ char *str;
         for (str += i; *str == ' '; str++) {
         }
       }
-      g_wrap_line[i] = 0;
-      draw_text_at_cursor(g_wrap_line);
+      g_fold[i] = 0;
+      draw_text_at_cursor(g_fold);
       newline();
       i = 0;
       x = 0;
       limit = 20;
     }
     else {
-      g_wrap_line[i] = str[i];
-      x += ((ushort *)g_glyph_offsets)[(ushort)(((byte *)str)[i] - 0x1f)] -
-                ((ushort *)g_glyph_offsets)[(ushort)(((byte *)str)[i] - 0x20)] - 5;
+      g_fold[i] = str[i];
+      x += ((ushort *)g_glyph_buf)[(ushort)(((byte *)str)[i] - 0x1f)] -
+                ((ushort *)g_glyph_buf)[(ushort)(((byte *)str)[i] - 0x20)] - 5;
       limit = 20 - (short)(g_text_x + x + 4) / 6;
       i++;
     }
   }
-  g_wrap_line[i] = 0;
+  g_fold[i] = 0;
   if (((limit <= (ushort)(g_text_col + i)) && (i != 0)) && (plain != 0) &&
-      ((i--, g_wrap_line[i] != ' ')) && (g_wrap_line[i] != '.') &&
-      (g_wrap_line[i] != ',') && (g_wrap_line[i] != '!') &&
-      (g_wrap_line[i] != '?') && (g_wrap_line[i] != '<')) {
+      ((i--, g_fold[i] != ' ')) && (g_fold[i] != '.') &&
+      (g_fold[i] != ',') && (g_fold[i] != '!') &&
+      (g_fold[i] != '?') && (g_fold[i] != '<')) {
     for (; (str[i] != ' ' && (i != 0)); i--) {
     }
     if (i != 0) {
-      g_wrap_line[i] = 0;
-      draw_text_at_cursor(g_wrap_line);
+      g_fold[i] = 0;
+      draw_text_at_cursor(g_fold);
       i++;
     }
-    if (g_wrap_line[i] == ' ') {
+    if (g_fold[i] == ' ') {
       i++;
     }
     newline();
@@ -994,7 +994,7 @@ char *str;
   else {
     i = 0;
   }
-  draw_text_at_cursor(g_wrap_line + i);
+  draw_text_at_cursor(g_fold + i);
 }
 
 
@@ -1138,12 +1138,12 @@ BT_STATUS mask;
           who = g_party_slot_to_char[slot];
           g_party_slot_to_char[slot] = g_party_slot_to_char[next];
           g_party_slot_to_char[next] = who;
-          g_slot_prot[slot] = g_slot_prot[next];
-          g_slot_attr_bonus[slot] = g_slot_attr_bonus[next];
-          g_slot_weapon_bonus[slot] = g_slot_weapon_bonus[next];
-          g_slot_prot[next] = 0;
-          g_slot_attr_bonus[next] = 0;
-          g_slot_weapon_bonus[next] = 0;
+          g_slot_slot[slot] = g_slot_slot[next];
+          g_slot_attr_cur[slot] = g_slot_attr_cur[next];
+          g_slotweaponp[slot] = g_slotweaponp[next];
+          g_slot_slot[next] = 0;
+          g_slot_attr_cur[next] = 0;
+          g_slotweaponp[next] = 0;
           if (slot == g_song_bard_slot) {
             g_song_bard_slot = next;
           }
