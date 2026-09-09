@@ -236,6 +236,54 @@ MODULES = [
 ]
 
 
+# WHERE THE DEFINITIONS SIT IN THE FILE, WHICH DECIDES THE LITERAL ORDER.
+#
+# Two rules of cc3, and they pull in different directions.  Definitions are
+# written in SOURCE order among themselves -- where a function sits between
+# them changes nothing -- but a definition whose initialiser holds strings
+# contributes those strings to the literal pool AT THE POINT IT IS PARSED, and
+# the pool is in order of first use.  So the file position of a definition does
+# not move the object and does move its strings.
+#
+# character.c spells the original's layout out.  Its six definitions are
+#
+#   1164 g_fVbl_palette_enable   1172 g_race_name_ptrs   1204 g_apPanel_turns
+#   1166 g_dpics_filename        1200 g_class_spell_base
+#   1170 g_fUi_ready
+#
+# and its literal pool is "dpics2" -- g_dpics_filename's own initialiser, the
+# SECOND definition -- then main's messages, then view_character's ending in
+# "\nEquip the item", then the seven race names, then print_char_attributes'
+# "St: ".  The second definition's string is first in the pool and the fourth
+# definition's strings are sixty-seventh, so the file cannot have been
+#
+#   all six definitions, then main, view_character, print_char_attributes
+#
+# It was
+#
+#   g_fVbl_palette_enable, g_dpics_filename, g_fUi_ready
+#   main() { ... }
+#   view_character() { ... }
+#   g_race_name_ptrs = { "Human", "Elf", ... }
+#   print_char_attributes() { ... }
+#   g_class_spell_base, g_apPanel_turns
+#
+# which gets both: the definitions keep 1164..1224 in the order they are
+# written, and the race names enter the pool exactly where view_character's
+# messages stop.
+#
+# THE CUT MOVES EVERYTHING AFTER IT.  A definition written late is a LATER
+# definition, so moving g_race_name_ptrs alone would make it the sixth and
+# shift its address; g_class_spell_base and g_apPanel_turns have to travel with
+# it.  So an entry here is a cut, not a move: every definition from this
+# address on goes after the named routine, in address order.
+#
+# address of the cut -> the routine it follows.
+DATA_AFTER = {
+    0x2B88A: "view_character",   # g_race_name_ptrs and the two after it
+}
+
+
 # LITERALS NOTHING POINTS AT.
 #
 # A pointer table's initialiser strings are literals of the unit that defines

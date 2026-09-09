@@ -15,28 +15,6 @@ char *g_dpics_filename = "dpics2";
 /* ---- data  0002B888 ---- */
 BOOL16 g_fUi_ready = 0;
 
-/* ---- data  0002B88A ---- */
-char *g_race_name_ptrs[7] = {
-    "Human",
-    "Elf",
-    "Dwarf",
-    "Hobbit",
-    "Half-Elf",
-    "Half-Orc",
-    "Gnome"
-};
-
-/* ---- data  0002B8A6 ---- */
-byte g_class_spell_base[4] = {
-    1, 0, 2, 3
-};
-
-/* ---- data  0002B8AA ---- */
-char *g_apPanel_turns[5] = {
-    &g_cLight_turns, &g_cLevitation_turns, &g_cCompass_turns, &g_cDetect_turns,
-    &g_cArmor_turns
-};
-
 /* ---- main  00010054 ---- */
 
 /* Program entry (called from _start at 0x10000).
@@ -382,6 +360,28 @@ party:
   goto read;
 }
 
+
+/* ---- data  0002B88A ---- */
+char *g_race_name_ptrs[7] = {
+    "Human",
+    "Elf",
+    "Dwarf",
+    "Hobbit",
+    "Half-Elf",
+    "Half-Orc",
+    "Gnome"
+};
+
+/* ---- data  0002B8A6 ---- */
+byte g_class_spell_base[4] = {
+    1, 0, 2, 3
+};
+
+/* ---- data  0002B8AA ---- */
+char *g_apPanel_turns[5] = {
+    &g_cLight_turns, &g_cLevitation_turns, &g_cCompass_turns, &g_cDetect_turns,
+    &g_cArmor_turns
+};
 
 /* ---- unequip_item  00010B02 ---- */
 
