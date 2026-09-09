@@ -28,7 +28,21 @@ DECIMAL = {"VDI_RECT", "HOTSPOT", "PANEL_DESC", "MFDB"}
 
 
 def parse_decl(text, name):
-    """An extern declaration split into (qualifiers, element type, dimensions)."""
+    """An extern declaration split into (qualifiers, element type, dimensions).
+
+    A POINTER TO A FUNCTION is a pointer, and it is spelled with the name inside
+    the parentheses -- `void (*g_pfnRead_record)()` -- so the pattern below,
+    which expects the name last, does not see it at all.  It used to return None
+    for those, which reads downstream as "no size" and takes the global out of
+    every check that needs one.  Answer for it here: four bytes, like any other
+    pointer, whatever it points at.
+    """
+    m = re.match(r"^(?:(const|volatile)\s+)?(?:(const|volatile)\s+)?"
+                 r"(.*?)\s*\(\s*\*\s*%s\s*\)\s*\(.*\)$" % re.escape(name),
+                 text.strip())
+    if m:
+        quals = " ".join(q for q in (m.group(1), m.group(2)) if q)
+        return quals, m.group(3).strip(), [], 1
     m = re.match(r"^(?:(const|volatile)\s+)?(?:(const|volatile)\s+)?(.*?)\s*\**\s*%s((?:\[\d+\])*)$"
                  % re.escape(name), text.strip())
     if not m:

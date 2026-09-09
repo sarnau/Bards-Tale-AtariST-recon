@@ -500,8 +500,13 @@ def main():
     # label of their own so the table that points at them still can.
     em = Emitter(image, names, is_func, relocs, sizes, spans)
     decls = {}
-    for m in re.finditer(r"^extern\s+([^;()]+);", (ROOT / "include" / "bt.h").read_text(), re.M):
-        mm = re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1))
+    # A declaration may be a POINTER TO A FUNCTION -- void (*g_pfnRead_record)()
+    # -- so the parentheses that keep prototypes out have to let that one shape
+    # back in.  Without it the two of those in bt.h simply vanish from whatever
+    # this feeds, which is silent and costs a global its check.
+    for m in re.finditer(r"^extern\s+((?:[^;()]|\(\*\w+\)\(\))+);", (ROOT / "include" / "bt.h").read_text(), re.M):
+        mm = (re.search(r"\(\*(\w+)\)\(\)$", m.group(1))
+              or re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1)))
         if mm:
             decls[mm.group(1)] = m.group(1)
     funcs = {a: n for a, n, _ in gen_c.load_functions()}

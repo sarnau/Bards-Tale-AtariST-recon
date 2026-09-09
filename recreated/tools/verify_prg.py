@@ -146,8 +146,13 @@ def declared_sizes():
     hdr = (ROOT / "include" / "bt.h").read_text()
     types = cdata.Types(hdr)
     out = {}
-    for m in re.finditer(r"^extern\s+([^;()]+);", hdr, re.M):
-        mm = re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1))
+    # A declaration may be a POINTER TO A FUNCTION -- void (*g_pfnRead_record)()
+    # -- so the parentheses that keep prototypes out have to let that one shape
+    # back in.  Without it the two of those in bt.h simply vanish from whatever
+    # this feeds, which is silent and costs a global its check.
+    for m in re.finditer(r"^extern\s+((?:[^;()]|\(\*\w+\)\(\))+);", hdr, re.M):
+        mm = (re.search(r"\(\*(\w+)\)\(\)$", m.group(1))
+            or re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1)))
         if not mm:
             continue
         name = mm.group(1)

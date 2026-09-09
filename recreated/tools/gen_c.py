@@ -1829,6 +1829,11 @@ def fix_code_addresses(text, names):
     return "\n".join(out)
 
 
+# Globals GLOBAL_TYPE declares as pointers to functions, so a call through one
+# needs no cast to become one.
+TYPED_FN_PTRS = {"g_pfnRead_record", "g_pfnWrite_record"}
+
+
 def transform(raw, jts, data):
     text = WARN.sub("", raw).strip("\n")
     # RENAME_ALL FIRST, ahead of every pass below and of anything that reads
@@ -1866,10 +1871,14 @@ def transform(raw, jts, data):
     text = re.sub(r"\bg_anim_frame(?=\s*\[)", "g_anim_frames", text)
     text = text.replace("= g_anim_frame + i;", "= g_anim_frames + i;")
     text = re.sub(r"\b_(g_\w+)\b", r"\1", text)
-    # A call through something the database only types as void *.  The cast
-    # says what the instruction does; the pointer itself stays as it is.
+    # A call through something the database only types as void *.  The cast says
+    # what the instruction does; the pointer itself stays as it is.  The two
+    # that GLOBAL_TYPE now declares as pointers to functions are exempt: they
+    # are already callable, and `(*g_pfnRead_record)(...)` is what a K&R call
+    # through one looks like.
     text = re.sub(r"\(\*(\w+(?:\[[^\]\[]*\])?)\)\(",
-                  lambda m: "((long (*)())%s)(" % m.group(1), text)
+                  lambda m: m.group(0) if m.group(1) in TYPED_FN_PTRS
+                            else "((long (*)())%s)(" % m.group(1), text)
     # a bare RAM address the database never labelled
     text = re.sub(r"\bpvRam([0-9a-fA-F]{8})\b",
                   lambda m: "(*(void **)0x%sL)" % m.group(1), text)
@@ -2213,6 +2222,17 @@ GLOBAL_TYPE = {
     "g_light_detect": ("const byte g_light_detect[4]", "const byte g_light_detect[12]", None),
     # thirty by thirty, which is how every routine indexes it: column plus row
     # times 0x1e.  Said that way the row and the column are visible.
+    # The database types these void * because that is all the instruction shows:
+    # a longword loaded and jumped through.  mainloop.c assigns read_char_record
+    # and write_char_record to them and savefile.c calls them, so they are
+    # pointers to functions and can say so.  No prototype -- MWC 1.0.4 is K&R and
+    # rejects one -- which is why the parameters are not written; a call through
+    # a K&R function pointer is unchecked either way, so nothing is lost that
+    # `void *` was keeping.
+    "g_pfnRead_record": ("void *g_pfnRead_record",
+                         "void (*g_pfnRead_record)()", None),
+    "g_pfnWrite_record": ("void *g_pfnWrite_record",
+                          "void (*g_pfnWrite_record)()", None),
     "g_city_tiles": ("byte g_city_tiles[900]", "byte g_city_tiles[30][30]", None),
     # the second plane of CITY.PAT: the street-name index for each square, and a
     # negative value where the square has no name
@@ -5648,8 +5668,8 @@ FINAL = [
     # with an again label for the retry, both calls test themselves,
     # and the class letters come off one walked pointer instead of
     # two lookups.
-    ('{\n  BOOL8 bVar1;\n  long iVar2;\n  short sVar4;\n  long lVar3;\n  BOOL16 BVar5;\n  long local_22;\n  char acStack_1e [18];\n  char *local_c;\n  char *local_8;\n  \n  sVar4 = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);\n  local_22 = 0;\nLAB_0001c570:\n  do {\n                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */\n    lVar3 = Fread(sVar4, 0x11, acStack_1e);\n    if (lVar3 < 0) {\n      BVar5 = disk_error_retry();\n      if (BVar5 == FALSE) goto LAB_0001c570;\n    }\n    lVar3 = strcmp(acStack_1e,name);\n    if (((short)lVar3 == 0) ||\n       (iVar2 = local_22 + 1, bVar1 = 99 < local_22, local_22 = iVar2, bVar1)) {\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(sVar4);\n      if (local_22 < 100) {\n        local_8 = g_cast_rows[g_party_slot_to_char[party_slot]].pText;\n        for (local_22 = 0; name[local_22] != \'\\0\'; local_22++) {\n          local_8[local_22] = name[local_22];\n        }\n        for (; local_22 < 0xf; local_22++) {\n          local_8[local_22] = \' \';\n        }\n        sVar4 = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n        ((long (*)())g_pfnRead_record)(sVar4,(short)name[0xf],\n                            g_characters + g_party_slot_to_char[party_slot]);\n        local_c = g_class_name_ptrs\n                  [g_characters[g_party_slot_to_char[party_slot]].cls] + 1;\n        local_8[0x22] =\n             *g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];\n        local_8[0x23] = *local_c;\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n        Fclose(sVar4);\n      }\n      else {\n        clear_requester();\n        print_and_wait_continue("Member is not present on disk.");\n      }\n      redraw_screen();\n      return;\n    }\n  } while( true );\n}',
-     '{\n  char *pRow;\n  char *pName;\n  char rec [18];\n  long at;\n  short fhandle;\n  \n  fhandle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);\n  at = 0;\n  do {\nagain:\n                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */\n    if (Fread(fhandle, 0x11, rec) < 0) {\n      if ((disk_error_retry()) == 0) goto again;\n    }\n    if ((short)(strcmp(rec,name)) == 0) break;\n  } while (at++ < 100);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n  Fclose(fhandle);\n  if (at < 100) {\n    pRow = g_cast_rows[g_party_slot_to_char[party_slot]].pText;\n    for (at = 0; name[at] != \'\\0\'; at++) {\n      pRow[at] = name[at];\n    }\n    for (; at < 0xf; at++) {\n      pRow[at] = \' \';\n    }\n    fhandle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n    ((long (*)())g_pfnRead_record)(fhandle,(short)name[0xf],\n                        g_characters + g_party_slot_to_char[party_slot]);\n    pName = g_class_name_ptrs\n              [g_characters[g_party_slot_to_char[party_slot]].cls];\n    pRow[0x22] = *pName++;\n    pRow[0x23] = *pName;\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n    Fclose(fhandle);\n  }\n  else {\n    clear_requester();\n    print_and_wait_continue("Member is not present on disk.");\n  }\n  redraw_screen();\n}'),
+    ('{\n  BOOL8 bVar1;\n  long iVar2;\n  short sVar4;\n  long lVar3;\n  BOOL16 BVar5;\n  long local_22;\n  char acStack_1e [18];\n  char *local_c;\n  char *local_8;\n  \n  sVar4 = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);\n  local_22 = 0;\nLAB_0001c570:\n  do {\n                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */\n    lVar3 = Fread(sVar4, 0x11, acStack_1e);\n    if (lVar3 < 0) {\n      BVar5 = disk_error_retry();\n      if (BVar5 == FALSE) goto LAB_0001c570;\n    }\n    lVar3 = strcmp(acStack_1e,name);\n    if (((short)lVar3 == 0) ||\n       (iVar2 = local_22 + 1, bVar1 = 99 < local_22, local_22 = iVar2, bVar1)) {\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(sVar4);\n      if (local_22 < 100) {\n        local_8 = g_cast_rows[g_party_slot_to_char[party_slot]].pText;\n        for (local_22 = 0; name[local_22] != \'\\0\'; local_22++) {\n          local_8[local_22] = name[local_22];\n        }\n        for (; local_22 < 0xf; local_22++) {\n          local_8[local_22] = \' \';\n        }\n        sVar4 = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n        (*g_pfnRead_record)(sVar4,(short)name[0xf],\n                            g_characters + g_party_slot_to_char[party_slot]);\n        local_c = g_class_name_ptrs\n                  [g_characters[g_party_slot_to_char[party_slot]].cls] + 1;\n        local_8[0x22] =\n             *g_class_name_ptrs[g_characters[g_party_slot_to_char[party_slot]].cls];\n        local_8[0x23] = *local_c;\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n        Fclose(sVar4);\n      }\n      else {\n        clear_requester();\n        print_and_wait_continue("Member is not present on disk.");\n      }\n      redraw_screen();\n      return;\n    }\n  } while( true );\n}',
+     '{\n  char *pRow;\n  char *pName;\n  char rec [18];\n  long at;\n  short fhandle;\n  \n  fhandle = open_file_with_disk_prompt("nmlst",DISK_CHARACTER);\n  at = 0;\n  do {\nagain:\n                    /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */\n    if (Fread(fhandle, 0x11, rec) < 0) {\n      if ((disk_error_retry()) == 0) goto again;\n    }\n    if ((short)(strcmp(rec,name)) == 0) break;\n  } while (at++ < 100);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n  Fclose(fhandle);\n  if (at < 100) {\n    pRow = g_cast_rows[g_party_slot_to_char[party_slot]].pText;\n    for (at = 0; name[at] != \'\\0\'; at++) {\n      pRow[at] = name[at];\n    }\n    for (; at < 0xf; at++) {\n      pRow[at] = \' \';\n    }\n    fhandle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n    (*g_pfnRead_record)(fhandle,(short)name[0xf],\n                        g_characters + g_party_slot_to_char[party_slot]);\n    pName = g_class_name_ptrs\n              [g_characters[g_party_slot_to_char[party_slot]].cls];\n    pRow[0x22] = *pName++;\n    pRow[0x23] = *pName;\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n    Fclose(fhandle);\n  }\n  else {\n    clear_requester();\n    print_and_wait_continue("Member is not present on disk.");\n  }\n  redraw_screen();\n}'),
     # resolve_monster_attack: hd, miss and both rands go -- the to-hit
     # threshold accumulates in one word with += all the way down, the
     # armour clamps through merged stores, and the damage adds its
@@ -5865,8 +5885,8 @@ FINAL = [
     # zero inline. Both lookups test their own assignment, the found
     # arm passes bSlot straight to the writer, and MWC merges the
     # write tails and the two message tails -- no pcMsg, no goto.
-    ('{\n  char *pcMsg;\n  BT_DIRENT *pFound;\n  short slot;\n  short handle;\n  \n  if ((ch->status & ST_EMPTY) != 0) {\n    return;\n  }\n  pFound = find_dir_entry_by_name(name);\n  if (pFound == (BT_DIRENT *)0x0) {\n    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;\n    slot = read_name_list((BT_DIRENT *)name);\n    if (-1 < slot) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      goto LAB_0001c1fa;\n    }\n    clear_requester();\n    pcMsg = "No room left";\n  }\n  else {\n    if (pFound->type == DIRENT_CHARACTER) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      slot = (short)(char)pFound->bSlot;\nLAB_0001c1fa:\n      ((long (*)())g_pfnWrite_record)(handle,slot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    pcMsg = "\\n\\nSame name as party";\n  }\n  print_and_wait_continue(pcMsg);\n}',
-     '{\n  short slot;\n  short handle;\n  BT_DIRENT *pFound;\n  \n  if ((ch->status & ST_EMPTY) != 0) {\n    return 0;\n  }\n  if ((pFound = find_dir_entry_by_name(name)) != (BT_DIRENT *)0x0) {\n    if (pFound->type == DIRENT_CHARACTER) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      ((long (*)())g_pfnWrite_record)(handle,*(char *)&pFound->bSlot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    print_and_wait_continue("\\n\\nSame name as party");\n  }\n  else {\n    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;\n    if (0 <= (slot = read_name_list((BT_DIRENT *)name))) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      ((long (*)())g_pfnWrite_record)(handle,slot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    print_and_wait_continue("No room left");\n  }\n}'),
+    ('{\n  char *pcMsg;\n  BT_DIRENT *pFound;\n  short slot;\n  short handle;\n  \n  if ((ch->status & ST_EMPTY) != 0) {\n    return;\n  }\n  pFound = find_dir_entry_by_name(name);\n  if (pFound == (BT_DIRENT *)0x0) {\n    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;\n    slot = read_name_list((BT_DIRENT *)name);\n    if (-1 < slot) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      goto LAB_0001c1fa;\n    }\n    clear_requester();\n    pcMsg = "No room left";\n  }\n  else {\n    if (pFound->type == DIRENT_CHARACTER) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      slot = (short)(char)pFound->bSlot;\nLAB_0001c1fa:\n      (*g_pfnWrite_record)(handle,slot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    pcMsg = "\\n\\nSame name as party";\n  }\n  print_and_wait_continue(pcMsg);\n}',
+     '{\n  short slot;\n  short handle;\n  BT_DIRENT *pFound;\n  \n  if ((ch->status & ST_EMPTY) != 0) {\n    return 0;\n  }\n  if ((pFound = find_dir_entry_by_name(name)) != (BT_DIRENT *)0x0) {\n    if (pFound->type == DIRENT_CHARACTER) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      (*g_pfnWrite_record)(handle,*(char *)&pFound->bSlot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    print_and_wait_continue("\\n\\nSame name as party");\n  }\n  else {\n    ((BT_DIRENT *)name)->type = DIRENT_CHARACTER;\n    if (0 <= (slot = read_name_list((BT_DIRENT *)name))) {\n      handle = open_file_with_disk_prompt("nmatt",DISK_CHARACTER);\n      (*g_pfnWrite_record)(handle,slot,ch);\n                    /* long Fclose(short handle)   [GEMDOS $3E] */\n      Fclose(handle);\n      return;\n    }\n    clear_requester();\n    print_and_wait_continue("No room left");\n  }\n}'),
     # roll_dice: the array leads the frame, and each roll lands in
     # one chained statement -- the slot's address rides a3 across
     # the Random call, the total takes the value straight off d0.

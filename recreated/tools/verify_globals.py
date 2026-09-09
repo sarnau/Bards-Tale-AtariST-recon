@@ -33,8 +33,13 @@ def main():
     hdr = (ROOT / "include" / "bt.h").read_text()
     types = cdata.Types(hdr)
     size = {}
-    for m in re.finditer(r"^extern\s+([^;()]+);", hdr, re.M):
-        mm = re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1))
+    # A declaration may be a POINTER TO A FUNCTION -- void (*g_pfnRead_record)()
+    # -- so the parentheses that keep prototypes out have to let that one shape
+    # back in.  Without it the two of those in bt.h simply vanish from whatever
+    # this feeds, which is silent and costs a global its check.
+    for m in re.finditer(r"^extern\s+((?:[^;()]|\(\*\w+\)\(\))+);", hdr, re.M):
+        mm = (re.search(r"\(\*(\w+)\)\(\)$", m.group(1))
+            or re.search(r"\b(\w+)\s*((?:\[\d+\])*)\s*$", m.group(1)))
         if not mm:
             continue
         n = mm.group(1)
@@ -75,8 +80,15 @@ def main():
         for m in re.finditer(r"^/\* ---- data  [0-9A-F]{8} ---- \*/\n(.*?)(?=^/\* ---- |\Z)",
                              f.read_text(), re.M | re.S):
             src += "\n" + m.group(1)
+    # ...and a definition may put the name inside parentheses, which is what a
+    # pointer to a function looks like: void (*g_pfnRead_record)();  Matched
+    # separately, because the pattern below wants the name before the [ or the
+    # ; and this one has a ")()" after it.  Left out, the global is not
+    # "unchecked" -- it is not in the list at all, which is worse.
     defined = sorted(set(re.findall(r"^(?:const |volatile )*[\w \*]+?\b(\w+)"
-                                    r"\s*(?:\[\d+\])*\s*[=;]", src, re.M)))
+                                    r"\s*(?:\[\d+\])*\s*[=;]", src, re.M))
+                     | set(re.findall(r"^[\w \*]+?\(\*(\w+)\)\s*\(\)\s*;",
+                                      src, re.M)))
 
     elf = ROOT / "obj" / "bt.elf"
     if not elf.exists():
