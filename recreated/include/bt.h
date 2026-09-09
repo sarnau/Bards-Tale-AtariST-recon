@@ -2135,7 +2135,7 @@ extern char g_print_buf[128];
 extern byte g_reserved_3b7f4[128];
 extern byte g_city_map2[30][30];
 extern byte g_party_item_slot[7];
-extern short g_aes_msgbuf[8];
+extern short g_aes_msg_buf[8];
 extern const short g_glyph_offsets[224];
 extern byte g_party_init[7];
 extern byte g_saved_items[128];

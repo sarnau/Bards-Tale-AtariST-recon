@@ -278,15 +278,15 @@ LAB_0001cecc:
         return hot;
       }
       if (((g_fList_window != 0) || (g_fSlider_dialog != 0)) &&
-         (((evnt_multi(0x30,0,0,0,0,0,0,0,0,0,0,0,0,0,g_aes_msgbuf,0x23,0,&g_evnt_mx,
+         (((evnt_multi(0x30,0,0,0,0,0,0,0,0,0,0,0,0,0,g_aes_msg_buf,0x23,0,&g_evnt_mx,
                        &g_evnt_my,&g_evnt_scratch,&g_evnt_scratch,&g_evnt_kstate,
                        &g_evnt_scratch)) & 0x10) != 0)) {
-        if ((g_aes_msgbuf[0] == 0x1a) || (g_aes_msgbuf[0] == 0x19)) {
-          g_wind_msg_arg = g_aes_msgbuf[4];
+        if ((g_aes_msg_buf[0] == 0x1a) || (g_aes_msg_buf[0] == 0x19)) {
+          g_wind_msg_arg = g_aes_msg_buf[4];
           return INPUT_WIND_MSG;
         }
-        if (g_aes_msgbuf[0] == 0x18) {
-          g_wind_msg_arg = -1 - g_aes_msgbuf[4];
+        if (g_aes_msg_buf[0] == 0x18) {
+          g_wind_msg_arg = -1 - g_aes_msg_buf[4];
           return INPUT_WIND_MSG;
         }
       }
