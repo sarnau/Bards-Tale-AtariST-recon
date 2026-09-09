@@ -204,9 +204,12 @@ void install_critical_handler()
    repeat on.
    
    Then GEM and the critical-error handler, the ICONS file decompressed into
-   g_icon_data, the font, and CURS read straight over the five MFORM cursors as one
-   0x172-byte block -- which is why g_mform_arrows[0] through g_mform_arrows[4] are
-   contiguous and in that order.
+   g_icon_data, the font, and CURS read straight into g_mform_arrows as one
+   0x172-byte block: 370 bytes, five 74-byte MFORMs.  That single read is why the
+   five cursors have to be ONE ARRAY rather than five globals -- ld places a common
+   by the character sum of its name, so five separate declarations could not be
+   relied on to land back to back, and the read would have gone over whatever the
+   hash had put there instead.
    
    After linea0 it points the blitter at g_game_font and sets the drawing state
    the game keeps for the rest of its life: colour bits, the lighten and skew masks,
