@@ -162,6 +162,23 @@ MODULES = [
     (0x10000, "start.s",    "startup stub"),
     (0x10054, "character.c","main, the character screen, items, and the small helpers"),
     (0x131ca, "combat.c",   "combat, spells and monsters"),
+    # combat.c is two units and 0001682E is the seam.  The first one's defs are
+    # g_unread_word alone and its literals are the 886 bytes at 0002BE00 --
+    # every message of the combat loop, owned in text order by combat_round,
+    # monsters_advance, bard_play_tune_travel, award_treasure_and_xp,
+    # party_dissention, combat_choose_actions and prompt_member_number.  The
+    # second one's defs are g_bPhase_door, g_doppleganger, g_apport_offset,
+    # g_empty_string and g_spell_handlers, and its literals start at 0002CCC0
+    # with print_actor_name's.
+    #
+    # Anywhere between prompt_member_number and print_actor_name gives the same
+    # bytes -- cast_spell, find_instrument, check_hit_with_retry and
+    # pick_party_member own no literal at all, so nothing is pinned by them.
+    # cast_spell is the seam because g_spell_handlers is the second unit's, and
+    # cast_spell is its only reader: all 82 of its entries point into
+    # 0001732A..00018D58, every one of them past this line.
+    (0x1682e, "spells.c",   "casting: the handler table, the spells themselves"
+                            " and what they print"),
     (0x1a488, "guild.c",    "the Adventurer's Guild and character creation"),
     (0x1b41a, "gem.c",      "GEM, the status panels, the mouse and the timers"),
     # gem.c is TWO compilation units and 0001B952 is the seam.  The program's
