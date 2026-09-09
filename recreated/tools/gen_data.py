@@ -282,30 +282,33 @@ def put_back(placed, defs):
     for fname, items in sorted(by_file.items()):
         path = SRC / fname
         body = strip_data(path.read_text())
-        # gen_c.DATA_AFTER is a CUT: everything from that address on is written
-        # after the named routine instead of at the top, keeping address order,
-        # because a definition written late is a later definition and its
-        # neighbours have to travel with it or their addresses move too.  The
-        # block goes in front of the marker of the routine that FOLLOWS the
-        # named one, which is what "after it" means in a generated file, and
-        # where strip_data will find it again.
+        # gen_c.DATA_AFTER is a CUT: the definitions from that address up to the
+        # NEXT cut are written after the named routine instead of at the top,
+        # keeping address order, because a definition written late is a later
+        # definition and its neighbours have to travel with it or their
+        # addresses move too.  A module may have several cuts -- city.c has
+        # two -- and each piece goes in front of the marker of the routine that
+        # FOLLOWS the named one, which is what "after it" means in a generated
+        # file, and where strip_data will find it again.
         own = set(b for b, _ in items)
-        cut = sorted(a for a in gen_c.DATA_AFTER if a in own)
-        assert len(cut) < 2, "%s has more than one cut; put_back writes one" % fname
-        head, tail, at_tail = sorted(items), [], None
-        if cut:
-            after = gen_c.DATA_AFTER[cut[0]]
+        cuts = sorted(a for a in gen_c.DATA_AFTER if a in own)
+        bounds = cuts + [1 << 32]
+        pieces = []
+        for i, a in enumerate(cuts):
+            after = gen_c.DATA_AFTER[a]
             m = re.search(r"^/\* ---- %s  [0-9A-F]{8} ---- \*/$" % after, body, re.M)
             assert m, "%s has no %s to cut at" % (fname, after)
             nxt = re.search(r"^/\* ---- ", body[m.end():], re.M)
             assert nxt, "%s is the last routine in %s" % (after, fname)
-            at_tail = m.end() + nxt.start()
-            head = [x for x in sorted(items) if x[0] < cut[0]]
-            tail = [x for x in sorted(items) if x[0] >= cut[0]]
+            pieces.append((m.end() + nxt.start(),
+                           [x for x in sorted(items) if a <= x[0] < bounds[i + 1]]))
+        head = [x for x in sorted(items) if not cuts or x[0] < cuts[0]]
+
         def blk(xs):
             return "".join("%s\n%s\n\n" % (DATA_MARK % a, t) for a, t in xs)
-        if tail:
-            body = body[:at_tail] + blk(tail) + body[at_tail:]
+        # Back to front, so an earlier insertion cannot move a later offset.
+        for at_cut, xs in sorted(pieces, reverse=True):
+            body = body[:at_cut] + blk(xs) + body[at_cut:]
         m = re.search(r'^#include "bt.h"\n+', body, re.M)
         at = m.end() if m else 0
         path.write_text(body[:at] + blk(head) + body[at:])

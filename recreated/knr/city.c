@@ -100,67 +100,6 @@ char *g_apszTime_of_day[8] = {
 /* ---- data  00030150 ---- */
 char g_msg_building_shut[77] = "You stand before the city gates, which are blocked by a gigantic snow drift.";
 
-/* ---- data  0003019E ---- */
-char *g_apszBarkeep_hints[6] = {
-    "\"The guardians can be deadly,\" the barkeep smirks.",
-    "\"A taste of wine might turn to ready adventure,\" the barkeep chuckles.",
-    "\"Look for the Review Board on Trumpet Street,\" the barkeep whispers.",
-    "\"The gates cannot be scaled, but an entrance always exists,\" the barkeep stutters.",
-    "\"The Stone Golem has been spoken of twofold,\" the barkeep smiles.",
-    "\"The Spectre Snare can draw in even the mightiest,\" the barkeep grumbles."
-};
-
-/* ---- data  000301B6 ---- */
-byte g_tavern_rows[6] = {
-    3, 2, 4, 6, 1, 3
-};
-
-/* ---- data  000301BC ---- */
-byte g_tavern_keys[6] = {
-    0x41, 0x42, 0x4d, 0x46, 0x47, 0x57
-};
-
-/* ---- data  000301C2 ---- */
-byte g_iron_gate_pos[8] = {
-    2, 0x19, 4, 0x1b, 0x19, 2, 0x1b, 4
-};
-
-/* ---- data  000301CA ---- */
-byte g_iron_gate_facing[4] = {
-    3, 2, 0, 1
-};
-
-/* ---- data  000301CE ---- */
-char g_msg_temple_in[87] = "\nThis is the temple of the Mad God. What is thy business, unbeliever?\n\nSpeak to priest";
-
-/* ---- data  00030226 ---- */
-char g_msg_temple_name[80] = "\nOnly those who know the name of the Mad One are welcome.\nWhat wilt thou say?\n\n";
-
-/* ---- data  00030276 ---- */
-char g_msg_temple_hush[39] = "\n\"Quit thy babbling,\" the priest says.";
-
-/* ---- data  0003029E ---- */
-char g_msg_temple_open[115] = "\n\"Speak not the name of the High One so loudly, lest he awaken,\" the priest says. \"Enter the catacombs, believer.\"";
-
-/* ---- data  00030312 ---- */
-char g_msg_amber_in[75] = "This is the entry chamber to Kylearan's Amber Tower. A stairwell leads up ";
-
-/* ---- data  0003035E ---- */
-char g_msg_amber_up[52] = "to a lofty level of chambers. You can:\n\nTake stairs";
-
-/* ---- data  00030392 ---- */
-char *g_apszCredits[9] = {
-    "THE BARD'S TALE Atari ST was from an original design by Michael Cranford.",
-    "It was created at Interplay Productions, in Newport Beach, California.",
-    "Interplay wishes to express its gratitude to a number of people who worked on THE BARD'S TALE:",
-    "Todd Camasta\n(Artwork)",
-    "Michael Quarles\nTroy P. Worrell\n(Programming)",
-    "Dave Warhol\n(Music)",
-    "Brian Fargo\n(Dungeons)",
-    "Joe Ybarra\n(Producer)",
-    NULL
-};
-
 /* ---- city_main_loop  00021742 ---- */
 
 /* Skara Brae: load the city, draw it, then take one key and dispatch on it.
@@ -597,6 +536,54 @@ shown:
   return CITY_STAY;
 }
 
+
+/* ---- data  0003019E ---- */
+char *g_apszBarkeep_hints[6] = {
+    "\"The guardians can be deadly,\" the barkeep smirks.",
+    "\"A taste of wine might turn to ready adventure,\" the barkeep chuckles.",
+    "\"Look for the Review Board on Trumpet Street,\" the barkeep whispers.",
+    "\"The gates cannot be scaled, but an entrance always exists,\" the barkeep stutters.",
+    "\"The Stone Golem has been spoken of twofold,\" the barkeep smiles.",
+    "\"The Spectre Snare can draw in even the mightiest,\" the barkeep grumbles."
+};
+
+/* ---- data  000301B6 ---- */
+byte g_tavern_rows[6] = {
+    3, 2, 4, 6, 1, 3
+};
+
+/* ---- data  000301BC ---- */
+byte g_tavern_keys[6] = {
+    0x41, 0x42, 0x4d, 0x46, 0x47, 0x57
+};
+
+/* ---- data  000301C2 ---- */
+byte g_iron_gate_pos[8] = {
+    2, 0x19, 4, 0x1b, 0x19, 2, 0x1b, 4
+};
+
+/* ---- data  000301CA ---- */
+byte g_iron_gate_facing[4] = {
+    3, 2, 0, 1
+};
+
+/* ---- data  000301CE ---- */
+char g_msg_temple_in[87] = "\nThis is the temple of the Mad God. What is thy business, unbeliever?\n\nSpeak to priest";
+
+/* ---- data  00030226 ---- */
+char g_msg_temple_name[80] = "\nOnly those who know the name of the Mad One are welcome.\nWhat wilt thou say?\n\n";
+
+/* ---- data  00030276 ---- */
+char g_msg_temple_hush[39] = "\n\"Quit thy babbling,\" the priest says.";
+
+/* ---- data  0003029E ---- */
+char g_msg_temple_open[115] = "\n\"Speak not the name of the High One so loudly, lest he awaken,\" the priest says. \"Enter the catacombs, believer.\"";
+
+/* ---- data  00030312 ---- */
+char g_msg_amber_in[75] = "This is the entry chamber to Kylearan's Amber Tower. A stairwell leads up ";
+
+/* ---- data  0003035E ---- */
+char g_msg_amber_up[52] = "to a lofty level of chambers. You can:\n\nTake stairs";
 
 /* ---- prompt_exit  00021E9E ---- */
 
@@ -2443,6 +2430,19 @@ mangar_leave:
   return TRUE;
 }
 
+
+/* ---- data  00030392 ---- */
+char *g_apszCredits[9] = {
+    "THE BARD'S TALE Atari ST was from an original design by Michael Cranford.",
+    "It was created at Interplay Productions, in Newport Beach, California.",
+    "Interplay wishes to express its gratitude to a number of people who worked on THE BARD'S TALE:",
+    "Todd Camasta\n(Artwork)",
+    "Michael Quarles\nTroy P. Worrell\n(Programming)",
+    "Dave Warhol\n(Music)",
+    "Brian Fargo\n(Dungeons)",
+    "Joe Ybarra\n(Producer)",
+    NULL
+};
 
 /* ---- show_title  00025038 ---- */
 

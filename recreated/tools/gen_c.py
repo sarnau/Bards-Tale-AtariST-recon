@@ -281,6 +281,16 @@ MODULES = [
 # address of the cut -> the routine it follows.
 DATA_AFTER = {
     0x2B88A: "view_character",   # g_race_name_ptrs and the two after it
+    # city.c has two.  g_apszBarkeep_hints' six strings are pooled at 000305E4,
+    # immediately after city_building_dispatch's "\n\nI don't know. code == ",
+    # so that definition is written after city_building_dispatch; and
+    # g_apszCredits' nine are at 000318E7, after mangars_tower_entry's last
+    # message and before show_title's "Bard's Tale", so that one is written
+    # after mangars_tower_entry.  The message globals between them -- the
+    # temple and Amber Tower texts -- are char arrays, not pointer tables, so
+    # they put nothing in the pool and can travel with either piece.
+    0x3019E: "city_building_dispatch",   # g_apszBarkeep_hints onwards
+    0x30392: "mangars_tower_entry",      # g_apszCredits onwards
 }
 
 
