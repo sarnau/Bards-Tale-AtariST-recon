@@ -60,6 +60,110 @@ TOOLS = ["CC.TTP", "CC0.PRG", "CC1.PRG", "CC2.PRG", "CC3.PRG", "CPP.PRG",
 # archive -> the short name it is staged under, because of the command tail
 ARCHIVES = {"LIBC.A": "C.A", "LIBVDI.A": "V.A", "LIBAES.A": "E.A"}
 
+# THE ONE MEMBER OF LIBC.A 1.0.4 THAT IS NOT THE PROGRAM'S.
+#
+# The program's long-math block, 0002B2C0..0002B3D6, is six archive members
+# pulled in this order, and every one of them is confirmed by size against
+# LIBC.A 1.0.4's own member table:
+#
+#     lxdiv.o   68   lldiv 6 + lrdiv 62
+#     lxmul.o   54   llmul 8 + lrmul 46
+#     lxrem.o   54   llrem 6 + lrrem 48
+#     vdiv.o    42   the unsigned divide core   <-- the program's is 36
+#     vmul.o    30   the unsigned multiply core
+#     vxmul.o   36   vlmul 8 + vrmul 28
+#
+# Five of the six are byte-identical to the program.  vdiv.o is not: 1.0.4's
+# is 42 bytes and the program's is 36, and that six-byte difference is the
+# whole of the text overrun -- everything linked after it sits six bytes high,
+# which is why verify_prg.py used to report _umul_core, vlmul and vrmul as
+# differing when their bytes are in fact exact.
+#
+# The program's 36 bytes are not an invention.  They appear verbatim in the
+# shipped LIBC.A of 2.1.7, 3.0.0, 3.0.5, 3.0.6 and 3.0.9 -- there folded into
+# one large lxdiv member rather than kept in a vdiv.o of its own.  So the
+# library the game was linked against is 1.0.4 in vmul.o and a later revision
+# in vdiv.o: a version between the two that is not in our set, and cannot be
+# had by swapping either archive wholesale (2.1.7's multiply is NOT the
+# program's, and its members are grouped differently besides).  Replacing the
+# one member is the smallest change that reproduces it.
+#
+# Both routines are the same restoring unsigned divide, entered with the
+# divisor in d2, the dividend in d1 and the return address in a0; the later
+# one drops a bra and an ori.b #$10,ccr by testing before the shift instead
+# of fixing the carry after it.
+VDIV_1_0_4 = bytes.fromhex(          # LIBC.A 1.0.4, member vdiv.o
+    "70 ff 4a 82 66 06 70 00 4e d0"  # moveq #-1,d0 / tst.l d2 / zero divisor
+    "e2 88 e3 8a 64 fa e2 92"        # the loop, six bytes longer
+    "b2 82 65 08 92 82 e3 88 64 f4"
+    "60 08 00 3c 00 10 e3 90 64 ea"
+    "46 80 4e d0")                   # not.l d0 / jmp (a0)
+VDIV_PROGRAM = bytes.fromhex(        # BARD.PRG 0002B370, and LIBC.A 2.1.7+
+    "70 ff 4a 82 66 06 70 00 4e d0"  # the same prologue
+    "e2 88 b2 82 63 06 e3 8a 64 f6"
+    "e2 92 92 82 64 02 d2 82 e3 90 64 f4"
+    "46 80 4e d0")                   # the same epilogue
+assert len(VDIV_1_0_4) == 42 and len(VDIV_PROGRAM) == 36
+
+
+def _me(b, o):
+    """A Mark Williams long: two words, HIGH first, each word little-endian."""
+    return ((b[o + 1] << 8 | b[o]) << 16) | (b[o + 3] << 8 | b[o + 2])
+
+
+def _me_put(v):
+    return bytes([(v >> 16) & 0xff, (v >> 24) & 0xff, v & 0xff, (v >> 8) & 0xff])
+
+
+def ar_members(d):
+    """Walk a Mark Williams archive: magic 5dff, then 28-byte member headers.
+
+    name[14], date[4], six bytes of uid/gid/mode, size[4] at +24 -- and no
+    padding between members, odd sizes included.  Yields (name, offset, size)
+    where offset is the header's, and covers 1.0.4's LIBC.A exactly: 176
+    members ending on the last byte of the file.
+    """
+    assert d[:2] == b"\x5d\xff", "not a Mark Williams archive"
+    o, out = 2, []
+    while o + 28 <= len(d):
+        name = d[o:o + 14].split(b"\0")[0].decode("latin1")
+        size = _me(d, o + 24)
+        if not name or size <= 0 or o + 28 + size > len(d):
+            break
+        out.append((name, o, size))
+        o += 28 + size
+    return out
+
+
+def patch_vdiv(d):
+    """Give LIBC.A the program's 36-byte vdiv.o in place of 1.0.4's 42-byte one.
+
+    The member is rewritten where it stands, so the link order and every other
+    member's bytes are untouched.  ranlib.sym is deliberately NOT adjusted: its
+    offsets are already wrong in the shipped archive (it puts vdiv at 59567
+    where the member actually starts at 64757), which is why LD prints
+    "outdated ranlib" and scans the members linearly instead.
+    """
+    for name, off, size in ar_members(d):
+        if name != "vdiv.o":
+            continue
+        ob = off + 28
+        hs = d[ob + 6] | d[ob + 7] << 8
+        segs = [_me(d, ob + 8 + 4 * k) for k in range(9)]
+        assert (d[ob], d[ob + 1]) == (0x07, 0x01), "vdiv.o is not an x.out"
+        assert hs == 48 and segs == [42, 0, 0, 0, 0, 0, 0, 22, 0], (hs, segs)
+        assert d[ob + hs:ob + hs + 42] == VDIV_1_0_4, "vdiv.o is not 1.0.4's"
+        sym = d[ob + hs + 42:ob + hs + 42 + 22]
+        assert sym[:5] == b"vdiv\0", sym
+        obj = (d[ob:ob + 8] + _me_put(len(VDIV_PROGRAM)) + d[ob + 12:ob + hs]
+               + VDIV_PROGRAM + sym)
+        member = d[off:off + 24] + _me_put(len(obj)) + obj
+        assert len(member) == 28 + 48 + 36 + 22 == size + 28 - 6
+        out = d[:off] + member + d[off + 28 + size:]
+        assert len(ar_members(out)) == len(ar_members(d))
+        return out
+    raise SystemExit("  LIBC.A has no vdiv.o member to patch")
+
 
 def find(dist, name):
     for d in sorted(dist.glob("disk*")) or [dist]:
@@ -83,7 +187,12 @@ def main(argv):
         shutil.copy(find(dist, name), out / name)
     shutil.copy(find(dist, "CRTSG.O"), out / "S.O")
     for src, short in ARCHIVES.items():
-        shutil.copy(find(dist, src), out / short)
+        data = find(dist, src).read_bytes()
+        if src == "LIBC.A":
+            data = patch_vdiv(data)
+            print("  %-14s -> %s (vdiv.o 42 -> 36 bytes, see patch_vdiv)"
+                  % (src, short))
+        (out / short).write_bytes(data)
 
     shutil.copy(ROOT / "knr" / "bt.h", out / "BT.H")
     objs = []
@@ -111,7 +220,13 @@ def main(argv):
     # C.A puts strcmp at 0002B218 with exit at 0002B230 exactly as shipped,
     # and it is where the program's own layout says it belongs: between
     # LIBVDI's last routine and LIBC's first.
-    tail = "-o bt.prg S.O %s E.A V.A L.A C.A" % " ".join(o.upper() for o in objs)
+    # -r -d, so the l.out carries a relocation table and xout2prg.py can turn
+    # it into a PRG that verify_prg.py will read.  A plain link emits none and
+    # verify_prg refuses the image; -r alone emits them but leaves commons
+    # unallocated, which collapses bss.  The two flags cost six of the eleven
+    # bytes the command tail had spare -- see xout2prg.py's own header.
+    tail = ("-r -d -o bt.prg S.O %s E.A V.A L.A C.A"
+            % " ".join(o.upper() for o in objs))
     if len(tail) > 125:
         raise SystemExit("  the link command is %d bytes; the tail holds 125" % len(tail))
 

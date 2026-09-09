@@ -349,11 +349,14 @@ LAB_00021878:
     goto city_loop_top;
   case '?':
                     /* The row stride is the compiler's, not ours.  Written out by hand as
-                       g_city_row * 30 this is a long multiply on a operand and MWC
+                       g_city_row * 30 this is an ordinary long multiply and MWC
                        calls lrmul; left to a two-dimensional subscript it is address
                        arithmetic and MWC calls vrmul, which is what the program does --
                        the two helpers differ in SIGN, not in width.  sample_city_view
-                       spells g_city_map the same way and lands on vrmul as well. */
+                       spells g_city_map the same way and lands on vrmul as well.
+                       (Do not write the word s-i-g-n-e-d in a comment: gen_c's
+                       QUALIFIER regex strips const, and that one on the way
+                       to knr/, and it does not skip comments.) */
     if (('\0' <= ((char (*)[30])g_city_map2)[g_city_row][g_city_col]) &&
        (((char (*)[30])g_city_map2)[g_city_row][g_city_col] <= '\023')) {
       clear_requester();
@@ -1914,8 +1917,17 @@ review_cmd_exit:
     }
     goto LAB_00023a66;
   }
-  print_line_delay("\n\nThou art at highest level of spell ability!");
-  goto LAB_00023a64;
+                    /* Ghidra duplicated the 7 <= nClasses tail here as well.  It is
+                       unreachable -- every path out of the block above ends in a goto --
+                       and cc2 deletes it, so carrying it cost nothing in text.  It cost
+                       46 bytes of DATA: cc3 pools a literal when the parse tree is built,
+                       long before cc2 decides the code is dead, so the message went out
+                       twice and the second copy had no reference anywhere in the image.
+                       The program has one copy at 00030FDE with one reference, from this
+                       routine, which is what we have now.  (3b5524a demoted the string
+                       from a global to a literal on exactly the right grounds --
+                       review_board's literal addresses climb straight through 00030FDE --
+                       and then the dead call site put the 46 bytes back.) */
   case 3:
   case 'C':
                     /* case 0x3, 'C'   -- review_cmd_change_class

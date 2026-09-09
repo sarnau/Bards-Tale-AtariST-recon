@@ -462,14 +462,14 @@ lineaa:
 	rts                                   | 0002B2BE  rts
 
 	.globl	lldiv
-| from LIBC(?)
+| from LIBC(lxdiv.o)
 | long lldiv(long dividend, long * pdivisor)
 lldiv:
 	movea.l	0x8(%sp),%a1                  | 0002B2C0  movea.l (0x8,SP),A1
 	bra.b	.L0002B2CA                      | 0002B2C4  bra.b 0x0002b2ca
 
 	.globl	lrdiv
-| from LIBC(?)
+| from LIBC(lxdiv.o)
 | long lrdiv(long dividend, long divisor)
 lrdiv:
 	lea	0x8(%sp),%a1                      | 0002B2C6  lea (0x8,SP),A1
@@ -505,7 +505,7 @@ lrdiv:
 	rts                                   | 0002B302  (continues)
 
 	.globl	llmul
-| from LIBC(?)
+| from LIBC(lxmul.o)
 | long llmul(long a, long * pb)
 llmul:
 	movea.l	0x8(%sp),%a0                  | 0002B304  movea.l (0x8,SP),A0
@@ -513,7 +513,7 @@ llmul:
 	bra.b	.L0002B310                      | 0002B30A  bra.b 0x0002b310
 
 	.globl	lrmul
-| from LIBC(?)
+| from LIBC(lxmul.o)
 | long lrmul(long a, long b)
 lrmul:
 	move.l	0x8(%sp),%d1                   | 0002B30C  move.l (0x8,SP),D1
@@ -539,14 +539,14 @@ lrmul:
 	rts                                   | 0002B338  (continues)
 
 	.globl	llrem
-| from LIBC(?)
+| from LIBC(lxrem.o)
 | long llrem(long dividend, long * pdivisor)
 llrem:
 	movea.l	0x8(%sp),%a1                  | 0002B33A  movea.l (0x8,SP),A1
 	bra.b	.L0002B344                      | 0002B33E  bra.b 0x0002b344
 
 	.globl	lrrem
-| from LIBC(?)
+| from LIBC(lxrem.o)
 | long lrrem(long dividend, long divisor)
 lrrem:
 	lea	0x8(%sp),%a1                      | 0002B340  lea (0x8,SP),A1
@@ -571,7 +571,7 @@ lrrem:
 	rts                                   | 0002B36E  (continues)
 
 	.globl	_udiv_core
-| from LIBC(?)
+| from LIBC(vdiv.o)
 | void _udiv_core(void)
 _udiv_core:
 	moveq.l	#-0x1,%d0                     | 0002B370  moveq -0x1,D0
@@ -599,7 +599,7 @@ _udiv_core:
 	jmp	(%a0)                             | 0002B392  jmp (A0)
 
 	.globl	_umul_core
-| from LIBC(?)
+| from LIBC(vmul.o)
 | void _umul_core(void)
 _umul_core:
 	move.w	%d1,%d0                        | 0002B394  move.w D1w,D0w
@@ -619,7 +619,7 @@ _umul_core:
 	jmp	(%a0)                             | 0002B3B0  jmp (A0)
 
 	.globl	vlmul
-| from LIBC(?)
+| from LIBC(vxmul.o)
 | ulong vlmul(ulong a, ulong * pb)
 vlmul:
 	movea.l	0x8(%sp),%a0                  | 0002B3B2  movea.l (0x8,SP),A0
@@ -627,7 +627,7 @@ vlmul:
 	bra.b	.L0002B3BE                      | 0002B3B8  bra.b 0x0002b3be
 
 	.globl	vrmul
-| from LIBC(?)
+| from LIBC(vxmul.o)
 | ulong vrmul(ulong a, ulong b)
 vrmul:
 	move.l	0x8(%sp),%d1                   | 0002B3BA  move.l (0x8,SP),D1
