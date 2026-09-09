@@ -165,7 +165,19 @@ MODULES = [
     (0x1a488, "guild.c",    "the Adventurer's Guild and character creation"),
     (0x1b41a, "gem.c",      "GEM, the status panels, the mouse and the timers"),
     (0x1bdc8, "savefile.c", "the character directory and the character files"),
-    (0x1c8e4, "screen.c",   "the cast list, the palette and text output"),
+    # 0001C8E4 was the boundary and it was two functions early.  The program's
+    # savefile unit ends at disk_error_retry: its four messages are the LAST
+    # 218 bytes of the literal run that starts at 00003DB8, and that run reads
+    # straight down savefile.c's own function order -- open_file_with_disk_
+    # prompt, read_name_list, save_member_to_disk, add_dir_entry_to_party,
+    # save_party_roster, check_duplicate_name, load_party_roster,
+    # load_member_from_disk, delete_member_from_disk, disk_error_retry.  A
+    # unit's text is contiguous, so update_cast_class_label -- which sits
+    # between delete_member_from_disk and disk_error_retry and owns no literal
+    # at all -- comes with it.  Leaving the boundary here put those 218 bytes
+    # after screen.c's globals instead of before them, which is the -218 step
+    # in the data order.
+    (0x1ca42, "screen.c",   "the cast list, the palette and text output"),
     (0x1e67e, "picture.c",  "pictures, the icon row and the interface widgets"),
     (0x1f438, "mainloop.c", "the character records, the main loop and chests"),
     (0x1fd7a, "huffman.c",  "the resource reader and the Huffman decoder"),
