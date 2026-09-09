@@ -91,10 +91,23 @@ Run down, and now settled:
   the filename does not matter (A.c, AB.c, ABCD.c, ABCDEFGH.c all agree); and
   the value moves with the build -- character.c's has read a2, 96, 03, 74 and 6c.
 
+  It moves with the BUILD, though, not with the run.  A full rebuild from a
+  freshly staged directory puts the same six values at the same six offsets as
+  the build before it (114201, 118297, 127425, 128811, 138221, 145497), so
+  nothing here is nondeterministic: fix the inputs and cc3 writes the same pad
+  every time.  What changes it is changing what the process did beforehand,
+  which is what -VKEEP does and what a different module order would do.
+
 Which is as far as it goes: the value is a deterministic function of something
 inside the toolchain rather than of anything the source says, so these six and
 the one documented asr.l/lsr.l byte in city_building_dispatch are the seven that
 separate this tree from the shipped image.
+
+A rebuild confirming all of it, 2026-09-09: 154463 bytes each and 2606 differing,
+of which 2599 are inside relocated longwords at 1307 sites -- every one a pointer
+into the commons -- and 7 are outside any relocation, being those seven bytes.
+Header exact on all three segments, 8363 relocation offsets identical, 2607/2607
+text targets, 4225/4225 data operands, no undefined symbols.
 
 The last of the five checks is the reason for the link-name rule below.  MWC's linker keeps
 sixteen characters of a symbol and the compiler has already appended an
