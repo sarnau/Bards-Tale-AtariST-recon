@@ -13,13 +13,23 @@ What it wants is a MWC link done with -r -d, run through tools/xout2prg.py: an
 x.out without a relocation table cannot be compared, because the addresses are
 what tell the two images apart from their contents.
 
-Five checks, in the order that localises a difference fastest:
+Six checks, in the order that localises a difference fastest:
 
   header        the four segment lengths
   relocations   how many, and how far into the image the two agree
   text bytes    every byte outside a relocated longword
   text targets  every reference from text to text
   data operands every reference from text into a global, as name + offset
+  bss placement every global the program puts in bss, at its own offset or not
+
+The last two look alike and are not.  "data operands" is RELATIVE -- it asks
+whether a reference resolves to the same global at the same offset -- so a bss
+object that sits somewhere else entirely passes it, and the byte comparisons
+cannot help because bss is not in the file.  Without the sixth check the whole
+of bss was invisible.  It is not a rounding error: of the 129 globals the
+program puts in bss, NOT ONE is at its address, 1578 of the 8363 relocation
+sites point at them, and 3120 of the 3127 bytes by which the two files differ
+are those pointers -- while the summary still read "1 byte differs".
 
 THE SIX DATA BYTES THIS STILL REPORTS ARE NOT CONTENT.  As of 5b1c691 the data
 segment differs from the program in exactly six bytes, and every one of them is
@@ -255,7 +265,41 @@ def main(argv):
     for x, name, delta, got in rows[:20]:
         print("      %-30s program %s+%d   ours +%d"
               % (routine(x + gen_c.TEXT_BASE), name, delta, got))
-    return 1 if (bad or diff or wrong or off_by) else 0
+
+    # BSS PLACEMENT, which nothing above can see.  The check just made is a
+    # RELATIVE one -- it asks whether a reference resolves to the same global at
+    # the same offset -- and every bss reference passes it while the object sits
+    # somewhere else entirely.  The byte comparisons cannot help either: bss is
+    # not in the file.  So the only thing that catches a permuted bss is asking
+    # each global where it is -- and the answer, the first time this ran, was
+    # that all 129 of them were somewhere else.  The archives' own commons are
+    # the readable part of it: aes_pblock through la_init sit together on both
+    # sides and the whole block is off by the same -8234, so what is wrong is
+    # the order of the buckets, not the packing within them.
+    pbss, obss = prog["tlen"] + prog["dlen"], ours["tlen"] + ours["dlen"]
+    at = away = nowhere = 0
+    moved = []
+    for a, name in pg:
+        if not pbss <= a < pbss + prog["blen"]:
+            continue
+        mine = og.get(link_name(name))
+        if mine is None or mine < obss:
+            nowhere += 1
+            continue
+        if a - pbss == mine - obss:
+            at += 1
+        else:
+            away += 1
+            moved.append((a - pbss, mine - obss, name))
+    print("  bss placement %d globals the program puts in bss; %d at its own offset, "
+          "%d elsewhere, %d not in ours" % (at + away, at, away, nowhere))
+    for pd, od, name in sorted(moved)[:20]:
+        print("      %-30s program bss+%-6d ours bss+%-6d %+d" % (name, pd, od, od - pd))
+    if away:
+        print("      ld allocates a common by hashing its STORED name -- see"
+              " tools/bss_layout.py --")
+        print("      so this is a naming problem, not a placement one.")
+    return 1 if (bad or diff or wrong or off_by or away) else 0
 
 
 if __name__ == "__main__":
