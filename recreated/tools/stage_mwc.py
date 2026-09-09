@@ -61,7 +61,8 @@ DIST = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/Mark Williams C/"
 # see LIBMINE.
 MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "savefile.c",
            "screen.c", "picture.c", "mainloop.c", "huffman.c", "isr.s",
-           "font.c", "city.c", "cityview.c", "dungeon.c", "sound.c",
+           "monsters.c", "font.c", "city.c", "cityview.c", "dungeon.c",
+           "sound.c",
            "digi.s", "globals.c"]
 
 # The game's own library routines: just strcmp, once linea_init and its four

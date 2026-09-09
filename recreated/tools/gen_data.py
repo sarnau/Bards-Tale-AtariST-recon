@@ -264,10 +264,16 @@ def put_back(placed, defs):
         if i >= 0:
             where[n] = gen_c.MODULES[i][1]
     first = gen_c.MODULES[1][1]
+    # The data-only units override placed() entirely: they have no routines, so
+    # there is no literal whose owner could name them.  See gen_c.DATA_ONLY.
+    only = {}
+    for fname, _, addrs in gen_c.DATA_ONLY:
+        for a in addrs:
+            only[a] = fname
     by_file = {}
     for addr, text in defs:
         fn = placed.get(addr)
-        by_file.setdefault(where.get(fn, first), []).append((addr, text))
+        by_file.setdefault(only.get(addr) or where.get(fn, first), []).append((addr, text))
     n = 0
     for fname, items in sorted(by_file.items()):
         path = SRC / fname
