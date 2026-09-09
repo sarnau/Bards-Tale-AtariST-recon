@@ -507,11 +507,17 @@ BT_CITY_ACTION city_building_dispatch(short row,short col)
                          (t = cell) >> 3      >> S32 / = S32 / Conversion S32 (Aid U8)
                          (long)cell >> 3      >> S32 / Cast S32 (Aid U8)
 
-                       MWC has two different node kinds for widening.  Conversion is the
-                       implicit one and it has a direct S32<-U8 and U32<-U8 entry, both
-                       of them the two-instruction clr.l+move.b.  Cast is the one a
-                       source-level (long) builds, and it has no U8 entry at all: it goes
-                       U8 -> U16 -> S32 and costs clr/move.b/swap/clr/swap, five.
+                       MWC has two node kinds for widening, Conversion (implicit) and Cast
+                       (what a source-level (long) builds), but NOT two tables: op 0x41
+                       and op 0x42 both point at pat #379, one shared block of 73 rules.
+                       Its only U8->32 rule is rule 19 (pat 398) clr.l+move.b, and that
+                       rule is result-signedness-BLIND -- p_type=1 is the 32-bit union,
+                       carried by the S32 shift rule (481) and the U32 one (487) alike.
+                       So the cheap two-instruction widening IS available with a signed
+                       result; `(t = cell)` proves it, emitting clr.l/move.b for an S32.
+                       The five instructions for (long)cell are CC0 DECOMPOSING THE CAST
+                       (U8->U16, then U16->S32 swap/clr.w/swap) before the table is
+                       consulted -- a front-end lowering, not a missing entry.
                        cc1 reads the sign off the LEAF conversion, not off the shift:
                        (long)(cell + 0L) >> 3 folds the cast by retyping the + node to
                        S32 in place, leaving Conversion U32 underneath -- and still
