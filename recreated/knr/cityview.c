@@ -71,7 +71,7 @@ register short x_off;
   *p++ = *q++;
   *p++ = *q++ + x_off;
   *p = *q;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_thru_mfdb + slot,&g_view_mfdb);
+  vro_cpyfm(g_Vdi_list_cur,S_ONLY,pxy,g_townthrumfdb + slot,&g_view_mfdb);
 }
 
 
@@ -84,7 +84,7 @@ register short x_off;
      x_off   0 or 0x38
    
    g_city_tile_src is indexed [slot][shape-1], so each of the thirteen slots carries
-   four alternative bitmaps; g_city_tile_dst and g_city_tile_mfdb are indexed by slot
+   four alternative bitmaps; g_city_tile_dst and g_city_tile_tbl are indexed by slot
    alone. redraw_city_view calls this for every non-empty cell.
    
    The eight shorts are the VDI pxyarray, source rectangle then destination, and the
@@ -113,7 +113,7 @@ register short x_off;
   *p++ = *q++;
   *p++ = *q++ + x_off;
   *p = *q;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_tile_mfdb + slot,&g_view_mfdb);
+  vro_cpyfm(g_Vdi_list_cur,S_ONLY,pxy,g_city_tile_tbl + slot,&g_view_mfdb);
 }
 
 
@@ -153,7 +153,7 @@ register short slot;
   *p++ = *q++;
   *p++ = *q++;
   *p = *q;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_city_ahead_mfdb + slot,&g_view_mfdb);
+  vro_cpyfm(g_Vdi_list_cur,S_ONLY,pxy,g_townaheadarr + slot,&g_view_mfdb);
 }
 
 
@@ -221,14 +221,14 @@ BT_WALK_STEP step;
 
 /* ---- clear_city_view_row  00025470 ---- */
 
-/* Blank one depth row of g_city_view, all three cells. */
+/* Blank one depth row of g_city_views, all three cells. */
 
 void clear_city_view_row(depth)
 short depth;
 {
-  g_city_view[depth][0] = 0;
-  g_city_view[depth][1] = 0;
-  g_city_view[depth][2] = 0;
+  g_city_views[depth][0] = 0;
+  g_city_views[depth][1] = 0;
+  g_city_views[depth][2] = 0;
 }
 
 
@@ -266,9 +266,9 @@ void build_city_view()
       if (g_city_col != 25) {
         return;
       }
-      g_city_view[4][0] = 3;
-      g_city_view[4][1] = 0;
-      g_city_view[4][2] = 4;
+      g_city_views[4][0] = 3;
+      g_city_views[4][1] = 0;
+      g_city_views[4][2] = 4;
       return;
     }
     if (g_city_facing == 1) {
@@ -299,7 +299,7 @@ void build_city_view()
 
 /* ---- sample_city_view  000255AE ---- */
 
-/* Sample g_city_tiles into g_city_view -- the city's geometry pass. Nothing is drawn
+/* Sample g_cityarr into g_city_views -- the city's geometry pass. Nothing is drawn
    here despite the old name; redraw_city_view does that afterwards.
    
      side_dy, side_dx  one step to the party's left
@@ -331,19 +331,19 @@ short fwd_dx;
   dcol = 0;
   drow = 0;
   for (i = 0; i < 5; i++) {
-    g_city_view[i][0] =
-         ((char (*)[30])g_city_tiles)[g_city_row + side_dy + drow]
+    g_city_views[i][0] =
+         ((char (*)[30])g_cityarr)[g_city_row + side_dy + drow]
                                    [g_city_col + side_dx + dcol] & 7;
-    g_city_view[i][1] =
-         ((char (*)[30])g_city_tiles)[g_city_row + drow][g_city_col + dcol];
-    g_city_view[i][2] =
-         ((char (*)[30])g_city_tiles)[g_city_row - side_dy + drow]
+    g_city_views[i][1] =
+         ((char (*)[30])g_cityarr)[g_city_row + drow][g_city_col + dcol];
+    g_city_views[i][2] =
+         ((char (*)[30])g_cityarr)[g_city_row - side_dy + drow]
                                    [dcol + (g_city_col - side_dx)] & 7;
     drow += fwd_dy;
     dcol += fwd_dx;
   }
-  g_city_view[2][1] &= 7;
-  g_city_view[3][1] &= 7;
+  g_city_views[2][1] &= 7;
+  g_city_views[3][1] &= 7;
 }
 
 
@@ -353,7 +353,7 @@ short fwd_dx;
    
      step  0 for the settled view, 1..3 for the intermediate frames of a move
    
-   Reads g_city_view far to near -- row 3, then 2, 1 and 0 -- drawing each cell twice
+   Reads g_city_views far to near -- row 3, then 2, 1 and 0 -- drawing each cell twice
    where the row in front of it is empty, so a nearer opening lets the further tile
    show through. step shifts every tile index by the same amount, which is how the
    same five rows render the in-between frames while walking.
@@ -373,58 +373,58 @@ BT_WALK_STEP step;
   
   fPlain = 1;
   clear_view_buffer();
-  if ((g_city_view[1][1] & 7) == 0) {
-    if (g_city_view[2][1] == 0) {
-      if ((g_city_view[3][1] == 0) && (step == WALK_THREE_QUARTER)) {
-        if ((tile = g_city_view[3][0]) != 0) {
-          if (g_city_view[2][0] == 0) {
+  if ((g_city_views[1][1] & 7) == 0) {
+    if (g_city_views[2][1] == 0) {
+      if ((g_city_views[3][1] == 0) && (step == WALK_THREE_QUARTER)) {
+        if ((tile = g_city_views[3][0]) != 0) {
+          if (g_city_views[2][0] == 0) {
             draw_view_quad2(tile,0,0);
           }
           draw_view_quad(tile,0,0);
         }
-        if ((tile = g_city_view[3][2]) != 0) {
-          if (g_city_view[2][2] == 0) {
+        if ((tile = g_city_views[3][2]) != 0) {
+          if (g_city_views[2][2] == 0) {
             draw_view_quad2(tile,0,0x38);
           }
           draw_view_quad(tile,0,0x38);
         }
       }
-      if ((tile = g_city_view[2][0]) != 0) {
-        if (g_city_view[1][0] == 0) {
+      if ((tile = g_city_views[2][0]) != 0) {
+        if (g_city_views[1][0] == 0) {
           draw_view_quad2(tile,step + WALK_QUARTER,0);
         }
         draw_view_quad(tile,step + WALK_QUARTER,0);
       }
-      if ((tile = g_city_view[2][2]) != 0) {
-        if (g_city_view[1][2] == 0) {
+      if ((tile = g_city_views[2][2]) != 0) {
+        if (g_city_views[1][2] == 0) {
           draw_view_quad2(tile,step + WALK_QUARTER,0x38);
         }
         draw_view_quad(tile,step + WALK_QUARTER,0x38);
       }
     }
-    if ((tile = g_city_view[1][0]) != 0) {
-      if (g_city_view[0][0] == 0) {
+    if ((tile = g_city_views[1][0]) != 0) {
+      if (g_city_views[0][0] == 0) {
         draw_view_quad2(tile,step + 5,0);
       }
       draw_view_quad(tile,step + 5,0);
     }
-    if ((tile = g_city_view[1][2]) != 0) {
-      if (g_city_view[0][2] == 0) {
+    if ((tile = g_city_views[1][2]) != 0) {
+      if (g_city_views[0][2] == 0) {
         draw_view_quad2(tile,step + 5,0x38);
       }
       draw_view_quad(tile,step + 5,0x38);
     }
-    if ((tile = g_city_view[0][0]) != 0) {
+    if ((tile = g_city_views[0][0]) != 0) {
       draw_view_quad(tile,step + 9,0);
     }
-    if ((tile = g_city_view[0][2]) != 0) {
+    if ((tile = g_city_views[0][2]) != 0) {
       draw_view_quad(tile,step + 9,0x38);
     }
     mirror_view_rows();
   }
-  if ((tile = g_city_view[1][1] & 7) != 0) {
-    if (((g_city_view[1][1] & 0xf8) == 0) ||
-       ((load_city_background(g_city_view[1][1])) == 0)) {
+  if ((tile = g_city_views[1][1] & 7) != 0) {
+    if (((g_city_views[1][1] & 0xf8) == 0) ||
+       ((load_city_background(g_city_views[1][1])) == 0)) {
       draw_view_edge(tile,8);
     }
     else {
@@ -432,10 +432,10 @@ BT_WALK_STEP step;
       goto done;
     }
   }
-  else if ((tile = g_city_view[2][1]) != 0) {
+  else if ((tile = g_city_views[2][1]) != 0) {
     draw_view_edge(tile,step + 4);
   }
-  else if ((tile = g_city_view[3][1]) != 0) {
+  else if ((tile = g_city_views[3][1]) != 0) {
     draw_view_edge(tile,step);
   }
 done:
@@ -487,7 +487,7 @@ void clear_view_buffer()
   register short n;
   register uint *pRow;
   
-  pRow = g_pView_buf;
+  pRow = g_View_slot;
   for (n = 0; n < 0x13b; n++) {
     *pRow++ = 0xffffL;
     *pRow++ = 0xffff0000;
@@ -503,8 +503,8 @@ void clear_view_buffer()
 
 /* Build all 31 city bitmap descriptors, then load the bitmaps behind them in one go.
    
-   Walks g_city_tile_mfdb, g_city_thru_mfdb and g_city_ahead_mfdb in turn, laying
-   their pixel data end to end from g_pHeap_base and accumulating the total as it
+   Walks g_city_tile_tbl, g_townthrumfdb and g_townaheadarr in turn, laying
+   their pixel data end to end from g_Heaps_bases and accumulating the total as it
    goes. Each descriptor is sized from the shape-4 source rectangle of its slot --
    src[slot * 4 + 3] -- because that is the largest of the four shapes, so one bitmap
    holds all four:
@@ -518,10 +518,10 @@ void clear_view_buffer()
    
    The running total comes to 88728 bytes, which is what the single
    huffman_decompress at the end reads out of CITYPICS. That accounts for the first
-   90000 bytes of the heap that main reserves before g_pView_buf, with 1272 bytes
+   90000 bytes of the heap that main reserves before g_View_slot, with 1272 bytes
    spare.
    
-   g_view_mfdb is pointed at g_pView_buf here too, which is what makes every later
+   g_view_mfdb is pointed at g_View_slot here too, which is what makes every later
    vro_cpyfm land in the off-screen view buffer.
    
    The loop counter is reused as the file handle once the descriptors are built. */
@@ -534,49 +534,49 @@ void load_citypics()
   register long count;
   
   count = 0;
-  g_view_mfdb.pFd_addr = g_pView_buf;
+  g_view_mfdb.pFd_addr = g_View_slot;
   for (i = 0; i < 13; i++) {
-    g_city_tile_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
-    bytes = (g_city_tile_mfdb[i].nFd_wdwidth =
+    g_city_tile_tbl[i].pFd_addr = (char *)((long)g_Heaps_bases + count);
+    bytes = (g_city_tile_tbl[i].nFd_wdwidth =
                   (short)(g_city_tile_src[i][3].nX2 + 0x10) / 0x10) * 8;
-    g_city_tile_mfdb[i].nFd_w = bytes << 1;
-    count += (short)((g_city_tile_mfdb[i].nFd_h =
+    g_city_tile_tbl[i].nFd_w = bytes << 1;
+    count += (short)((g_city_tile_tbl[i].nFd_h =
                            g_city_tile_src[i][3].nY2 + 1) * bytes);
-    g_city_tile_mfdb[i].nFd_nplanes = 4;
-    g_city_tile_mfdb[i].nFd_stand = 1;
-    g_city_tile_mfdb[i].nFd_r1 = 0;
-    g_city_tile_mfdb[i].nFd_r2 = 0;
-    g_city_tile_mfdb[i].nFd_r3 = 0;
+    g_city_tile_tbl[i].nFd_nplanes = 4;
+    g_city_tile_tbl[i].nFd_stand = 1;
+    g_city_tile_tbl[i].nFd_r1 = 0;
+    g_city_tile_tbl[i].nFd_r2 = 0;
+    g_city_tile_tbl[i].nFd_r3 = 0;
   }
   for (i = 0; i < 9; i++) {
-    g_city_thru_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
-    bytes = (g_city_thru_mfdb[i].nFd_wdwidth =
+    g_townthrumfdb[i].pFd_addr = (char *)((long)g_Heaps_bases + count);
+    bytes = (g_townthrumfdb[i].nFd_wdwidth =
                   (short)(g_city_thru_src[i][3].nX2 + 0x10) / 0x10) * 8;
-    g_city_thru_mfdb[i].nFd_w = bytes << 1;
-    count += (short)((g_city_thru_mfdb[i].nFd_h =
+    g_townthrumfdb[i].nFd_w = bytes << 1;
+    count += (short)((g_townthrumfdb[i].nFd_h =
                            g_city_thru_src[i][3].nY2 + 1) * bytes);
-    g_city_thru_mfdb[i].nFd_nplanes = 4;
-    g_city_thru_mfdb[i].nFd_stand = 1;
-    g_city_thru_mfdb[i].nFd_r1 = 0;
-    g_city_thru_mfdb[i].nFd_r2 = 0;
-    g_city_thru_mfdb[i].nFd_r3 = 0;
+    g_townthrumfdb[i].nFd_nplanes = 4;
+    g_townthrumfdb[i].nFd_stand = 1;
+    g_townthrumfdb[i].nFd_r1 = 0;
+    g_townthrumfdb[i].nFd_r2 = 0;
+    g_townthrumfdb[i].nFd_r3 = 0;
   }
   for (i = 0; i < 9; i++) {
-    g_city_ahead_mfdb[i].pFd_addr = (char *)((long)g_pHeap_base + count);
-    bytes = (g_city_ahead_mfdb[i].nFd_wdwidth =
+    g_townaheadarr[i].pFd_addr = (char *)((long)g_Heaps_bases + count);
+    bytes = (g_townaheadarr[i].nFd_wdwidth =
                   (short)(g_city_ahead_src[i][3].nX2 + 0x10) / 0x10) * 8;
-    g_city_ahead_mfdb[i].nFd_w = bytes << 1;
-    count += (short)((g_city_ahead_mfdb[i].nFd_h =
+    g_townaheadarr[i].nFd_w = bytes << 1;
+    count += (short)((g_townaheadarr[i].nFd_h =
                            g_city_ahead_src[i][3].nY2 + 1) * bytes);
-    g_city_ahead_mfdb[i].nFd_nplanes = 4;
-    g_city_ahead_mfdb[i].nFd_stand = 1;
-    g_city_ahead_mfdb[i].nFd_r1 = 0;
-    g_city_ahead_mfdb[i].nFd_r2 = 0;
-    g_city_ahead_mfdb[i].nFd_r3 = 0;
+    g_townaheadarr[i].nFd_nplanes = 4;
+    g_townaheadarr[i].nFd_stand = 1;
+    g_townaheadarr[i].nFd_r1 = 0;
+    g_townaheadarr[i].nFd_r2 = 0;
+    g_townaheadarr[i].nFd_r3 = 0;
   }
   fh = open_file_with_disk_prompt("citypics",DISK_PROGRAM);
   open_compressed_file(fh);
-  huffman_decompress(g_pHeap_base,(long)count);
+  huffman_decompress(g_Heaps_bases,(long)count);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
 }
@@ -586,7 +586,7 @@ void load_citypics()
 
 /* Play the digitised temple chant.
    
-   Same structure as play_you_sample but sourced from g_pChant_data (27000 bytes
+   Same structure as play_you_sample but sourced from g_Chant_data (27000 bytes
    decompressed from "stchant" by main) and with an inner delay loop of 0x13, giving
    a much lower sample rate. Called from temple_healing. */
 
@@ -600,7 +600,7 @@ void play_chant_sample()
   cmd_resume[0] = 0x13;
   cmd_pause[0] = 0x11;
   if (g_sound_enabled) {
-    g_pDigi_sample = g_pChant_data;
+    g_Digis_samples = g_Chant_data;
     mouse_visibility(FALSE);
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
     Ikbdws(0, cmd_resume);

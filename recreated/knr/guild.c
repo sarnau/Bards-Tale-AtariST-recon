@@ -42,7 +42,7 @@ byte g_race_attr_min[7][5] = {
    but which makes encounters fire on every tick and quietly stops characters saving.
    
    NMLST holds the character directory: up to 100 records of 17 bytes read into
-   g_dir_entries, counting the non-empty ones into g_dir_count.
+   g_dir, counting the non-empty ones into g_dir_count.
    
    Then the seven menu lines go up on text rows 4 to 10 and a single key is
    dispatched through g_guild_keys.
@@ -96,38 +96,38 @@ BOOL16 adventurers_guild_menu()
   if (g_fGarth_stock_read != false) {
     fChecksumValue[0] = 0;
     for (i = 0; i < 0x80; i++) {
-      fChecksumValue[0] ^= g_saved_items[i];
+      fChecksumValue[0] ^= g_saveditemtbl[i];
     }
     for (i = 0; i < 0x80; i++) {
-      g_saved_items[i] ^= i ^ fChecksumValue[0];
+      g_saveditemtbl[i] ^= i ^ fChecksumValue[0];
     }
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
-      if (0 <= Fwrite(fhandle, 0x80, g_saved_items)) break;
+      if (0 <= Fwrite(fhandle, 0x80, g_saveditemtbl)) break;
     } while (disk_error_retry() == FALSE);
     do {
                     /* long Fwrite(short handle, long count, char *buf)   [GEMDOS $40] */
       if (0 <= Fwrite(fhandle, 0x140, fChecksumValue)) break;
     } while (disk_error_retry() == FALSE);
     for (i = 0; i < 0x80; i++) {
-      g_saved_items[i] ^= i ^ fChecksumValue[0];
+      g_saveditemtbl[i] ^= i ^ fChecksumValue[0];
     }
   }
   else {
     checksum = 0;
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-      if (0 <= Fread(fhandle, 0x80, g_saved_items)) break;
+      if (0 <= Fread(fhandle, 0x80, g_saveditemtbl)) break;
     } while (disk_error_retry() == FALSE);
     do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
       if (0 <= Fread(fhandle, 1, fChecksumValue)) break;
     } while (disk_error_retry() == FALSE);
     for (i = 0; i < 0x80; i++) {
-      g_saved_items[i] ^= i ^ fChecksumValue[0];
+      g_saveditemtbl[i] ^= i ^ fChecksumValue[0];
     }
     for (i = 0; i < 0x80; i++) {
-      checksum ^= g_saved_items[i];
+      checksum ^= g_saveditemtbl[i];
     }
     if (fChecksumValue[0] != checksum) {
       g_fTamper_detected = TRUE;
@@ -145,10 +145,10 @@ LAB_0001a6b4:
     n = 0;
     while (n < 100) {
       do {
-        if (0 <= Fread(fhandle, 0x11, ((char (*)[17])g_dir_entries)[g_dir_count])) break;
+        if (0 <= Fread(fhandle, 0x11, ((char (*)[17])g_dir)[g_dir_count])) break;
       } while (disk_error_retry() == FALSE);
       n++;
-      if (((char (*)[17])g_dir_entries)[g_dir_count][0] != '\0') {
+      if (((char (*)[17])g_dir)[g_dir_count][0] != '\0') {
         g_dir_count++;
       }
     }
@@ -327,7 +327,7 @@ short idx;
   
   for (idx--; (ushort)idx < (ushort)(g_dir_count - 1); idx++) {
     for (at = 0; at < 0x11; at++) {
-      ((char (*)[17])g_dir_entries)[idx][at] = ((char (*)[17])g_dir_entries)[idx + 1][at];
+      ((char (*)[17])g_dir)[idx][at] = ((char (*)[17])g_dir)[idx + 1][at];
     }
   }
   g_dir_count--;
@@ -344,7 +344,7 @@ char *name;
   if (g_dir_count < 100) {
     i = 0;
     while (i < 17) {
-      ((char (*)[17])g_dir_entries)[g_dir_count][i++] = *name++;
+      ((char (*)[17])g_dir)[g_dir_count][i++] = *name++;
     }
     g_dir_count++;
   }
@@ -356,9 +356,9 @@ char *name;
 void print_dir_entry(idx)
 short idx;
 {
-  print_char(((char (*)[17])g_dir_entries)[idx][0x10] == DIRENT_CHARACTER ? ' ' :
-             ((char (*)[17])g_dir_entries)[idx][0x10] == DIRENT_PARTY ? '*' : '@');
-  print_string(((char (*)[17])g_dir_entries)[idx]);
+  print_char(((char (*)[17])g_dir)[idx][0x10] == DIRENT_CHARACTER ? ' ' :
+             ((char (*)[17])g_dir)[idx][0x10] == DIRENT_PARTY ? '*' : '@');
+  print_string(((char (*)[17])g_dir)[idx]);
 }
 
 
@@ -374,7 +374,7 @@ char *dst;
   if (chosen == -1) goto none;
   i = 0;
   while (i < 17) {
-    *dst++ = ((char (*)[17])g_dir_entries)[chosen][i++];
+    *dst++ = ((char (*)[17])g_dir)[chosen][i++];
   }
   return chosen + 1;
 none:
@@ -492,7 +492,7 @@ LAB_0001b0ae:
     if (picked[(short)key] != 0xff) {
       clear_requester();
       ch.cls = (BT_CLASS)picked[(short)key];
-      if (g_nMax_drive != 0) {
+      if (g_Max_drives != 0) {
         show_class_picture(ch.cls);
         draw_picture_by_name(g_class_name_ptrs[ch.cls]);
       }
@@ -551,12 +551,12 @@ LAB_0001b0ae:
           ch.wSongs_left = 1;
         }
         save_member_wrapper(name,&ch);
-        if (g_nMax_drive != 0) {
+        if (g_Max_drives != 0) {
           show_guild_title();
         }
         return 0;
       }
-      if (g_nMax_drive != 0) {
+      if (g_Max_drives != 0) {
         show_guild_title();
       }
     }
@@ -610,8 +610,8 @@ char *name;
   short i;
   
   for (i = 0; i < g_dir_count; i++) {
-    if ((short)(strcmp(((char (*)[17])g_dir_entries)[(short)i],name)) == 0) {
-      return (BT_DIRENT *)(((char (*)[17])g_dir_entries) + (short)i);
+    if ((short)(strcmp(((char (*)[17])g_dir)[(short)i],name)) == 0) {
+      return (BT_DIRENT *)(((char (*)[17])g_dir) + (short)i);
     }
   }
   return (BT_DIRENT *)0x0;

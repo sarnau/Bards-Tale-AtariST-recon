@@ -19,27 +19,27 @@ byte g_reserved_2f098[2] = {
 
 /* ---- data  0002F09A ---- */
 char *g_light_frames[4] = {
-    g_icon_data, &g_icon_data[500], &g_icon_data[1000], &g_icon_data[1500]
+    g_icon_datas_p, &g_icon_datas_p[500], &g_icon_datas_p[1000], &g_icon_datas_p[1500]
 };
 
 /* ---- data  0002F0AA ---- */
 char *g_levitation_frames[4] = {
-    &g_icon_data[2000], &g_icon_data[2420], &g_icon_data[2840], &g_icon_data[3260]
+    &g_icon_datas_p[2000], &g_icon_datas_p[2420], &g_icon_datas_p[2840], &g_icon_datas_p[3260]
 };
 
 /* ---- data  0002F0BA ---- */
 char *g_detect_frames[4] = {
-    &g_icon_data[3680], &g_icon_data[3980], &g_icon_data[4280], &g_icon_data[4580]
+    &g_icon_datas_p[3680], &g_icon_datas_p[3980], &g_icon_datas_p[4280], &g_icon_datas_p[4580]
 };
 
 /* ---- data  0002F0CA ---- */
 char *g_compass_frames[4] = {
-    &g_icon_data[4880], &g_icon_data[5420], &g_icon_data[5960], &g_icon_data[6500]
+    &g_icon_datas_p[4880], &g_icon_datas_p[5420], &g_icon_datas_p[5960], &g_icon_datas_p[6500]
 };
 
 /* ---- data  0002F0DA ---- */
 char *g_armor_frames[1] = {
-    &g_icon_data[7040]
+    &g_icon_datas_p[7040]
 };
 
 /* ---- data  0002F0DE ---- */
@@ -108,15 +108,15 @@ byte g_abBit_mask[8] = {
    down after waiting for a keypress.
    
    The four work-area values it reads through wind_get are read nowhere else, so they
-   are dead too. The window handle is not: prompt_cancel_only reuses g_gem_window for
+   are dead too. The window handle is not: prompt_cancel_only reuses g_gemswindowsp for
    the scrolling selection list the game actually shows. */
 
 void gem_selftest()
 {
-  wind_get(0,WF_WORKXYWH,&g_desk_x,&g_desk_y,&g_desk_w,&g_desk_h);
-  g_gem_window = wind_create(NAME | SIZER,g_desk_x,g_desk_y,g_desk_w,g_desk_h);
-  wind_set(g_gem_window,WF_NAME,"testing GEM",0,0);
-  wind_open(g_gem_window,g_desk_x,g_desk_y,g_desk_w,g_desk_h);
+  wind_get(0,WF_WORKXYWH,&g_desk_x_buf,&g_desks,&g_desks_state,&g_desk_slot);
+  g_gemswindowsp = wind_create(NAME | SIZER,g_desk_x_buf,g_desks,g_desks_state,g_desk_slot);
+  wind_set(g_gemswindowsp,WF_NAME,"testing GEM",0,0);
+  wind_open(g_gemswindowsp,g_desk_x_buf,g_desks,g_desks_state,g_desk_slot);
 }
 
 
@@ -128,10 +128,10 @@ short mouse_in_area()
   short my;
   short buttons;
   
-  vq_mouse(g_nVdi_handle,&buttons,&mx,&my);
-  if ((mx == g_nMouse_x) && (my == g_nMouse_y)) goto no_move;
-  g_nMouse_x = mx;
-  g_nMouse_y = my;
+  vq_mouse(g_Vdi_list_cur,&buttons,&mx,&my);
+  if ((mx == g_mou_xs) && (my == g_mou_ys)) goto no_move;
+  g_mou_xs = mx;
+  g_mou_ys = my;
   return -1;
 no_move:
   return 0;
@@ -145,10 +145,10 @@ long read_system_timer()
   long now;
   
                     /* long Super(char *stack)   [GEMDOS $20] */
-  g_pSuper_ssp = (char *)Super(0x0);
-  now = *g_pHz200;
+  g_Superssptbl = (char *)Super(0x0);
+  now = *g_Hz200_p;
                     /* long Super(char *stack)   [GEMDOS $20] */
-  Super(g_pSuper_ssp);
+  Super(g_Superssptbl);
   return now;
 }
 
@@ -173,10 +173,10 @@ short timer_expired()
   long timer;
   
                     /* long Super(char *stack)   [GEMDOS $20] */
-  g_pSuper_ssp = (char *)Super(0x0);
-  timer = *g_pHz200;
+  g_Superssptbl = (char *)Super(0x0);
+  timer = *g_Hz200_p;
                     /* long Super(char *stack)   [GEMDOS $20] */
-  Super(g_pSuper_ssp);
+  Super(g_Superssptbl);
   if (timer < g_next_poll_tick) goto not_yet;
   g_next_poll_tick = timer + 20;
   return -1;
@@ -198,25 +198,25 @@ void install_critical_handler()
 
 /* Bring up everything the interface needs, once, before the title screen.
    
-   Under Super(0) it takes the address of the TOS 200 Hz counter into g_pHz200 --
+   Under Super(0) it takes the address of the TOS 200 Hz counter into g_Hz200_p --
    which is where the entire game clock comes from -- reads _nflops to work out
-   g_nMax_drive, and sets conterm to 2, turning the key click off while leaving key
+   g_Max_drives, and sets conterm to 2, turning the key click off while leaving key
    repeat on.
    
    Then GEM and the critical-error handler, the ICONS file decompressed into
-   g_icon_data, the font, and CURS read straight into g_mform_arrows as one
+   g_icon_datas_p, the font, and CURS read straight into g_mform_list as one
    0x172-byte block: 370 bytes, five 74-byte MFORMs.  That single read is why the
    five cursors have to be ONE ARRAY rather than five globals -- ld places a common
    by the character sum of its name, so five separate declarations could not be
    relied on to land back to back, and the read would have gone over whatever the
    hash had put there instead.
    
-   After linea0 it points the blitter at g_game_font and sets the drawing state
+   After linea0 it points the blitter at g_game_arr and sets the drawing state
    the game keeps for the rest of its life: colour bits, the lighten and skew masks,
-   g_linea_work, weight and style.
+   g_lineasslot, weight and style.
    
    Finally it carves 0x53B0 bytes off the heap for the control panel, splitting it at
-   0x1D00 into the panel bitmap and g_pPanel_icons, and builds g_abBit_reverse -- a
+   0x1D00 into the panel bitmap and g_Panel_arr, and builds g_Bit_cur -- a
    256-entry table mapping each byte to its bit-reversed self, which decode_sprite_rows
    needs to mirror sprites. The loop runs on a byte counter and terminates by
    wrapping to zero, so it fills all 256 entries. */
@@ -233,19 +233,19 @@ void load_icons_and_cursor()
   byte *pConterm;
   
   pConterm = (byte *)0x484L;
-  g_pHz200 = &_hz_200;
+  g_Hz200_p = &_hz_200;
                     /* long Super(char *stack)   [GEMDOS $20] */
-  g_pSuper_ssp = (char *)Super(0x0);
-  g_nMax_drive = (short)(_nflops - 1);
+  g_Superssptbl = (char *)Super(0x0);
+  g_Max_drives = (short)(_nflops - 1);
   *pConterm = 2;
                     /* long Super(char *stack)   [GEMDOS $20] */
-  Super(g_pSuper_ssp);
+  Super(g_Superssptbl);
   gem_init();
   install_critical_handler();
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
   fh = Fopen("icons", 0);
   open_compressed_file(fh);
-  huffman_decompress(g_icon_data,(long)0x1cfc);
+  huffman_decompress(g_icon_datas_p,(long)0x1cfc);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
   load_font();
@@ -253,34 +253,34 @@ void load_icons_and_cursor()
   fh = Fopen("curs", 0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (0 <= Fread(fh, 0x172, &g_mform_arrows[0])) break;
+    if (0 <= Fread(fh, 0x172, &g_mform_list[0])) break;
   } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
   linea0();
-  g_pCur_font = &g_game_font;
-  (la_init.pLa_vars)->pFbase = (short *)g_pCur_font->pDat_table;
-  (la_init.pLa_vars)->nFwidth = g_pCur_font->wForm_width;
+  g_Curfontwork = &g_game_arr;
+  (la_init.pLa_vars)->pFbase = (short *)g_Curfontwork->pDat_table;
+  (la_init.pLa_vars)->nFwidth = g_Curfontwork->wForm_width;
   (la_init.pLa_vars)->nSourcey = 0;
-  (la_init.pLa_vars)->nDely = g_pCur_font->wForm_height;
-  g_font_max_width = g_pCur_font->wMax_char_width;
-  g_nFont_height_m1 = (short)g_pCur_font->wForm_height - 1;
+  (la_init.pLa_vars)->nDely = g_Curfontwork->wForm_height;
+  g_fontmaxwidth = g_Curfontwork->wMax_char_width;
+  g_Fontheightseq = (short)g_Curfontwork->wForm_height - 1;
   (la_init.pLa_vars)->nColbit0 = 1;
   (la_init.pLa_vars)->nColbit1 = 0;
   (la_init.pLa_vars)->nColbit2 = 0;
   (la_init.pLa_vars)->nColbit3 = 0;
   (la_init.pLa_vars)->nLitemask = 0x5555;
   (la_init.pLa_vars)->nSkewmask = 0x1111;
-  (la_init.pLa_vars)->pScrtchp = g_linea_work;
+  (la_init.pLa_vars)->pScrtchp = g_lineasslot;
   (la_init.pLa_vars)->nWeight = 1;
   (la_init.pLa_vars)->nLstlin = -1;
   (la_init.pLa_vars)->nStyle = 0;
                     /* char * Physbase(void)   [XBIOS $02] */
-  g_screen_base = Physbase();
-  g_pControlp_data = g_pHeap_next;
-  *(long *)&g_pHeap_next += 0x1d00;
-  g_pPanel_icons = (byte *)g_pHeap_next;
-  *(long *)&g_pHeap_next += 0x36b0;
+  g_screenlist = Physbase();
+  g_Controlps = g_Heap;
+  *(long *)&g_Heap += 0x1d00;
+  g_Panel_arr = (byte *)g_Heap;
+  *(long *)&g_Heap += 0x36b0;
   i = 0;
   do {
     bbyte = 0;
@@ -289,7 +289,7 @@ void load_icons_and_cursor()
         bbyte |= g_abBit_mask[(short)(7 - bit)];
       }
     }
-    g_abBit_reverse[(short)i] = bbyte;
+    g_Bit_cur[(short)i] = bbyte;
     i++;
   } while (i != 0);
 }

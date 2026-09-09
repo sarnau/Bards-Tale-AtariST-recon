@@ -43,8 +43,8 @@ byte g_light_clip[8] = {
    
    Entering a level loads its graphics and maze block, puts the party at the start
    square (0,0, or 16,17 for dungeon 4 of the first tileset), faces them north, takes
-   g_dungeon_level from g_maze_data + 0x410 and draws the level picture, whose name is
-   stored high-bit-set and backslash-terminated at g_maze_data + 0x416.
+   g_dungeon_level from g_maze_list_buf + 0x410 and draws the level picture, whose name is
+   stored high-bit-set and backslash-terminated at g_maze_list_buf + 0x416.
    
    Each pass resolves the party s square before accepting input: get_maze_cell, then
    dungeon_move, acting on what it returns --
@@ -117,11 +117,11 @@ LAB_00025eac:
   g_fWalls_swapped = false;
   g_fDamage_square = false;
   g_bPhase_door = false;
-  g_dungeon_level = g_maze_data->level[0x10];
+  g_dungeon_level = g_maze_list_buf->level[0x10];
   g_fDarkness = false;
   n = 0;
   src_at = 0x416;
-  while ((pic_name[n++] = ((byte *)g_maze_data)[src_at++] & 0x7f) != 0x5c) {
+  while ((pic_name[n++] = ((byte *)g_maze_list_buf)[src_at++] & 0x7f) != 0x5c) {
   }
   pic_name[(ushort)(n - 1)] = 0;
   draw_picture_by_name((char *)pic_name);
@@ -170,7 +170,7 @@ LAB_00025fa0:
     if (g_fApport_square != false) goto dungeon_loop_top;
     saved_row = g_step_row = g_party_row;
     saved_col = g_step_col = g_party_col;
-    if ((((char *)g_view_cells)[3] & 3) == 1) goto ouch;
+    if ((((char *)g_viewcur)[3] & 3) == 1) goto ouch;
     if (g_facing == FACE_NORTH) {
       g_step_row = g_party_row + 1;
     }
@@ -301,13 +301,13 @@ code_r0x000262cc:
   case 65:
                     /* case 'A'   -- dungeon_cmd_ascend
                        'A' -- go up.  Needs MC_FEATURE_HIGH on the square and levitation running;
-                       without both it does nothing.  Bit 0 of g_maze_data->level[0x15] decides whether
+                       without both it does nothing.  Bit 0 of g_maze_list_buf->level[0x15] decides whether
                        the
                        dungeon number goes up or down, so a level can be built either way round. */
     if (((get_maze_cell(g_party_row,g_party_col)) & MC_FEATURE_HIGH) == 0)
     goto dungeon_loop_top;
     if (g_cLevitation_turns == '\0') goto dungeon_loop_top;
-    if ((g_maze_data->level[0x15] & 1) != 0) goto LAB_000261bc;
+    if ((g_maze_list_buf->level[0x15] & 1) != 0) goto LAB_000261bc;
     goto LAB_00026392;
   case 68:
     if (((get_maze_cell(g_party_row,g_party_col)) & MC_FEATURE_LOW) == 0)
@@ -315,7 +315,7 @@ code_r0x000262cc:
     if (g_cLevitation_turns == '\0') {
       if ((damage_party_by_level()) == 0xff) goto LAB_00025fa0;
     }
-    if ((g_maze_data->level[0x15] & 1) == 0) goto LAB_000261bc;
+    if ((g_maze_list_buf->level[0x15] & 1) == 0) goto LAB_000261bc;
 LAB_00026392:
     g_dungeon_number--;
     goto LAB_000261c2;
@@ -359,12 +359,12 @@ LAB_00026434:
                        slot
                        0's character record. */
                     /* long Random(void)   [XBIOS $11] */
-    if ((g_mgroup_id[0] =
+    if ((g_mgroup_work[0] =
          (g_level_type_mask[g_dungeon_level] & Random()) +
          g_level_type_base[g_dungeon_level]) == 0) {
-      g_mgroup_id[0] = 1;
+      g_mgroup_work[0] = 1;
     }
-    g_mgroup_count[0] = 1;
+    g_mgroupsnum[0] = 1;
     clear_requester();
     g_combat_picture = 0;
     show_party_picture();
@@ -379,8 +379,8 @@ LAB_00026434:
       clear_valid_choices();
       if ((key == 0x45) || (key == 0x119)) {
         clear_requester();
-        g_mgroup_id[0] = 0;
-        g_mgroup_count[0] = 0;
+        g_mgroup_work[0] = 0;
+        g_mgroupsnum[0] = 0;
         goto LAB_00026434;
       }
       if ((key == 0x46) || ((ushort)(n + 0x10e) == key)) {
@@ -391,8 +391,8 @@ LAB_00026434:
     } while ((key != 0x41) && ((ushort)(n + 0x10d) != key));
     g_characters[g_party_slot_to_char[0]].nHp =
          g_characters[g_party_slot_to_char[0]].nHp_max =
-         roll_monster_hp(g_mgroup_id[0]);
-    roll_attributes_for_race(g_mgroup_id[0]);
+         roll_monster_hp(g_mgroup_work[0]);
+    roll_attributes_for_race(g_mgroup_work[0]);
     redraw_status();
     clear_requester();
     goto LAB_00026434;
@@ -409,7 +409,7 @@ LAB_00026434:
    move, wandering encounters after they finish, and stop_bard_song and close_panel
    after the display is disturbed.
    
-   Updates the compass panel with g_facing, rebuilds g_view_cells for the new facing,
+   Updates the compass panel with g_facing, rebuilds g_viewcur for the new facing,
    renders them, and finally runs detect_nearby_features if a detection spell is
    still running.
    
@@ -520,10 +520,10 @@ void apply_dungeon_palette()
   register short i;
   
   for (i = 0; i < 9; i++) {
-    g_dungeon_pal[i] = g_dungeon_palptr[i];
+    g_dungeon_pal[i] = g_dgn_slot[i];
   }
                     /* short Setcolor(short colornum, short mixture)   [XBIOS $07] */
-  Setcolor(6, g_dungeon_palptr[9]);
+  Setcolor(6, g_dgn_slot[9]);
 }
 
 
@@ -555,7 +555,7 @@ short a1;
                     /* long Fseek(long offset, short handle, short mode)   [GEMDOS $42] */
   Fseek(offset, handle, 0);
   open_compressed_file(handle);
-  huffman_decompress(g_maze_data,(long)0x800);
+  huffman_decompress(g_maze_list_buf,(long)0x800);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(handle);
 }
@@ -576,10 +576,10 @@ short a1;
      2 south       -1   0  EAST   SOUTH  WEST
      3 west         0  -1  SOUTH  WEST   NORTH
    
-   Any other value of g_facing skips draw_dungeon_view entirely, leaving g_view_cells
+   Any other value of g_facing skips draw_dungeon_view entirely, leaving g_viewcur
    as it was.
    
-   Afterwards, if g_bPhase_door is set, g_view_cells[3] is cleared. That is column 3
+   Afterwards, if g_bPhase_door is set, g_viewcur[3] is cleared. That is column 3
    at depth 0 -- the cell straight ahead -- so the wall the party is about to walk
    through is simply not drawn. */
 
@@ -601,14 +601,14 @@ void build_view_cells()
     draw_dungeon_view(0,-1,WALLDIR_SOUTH,WALLDIR_WEST,WALLDIR_NORTH);
   }
   if (g_bPhase_door != false) {
-    g_view_cells[3] = 0;
+    g_viewcur[3] = 0;
   }
 }
 
 
 /* ---- draw_dungeon_view  0002695A ---- */
 
-/* Fill g_view_cells from the maze -- the geometry pass that prepare_dungeon_view
+/* Fill g_viewcur from the maze -- the geometry pass that prepare_dungeon_view
    then renders.
    
      dx, dy         unit step in the facing direction
@@ -657,48 +657,48 @@ BT_WALL_DIR shift_right;
     wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    if ((((char (*)[7])&g_view_cells[0])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
-      ((char (*)[7])&g_view_cells[0])[depth][0] = wall;
+    if ((((char (*)[7])&g_viewcur[0])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
+      ((char (*)[7])&g_viewcur[0])[depth][0] = wall;
     }
     wall = get_wall_type_flagged(row,col,shift_ahead);
     wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    if ((((char (*)[7])&g_view_cells[1])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
-      ((char (*)[7])&g_view_cells[1])[depth][0] = wall;
+    if ((((char (*)[7])&g_viewcur[1])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
+      ((char (*)[7])&g_viewcur[1])[depth][0] = wall;
     }
     wall = get_wall_type_flagged(row,col,shift_ahead);
     wall |= get_maze_cell(row,col) & 0x60;
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    if ((((char (*)[7])&g_view_cells[2])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
-      ((char (*)[7])&g_view_cells[2])[depth][0] = wall;
+    if ((((char (*)[7])&g_viewcur[2])[depth][0] = get_wall_type(row,col,shift_left)) == 0) {
+      ((char (*)[7])&g_viewcur[2])[depth][0] = wall;
     }
-    ((char (*)[7])&g_view_cells[3])[depth][0] = get_wall_type(row,col,shift_ahead) |
+    ((char (*)[7])&g_viewcur[3])[depth][0] = get_wall_type(row,col,shift_ahead) |
          get_maze_cell(row,col) & 0x60;
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    ((char (*)[7])&g_view_cells[4])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
+    ((char (*)[7])&g_viewcur[4])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
          get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      ((char (*)[7])&g_view_cells[4])[depth][0] = wall;
+      ((char (*)[7])&g_viewcur[4])[depth][0] = wall;
     }
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    ((char (*)[7])&g_view_cells[5])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
+    ((char (*)[7])&g_viewcur[5])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
          get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      ((char (*)[7])&g_view_cells[5])[depth][0] = wall;
+      ((char (*)[7])&g_viewcur[5])[depth][0] = wall;
     }
     wall = get_wall_type(row,col,shift_right);
     row = wrap_maze_coord(row - dy);
     col = wrap_maze_coord(col + dx);
-    ((char (*)[7])&g_view_cells[6])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
+    ((char (*)[7])&g_viewcur[6])[depth][0] = get_wall_type_flagged(row,col,shift_ahead) |
          get_maze_cell(row,col) & 0x60;
     if (wall != WALL_NONE) {
-      ((char (*)[7])&g_view_cells[6])[depth][0] = wall;
+      ((char (*)[7])&g_viewcur[6])[depth][0] = wall;
     }
     row = wrap_maze_coord(row + dy * 3);
     col = wrap_maze_coord(col - dx * 3);
@@ -732,7 +732,7 @@ BT_WALL_DIR shift;
 
 /* Read one wall of one maze cell.
    
-   The wall byte at g_maze_data[col + row * 22] packs four 2-bit BT_WALL_TYPE fields,
+   The wall byte at g_maze_list_buf[col + row * 22] packs four 2-bit BT_WALL_TYPE fields,
    one per compass direction; shift selects which (BT_WALL_DIR: north 0, south 2,
    east 4, west 6).
    
@@ -748,7 +748,7 @@ BT_WALL_DIR shift;
 {
   BT_WALL_TYPE wall;
   
-  wall = ((byte *)g_maze_data)[row * 0x16 + col] >> shift & WALL_SECRET;
+  wall = ((byte *)g_maze_list_buf)[row * 0x16 + col] >> shift & WALL_SECRET;
   if ((wall == WALL_SECRET) && (g_bSee_secret_doors != 0)) {
     wall = WALL_DOOR;
   }
@@ -770,7 +770,7 @@ BT_MAZE_CELL get_maze_cell(row, col)
 short row;
 short col;
 {
-  return (BT_MAZE_CELL)((byte *)g_maze_data)[row * 0x16 + col + 0x200];
+  return (BT_MAZE_CELL)((byte *)g_maze_list_buf)[row * 0x16 + col + 0x200];
 }
 
 
@@ -781,13 +781,13 @@ short row;
 short col;
 byte value;
 {
-  ((byte *)g_maze_data)[row * 0x16 + col + 0x200] &= value;
+  ((byte *)g_maze_list_buf)[row * 0x16 + col + 0x200] &= value;
 }
 
 
 /* ---- prepare_dungeon_view  00026EF6 ---- */
 
-/* Render the dungeon view from g_view_cells and put it on screen.
+/* Render the dungeon view from g_viewcur and put it on screen.
    
    reset_dungeon_view lays the backdrop and blacks out whatever the light cannot
    reach. With g_light_radius at 0 nothing more is drawn at all -- the view stays the
@@ -823,7 +823,7 @@ void prepare_dungeon_view()
   if (g_light_radius != 0) {
     far = 0;
     while (((short)far < 4 &&
-           ((((char (*)[7])g_view_cells)[(short)far][3] & 0x9f) == 0))) {
+           ((((char (*)[7])g_viewcur)[(short)far][3] & 0x9f) == 0))) {
       far++;
     }
     if (far >= g_light_radius) {
@@ -831,7 +831,7 @@ void prepare_dungeon_view()
     }
     for (depth = far; 0 <= (short)depth; depth--) {
       for (col = 2; 0 <= col; col--) {
-        if ((cell = ((char (*)[7])g_view_cells)[(short)depth][col]) != 0) {
+        if ((cell = ((char (*)[7])g_viewcur)[(short)depth][col]) != 0) {
           if ((cell & 0x60) != 0) {
             draw_wall_feature(depth,col,cell);
           }
@@ -847,7 +847,7 @@ void prepare_dungeon_view()
         }
       }
       for (col = 4; col <= 6; col++) {
-        if ((cell = ((char (*)[7])g_view_cells)[(short)depth][col]) != 0) {
+        if ((cell = ((char (*)[7])g_viewcur)[(short)depth][col]) != 0) {
           if ((cell & 0x60) != 0) {
             draw_wall_feature(depth,col,cell);
           }
@@ -863,7 +863,7 @@ void prepare_dungeon_view()
     }
     mirror_view_rows();
     for (depth = far; 0 <= (short)depth; depth--) {
-      if ((cell = ((char (*)[7])g_view_cells)[(short)depth][3]) != 0) {
+      if ((cell = ((char (*)[7])g_viewcur)[(short)depth][3]) != 0) {
         if ((cell & 0x60) != 0) {
           draw_wall_feature(depth,3,cell);
         }
@@ -887,7 +887,7 @@ void prepare_dungeon_view()
    
    Called by prepare_dungeon_view immediately before it builds a new view. The exact
    counterpart of blit_view_to_screen: same window, same tick-4 sync, same geometry,
-   but it stores zeros instead of copying from g_pView_buf.
+   but it stores zeros instead of copying from g_View_slot.
    
    The 3D view window is 112x88 pixels at (16,15): screen offset 0x968 is scanline 15
    plus 8 bytes, and in the ST's 4-plane interleaved low-res format 8 bytes is one
@@ -903,7 +903,7 @@ void clear_view_on_screen()
   register short tick;
   register uint *pRow;
   
-  pRow = g_screen_base;
+  pRow = g_screenlist;
   pRow += 0x25a;
   zero = 0;
   while (g_frame_tick != 4) {
@@ -936,8 +936,8 @@ void clear_view_on_screen()
    light cannot reach.
    
    The ceiling and floor are stored once as a 28-byte wide, 90-row half image at the
-   start of g_pDpics_base. Each row is written twice -- forwards from the row start,
-   and mirrored back from the far end -- filling the 56-byte width of g_pView_buf. A
+   start of g_Dpics_base_p. Each row is written twice -- forwards from the row start,
+   and mirrored back from the far end -- filling the 56-byte width of g_View_slot. A
    symmetric backdrop for half the disk space and half the decompression, at the cost
    of an unrolled inner loop that moves eight bytes at a time, three times over plus
    a four-byte tail.
@@ -960,9 +960,9 @@ void reset_dungeon_view()
   register byte *pEven;
   byte *pOdd;
   
-  pSrc = g_pDpics_base;
+  pSrc = g_Dpics_base_p;
   for (i = 0; i < 90; i++) {
-    pRow = (byte *)g_pView_buf + (ushort)(i * 0x38);
+    pRow = (byte *)g_View_slot + (ushort)(i * 0x38);
     pEven = pRow + 0x19;
     pOdd = pRow + 0x20;
     for (j = 0; j < 3; j++) {
@@ -1009,7 +1009,7 @@ void reset_dungeon_view()
   if (g_light_radius < 4) {
     row = ((byte (*)[2])g_light_clip)[(long)(short)g_light_radius][0] - 0xf;
     last = ((byte (*)[2])g_light_clip)[(long)(short)g_light_radius][1] - 0xf;
-    pSrc = (byte *)g_pView_buf + (ushort)(row * 0x38);
+    pSrc = (byte *)g_View_slot + (ushort)(row * 0x38);
     for (; row <= last; row++) {
       for (i = 0; i < 0x38; i++) {
         *pSrc++ = 0;
@@ -1040,7 +1040,7 @@ void reset_dungeon_view()
      MC_STAIRS_MASK  offer the stairs, and return 2 or 3 if the player accepts
    
    MC_FEATURE_LOW and MC_FEATURE_HIGH are not read here; draw_dungeon_view ORs them
-   into g_view_cells so the renderer can draw the floor or ceiling marker.
+   into g_viewcur so the renderer can draw the floor or ceiling marker.
    
    A special square is looked up in ten lists of coordinates in the maze block, each
    found with find_maze_trigger(offset, count):
@@ -1094,7 +1094,7 @@ BT_MAZE_CELL cell;
   cell & MC_FEATURE_HIGH;
   if ((cell & MC_SPECIAL) != 0) {
     if ((res = find_maze_trigger(0x20,8)) != 0xff) {
-      res = spidergod_statue_special(*((byte *)g_maze_data + (res + 0x410)));
+      res = spidergod_statue_special(*((byte *)g_maze_list_buf + (res + 0x410)));
       if (res != 0) {
         return res;
       }
@@ -1130,8 +1130,8 @@ BT_MAZE_CELL cell;
       refresh_dungeon_view();
     }
     if ((res = find_maze_trigger(0x60,8)) != 0xff) {
-      g_party_row = *((byte *)g_maze_data + (res + 0x410));
-      g_party_col = *((byte *)g_maze_data + (res + 0x411));
+      g_party_row = *((byte *)g_maze_list_buf + (res + 0x410));
+      g_party_col = *((byte *)g_maze_list_buf + (res + 0x411));
       return 1;
     }
     if ((res = find_maze_trigger(0x80,8)) != 0xff) {
@@ -1152,13 +1152,13 @@ BT_MAZE_CELL cell;
     if (((res = find_maze_trigger(0xe0,8)) != 0xff) && ((g_bSquare_msg_shown & 4) == 0)) {
       g_bSquare_msg_shown |= 4;
       res += 0x42f;
-      at = *((byte *)g_maze_data + (res + 1));
-      at += (*((byte *)g_maze_data + (res + 2)) - 0xf8) * 0x100;
-      print_obfuscated_message((byte *)g_maze_data + at);
+      at = *((byte *)g_maze_list_buf + (res + 1));
+      at += (*((byte *)g_maze_list_buf + (res + 2)) - 0xf8) * 0x100;
+      print_obfuscated_message((byte *)g_maze_list_buf + at);
     }
     if ((res = find_maze_trigger(0xf0,8)) != 0xff) {
-      g_mgroup_id[0] = *((byte *)g_maze_data + (res + 0x410));
-      g_mgroup_count[0] = *((byte *)g_maze_data + (res + 0x411));
+      g_mgroup_work[0] = *((byte *)g_maze_list_buf + (res + 0x410));
+      g_mgroupsnum[0] = *((byte *)g_maze_list_buf + (res + 0x411));
       g_group_count = 0;
       g_fixed_encounter = 1;
       if ((combat_round()) == 0xff) {
@@ -1187,7 +1187,7 @@ BT_MAZE_CELL cell;
   if ((g_bSquare_msg_shown & 8) == 0) {
     g_bSquare_msg_shown |= 8;
     print_string("\nThere are stairs here, going ");
-    if ((g_maze_data->level[0x15] & 1 ^ (ushort)cell >> 1 & 1) != 0) {
+    if ((g_maze_list_buf->level[0x15] & 1 ^ (ushort)cell >> 1 & 1) != 0) {
       print_string("down");
     }
     else {
@@ -1239,7 +1239,7 @@ register char *msg;
 
 /* Find the trigger entry matching the party's position.
    
-   Scans up to count (row, col) pairs starting at g_maze_data + 0x400 + offset and
+   Scans up to count (row, col) pairs starting at g_maze_list_buf + 0x400 + offset and
    returns the offset of the pair matching g_party_row / g_party_col, or 0xFF if none
    matches. Called throughout dungeon_move to test the current square against the
    level's special-square lists. */
@@ -1250,8 +1250,8 @@ short count;
 {
   while( true ) {
     if (count <= 0) goto no_match;
-    if ((g_party_row == (ushort)((byte *)g_maze_data)[offset + 0x400]) &&
-       (g_party_col == (ushort)((byte *)g_maze_data)[offset + 0x401])) {
+    if ((g_party_row == (ushort)((byte *)g_maze_list_buf)[offset + 0x400]) &&
+       (g_party_col == (ushort)((byte *)g_maze_list_buf)[offset + 0x401])) {
       return offset;
     }
     offset += 2;
@@ -1323,7 +1323,7 @@ short disarm_traps_ahead()
     for (n = 0; n < 3; n++) {
       row = wrap_maze_coord(row + drow);
       col = wrap_maze_coord(col + dcol);
-      ((byte *)g_maze_data)[row * 0x16 + col + 0x200] &= 0xef;
+      ((byte *)g_maze_list_buf)[row * 0x16 + col + 0x200] &= 0xef;
     }
   }
 }

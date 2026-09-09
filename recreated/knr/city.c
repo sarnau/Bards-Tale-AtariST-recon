@@ -104,7 +104,7 @@ char g_msg_building_shut[77] = "You stand before the city gates, which are block
 
 /* Skara Brae: load the city, draw it, then take one key and dispatch on it.
    
-   CITY.PAT holds two 900-byte planes, decompressed into g_city_tiles and g_city_street_id;
+   CITY.PAT holds two 900-byte planes, decompressed into g_cityarr and g_citystreetp;
    at 30 x 30 each that is the whole city. g_picture_set and g_dungeon_level are
    reset to 0, the sky colour is set from g_hour, the view is drawn for
    g_city_facing, and the "Skara Brae" picture goes up.
@@ -150,8 +150,8 @@ short city_main_loop()
   restore_mouse_form();
   fh = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
   open_compressed_file(fh);
-  huffman_decompress(g_city_tiles,(long)900);
-  huffman_decompress(g_city_street_id,(long)900);
+  huffman_decompress(g_cityarr,(long)900);
+  huffman_decompress(g_citystreetp,(long)900);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
   restore_mouse_form();
@@ -207,7 +207,7 @@ LAB_00021878:
     else if (g_city_facing == 3) {
       to_col = g_city_col - 1;
     }
-    if (g_city_tiles[to_row][to_col] == 0) {
+    if (g_cityarr[to_row][to_col] == 0) {
       redraw_all_city_views();
       if ((to_row == 0x1b) && (to_col == 0x19)) {
         g_city_row = 22;
@@ -218,7 +218,7 @@ LAB_00021878:
       }
       goto LAB_00021878;
     }
-    if ((((char (*)[30])g_city_tiles)[to_row][to_col] & 7) == 0) {
+    if ((((char (*)[30])g_cityarr)[to_row][to_col] & 7) == 0) {
       redraw_all_city_views();
     }
                     /* 3 and 0xFF are the two that leave the city view. */
@@ -292,16 +292,16 @@ LAB_00021878:
                        calls lrmul; left to a two-dimensional subscript it is address
                        arithmetic and MWC calls vrmul, which is what the program does --
                        the two helpers differ in SIGN, not in width.  sample_city_view
-                       spells g_city_tiles the same way and lands on vrmul as well.
+                       spells g_cityarr the same way and lands on vrmul as well.
                        (Do not write the word s-i-g-n-e-d in a comment: gen_c's
                        QUALIFIER regex strips const, and that one on the way
                        to knr/, and it does not skip comments.) */
-    if (('\0' <= ((char (*)[30])g_city_street_id)[g_city_row][g_city_col]) &&
-       (((char (*)[30])g_city_street_id)[g_city_row][g_city_col] <= '\023')) {
+    if (('\0' <= ((char (*)[30])g_citystreetp)[g_city_row][g_city_col]) &&
+       (((char (*)[30])g_citystreetp)[g_city_row][g_city_col] <= '\023')) {
       clear_requester();
       print_string("\n\nYou are on ");
       print_string(g_apszStreet_names
-                   [((char (*)[30])g_city_street_id)[g_city_row][g_city_col]]);
+                   [((char (*)[30])g_citystreetp)[g_city_row][g_city_col]]);
       print_string(" facing ");
       print_string(g_apszFacing_names[g_city_facing]);
     }
@@ -345,7 +345,7 @@ ret0:
 
 /* What happens when the party steps onto a city square.
    
-   The g_city_tiles cell is (BT_BUILDING << 3) | flags. A zero code is not a building:
+   The g_cityarr cell is (BT_BUILDING << 3) | flags. A zero code is not a building:
    the party is in the open, and one roll in four starts a fight before the "Empty
    building" picture goes up -- with a different message on the one square at row 13 or
    14, column 4.
@@ -379,7 +379,7 @@ short col;
   byte cell;                      /* BT_BUILDING << 3 | wall bits */
   BT_PANEL panel;
   
-  if (((cell = (short)((char (*)[30])g_city_tiles)[row][col]) & 0xf8) == 0) {
+  if (((cell = (short)((char (*)[30])g_cityarr)[row][col]) & 0xf8) == 0) {
                     /* long Random(void)   [XBIOS $11] */
     if ((Random() & 3) == 0) {
       g_scripted_fight = 0;
@@ -948,7 +948,7 @@ BT_ITEM item_id;
    in jt_garths_shoppe; the targets are labelled garth_cmd_*.
    
    Selling is the interesting one. sell_item returns the item id and the shop s count
-   for it goes up by one in g_saved_items, saturating at 0xFF. That array is the ITEMS
+   for it goes up by one in g_saveditemtbl, saturating at 0xFF. That array is the ITEMS
    file: the same 128 bytes adventurers_guild_menu checksums on the first visit and
    re-encodes on later ones, and whose checksum arms g_fTamper_detected. So Garth s
    stock is persistent across sessions -- what one party sells, the next can buy -- and
@@ -1037,8 +1037,8 @@ short garths_shoppe()
   case INPUT_MENU_6:
         key = sell_item(party_slot);
         if (((key != 0) && (key != -1)) &&
-           (((char *)g_saved_items)[(short)key] != -1)) {
-          g_saved_items[(short)key]++;
+           (((char *)g_saveditemtbl)[(short)key] != -1)) {
+          g_saveditemtbl[(short)key]++;
         }
         break;
   case 'I':
@@ -1144,8 +1144,8 @@ no_item:
    the slot cleared and the inventory compacted in one go.
    
    The return value is the id with its flags masked off, which is what lets
-   garth_cmd_sell raise g_saved_items for it.  So selling both empties a slot and
-   restocks the shop, and because g_saved_items is the ITEMS file, the restocking
+   garth_cmd_sell raise g_saveditemtbl for it.  So selling both empties a slot and
+   restocks the shop, and because g_saveditemtbl is the ITEMS file, the restocking
    outlives the session.
    
    -1 covers both a cancelled prompt and an empty slot; the caller tests for 0 and -1
@@ -1169,7 +1169,7 @@ short party_slot;
   compact_inventory(party_slot);
   redraw_status();
                   /* Returns the id with the flags masked off.  garth_cmd_sell uses it to raise
-                     g_saved_items for that id, which is how a sold item joins the shop's stock.
+                     g_saveditemtbl for that id, which is how a sold item joins the shop's stock.
                       */
   return item_id & 0xff;
 
@@ -1265,7 +1265,7 @@ short a3;
      buy_take_stock        one off the shelf, unless the count is 0xFF
      buy_pay               gold, message, and round again
    
-   The shop's window is g_saved_items, so it lists only what it holds and the list is
+   The shop's window is g_saveditemtbl, so it lists only what it holds and the list is
    rebuilt after every purchase.  0xFF is its infinity: sell_item saturates there and
    buy_take_stock refuses to go below it, so anything stocked to 255 is unlimited.
    
@@ -1301,10 +1301,10 @@ short party_slot;
     price = 1;
     nItems = 0;
                     /* Walks ids 1 to 127 and collects the ones with a non-zero count in
-                       g_saved_items into a stack array.  The shop's window lists only what it
+                       g_saveditemtbl into a stack array.  The shop's window lists only what it
                        actually holds, and the list is rebuilt after every purchase. */
     for (; price < 0x80; price++) {
-      if (g_saved_items[price] != 0) {
+      if (g_saveditemtbl[price] != 0) {
         items[nItems++] = price;
       }
     }
@@ -1325,8 +1325,8 @@ short party_slot;
                     /* Take one off the shelf, unless the count is 0xFF.  That value is the shop's
                        infinity: sell_item saturates there and this refuses to go below it, so an
                        item stocked to 255 can be bought for ever. */
-    if (((char *)g_saved_items)[(short)items[chosen]] != -1) {
-      g_saved_items[(short)items[chosen]]--;
+    if (((char *)g_saveditemtbl)[(short)items[chosen]] != -1) {
+      g_saveditemtbl[(short)items[chosen]]--;
     }
                     /* Deduct the gold, "And may it serve you well.", then round again if slot 7 is
                        still free -- one visit can fill the whole inventory. */
@@ -1371,7 +1371,7 @@ short col;
   do {
     clear_requester();
     g_random_target = guarded_gate(29 - row,col);
-    g_mgroup_id[0] = g_statue_monster[g_random_target];
+    g_mgroup_work[0] = g_statue_monster[g_random_target];
     if (((char *)g_gate_facing)[g_random_target] == g_city_facing) break;
     draw_picture_by_name("Guardian");
     print_string("\n\nAttack it.\nLeave it.");
@@ -1394,7 +1394,7 @@ short col;
                        into guardian_passed; losing returns 0xFF. */
     g_group_count = 0;
     g_scripted_fight = 0;
-    g_mgroup_count[0] = 1;
+    g_mgroupsnum[0] = 1;
     g_fixed_encounter++;
     if (combat_round() == 0xff) {
       return CITY_PARTY_LOST;
@@ -1406,7 +1406,7 @@ short col;
                        It masks the city cell down to its low three bits, which strips the
                        BT_BUILDING code and leaves the tile flags -- so the statue is gone from the
                        map for good, and build_city_view redraws without it.  Returns 1: move in. */
-  g_city_tiles[row][col] &= 7;
+  g_cityarr[row][col] &= 7;
   build_city_view();
   clear_requester();
   set_default_dungeon_palette();
@@ -1785,7 +1785,7 @@ mad_god_redraw:
                 g_msg_temple_name
                 );
     prompt_name_input();
-    if ((short)(strcmp(g_pInput_text,"TARJAN")) == 0) goto believer;
+    if ((short)(strcmp(g_Inputseqcur,"TARJAN")) == 0) goto believer;
                     /* Any other answer: "Quit thy babbling," a six-tick delay, and back to the
                        prompt.  Unlimited attempts, no penalty. */
     print_string(g_msg_temple_hush);

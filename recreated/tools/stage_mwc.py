@@ -59,13 +59,15 @@ DIST = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/Mark Williams C/"
 # is absent too, now: gen_libarchive.py's split of it is staged separately,
 # below, and built into an archive rather than linked as one plain object --
 # see LIBMINE.
-MODULES = ["character.c", "combat.c", "spells.c", "guild.c", "gem.c",
+MODULES = [
+    "globals.c","character.c", "combat.c", "spells.c", "guild.c", "gem.c",
            "timer.c",
            "savefile.c",
            "screen.c", "picture.c", "mainloop.c", "huffman.c", "isr.s",
            "monsters.c", "font.c", "city.c", "cityview.c", "dungeon.c",
            "maze.c", "sound.c",
-           "digi.s", "globals.c"]
+           "digi.s"
+]
 
 # The game's own library routines: just strcmp, once linea_init and its four
 # siblings turned out to be LIBC's own too (see gen_libarchive.py).  Staged

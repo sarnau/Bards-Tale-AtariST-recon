@@ -23,33 +23,33 @@ BOOL16 g_fUi_ready = 0;
 /* Program entry (called from _start at 0x10000).
    
    1. Malloc(186000) one block and carve every runtime buffer out of it with a bump
-      pointer (g_pHeap_next).  On failure: disable the keyboard (Ikbdws $13), clear the
+      pointer (g_Heap).  On failure: disable the keyboard (Ikbdws $13), clear the
       screen, print "Not enough memory" and spin forever -- there is no Pterm path.
    2. Getrez() must be 0 (320x200x4, ST low).  Any other resolution takes the same
       dead-end bail-out.
    3. load_icons_and_cursor / load_instruments / xbios_trap_raw, then the title music
       (start_bard_song(0,20)) over the "cover" picture.
    
-   Heap layout (offsets from g_pHeap_base):
+   Heap layout (offsets from g_Heaps_bases):
        +      0  the 31 CITYPICS bitmaps, 88728 bytes, laid end to end by
                  load_citypics with 1272 to spare
-       +  90000  g_pView_buf      dungeon view scratch, 88 rows x 56 bytes packed
-       +  95320  g_maze_data      2048 bytes: walls at +0x000, contents at +0x200,
+       +  90000  g_View_slot      dungeon view scratch, 88 rows x 56 bytes packed
+       +  95320  g_maze_list_buf      2048 bytes: walls at +0x000, contents at +0x200,
                                   trigger lists at +0x400
-       +  97368  g_pChant_data    27000 bytes, Huffman-decompressed from "stchant";
+       +  97368  g_Chant_data    27000 bytes, Huffman-decompressed from "stchant";
                                   a digitised sample, played by play_chant_sample
-       + 124368  first free byte -> g_pYou_sample (0x4000, "you" -- also digitised
-                 audio, not a picture), g_pDpics_data (0x57C0, g_dpics_filename),
+       + 124368  first free byte -> g_You (0x4000, "you" -- also digitised
+                 audio, not a picture), g_Dpicsdatas (0x57C0, g_dpics_filename),
                  then load_icons_and_cursor's 0x53B0 control panel slice
    
-   "controlp" is decompressed into g_pControlp_data in two passes (0x20-byte header,
+   "controlp" is decompressed into g_Controlps in two passes (0x20-byte header,
    then 0x1D00 bytes of bitmap); the dungeon-picture file likewise yields a 0x14-byte
-   header into g_anDpics_header before its 0x57C0-byte body.
+   header into g_Dpicsseq before its 0x57C0-byte body.
    
    4. Mark all 7 party slots ST_EMPTY, then -- now that load_instruments has read
-      INSTRUMS into g_instruments -- snapshot g_instruments[i].nVibrato_rate and
-      .nVibrato_depth for all four instruments into g_anVibrato_rate_default and
-      g_anVibrato_depth_default, so music_restore_vibrato can undo the deep-vibrato
+      INSTRUMS into g_instrumentsp -- snapshot g_instrumentsp[i].nVibrato_rate and
+      .nVibrato_depth for all four instruments into g_vib_rate_buf and
+      g_vib_depth_cur, so music_restore_vibrato can undo the deep-vibrato
       override that music_set_deep_vibrato applies during bard songs.
    5. Show "bardscr", raise g_fVbl_palette_enable and g_fUi_ready, enter game_main_loop.
    6. On return: stop the sound driver, restore the trap vectors, clear the screen and
@@ -67,7 +67,7 @@ char **envp;
   
   ikbd_cmd[0] = 0x13;
                     /* char * Malloc(long amount)   [GEMDOS $48] */
-  if ((g_pHeap_next = Malloc(186000)) == (char *)0x0) {
+  if ((g_Heap = Malloc(186000)) == (char *)0x0) {
                     /* void Ikbdws(short count, char *ptr)   [XBIOS $19] */
     Ikbdws(0, ikbd_cmd);
     clear_screen();
@@ -91,38 +91,38 @@ char **envp;
   supexec_install_interrupts();
   start_bard_song(TUNE_FALKENS_FURY,0x14);
   load_and_show_picture("cover");
-  g_pHeap_base = g_pHeap_next;
-  *(long *)&g_pHeap_next += 90000;
-  g_pView_buf = g_pHeap_next;
-  *(long *)&g_pHeap_next += 5320;
-  g_maze_data = (BT_MAZE *)g_pHeap_next;
-  *(long *)&g_pHeap_next += 2048;
-  g_pChant_data = g_pHeap_next;
-  *(long *)&g_pHeap_next += 27000;
+  g_Heaps_bases = g_Heap;
+  *(long *)&g_Heap += 90000;
+  g_View_slot = g_Heap;
+  *(long *)&g_Heap += 5320;
+  g_maze_list_buf = (BT_MAZE *)g_Heap;
+  *(long *)&g_Heap += 2048;
+  g_Chant_data = g_Heap;
+  *(long *)&g_Heap += 27000;
   fhandle = open_file_with_disk_prompt("stchant",DISK_PROGRAM);
   open_compressed_file(fhandle);
-  huffman_decompress(g_pChant_data,(long)27000);
+  huffman_decompress(g_Chant_data,(long)27000);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
-  g_pYou_sample = g_pHeap_next;
-  *(long *)&g_pHeap_next += 16384;
+  g_You = g_Heap;
+  *(long *)&g_Heap += 16384;
   fhandle = open_file_with_disk_prompt("you",DISK_PROGRAM);
   open_compressed_file(fhandle);
-  huffman_decompress(g_pYou_sample,(long)0x3fff);
+  huffman_decompress(g_You,(long)0x3fff);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   fhandle = open_file_with_disk_prompt("controlp",DISK_PROGRAM);
   open_compressed_file(fhandle);
-  huffman_decompress(g_pControlp_data,(long)0x20);
-  huffman_decompress(g_pControlp_data,(long)0x1d00);
+  huffman_decompress(g_Controlps,(long)0x20);
+  huffman_decompress(g_Controlps,(long)0x1d00);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
-  g_pDpics_data = g_pHeap_next;
-  *(long *)&g_pHeap_next += 22464;
+  g_Dpicsdatas = g_Heap;
+  *(long *)&g_Heap += 22464;
   fhandle = open_file_with_disk_prompt(g_dpics_filename,DISK_PROGRAM);
   open_compressed_file(fhandle);
-  huffman_decompress(g_anDpics_header,(long)0x14);
-  huffman_decompress(g_pDpics_data,(long)0x57c0);
+  huffman_decompress(g_Dpicsseq,(long)0x14);
+  huffman_decompress(g_Dpicsdatas,(long)0x57c0);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fhandle);
   load_citypics();
@@ -130,8 +130,8 @@ char **envp;
     g_characters[g_party_slot_to_char[i]].status = ST_EMPTY;
   }
   for (i = 0; i < 4; i++) {
-    g_anVibrato_rate_default[i] = g_instruments[i].nVibrato_rate;
-    g_anVibrato_depth_default[i] = g_instruments[i].nVibrato_depth;
+    g_vib_rate_buf[i] = g_instrumentsp[i].nVibrato_rate;
+    g_vib_depth_cur[i] = g_instrumentsp[i].nVibrato_depth;
   }
   load_and_show_picture("bardscr");
   g_fVbl_palette_enable = TRUE;
@@ -155,8 +155,8 @@ void clear_screen()
   register uint *pDst;
   
                     /* char * Physbase(void)   [XBIOS $02] */
-  g_screen_base = Physbase();
-  pDst = g_screen_base;
+  g_screenlist = Physbase();
+  pDst = g_screenlist;
   zero = 0;
   for (n = 0; n < 32000; n++) {
     *pDst++ = zero;
@@ -1286,16 +1286,16 @@ knows:
 
 /* ---- lookup_spell_by_code  00011B56 ---- */
 
-/* Resolve the four characters in g_pInput_text to a spell.
+/* Resolve the four characters in g_Inputseqcur to a spell.
    
    Walks g_spell_code_table from the start, tracking g_magic_class from the 0xF0-0xF3
    markers and g_bSpell_level_req from the 0x01-0x07 markers, and comparing every
-   four-byte code against g_pInput_text[0..3]. g_spell_index counts the codes passed
+   four-byte code against g_Inputseqcur[0..3]. g_spell_index counts the codes passed
    over, so on a match it holds the global spell number and the two globals describe
    which class and level the spell belongs to.
    
    Returns TRUE on a match, FALSE when the 0x00 terminator is reached. Note the
-   comparison always reads four characters from g_pInput_text -- prompt_spell_code
+   comparison always reads four characters from g_Inputseqcur -- prompt_spell_code
    only calls this after prompt_name_input reports a length of exactly 4. */
 
 BOOL16 lookup_spell_by_code()
@@ -1322,7 +1322,7 @@ BOOL16 lookup_spell_by_code()
       match = true;
       pNext--;
       for (i = 0; i <= 3; i++) {
-        if (((byte *)g_pInput_text)[(short)i] != *pNext++) {
+        if (((byte *)g_Inputseqcur)[(short)i] != *pNext++) {
           match = false;
         }
       }
@@ -1748,11 +1748,11 @@ checks:
     goto use_item_done;
   }
                     /* g_power_spell_id turns the power into a BT_SPELL, the slot is recorded in
-                       g_party_item_slot, and the spell's own target class decides whether a member
+                       g_party_items_p, and the spell's own target class decides whether a member
                        has to be picked.  maybe_break_item is called before the effect, so an item
                        can break on the use that fires it. */
   g_spell_index = g_power_spell_id[power];
-  g_party_item_slot[party_slot] = key;
+  g_party_items_p[party_slot] = key;
   g_random_target = g_spell_flags[(short)g_spell_index] & 7;
   if (g_random_target < 4) {
     clear_requester();
@@ -1945,8 +1945,8 @@ void music_restore_vibrato()
   short i;
   
   for (i = 0; i < 4; i++) {
-    g_instruments[i].nVibrato_rate = g_anVibrato_rate_default[i];
-    g_instruments[i].nVibrato_depth = g_anVibrato_depth_default[i];
+    g_instrumentsp[i].nVibrato_rate = g_vib_rate_buf[i];
+    g_instrumentsp[i].nVibrato_depth = g_vib_depth_cur[i];
   }
 }
 
@@ -1958,8 +1958,8 @@ void music_set_deep_vibrato()
   short i;
   
   for (i = 0; i < 4; i++) {
-    g_instruments[i].nVibrato_rate = 0x80;
-    g_instruments[i].nVibrato_depth = 0xa00;
+    g_instrumentsp[i].nVibrato_rate = 0x80;
+    g_instrumentsp[i].nVibrato_depth = 0xa00;
   }
 }
 
@@ -2123,10 +2123,10 @@ long input_number()
   print_char(10);
   if (prompt_name_input() == 0) goto no_number;
   value = 0;
-  for (at = 0; g_pInput_text[at] != '\0'; at++) {
-    if ((((byte *)g_pInput_text)[at] < 0x30) || (0x39 < ((byte *)g_pInput_text)[at]))
+  for (at = 0; g_Inputseqcur[at] != '\0'; at++) {
+    if ((((byte *)g_Inputseqcur)[at] < 0x30) || (0x39 < ((byte *)g_Inputseqcur)[at]))
     goto no_number;
-    value = ((byte *)g_pInput_text)[at] + value * 10 - 0x30;
+    value = ((byte *)g_Inputseqcur)[at] + value * 10 - 0x30;
   }
   return value;
 no_number:
@@ -2200,7 +2200,7 @@ register long amount;
    
    Called from combat_round and use_item, and only when g_sound_enabled. Redraws the
    five panel rows, hides the mouse, disables the keyboard (Ikbdws 0x13), waits for
-   the raster to leave ticks 4 and 5, then clocks all 0x3FFF bytes of g_pYou_sample
+   the raster to leave ticks 4 and 5, then clocks all 0x3FFF bytes of g_You
    out via digi_begin / digi_output_byte / digi_end.
    
    The inner delay loop runs once per byte, so this plays about 19 times faster than
@@ -2216,7 +2216,7 @@ void play_you_sample()
   cmd_resume[0] = 0x13;
   cmd_pause[0] = 0x11;
   if (g_sound_enabled) {
-    g_pDigi_sample = g_pYou_sample;
+    g_Digis_samples = g_You;
     j = PANEL_LIGHT;
     while ((short)j < 5) {
       redraw_panel(j++);
