@@ -972,6 +972,9 @@ const byte g_undead_types[22] = {
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 };
 
+/* ---- data  0002DD02 ---- */
+char g_msg_party_misses[32] = " and the party misses an attack";
+
 /* ---- data  0002DD22 ---- */
 const byte g_freeze_amount[2] = {
     1, 0,

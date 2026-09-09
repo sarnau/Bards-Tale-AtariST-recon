@@ -1840,6 +1840,7 @@ extern char *g_apszCompass_names[4];
 extern const byte g_boost_amount[3];
 extern const byte g_level_max_items[8];
 extern const byte g_undead_types[22];
+extern char g_msg_party_misses[32];
 extern const byte g_freeze_amount[2];
 extern const byte g_selfprot_amount[2];
 extern byte g_reserved_2dd26[2];

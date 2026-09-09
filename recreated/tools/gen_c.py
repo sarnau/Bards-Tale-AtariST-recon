@@ -1412,6 +1412,19 @@ STRING_GLOBALS = [(0x2CD94, "g_prompt_exit"), (0x2CDA6, "g_prompt_done"),
 # The guild's text at 0002C69B is MIXED -- 7 pads among 34 strings -- so it is
 # part objects and part literals; do not name it wholesale.
 MESSAGE_GLOBALS = [
+    # THE LAST STEP IN THE DATA ORDER, and it was not a merged unit at all --
+    # it was the only POSITIVE step, 32 bytes we had before g_dir_count that
+    # the program does not have there.
+    #
+    # spell_blind_group prints " and the party misses an attack" and it is the
+    # only routine that does, so as a literal it went into spells.c's pool at
+    # 00002DA0 and everything after it slid.  The program has those 32 bytes at
+    # 0002DD02, five thousand bytes further on -- and not as a literal: they
+    # run flush into g_freeze_amount at 0002DD22, so this is the FIRST
+    # DEFINITION of that unit and spell_blind_group reaches it the way it
+    # reaches any other extern.  Thirty-one characters and the NUL, exactly the
+    # gap.
+    (0x2DD02, "g_msg_party_misses"),
     # The Mad God's temple, and the way in to Kylearan's Amber Tower: city.c.
     (0x301CE, "g_msg_temple_in"),
     (0x30226, "g_msg_temple_name"),

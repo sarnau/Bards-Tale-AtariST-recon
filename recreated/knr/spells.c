@@ -1308,7 +1308,7 @@ short spell_blind_group()
   }
   else {
     g_eff_blind += '\001';
-    print_string(" and the party misses an attack");
+    print_string(g_msg_party_misses);
   }
   redraw_status2();
 }
