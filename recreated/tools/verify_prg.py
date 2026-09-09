@@ -332,8 +332,11 @@ def main(argv):
         print("      REPORTED, NOT FAILED -- the commons' order is left as evidence,")
         print("      deliberately.  ld places a common by the character sum of its")
         print("      stored name mod 64 (tools/bss_layout.py), so the program's order")
-        print("      is a constraint on 115 names; tools/bss_names.py solves it and")
-        print("      finds 92 of them have to become spellings that describe nothing.")
+        print("      is a constraint on 115 names.  tools/bss_names.py solves it, and")
+        print("      also proves the price is a floor rather than a preference: give")
+        print("      every common a free pick of all 64 buckets and at most 19 can keep")
+        print("      the name they have, so no naming scheme reproduces this bss without")
+        print("      renaming at least 96 of the 115 for their character sum.")
     return 1 if (bad or diff or wrong or off_by) else 0
 
 
