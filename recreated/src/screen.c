@@ -6,6 +6,9 @@
 #include "bt.h"
 
 
+/* ---- data  00033A32 ---- */
+static long g_last_poison_tick;
+
 /* ---- data  0002F444 ---- */
 BOOL16 g_fList_window = 0;
 

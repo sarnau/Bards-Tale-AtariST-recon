@@ -254,7 +254,7 @@ def place(addrs, owner):
     return out
 
 
-def put_back(placed, defs):
+def put_back(placed, defs, statics=None):
     """Write each module's own data back into it, ahead of its routines.
 
     Address order among themselves, because that is the order the program has
@@ -278,6 +278,10 @@ def put_back(placed, defs):
     for addr, text in defs:
         fn = placed.get(addr)
         by_file.setdefault(only.get(addr) or where.get(fn, first), []).append((addr, text))
+    # A module may own statics and no initialised data of its own.
+    statics = statics or {}
+    for fname in statics:
+        by_file.setdefault(fname, [])
     n = 0
     for fname, items in sorted(by_file.items()):
         path = SRC / fname
@@ -311,8 +315,13 @@ def put_back(placed, defs):
             body = body[:at_cut] + blk(xs) + body[at_cut:]
         m = re.search(r'^#include "bt.h"\n+', body, re.M)
         at = m.end() if m else 0
-        path.write_text(body[:at] + blk(head) + body[at:])
-        n += len(items)
+        # Private bss first: it is not data, so where it sits among the
+        # initialised definitions changes nothing, and at the top it reads as
+        # what it is -- this file's own storage.
+        pre = "".join("%s\n%s\n\n" % (DATA_MARK % a, t)
+                      for a, t in sorted(statics.get(fname, [])))
+        path.write_text(body[:at] + pre + blk(head) + body[at:])
+        n += len(items) + len(statics.get(fname, []))
     return n, len(by_file)
 
 
@@ -679,10 +688,24 @@ def main():
     # a tentative one, which the compiler puts in .bss and zeroes, exactly what
     # the .space directives were doing.
     bdefs, bcount = [], 0
+    statics = {}
     for a in sorted(a for a in names if bss[0] <= a < bss[1]):
         if a in gen_c.FROM_ARCHIVE_GLOBALS:
             continue
         n = names[a]
+        # The four the original declared static go into the module that owns
+        # them instead, because a file-scope static is PRIVATE bss and ld lays
+        # every object's own bss down before it allocates a single common --
+        # see gen_c.STATIC_BSS.  Address order is definition order, which is
+        # the order ld lays them out in.  decls comes from bt.h and these are
+        # not in it, which is the point, so the declaration comes from the
+        # table.
+        if a in gen_c.STATIC_BSS:
+            fname, decl = gen_c.STATIC_BSS[a]
+            assert decl.split()[-1].split("[")[0] == n, \
+                "STATIC_BSS %08X says %r, the database says %s" % (a, decl, n)
+            statics.setdefault(fname, []).append((a, decl + ";"))
+            continue
         d = decls.get(n)
         if not d:
             continue
@@ -701,7 +724,7 @@ def main():
     (SRC / "globals.c").write_text(out)
     if (SRC / "bss.s").exists():
         (SRC / "bss.s").unlink()
-    nput, nfiles = put_back(placed, cdefs)
+    nput, nfiles = put_back(placed, cdefs, statics)
 
     print("  data.s   %d bytes of data segment, from %08X"
           % (data[1] - dead_head, dead_head))

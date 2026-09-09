@@ -6,6 +6,12 @@
 #include "bt.h"
 
 
+/* ---- data  00033A36 ---- */
+static RES_READER g_res;
+
+/* ---- data  00033C4A ---- */
+static HUFF_NODE g_huff_nodes[768];
+
 /* ---- data  0002F710 ---- */
 long g_huff_node_count = 0;
 

@@ -236,6 +236,41 @@ MODULES = [
 ]
 
 
+# THE FOUR GLOBALS THE ORIGINAL DECLARED static.
+#
+# ld lays bss out as [every object's own BSSD, in link order][then the commons],
+# and an uninitialised global in K&R C is a COMMON -- so a file that declares
+# nothing static contributes no BSSD at all.  Ours did not, which is why the
+# archives' 174 bytes of parameter blocks sat at the very bottom of our bss
+# while the program has them 8234 bytes up.
+#
+# The program's bss opens with four objects and then that block, exactly:
+#
+#   bss+0     18    g_input_buffer       character.c, read only by input_string
+#   bss+18     4    g_last_poison_tick   screen.c,    read only by wait_for_input
+#   bss+22   532    g_res                huffman.c,   four routines, all its own
+#   bss+554 7680    g_huff_nodes         huffman.c,   read only by huffman_alloc_node
+#   bss+8234       aes_pblock .. la_init -- the archives' own 174
+#   bss+8408       the commons
+#
+# 18 + 4 + 532 + 7680 is 8234 to the byte, every one of the four is referenced
+# from ONE module, and character.c, screen.c and huffman.c come in that order in
+# the link.  A file-scope static is private bss; that is the only way to get an
+# object into BSSD from C, and it puts these four exactly where the program has
+# them.
+#
+# They get no extern in bt.h -- a static cannot have one -- so nothing outside
+# the owning module may name them.
+# The declaration is spelled out here rather than taken from bt.h, because bt.h
+# is exactly where these must not appear.
+STATIC_BSS = {
+    0x33A20: ("character.c", "static BT_DIRENT g_input_buffer"),
+    0x33A32: ("screen.c",    "static long g_last_poison_tick"),
+    0x33A36: ("huffman.c",   "static RES_READER g_res"),
+    0x33C4A: ("huffman.c",   "static HUFF_NODE g_huff_nodes[768]"),
+}
+
+
 # WHERE THE DEFINITIONS SIT IN THE FILE, WHICH DECIDES THE LITERAL ORDER.
 #
 # Two rules of cc3, and they pull in different directions.  Definitions are
@@ -1141,6 +1176,9 @@ def globals_decls(gl, funcs):
         # as switch statements here, so nothing indexes a table any more --
         # declaring one would name a symbol data.s no longer defines.
         if name.startswith("jt_"):
+            continue
+        # A static has no extern -- see STATIC_BSS.
+        if addr in STATIC_BSS:
             continue
         base, arr = c_type(typ)
         vol = "volatile " if mut == "volatile" else ""

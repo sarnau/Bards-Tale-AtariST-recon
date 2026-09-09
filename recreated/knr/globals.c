@@ -9,10 +9,6 @@
 /* Uninitialised: the loader zeroes these.  The initialised ones are in the
    modules that define them -- see put_back() in tools/gen_data.py. */
 
-BT_DIRENT g_input_buffer;
-long g_last_poison_tick;
-RES_READER g_res;
-HUFF_NODE g_huff_nodes[768];
 short g_anim_frames[20];
 short g_nMouse_x;
 SCENE_ROW g_scene_buf[88];

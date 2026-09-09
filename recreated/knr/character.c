@@ -6,6 +6,9 @@
 #include "bt.h"
 
 
+/* ---- data  00033A20 ---- */
+static BT_DIRENT g_input_buffer;
+
 /* ---- data  0002B882 ---- */
 BOOL16 g_fVbl_palette_enable = 0;
 
