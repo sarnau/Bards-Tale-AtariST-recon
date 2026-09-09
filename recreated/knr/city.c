@@ -348,12 +348,18 @@ LAB_00021878:
     g_fPause_upkeep = 0;
     goto city_loop_top;
   case '?':
-    if (('\0' <= ((char *)g_city_map2)[g_city_row * 30 + g_city_col]) &&
-       (((char *)g_city_map2)[g_city_row * 30 + g_city_col] <= '\023')) {
+                    /* The row stride is the compiler's, not ours.  Written out by hand as
+                       g_city_row * 30 this is a long multiply on a operand and MWC
+                       calls lrmul; left to a two-dimensional subscript it is address
+                       arithmetic and MWC calls vrmul, which is what the program does --
+                       the two helpers differ in SIGN, not in width.  sample_city_view
+                       spells g_city_map the same way and lands on vrmul as well. */
+    if (('\0' <= ((char (*)[30])g_city_map2)[g_city_row][g_city_col]) &&
+       (((char (*)[30])g_city_map2)[g_city_row][g_city_col] <= '\023')) {
       clear_requester();
       print_string("\n\nYou are on ");
       print_string(g_apszStreet_names
-                   [((char *)g_city_map2)[g_city_row * 30 + g_city_col]]);
+                   [((char (*)[30])g_city_map2)[g_city_row][g_city_col]]);
       print_string(" facing ");
       print_string(g_apszFacing_names[g_city_facing]);
     }
@@ -2154,7 +2160,7 @@ BOOL16 roscoes_energy_emporium()
 {
   short key;
   short payer;
-  uint num;
+  long num;
   
   load_bpics(BPIC_ROSCOES);
   draw_picture_by_name("Roscoe\'s");
