@@ -523,16 +523,35 @@ short col;
                        emits lsr.l.
 
                        So the one tree that would do it is a bare
-                       `>> S32 / Conversion S32 (Aid U8)`, and cc0 only ever builds a
-                       naked Conversion over a leaf for an assignment, a return, or a
-                       prototyped argument.  A return cannot be shifted, MWC 1.0.4
-                       rejects prototypes outright ("argument list has incorrect
-                       syntax"), and the assignment drags its store along: `(t = cell)
-                       >> 3` emits the three program instructions exactly, in the
+                       `>> S32 / Conversion S32 (Aid U8)`, and CC0 CANNOT BUILD IT IN AN
+                       EXPRESSION.  The reason is type algebra, not a list of cases:
+                       cvttab[13][13] has no entry mapping an unsigned left type
+                       {uchar,ushort,uint,ulong} to a result -- all 169 read out of
+                       cc0/data.bin, and the unsigned rows yield only uint/ulong/double
+                       with CV_UNSIGN set.  K&R unsigned-preserving, as table algebra.
+                       So no operator, and no ?:, comma, switch or argument context, can
+                       hand a shift a signed-long-over-U8 operand; the only other
+                       conversion path, mkconv(), coerces to int in an expression and
+                       never to long.  Signed-long-from-U8 exists ONLY in the assignment
+                       family -- assignment, compound assignment, the runtime scalar
+                       initialiser -- and in return.  All store-bearing or unshiftable.
+                       
+                       Probed, all six holding: `(g ? cell : 0L) >> 3` gives lsr.l;
+                       `(0L, cell) >> 3` keeps cell a uchar; `long u = cell` stores AND
+                       reloads; an argument to a function DEFINED earlier in the file is
+                       still pushed as a word (O_CALL runs O_TYPEOK, a legality check that
+                       returns the operand unchanged), and a prototype DECLARATION is
+                       rejected outright (argument list has incorrect syntax); and
+                       `register long t` allocates from d7 DOWN, never d0, so the store
+                       can never be the no-op that would make it free -- it adds a movem
+                       pair besides.
+                       
+                       `(t = cell) >> 3` emits the three program instructions exactly, in
                        program order, plus one move.l d0,<slot> -- and this frame
-                       (link a6,-4: panel word at -4, cell byte at -2) has no room for
-                       a long, nor does the program have the store.  Not a spelling we
-                       have failed to guess; there is no such spelling. */
+                       (link a6,-4: panel word at -4, cell byte at -2) has no room for a
+                       long, nor does the program have the store.  Not a spelling we have
+                       failed to guess: in 1.0.4 a long over an unsigned char
+                       exists only where a store comes with it. */
     print_number((long)((cell + 0L) >> 3),2);
 shown:
     prompt_exit();
