@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Where Mark Williams' ld puts a common block, and why ours are not there.
 
-    python3 tools/bss_layout.py <build dir>
+    python3 tools/bss_layout.py <build dir>     what ld did with ours
+    python3 tools/bss_layout.py --target        what the program's order demands
 
 <build dir> is a staged build that has been through MAKE: the .o files and the
 nm.txt the makefile asks for.
@@ -32,6 +33,21 @@ Which makes the bss layout a function of the names, and that is the useful
 part: the program's bss order is evidence about what its globals were called.
 A global's position fixes the character sum of its name mod 64, and the sums
 we can choose -- LINK_NAMES already picks the spelling the linker sees.
+
+--target turns that round and reads the constraint off the program.  Buckets can
+only ascend, and five of the names are not ours -- LIBVDI reaches for contrl,
+intin, intout, ptsin and ptsout by name, so those five sit at known buckets and
+pin five points of the ascent:
+
+    pos  4  intin   bucket  1        pos 33  ptsout  bucket 14
+    pos  8  intout  bucket  2        pos 94  contrl  bucket 49
+    pos 32  ptsin   bucket 13
+
+which leaves every other common a range rather than a value.  The ends are the
+tight part: the four ahead of intin must sum to 0 or 1, the three between intin
+and intout to 1 or 2, and the twenty past contrl to 49 or more.  Of our 115
+names 44 already sum into their range, by luck rather than by choice -- the
+middle ranges are wide.
 """
 import pathlib
 import re
@@ -83,10 +99,89 @@ def predict(cs, base):
     return out
 
 
+# The five commons whose names are not ours.  LIBVDI's modules reach for
+# contrl/intin/intout/ptsin/ptsout by those names and the program's own arrays
+# are the ones they mean, so the spelling is fixed and so is the bucket.  They
+# are what turns the program's bss order from a list into a constraint: their
+# positions in it fix five points of the bucket numbering, and every other
+# common has to fall between the ones on either side of it.
+ANCHORS = {"intin": 1, "intout": 2, "ptsin": 13, "ptsout": 14, "contrl": 49}
+
+
+def program_commons():
+    """The program's commons in address order: (offset from bss, size, name).
+
+    The commons start where the private bss ends -- 8408 bytes in, the four
+    statics of gen_c.STATIC_BSS and then the archives' own 174 -- and run to the
+    end of the segment with nothing unclaimed between them.
+    """
+    import gen_c
+    import verify_prg as V
+    prog = V.load(gen_c.PRG)
+    base = prog["tlen"] + prog["dlen"]
+    g = set()
+    for a, n, _, sz, _ in gen_c.load_globals():
+        if base <= a - gen_c.TEXT_BASE < base + prog["blen"]:
+            g.add((a - gen_c.TEXT_BASE - base, sz,
+                   gen_c.RENAME[a][1] if a in gen_c.RENAME else n))
+    for e in gen_c.EXTRA_GLOBALS:
+        if base <= e[0] - gen_c.TEXT_BASE < base + prog["blen"]:
+            g.add((e[0] - gen_c.TEXT_BASE - base, e[3], e[1]))
+    return [x for x in sorted(g) if x[0] >= 8408]
+
+
+def target():
+    """What each common's name has to sum to, and what ours sums to now.
+
+    The rule walks buckets 0 to 63, so the bucket numbers along the program's
+    own bss order can only ASCEND.  Five of the names are the archives' and
+    cannot move, which pins five points of that ascent; between two anchors a
+    common may be in any bucket from the one below to the one above, and the
+    ends are the tight part -- everything ahead of intin is bucket 0 or 1, and
+    everything past contrl is 49 or more.
+
+    So this does not say what a global was called.  It says what the character
+    sum of its name has to be, which is the part of the name the layout knows.
+    """
+    from verify_c import LINK_NAMES
+    com = program_commons()
+    at = {}
+    for i, (_, _, n) in enumerate(com):
+        short = LINK_NAMES.get(n, n)
+        if short in ANCHORS:
+            at[i] = ANCHORS[short]
+    n = len(com)
+    lo, hi, cur = [0] * n, [63] * n, 0
+    for i in range(n):
+        cur = at.get(i, cur)
+        lo[i] = cur
+    cur = 63
+    for i in range(n - 1, -1, -1):
+        cur = at.get(i, cur)
+        hi[i] = cur
+    print("  %d commons, from bss+8408 to the end of the segment" % n)
+    print("  %-4s %-9s %-26s %-8s %s" % ("pos", "bss+", "name", "sums to", "needs"))
+    ok = 0
+    for i, (o, sz, name) in enumerate(com):
+        b = sum(map(ord, (LINK_NAMES.get(name, name) + "_")[:16])) % 64
+        fits = lo[i] <= b <= hi[i]
+        ok += fits
+        print("  %-4d %-9d %-26s %-8d %s%s%s"
+              % (i, o, name, b,
+                 lo[i] if lo[i] == hi[i] else "%d..%d" % (lo[i], hi[i]),
+                 "" if fits else "   <-- out of range",
+                 "" if i not in at else "   ANCHOR"))
+    print("\n  %d of %d already sum into range; %d do not" % (ok, n, n - ok))
+    print("  the tight ends are positions 0..8 and %d..%d" % (max(at), n - 1))
+    return 0
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 2
+    if argv[1] == "--target":
+        return target()
     where = pathlib.Path(argv[1])
     got = {}
     for line in (where / "nm.txt").read_text().splitlines():
