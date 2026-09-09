@@ -40,16 +40,21 @@ them are not ours to choose, because LIBVDI reaches for contrl, intin, intout,
 ptsin and ptsout by name.  Those five pin the ascent and every other common
 gets a range.
 
-tools/bss_names.py solves that constraint at minimum cost.  It is satisfiable.
-It costs 106 of 115 names, and of those 48 are strained past defending --
-g_animswork for g_anim_frames, g_slot_slot for g_slot_protection.  Twenty-three
-survive as names a reader would accept.  Widening the vocabulary does not help:
-the four commons ahead of intin must sum to 0 or 1 between them, a one-in-
-thirty-two coincidence asked four times over, and synonyms do not move that.
+tools/bss_names.py solves that constraint at minimum cost, under distinct
+spellings, and check()s the answer against the program's own offsets.  It is
+satisfiable.  It costs 98 of 110 names, and of those 54 are strained past
+defending -- g_animswork for g_anim_frames, g_view_slot for g_scene_buf.
+Twenty survive as names a reader would accept.  Widening the vocabulary does
+not help, and bss_names.floor() proves it rather than arguing it: hand every
+common a free pick of all 64 buckets and at most NINETEEN can keep the name
+they have, so no scheme reproduces this bss without renaming at least 91.  The
+tightest part is the head -- the commons ahead of intin must sum to 0 or 1
+between them, a one-in-thirty-two coincidence asked over and over, and synonyms
+do not move that.
 
 So the choice was between an image whose bss matches and a source that says
 what it means, and this tree keeps the source.  What the check reports is the
-size of that decision, every run: 115 commons, and where each one would have to
+size of that decision, every run: 110 commons, and where each one would have to
 sit.  The private bss above them is NOT in that bargain -- gen_c.STATIC_BSS put
 the four statics and the archives' block exactly where the program has them,
 and those ten hits are real and should stay.
@@ -345,11 +350,11 @@ def main(argv):
         print("      REPORTED, NOT FAILED -- the commons' order is left as evidence,")
         print("      deliberately.  ld places a common by the character sum of its")
         print("      stored name mod 64 (tools/bss_layout.py), so the program's order")
-        print("      is a constraint on 115 names.  tools/bss_names.py solves it, and")
+        print("      is a constraint on 110 names.  tools/bss_names.py solves it, and")
         print("      also proves the price is a floor rather than a preference: give")
         print("      every common a free pick of all 64 buckets and at most 19 can keep")
         print("      the name they have, so no naming scheme reproduces this bss without")
-        print("      renaming at least 96 of the 115 for their character sum.")
+        print("      renaming at least 91 of the 110 for their character sum.")
     return 1 if (bad or diff or wrong or off_by) else 0
 
 
