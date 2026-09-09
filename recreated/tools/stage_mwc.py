@@ -3,10 +3,26 @@
 
     python3 tools/stage_mwc.py <dir> [--dist <MWC 1.0.4 directory>]
 
-Then mount that directory as C: and run DKRUN.PRG, which reads CMD.TXT and
-runs the one command in it.  MAKE.PRG does the rest, and unlike DKRUN it can
-run several commands in a boot -- and goes through MSH, so it can redirect,
-which is the only way to read what a tool says: DKRUN swallows the console.
+Then run the staged MAKE.PRG under the emulator.  Through the hatari MCP that
+is one call, and it is the whole build:
+
+    run_program(path="<dir>/MAKE.PRG", wait=True, timeout_s=600)
+
+run_program mounts the program's own directory as C: and autostarts it, so
+MAKE comes up with everything beside it and no CMD.TXT is involved; wait=True
+blocks until it terminates and hands back its console output, which is where
+the compiler diagnostics are.  A full seventeen-module build and link runs
+well inside ten minutes.  MAKE needs MSH.PRG present ("No shell" otherwise),
+and it ends every run by printing "make: Don't know how to make all" -- that
+line comes AFTER the recipe has run and is not a failure; see the MAKEFILE
+comment below for why the goal is shaped the way it is.
+
+DKRUN.PRG is the older route and this machine does not have one: only its
+source, tools/compiler/dkrun.s, which nothing here builds.  CMD.TXT is still
+written for it, since it costs a line -- DKRUN reads it, runs the single
+command in it, and DELETES it, so it has to be rewritten before every boot.
+Prefer MAKE.PRG anyway: DKRUN swallows the console, and reading what a tool
+said then means going through MSH's redirection into ERR.TXT.
 
 Everything is named to fit the ST twice over.  GEMDOS gives filenames eight
 characters and three, so character.c cannot keep its name; and the command
@@ -252,13 +268,19 @@ def main(argv):
         "\t-C:\\SIZE.PRG bt.prg > size.txt\n"
         "\t-C:\\NM.PRG bt.prg > nm.txt\n"
         % (" ".join(objs), " ".join(libmine_objs), tail))
+    # Only DKRUN reads this, and DKRUN is not built on this machine -- see the
+    # module docstring.  It is written anyway so a DKRUN boot would work, and
+    # because DKRUN deletes it, a second boot needs it written again.
     (out / "CMD.TXT").write_bytes(b"C:\\MAKE.PRG|\r\n")
     print("\n  staged %d modules and %d library members in %s"
           % (len(MODULES), len(LIBMINE), out))
     print("  link tail is %d bytes of the 125 the basepage holds" % len(tail))
-    print("  mount it as C: and run DKRUN.PRG, then read link.txt, und.txt,")
-    print("  size.txt and nm.txt -- and ERR.TXT, which is where DKRUN puts")
-    print("  everything the tools wrote to stderr")
+    print("  build it with the hatari MCP, which mounts the directory itself:")
+    print("    run_program(path=\"%s/MAKE.PRG\", wait=True, timeout_s=600)" % out)
+    print("  then read link.txt, und.txt, size.txt and nm.txt here, and check")
+    print("  the image with")
+    print("    python3 tools/xout2prg.py %s/bt.prg -o %s/bt.gemdos" % (out, out))
+    print("    python3 tools/verify_prg.py %s/bt.gemdos" % out)
     return 0
 
 
