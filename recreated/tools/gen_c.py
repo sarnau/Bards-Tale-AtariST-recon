@@ -160,6 +160,32 @@ FROM_ARCHIVE_GLOBALS = {
 
 # Renames that have to reach the code as well as the declaration.  RENAME above
 # only relabels the global; these are names the routines spell out.
+#
+# A GLOBAL THAT IS ALSO RETYPED CANNOT BE RENAMED HERE YET, and g_city_map is
+# the case that showed it.  g_city_map -> g_city_tiles and g_city_map2 ->
+# g_city_street_id are both accurate -- one cell holds wall bits and a building
+# code, the other indexes g_apszStreet_names -- and both land in the bss range
+# bss_layout.py --target asks for.  They still do not work, and the reason is
+# ordering, not spelling:
+#
+#   the decompiler cache has the flat subscript,
+#       g_city_map[(int)sStack_8 + sStack_6 * 0x1e]
+#   something in transform()'s chain folds that to g_city_map[to_row][to_col]
+#       -- after the locals are renamed by CITY_LOCALS, before final_fixups()
+#   and that fold reads the DECLARED shape, which comes from bt.h
+#
+# bt.h carries the RENAMEd name from the moment RENAME is set, while the body
+# still carries the database's until the RENAME_ALL loop inside fixups() runs.
+# So the fold looks up g_city_map in a header that only says g_city_tiles,
+# finds nothing, leaves the flat form, and three fixups downstream stop
+# matching -- city_main_loop's, city_building_dispatch's, and the &= 7 line.
+#
+# Tried and did not fix it: keying GLOBAL_TYPE by the old name (bt.h then
+# declares [900] and the C does not compile), keying it by the new one, and
+# moving the RENAME_ALL loop to the front of fixups().  The fold runs earlier
+# than any of them.  The real fix is to rename before the chain at 12703
+# starts rather than in the middle of it, which is a change to that chain and
+# not to this table.
 RENAME_ALL = {
     # The database called this a "type"; it is an ID.  Each entry is a
     # monster species id and it is ONE-BASED against g_monster_name_ptrs,
