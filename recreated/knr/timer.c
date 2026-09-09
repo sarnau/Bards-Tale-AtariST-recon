@@ -205,7 +205,7 @@ void install_critical_handler()
    
    Then GEM and the critical-error handler, the ICONS file decompressed into
    g_icon_data, the font, and CURS read straight over the five MFORM cursors as one
-   0x172-byte block -- which is why g_mform_arrow_up through g_mform_def are
+   0x172-byte block -- which is why g_mform_arrows[0] through g_mform_arrows[4] are
    contiguous and in that order.
    
    After linea0 it points the blitter at g_game_font and sets the drawing state
@@ -250,7 +250,7 @@ void load_icons_and_cursor()
   fh = Fopen("curs", 0);
   do {
                     /* long Fread(short handle, long count, char *buf)   [GEMDOS $3F] */
-    if (0 <= Fread(fh, 0x172, &g_mform_arrow_up)) break;
+    if (0 <= Fread(fh, 0x172, &g_mform_arrows[0])) break;
   } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);

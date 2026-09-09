@@ -6,7 +6,7 @@
 WHAT IT ANSWERS.  ld allocates a common by the character sum of its stored
 sixteen-byte name mod 64, walking buckets 0 to 63 (tools/bss_layout.py has the
 whole rule, and --target there reads the constraint off the program).  So
-reproducing the program's bss order is a matter of choosing 115 names whose
+reproducing the program's bss order is a matter of choosing 110 names whose
 sums ascend in exactly the right places.  This asks whether that can be done
 with names that still describe what they name.
 
@@ -19,8 +19,8 @@ spellings and two globals under one name are one block of storage to the
 linker.  Each spelling costs how far it is from what we call the thing now: 0
 for no change, 2 for a real abbreviation, 3 for a plural, 4 for squashing the
 underscores, 5 per word dropped, 7 for a tacked-on tail word, 8 for replacing
-the last word with a neutral one.  The cheapest ascent costs 1116, and check()
-confirms it: 115 distinct names, buckets never descending, every common landing
+the last word with a neutral one.  The cheapest ascent costs 980, and check()
+confirms it: 110 distinct names, buckets never descending, every common landing
 on the offset the program has it at.
 
 (An earlier version of this search cost 1009 and was not a solution.  It chose
@@ -29,15 +29,15 @@ the same one -- four came out g_mformarrowp.  Requiring distinctness is what
 costs the extra 107, and it also moved the bucket assignment: the cheap buckets
 do not have enough spellings in them to go round.)
 
-AND IT SHOULD NOT BE.  Of the 115:
+AND IT SHOULD NOT BE.  Of the 110:
 
-     11   keep the name they have
-      7   want one real abbreviation or a squash
-     31   want two edits or more
-     66   are strained past defending -- g_animswork for g_anim_frames,
+     12   keep the name they have
+      8   want one real abbreviation or a squash
+     36   want two edits or more
+     54   are strained past defending -- g_animswork for g_anim_frames,
           g_view_slot for g_scene_buf, g_pics_arr_p for g_pic_mfdbs
 
-Eighteen of 115 survive as names a reader would accept.  The other ninety-seven
+Twenty of 110 survive as names a reader would accept.  The other ninety
 are synthetic spellings under a different heading: the character sum is one
 number out of sixty-four and an exact one, and there is no reason a name that
 describes an object should land on it.
@@ -46,10 +46,10 @@ AND NO BETTER SET EXISTS.  That count is one cost function's answer, so it
 invites the obvious objection: a richer vocabulary would do better.  It would
 not.  Hand every common a free choice of all 64 buckets and ask only for the
 ascent -- no spelling rules, no costs, no distinctness, nothing but the
-program's own order -- and at most NINETEEN of the 115 can keep the name they
+program's own order -- and at most NINETEEN of the 110 can keep the name they
 have.  floor() computes it.  The bound is a property of the bss order, not of
 our vocabulary, and the search above already comes within eight of it.
-Reproducing the program's bss means renaming at least 96 of 115 globals to
+Reproducing the program's bss means renaming at least 91 of 110 globals to
 something chosen for its character sum.  That is the whole price, and it is not
 negotiable downwards.
 

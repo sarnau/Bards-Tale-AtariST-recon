@@ -72,7 +72,7 @@ RENAME = {0x3AAEC: ("g_city_map",       "g_city_tiles"),
           0x37772: ("g_pic_mfdb",        "g_pic_mfdbs"),
           0x3784E: ("g_slot_protection", "g_slot_prot"),
           0x3A310: ("g_party_action",    "g_party_actions"),
-          0x3A454: ("g_mform_default",   "g_mform_def"),
+          0x3A32C: ("g_mform_arrow_up",  "g_mform_arrows"),
           0x3A526: ("g_party_target",    "g_party_targets"),
           0x3A5C0: ("g_actor_effect",    "g_actor_eff"),
           0x3AA9C: ("g_anim_pos",        "g_animation_pos"),
@@ -187,6 +187,24 @@ RENAME_ALL = {
     # because they carry a dummy entry at 0, and 0 here means the group is
     # empty, which is what `[0] != 0' tests for.  Applied inside fixups()
     # BEFORE the FIXUPS list, so every fixup above spells the new name.
+    # THE FIVE MOUSE CURSORS ARE ONE ARRAY, not five globals.  timer.c fills
+    # them with a SINGLE Fread(fh, 0x172, &g_mform_arrows[0]) out of CURS --
+    # 0x172 is 370, exactly five 74-byte MFORMs -- and a read cannot MAKE five
+    # commons contiguous.  ld places a common by the character sum of its name
+    # (tools/bss_layout.py); nobody can arrange five separate globals to land
+    # back to back, so contiguity here was DECLARED, and the only declaration
+    # that gives it is an array.  The five names came from the database seeing
+    # five addresses taken, which is what &g_mform_arrows[n] looks like once
+    # the index is constant -- including in the g_mouse_shapes table, which
+    # takes all five by address.
+    #
+    # Found the same way as g_record_buf: a length constant aimed at a buffer
+    # too small to hold it.  See RESIZED 0x3A32C.
+    "g_mform_arrow_up": "g_mform_arrows[0]",
+    "g_mform_arrow_down": "g_mform_arrows[1]",
+    "g_mform_arrow_left": "g_mform_arrows[2]",
+    "g_mform_arrow_right": "g_mform_arrows[3]",
+    "g_mform_default": "g_mform_arrows[4]",
     "g_monster_group_type": "g_monster_group_id",
     # The seven the bss order asked for.  RENAME above relabels the global;
     # these are names the routines spell out, so they have to be swept through
@@ -203,7 +221,6 @@ RENAME_ALL = {
     "g_pic_mfdb": "g_pic_mfdbs",
     "g_slot_protection": "g_slot_prot",
     "g_party_action": "g_party_actions",
-    "g_mform_default": "g_mform_def",
     "g_party_target": "g_party_targets",
     "g_actor_effect": "g_actor_eff",
     "g_anim_pos": "g_animation_pos",
@@ -809,7 +826,8 @@ EXTRA_GLOBALS = [
     (0x39666, "g_gap_39666", "byte[920]", 920, ""),
     (0x3A2AC, "g_reserved_3a2ac", "byte[4]", 4, ""),
     (0x3A49E, "g_reserved_3a49e", "byte[16]", 16, ""),
-    (0x3A522, "g_gap_3a522", "byte[4]", 4, ""),
+    # 0x3A522's four bytes are NOT here any more: they are g_record_buf's
+    # tail.  See RESIZED 0x3A4C2.
     (0x3A548, "g_gap_3a548", "byte[2]", 2, ""),
     (0x3AE70, "g_reserved_3ae70", "byte[8]", 8, ""),
     (0x3B5D8, "g_reserved_3b5d8", "byte[4]", 4, ""),
@@ -838,6 +856,11 @@ SUBSUMED = {
     0x2b2b4: "linea8",
     0x2b2b8: "linea9",
     0x2b2bc: "lineaa",
+    # The last four fifths of g_mform_arrows -- see RENAME_ALL and RESIZED.
+    0x3A376: "g_mform_arrows",
+    0x3A3C0: "g_mform_arrows",
+    0x3A40A: "g_mform_arrows",
+    0x3A454: "g_mform_arrows",
 }
 RESIZED = {
     0x3C14E: ("byte[4]", 4),   # g_group_keys: one key per combat group
@@ -858,6 +881,27 @@ RESIZED = {
     # other message table in the program is char *[]; so is this one.
     0x30104: ("char *[5]", 20),
     0x3A526: ("byte[12]", 12),
+    # g_mform_arrows: MFORM[5], 370 bytes -- the whole CURS block.  See
+    # RENAME_ALL for why five separate commons cannot be what the program had.
+    0x3A32C: ("MFORM[5]", 370),
+    # g_record_buf: 100, not the 96 the database says.  savefile.c does
+    # Fwrite(handle, 100, g_record_buf) and Fread(handle, 100, g_record_buf),
+    # so the code moves a HUNDRED bytes through it; a saved character record
+    # is 100 bytes.  Declared as byte[96] the generated source overran its own
+    # array by four on every character load and save, and the four bytes it
+    # ran into were EXTRA_GLOBALS' invented g_gap_3a522, which is why nothing
+    # ever referenced that "global": it is this buffer's tail, and it is gone
+    # from EXTRA_GLOBALS now.
+    #
+    # Found by listing the bss globals nothing in the program references --
+    # thirteen of 133 -- and asking of each whether the block before it was a
+    # buffer whose length we had guessed.  Adjacency proves nothing there,
+    # since ld packs the commons and every one of them abuts its neighbour;
+    # only the code can settle it, and for the other twelve it either bounds
+    # the buffer exactly (huffman_decompress(pSrc, 0x1340) = 4928 for
+    # g_scene_buf, Fread(handle, 0x580, g_font_data) = 1408) or the preceding
+    # global is a scalar or fixed struct that cannot have a tail at all.
+    0x3A4C2: ("byte[100]", 100),
 }
 
 
@@ -4048,7 +4092,7 @@ LAB_0001fd6e:
   fh = Fopen("curs", 0);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    if (0 <= Fread(fh, 0x172, &g_mform_arrow_up)) break;
+    if (0 <= Fread(fh, 0x172, &g_mform_arrows[0])) break;
   } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);

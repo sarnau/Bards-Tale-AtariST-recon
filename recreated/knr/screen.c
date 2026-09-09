@@ -52,7 +52,7 @@ short g_mouse_hide_depth = 0;
 short g_anim_count = 0;
 
 /* ---- data  0002F460 ---- */
-MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, &g_mform_arrow_up }, { 0xff, &g_mform_arrow_down }, { 0xff, &g_mform_arrow_left }, { 0xff, &g_mform_arrow_right }, { 3, NULL }, { 0xff, &g_mform_def }, { 7, NULL } };
+MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, g_mform_arrows }, { 0xff, &g_mform_arrows[1] }, { 0xff, &g_mform_arrows[2] }, { 0xff, &g_mform_arrows[3] }, { 3, NULL }, { 0xff, &g_mform_arrows[4] }, { 7, NULL } };
 
 /* ---- data  0002F490 ---- */
 BT_CURSOR g_cursor = 0;
