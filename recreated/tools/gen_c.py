@@ -502,6 +502,18 @@ EXTRA_GLOBALS = [
     #
     # 2CD26 and 2CD2A sit in the run of two-byte spell amounts -- freeze,
     # selfprot, partydef -- and look like two more of them.
+    #
+    # 2C8EE is the biggest of them and was the whole of the data shortfall.
+    # The literal "\n\nThere is already a person by that name on the disk."
+    # ends with its NUL at 0002C8EC; the next object is g_party_slot_to_char
+    # at 0002C8FA, gem.c's first data item, the 01 02 03 04 05 06 00.  Round
+    # the literal run up to even and 0002C8EE..0002C8FA belongs to nothing --
+    # twelve zero bytes, and of the hundred-odd text references into that
+    # neighbourhood every one is to 0002C8FA or later, so nothing ever forced
+    # us to declare it.  cc3 lays a module's definitions down before its
+    # literals, so declared in gem.c ahead of g_party_slot_to_char it lands
+    # exactly where the program has it.
+    (0x2C8EE, "g_reserved_2c8ee", "byte[12]", 12, ""),
     (0x2CD22, "g_reserved_2cd22", "byte[2]", 2, ""),
     (0x2CD32, "g_reserved_2cd32", "byte[2]", 2, ""),
     (0x2CD52, "g_reserved_2cd52", "byte[2]", 2, ""),

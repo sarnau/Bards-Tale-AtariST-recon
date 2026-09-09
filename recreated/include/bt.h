@@ -1690,6 +1690,7 @@ extern const void *g_spell_handlers[82];
 extern ushort g_dir_count;
 extern byte g_race_class_mask[7];
 extern byte g_race_attr_min[7][5];
+extern byte g_reserved_2c8ee[12];
 extern byte g_party_slot_to_char[7];
 extern short g_palette_saved[32];
 extern TEXT_ELEMENT g_title_element;

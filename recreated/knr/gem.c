@@ -6,6 +6,12 @@
 #include "bt.h"
 
 
+/* ---- data  0002C8EE ---- */
+byte g_reserved_2c8ee[12] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0
+};
+
 /* ---- data  0002C8FA ---- */
 byte g_party_slot_to_char[7] = {
     0, 1, 2, 3, 4, 5, 6
