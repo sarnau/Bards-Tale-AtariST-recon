@@ -10,48 +10,50 @@ reproducing the program's bss order is a matter of choosing 110 names whose
 sums ascend in exactly the right places.  This asks whether that can be done
 with names that still describe what they name.
 
-IT CAN BE DONE, AND THE FILE NOW PROVES IT.  It is a shortest path over
-(position, bucket).  The ascent means the positions sharing a bucket are always
-a contiguous run, so the search is over runs: pick a bucket, pick how many of
-the next commons go in it, and pay for seating them all there under DISTINCT
-names -- an assignment problem per run, because a bucket has only so many
-spellings and two globals under one name are one block of storage to the
-linker.  Each spelling costs how far it is from what we call the thing now: 0
-for no change, 2 for a real abbreviation, 3 for a plural, 4 for squashing the
-underscores, 5 per word dropped, 7 for a tacked-on tail word, 8 for replacing
-the last word with a neutral one.  The cheapest ascent costs 980, and check()
-confirms it: 110 distinct names, buckets never descending, every common landing
-on the offset the program has it at.
+IT CANNOT BE DONE.  Corrected 2026-09-10, after actually trying it: 101
+LINK_NAMES entries were generated from this file's answer, the K&R tree was
+rebuilt through MAKE, and ld put 37 of the 110 commons where the program has
+them instead of 110.  Every miss was a permutation INSIDE a bucket.
 
-(An earlier version of this search cost 1009 and was not a solution.  It chose
-each position's name alone and never asked whether two positions had been given
-the same one -- four came out g_mformarrowp.  Requiring distinctness is what
-costs the extra 107, and it also moved the bucket assignment: the cheap buckets
-do not have enough spellings in them to go round.)
+The reason is the half of the rule this file used to ignore.  A name chooses a
+common's BUCKET.  It does not choose the common's place inside that bucket:
+ld hands a bucket back in the REVERSE of the order it first met the symbols,
+and first-seen is the link order and the code, not the names.  So a bucket can
+only hold a run of positions whose first-seen strictly decreases along the
+program's own bss order -- and where the sequence forces more runs than there
+are buckets between two anchors, no naming can help.  It forces one immediately:
+positions 0..4 must fit buckets 0 and 1, because vdi_intin is pinned at position
+4, and their first-seen [616, 509, 617, 943, 942] needs three decreasing runs.
+Every one of the five ways to split that range fails.
 
-AND IT SHOULD NOT BE.  Of the 110:
+So the search below now returns no solution, prints that range as the evidence,
+and exits 1.  tools/bss_seen.json carries the first-seen indices, read off a
+staged build with bss_layout.commons(); regenerate it if the link order or the
+code changes.
 
-     12   keep the name they have
-      8   want one real abbreviation or a squash
-     36   want two edits or more
-     54   are strained past defending -- g_animswork for g_anim_frames,
-          g_view_slot for g_scene_buf, g_pics_arr_p for g_pic_mfdbs
+THIS FILE HAS NOW BEEN WRONG TWICE, IN THE SAME DIRECTION.  The first answer
+cost 1009 and handed four commons the same spelling, which is one symbol and
+one block to the linker.  The second required distinct names, cost 1097, and
+still modelled the within-bucket order as free.  Both reported success.  The
+lesson is that "the rule" here has two halves and only one of them is about
+names; a solution that satisfies buckets is not a solution, and the only proof
+that counts is a link.
 
-Twenty of 110 survive as names a reader would accept.  The other ninety
-are synthetic spellings under a different heading: the character sum is one
-number out of sixty-four and an exact one, and there is no reason a name that
-describes an object should land on it.
+WHAT THE FLOOR STILL MEANS.  floor() below is unaffected and still worth
+having: it bounds the NAMING half, and says at most nineteen of the 110 could
+keep the name they have even if the rest were free.  That was never the whole
+constraint -- it is a lower bound on the price of a solution that does not
+exist.
 
-AND NO BETTER SET EXISTS.  That count is one cost function's answer, so it
-invites the obvious objection: a richer vocabulary would do better.  It would
-not.  Hand every common a free choice of all 64 buckets and ask only for the
-ascent -- no spelling rules, no costs, no distinctness, nothing but the
-program's own order -- and at most NINETEEN of the 110 can keep the name they
-have.  floor() computes it.  The bound is a property of the bss order, not of
-our vocabulary, and the search above already comes within eight of it.
-Reproducing the program's bss means renaming at least 91 of 110 globals to
-something chosen for its character sum.  That is the whole price, and it is not
-negotiable downwards.
+THE LEVER THAT REMAINS is first-seen itself, and it is a restructuring rather
+than a rename.  A global is first met where it is first REFERENCED, so moving
+one means moving code between modules, which is what makes the text match.  But
+concentrating every definition in one late globals.c is ours, not the
+program's: g_reserved_36e62 is first seen at 943 only because globals.c is the
+sole mention of it.  The original very likely defined its globals in the
+modules that use them, which would give a different first-seen order and might
+well admit a solution.  Nobody has tried that, and it is a large change to the
+tree for an image whose bss is not stored in the file anyway.
 
 CHECKED AGAINST THEIR USES, AND CORRECT AS THEY STAND.  Three passes have now
 gone through the out-of-range names looking for a better one; the third found
@@ -93,7 +95,7 @@ verify_c.LINK_NAMES, which is read only when knr/ is written -- src/ and
 include/bt.h would keep the readable names and only the K&R tree would carry
 the synthetic ones.  That is the choice the numbers above are for.
 """
-import sys, re, itertools
+import sys, re, itertools, json
 import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import bss_layout as B
@@ -185,6 +187,30 @@ INF = float("inf")
 MAXRUN = 14                     # no bucket in any solution holds more than this
 
 
+SEEN = json.loads((pathlib.Path(__file__).resolve().parent
+                   / "bss_seen.json").read_text())
+
+
+def decreasing(run):
+    """Can these positions share one bucket at all?
+
+    Within a bucket ld hands the blocks back in the REVERSE of the order it
+    first met the symbol, so a bucket's run comes out in decreasing first-seen
+    order.  first-seen is not ours to choose: it is which object references the
+    global first, which is the link order and the code.  So a run of positions
+    can share a bucket only if their first-seen indices strictly decrease along
+    the program's own bss order.
+
+    This is the constraint the first version of this file missed.  It solved
+    for buckets alone, reported 110 of 110, and the real link put 37 commons in
+    the right place -- every miss a permutation INSIDE a bucket.  bss_seen.json
+    carries the indices, read off a staged build with bss_layout.commons();
+    regenerate it if the link order or the code changes.
+    """
+    return all(SEEN[com[run[k]][2]] < SEEN[com[run[k - 1]][2]]
+               for k in range(1, len(run)))
+
+
 def match(run, b):
     """Cheapest distinct spellings for a run of positions all in bucket b.
 
@@ -194,6 +220,7 @@ def match(run, b):
     a swap pass then trades any pair that is cheaper the other way round.
     Returns (cost, names) or None when the bucket cannot seat them all.
     """
+    if not decreasing(run): return None
     cand = []
     for i in run:
         c = alts[i].get(b) or ([(opts[i][b][1], opts[i][b][0])]
@@ -248,8 +275,49 @@ for i in range(n - 1, -1, -1):
                 cost = m[0] + best[i + L][c + 1]
                 if cost < best[i][b]:
                     best[i][b] = cost; pick[i][b] = (c, L, m[1])
+def why_impossible():
+    """The tightest place the first-seen constraint bites, printed as evidence.
+
+    Between two anchors only so many buckets exist, and each bucket can hold
+    only a strictly-decreasing run of first-seen indices.  Where the number of
+    runs the sequence forces exceeds the buckets on offer, no naming can help.
+    """
+    S = [SEEN[nm] for _, _, nm in com]
+    lo = 0
+    for i in sorted(at):
+        hi_b, hi_i = at[i], i
+        span = list(range(lo, hi_i + 1))
+        need = 1 + sum(1 for k in span[1:] if S[k] >= S[k - 1])
+        have = hi_b - (at.get(lo - 1, 0) if lo else 0) + 1
+        if need > have:
+            print("  positions %d..%d must fit buckets %d..%d -- %d bucket(s) --"
+                  % (lo, hi_i, at.get(lo - 1, 0) if lo else 0, hi_b, have))
+            print("  but their first-seen %s needs %d strictly-decreasing runs."
+                  % (S[lo:hi_i + 1], need))
+            return
+        lo = hi_i + 1
+
+
 print("total cost %s" % best[0][0])
-assert best[0][0] < INF, "no distinct solution exists at all"
+if best[0][0] == INF:
+    print("""
+NO SOLUTION EXISTS -- and not because the vocabulary is too small.  Renaming
+chooses a common's BUCKET.  It cannot choose its place INSIDE that bucket,
+because ld hands a bucket back in the reverse of the order it first met the
+symbols, and first-seen is the link order and the code, not the names.  With
+this tree's first-seen (tools/bss_seen.json) the program's bss order cannot be
+produced by any set of names at all.""")
+    why_impossible()
+    print("""
+The lever that remains is first-seen itself, and it is not free either: a
+global is first met where it is first REFERENCED, so moving one means moving
+code between modules, which is what makes the text match.  Concentrating every
+definition in one late globals.c is what pins the unreferenced placeholders --
+g_reserved_36e62 is seen at 943, near the end, because globals.c is where its
+only mention is.  The original almost certainly spread its definitions across
+the modules that use them, which would give a different first-seen and could
+well admit a solution; that is a restructuring of the tree, not a rename.""")
+    sys.exit(1)
 i, b, res = 0, 0, []
 while i < n:
     c, L, names = pick[i][b]
