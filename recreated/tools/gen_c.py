@@ -215,6 +215,20 @@ MODULES = [
     (0x21742, "city.c",     "Skara Brae: the buildings and what happens in them"),
     (0x251b4, "cityview.c", "the city view and its tiles"),
     (0x25e3c, "dungeon.c",  "the dungeon: movement, the view and the specials"),
+    # dungeon.c is two units and 00027A18 is the seam.  The
+    # first unit's defs are g_step_row through g_light_clip and its literals are
+    # the 222 bytes at 000359C6, owned in text order by dungeon_loop,
+    # detect_nearby_features, load_levs and dungeon_move.  The second one's are
+    # the wall sprite and blit tables through g_apszSpidergod_words, and its
+    # literals do not start until spidergod_statue_special's at 00035E96.
+    #
+    # NOTHING BEFORE draw_wall_feature TOUCHES ONE OF THE SECOND UNIT'S 124
+    # DEFS -- checked, every reader of every one of them is at 00027A18 or
+    # later -- and the earliest def read by exactly one routine is
+    # g_feature_sprite, read only by draw_wall_feature.  Definitions live in
+    # the file that uses them, so the seam is there.
+    (0x27a18, "maze.c",     "the dungeon walls, the level pictures and the"
+                            " specials"),
     (0x2a348, "sound.c",    "the sound driver and the instruments"),
     (0x2a950, "digi.s",     "the digitised-sound output loop"),
     (LIB_START, "library.s", "the toolchain's library: AES and VDI bindings, the trap"
