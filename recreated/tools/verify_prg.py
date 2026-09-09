@@ -67,24 +67,29 @@ from the next unit's first definition:
   data+26587  00031BD1  program 03  before g_step_row
   data+33863  0003383D  program 04  before ctrl_cnts
 
-Run down, so nobody has to run it down again:
+Run down, and now settled:
 
-  AS.PRG'S OWN FILL IS ZERO.  Six synthetic .s files -- .strn runs of one, three
-  and five bytes, two blocks or one, different string content, 4096 bytes of
-  preceding code or two -- every one padded with 00.
+  cc3 WRITES THE OBJECT ITSELF and AS.PRG is never involved.  CC.TTP -VKEEP -c
+  keeps every intermediate -- 0.i from cpp, then 0.0, 0.1 and 0.2, all binary --
+  and there is no .s among them; 0.o comes straight out with the 0701 magic on
+  it.  An earlier note here compared "cc3 -S then AS" against "-c" and blamed
+  the difference on the pipeline: they are simply two different emitters, and
+  only the -c one ever builds the game.
 
-  SO IS ASSEMBLING cc3's OWN OUTPUT.  `CC.TTP -S 0.c` then `AS.PRG -g -o W1.o
-  0.s` gives an object byte-identical to `CC.TTP -c 0.c`'s -- SHRI 12662, SHRD
-  60, PRVD 1404 -- EXCEPT this byte, which is 00 where the -c path puts 03.  So
-  it comes from inside CC.TTP's pipeline, not from the C and not from AS's
-  alignment.
+  THE VALUE IS NOT A FUNCTION OF THE SOURCE.  Compile the same 0.c twice,
+  changing nothing but adding -VKEEP to the command line:
 
-  IT IS NOT THE FILENAME.  The same source compiled as A.c, AB.c, ABCD.c and
-  ABCDEFGH.c gives 03 every time.
+      -c           file 24423  SHRI 12662  PRVD 1404  pad 74
+      -VKEEP -c    file 24423  SHRI 12662  PRVD 1404  pad 6c
 
-  IT DOES FOLLOW THE BUILD.  character.c's has read a2, 96 and 03 across three
-  builds of this tree, and 899fef1 measured three of the six moving by exactly
-  12 when the link command line got shorter.
+  Same sizes, and the 1403 bytes of PRVD in front of the pad are identical.  One
+  unrelated flag moves it.  It is uninitialised state in cc3's own object
+  writer, and no spelling of the C can reach it.
+
+  Consistent with that, and measured earlier: AS.PRG's fill for a .strn section
+  IS zero (six synthetic .s files, varying content, length and preceding code);
+  the filename does not matter (A.c, AB.c, ABCD.c, ABCDEFGH.c all agree); and
+  the value moves with the build -- character.c's has read a2, 96, 03, 74 and 6c.
 
 Which is as far as it goes: the value is a deterministic function of something
 inside the toolchain rather than of anything the source says, so these six and
