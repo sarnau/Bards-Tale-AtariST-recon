@@ -203,6 +203,10 @@ def literal_owners(image, relocs, lo, hi, spans):
             continue
         i = bisect.bisect_right(fa, site) - 1
         owner[t] = funcs[i][1] if i >= 0 else None
+    # The runs no text relocation can reach -- see gen_c.LITERAL_OWNER.
+    for a, fn in gen_c.LITERAL_OWNER.items():
+        assert lo < a < hi and a not in owner, "%08X is already owned" % a
+        owner[a] = fn
     # A module's literals sit together, in link order, so walking them by
     # address has to walk the modules forwards.  A step backwards means
     # something in the list is not a literal at all -- an even-aligned string

@@ -59,7 +59,8 @@ DIST = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/Mark Williams C/"
 # is absent too, now: gen_libarchive.py's split of it is staged separately,
 # below, and built into an archive rather than linked as one plain object --
 # see LIBMINE.
-MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "savefile.c",
+MODULES = ["character.c", "combat.c", "guild.c", "gem.c", "timer.c",
+           "savefile.c",
            "screen.c", "picture.c", "mainloop.c", "huffman.c", "isr.s",
            "monsters.c", "font.c", "city.c", "cityview.c", "dungeon.c",
            "sound.c",

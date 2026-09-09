@@ -164,6 +164,18 @@ MODULES = [
     (0x131ca, "combat.c",   "combat, spells and monsters"),
     (0x1a488, "guild.c",    "the Adventurer's Guild and character creation"),
     (0x1b41a, "gem.c",      "GEM, the status panels, the mouse and the timers"),
+    # gem.c is TWO compilation units and 0001B952 is the seam.  The program's
+    # second one defines g_view_flag through g_abBit_mask -- the view flags, the
+    # animation frame tables, the palettes, the mouse and timer words -- and its
+    # literal pool is three strings, "testing GEM", "icons" and "curs", owned by
+    # gem_selftest and load_icons_and_cursor.  A unit's text is contiguous and
+    # savefile.c follows, so that unit is gem_selftest to the end of the range.
+    # The first unit's literals are the four name runs at 00036E4E..00037CD4,
+    # which are pointer-table initialisers and so have no text relocation of
+    # their own; with both units in one file those 3466 bytes came out AFTER
+    # g_view_flag instead of before it, which is the -3466 step.
+    (0x1b952, "timer.c",    "the timers, the critical-error handler and the GEM"
+                            " self-test"),
     (0x1bdc8, "savefile.c", "the character directory and the character files"),
     # 0001C8E4 was the boundary and it was two functions early.  The program's
     # savefile unit ends at disk_error_retry: its four messages are the LAST
@@ -191,6 +203,31 @@ MODULES = [
     (LIB_START, "library.s", "the toolchain's library: AES and VDI bindings, the trap"
                              " stubs, the long math"),
 ]
+
+
+# LITERALS NOTHING POINTS AT.
+#
+# A pointer table's initialiser strings are literals of the unit that defines
+# the table, but no TEXT relocation names them -- the table's own data
+# relocations do -- so gen_data.literal_owners() cannot see them at all, and
+# place(), which gives a global to the module owning the first literal after
+# it, walks straight past them to the next unit's pool.
+#
+# That is harmless while both units live in one file and fatal the moment they
+# do not: splitting gem.c at gem_selftest sent all 200 of its globals to
+# timer.c in one go, because the first literal any of them could see was
+# "testing GEM" at 0002F18E.  Naming the runs fixes it, and it is a statement
+# about the source rather than a patch: these ARE gem.c's literals.
+#
+# The four runs are the item, item-type, class and spell names, 0002E30A
+# through 0002F094 -- 3466 bytes, the whole of the -3466 step.  gem_init stands
+# for the module; place() only ever asks which file a routine is in.
+LITERAL_OWNER = {
+    0x2E30A: "gem_init",   # item names,      "Torch" "Lamp" "Broadsword" ...
+    0x2E855: "gem_init",   # item-type names
+    0x2E89E: "gem_init",   # class names
+    0x2EDC3: "gem_init",   # spell names,     ... "BEYOND DEATH" "GREATER SUMMON"
+}
 
 
 # COMPILATION UNITS WITH DATA AND NO CODE.
