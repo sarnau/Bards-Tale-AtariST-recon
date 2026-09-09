@@ -299,7 +299,7 @@ void build_city_view()
 
 /* ---- sample_city_view  000255AE ---- */
 
-/* Sample g_city_map into g_city_view -- the city's geometry pass. Nothing is drawn
+/* Sample g_city_tiles into g_city_view -- the city's geometry pass. Nothing is drawn
    here despite the old name; redraw_city_view does that afterwards.
    
      side_dy, side_dx  one step to the party's left
@@ -332,12 +332,12 @@ short fwd_dx;
   drow = 0;
   for (i = 0; i < 5; i++) {
     g_city_view[i][0] =
-         ((char (*)[30])g_city_map)[g_city_row + side_dy + drow]
+         ((char (*)[30])g_city_tiles)[g_city_row + side_dy + drow]
                                    [g_city_col + side_dx + dcol] & 7;
     g_city_view[i][1] =
-         ((char (*)[30])g_city_map)[g_city_row + drow][g_city_col + dcol];
+         ((char (*)[30])g_city_tiles)[g_city_row + drow][g_city_col + dcol];
     g_city_view[i][2] =
-         ((char (*)[30])g_city_map)[g_city_row - side_dy + drow]
+         ((char (*)[30])g_city_tiles)[g_city_row - side_dy + drow]
                                    [dcol + (g_city_col - side_dx)] & 7;
     drow += fwd_dy;
     dcol += fwd_dx;

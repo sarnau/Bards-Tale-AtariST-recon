@@ -104,7 +104,7 @@ char g_msg_building_shut[77] = "You stand before the city gates, which are block
 
 /* Skara Brae: load the city, draw it, then take one key and dispatch on it.
    
-   CITY.PAT holds two 900-byte planes, decompressed into g_city_map and g_city_map2;
+   CITY.PAT holds two 900-byte planes, decompressed into g_city_tiles and g_city_street_id;
    at 30 x 30 each that is the whole city. g_picture_set and g_dungeon_level are
    reset to 0, the sky colour is set from g_hour, the view is drawn for
    g_city_facing, and the "Skara Brae" picture goes up.
@@ -151,8 +151,8 @@ short city_main_loop(void)
   restore_mouse_form();
   fh = open_file_with_disk_prompt("city.pat",DISK_PICTURE);
   open_compressed_file(fh);
-  huffman_decompress(g_city_map,900);
-  huffman_decompress(g_city_map2,900);
+  huffman_decompress(g_city_tiles,900);
+  huffman_decompress(g_city_street_id,900);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
   restore_mouse_form();
@@ -208,7 +208,7 @@ LAB_00021878:
     else if (g_city_facing == 3) {
       to_col = g_city_col - 1;
     }
-    if (g_city_map[to_row][to_col] == 0) {
+    if (g_city_tiles[to_row][to_col] == 0) {
       redraw_all_city_views();
       if ((to_row == 0x1b) && (to_col == 0x19)) {
         g_city_row = 22;
@@ -219,7 +219,7 @@ LAB_00021878:
       }
       goto LAB_00021878;
     }
-    if ((((char (*)[30])g_city_map)[to_row][to_col] & 7) == 0) {
+    if ((((char (*)[30])g_city_tiles)[to_row][to_col] & 7) == 0) {
       redraw_all_city_views();
     }
                     /* 3 and 0xFF are the two that leave the city view. */
@@ -293,16 +293,16 @@ LAB_00021878:
                        calls lrmul; left to a two-dimensional subscript it is address
                        arithmetic and MWC calls vrmul, which is what the program does --
                        the two helpers differ in SIGN, not in width.  sample_city_view
-                       spells g_city_map the same way and lands on vrmul as well.
+                       spells g_city_tiles the same way and lands on vrmul as well.
                        (Do not write the word s-i-g-n-e-d in a comment: gen_c's
                        QUALIFIER regex strips const, volatile and that one on the way
                        to knr/, and it does not skip comments.) */
-    if (('\0' <= ((char (*)[30])g_city_map2)[g_city_row][g_city_col]) &&
-       (((char (*)[30])g_city_map2)[g_city_row][g_city_col] <= '\x13')) {
+    if (('\0' <= ((char (*)[30])g_city_street_id)[g_city_row][g_city_col]) &&
+       (((char (*)[30])g_city_street_id)[g_city_row][g_city_col] <= '\x13')) {
       clear_requester();
       print_string("\n\nYou are on ");
       print_string(g_apszStreet_names
-                   [((char (*)[30])g_city_map2)[g_city_row][g_city_col]]);
+                   [((char (*)[30])g_city_street_id)[g_city_row][g_city_col]]);
       print_string(" facing ");
       print_string(g_apszFacing_names[g_city_facing]);
     }
@@ -346,7 +346,7 @@ ret0:
 
 /* What happens when the party steps onto a city square.
    
-   The g_city_map cell is (BT_BUILDING << 3) | flags. A zero code is not a building:
+   The g_city_tiles cell is (BT_BUILDING << 3) | flags. A zero code is not a building:
    the party is in the open, and one roll in four starts a fight before the "Empty
    building" picture goes up -- with a different message on the one square at row 13 or
    14, column 4.
@@ -379,7 +379,7 @@ BT_CITY_ACTION city_building_dispatch(short row,short col)
   byte cell;                      /* BT_BUILDING << 3 | wall bits */
   BT_PANEL panel;
   
-  if (((cell = (short)((char (*)[30])g_city_map)[row][col]) & 0xf8U) == 0) {
+  if (((cell = (short)((char (*)[30])g_city_tiles)[row][col]) & 0xf8U) == 0) {
                     /* long Random(void)   [XBIOS $11] */
     if ((Random() & 3) == 0) {
       g_scripted_fight = 0;
@@ -1390,7 +1390,7 @@ BT_CITY_ACTION guardian_statue(short row,short col)
                        It masks the city cell down to its low three bits, which strips the
                        BT_BUILDING code and leaves the tile flags -- so the statue is gone from the
                        map for good, and build_city_view redraws without it.  Returns 1: move in. */
-  g_city_map[row][col] &= 7;
+  g_city_tiles[row][col] &= 7;
   build_city_view();
   clear_requester();
   set_default_dungeon_palette();
