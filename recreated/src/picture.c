@@ -156,7 +156,7 @@ void draw_icon_row(void)
   g_anim_count = n;
   for (n = 0; n < g_anim_count; n++) {
     g_anim_frames[n] = 0;
-    g_anim_pos[n] = g_anim_base[n];
+    g_animation_pos[n] = g_anim_base[n];
   }
 }
 
@@ -170,7 +170,7 @@ void draw_icon_row(void)
    gets round to it.
    
    Each of the g_anim_count animations has a base in g_anim_base, a current position in
-   g_anim_pos and a frame counter in g_anim_frame; a sequence that runs out is rewound
+   g_animation_pos and a frame counter in g_anim_frame; a sequence that runs out is rewound
    to its base. The frames are blitted straight to g_screen_base.
    
    It was called scroll_text_area, which it is not. */
@@ -187,8 +187,8 @@ void step_icon_anim(void)
     g_anim_tick = 0;
     pScreen = g_screen_base;
     for (i = 0; i < g_anim_count; i++) {
-      if (g_anim_frames[i]++ == *g_anim_pos[i]) {
-        for (pStep = ++g_anim_pos[i]; 0 < *pStep; pStep += 3) {
+      if (g_anim_frames[i]++ == *g_animation_pos[i]) {
+        for (pStep = ++g_animation_pos[i]; 0 < *pStep; pStep += 3) {
           pDst = (byte *)((long)pScreen + *pStep);
           *pDst ^= ((byte *)pStep)[2];
           pDst += 2;
@@ -198,10 +198,10 @@ void step_icon_anim(void)
           pDst += 2;
           *pDst ^= ((byte *)pStep)[5];
         }
-        g_anim_pos[i] = pStep;
+        g_animation_pos[i] = pStep;
         g_anim_frames[i] = 0;
-        if (*++g_anim_pos[i] < 0) {
-          g_anim_pos[i] = g_anim_base[i];
+        if (*++g_animation_pos[i] < 0) {
+          g_animation_pos[i] = g_anim_base[i];
         }
       }
     }

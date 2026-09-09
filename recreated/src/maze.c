@@ -347,7 +347,7 @@ void draw_wall_feature(short depth,short col,ushort cell)
    to 6 - col and dst_dx becomes 56, half the 112-pixel view window.
    
    g_side_wall_sprite[col * 5 + depth] picks one of eleven bitmaps, or -1 for
-   nothing. That index then selects the source MFDB (g_pic_mfdb), the source
+   nothing. That index then selects the source MFDB (g_pic_mfdbs), the source
    rectangle (g_side_wall_src, plus g_side_wall_src_dx when it is not a door) and
    the destination rectangle (g_side_wall_dst, plus dst_dx). The eight shorts are
    the VDI pxyarray -- source rectangle first, then destination -- and the blit goes
@@ -388,7 +388,7 @@ void draw_wall_side(short depth,short col,BOOL16 is_door)
   *pDst++ = *pSrc++;
   *pDst++ = *pSrc++ + dst_dx;
   *pDst = *pSrc;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb + sprite,&g_view_mfdb);
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdbs + sprite,&g_view_mfdb);
 }
 
 
@@ -464,7 +464,7 @@ void draw_wall_ahead(short depth,short col,BOOL16 is_door)
    Pixels start 2520 bytes into g_pDpics_base, after the backdrop, and only 18 of the
    27 descriptors own any -- the rest alias:
    
-     g_pic_mfdb   11 descriptors, 4 blocks: 4..7 reuse 0..3, 8 reuses 2, 9 and 10
+     g_pic_mfdbs   11 descriptors, 4 blocks: 4..7 reuse 0..3, 8 reuses 2, 9 and 10
                   reuse 3
      g_pic_mfdb2   6 descriptors, 6 blocks
      g_pic_mfdb3  10 descriptors, 8 blocks: 8 reuses 5, 9 reuses 6
@@ -535,24 +535,24 @@ void load_dungeon_pics(void)
   g_view_mfdb.pFd_addr = g_pView_buf;
   dpOffset = 2520;
   for (i = 0; i < 11; i++) {
-    bytes = (g_pic_mfdb[i].nFd_wdwidth =
+    bytes = (g_pic_mfdbs[i].nFd_wdwidth =
                   (short)(g_side_wall_src[i].nX2 + g_side_wall_src_dx[i] + 0xf) / 0x10) * 8;
-    g_pic_mfdb[i].nFd_w = bytes << 1;
-    g_pic_mfdb[i].nFd_nplanes = 4;
-    g_pic_mfdb[i].nFd_stand = 1;
-    g_pic_mfdb[i].nFd_r1 = 0;
-    g_pic_mfdb[i].nFd_r2 = 0;
-    g_pic_mfdb[i].nFd_r3 = 0;
-    g_pic_mfdb[i].nFd_h = g_side_wall_src[i].nY2 + 1;
+    g_pic_mfdbs[i].nFd_w = bytes << 1;
+    g_pic_mfdbs[i].nFd_nplanes = 4;
+    g_pic_mfdbs[i].nFd_stand = 1;
+    g_pic_mfdbs[i].nFd_r1 = 0;
+    g_pic_mfdbs[i].nFd_r2 = 0;
+    g_pic_mfdbs[i].nFd_r3 = 0;
+    g_pic_mfdbs[i].nFd_h = g_side_wall_src[i].nY2 + 1;
     if (i < 4) {
-      g_pic_mfdb[i + 4].pFd_addr = g_pDpics_base + dpOffset;
-      g_pic_mfdb[i].pFd_addr = g_pDpics_base + dpOffset;
-      dpOffset += bytes * g_pic_mfdb[i].nFd_h;
+      g_pic_mfdbs[i + 4].pFd_addr = g_pDpics_base + dpOffset;
+      g_pic_mfdbs[i].pFd_addr = g_pDpics_base + dpOffset;
+      dpOffset += bytes * g_pic_mfdbs[i].nFd_h;
     }
   }
-  g_pic_mfdb[8].pFd_addr = g_pic_mfdb[2].pFd_addr;
-  g_pic_mfdb[9].pFd_addr = g_pic_mfdb[3].pFd_addr;
-  g_pic_mfdb[10].pFd_addr = g_pic_mfdb[3].pFd_addr;
+  g_pic_mfdbs[8].pFd_addr = g_pic_mfdbs[2].pFd_addr;
+  g_pic_mfdbs[9].pFd_addr = g_pic_mfdbs[3].pFd_addr;
+  g_pic_mfdbs[10].pFd_addr = g_pic_mfdbs[3].pFd_addr;
   for (i = 0; i < 6; i++) {
     bytes = (g_pic_mfdb2[i].nFd_wdwidth =
                   (short)(g_feature_src[i].nX2 + g_feature_src_dx[i] + 0xf) / 0x10) * 8;

@@ -52,7 +52,7 @@ short g_mouse_hide_depth = 0;
 short g_anim_count = 0;
 
 /* ---- data  0002F460 ---- */
-MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, &g_mform_arrow_up }, { 0xff, &g_mform_arrow_down }, { 0xff, &g_mform_arrow_left }, { 0xff, &g_mform_arrow_right }, { 3, NULL }, { 0xff, &g_mform_default }, { 7, NULL } };
+MOUSE_SHAPE g_mouse_shapes[8] = { { 2, NULL }, { 0xff, &g_mform_arrow_up }, { 0xff, &g_mform_arrow_down }, { 0xff, &g_mform_arrow_left }, { 0xff, &g_mform_arrow_right }, { 3, NULL }, { 0xff, &g_mform_def }, { 7, NULL } };
 
 /* ---- data  0002F490 ---- */
 BT_CURSOR g_cursor = 0;
@@ -545,7 +545,7 @@ short party_slot;
   init -= g_eff_party_ac;
   init -= g_eff_song_ac;
   init += g_eff_freeze;
-  init -= g_slot_protection[party_slot];
+  init -= g_slot_prot[party_slot];
   if (10 < init) {
     init = 10;
   }
@@ -1138,10 +1138,10 @@ BT_STATUS mask;
           who = g_party_slot_to_char[slot];
           g_party_slot_to_char[slot] = g_party_slot_to_char[next];
           g_party_slot_to_char[next] = who;
-          g_slot_protection[slot] = g_slot_protection[next];
+          g_slot_prot[slot] = g_slot_prot[next];
           g_slot_attr_bonus[slot] = g_slot_attr_bonus[next];
           g_slot_weapon_bonus[slot] = g_slot_weapon_bonus[next];
-          g_slot_protection[next] = 0;
+          g_slot_prot[next] = 0;
           g_slot_attr_bonus[next] = 0;
           g_slot_weapon_bonus[next] = 0;
           if (slot == g_song_bard_slot) {

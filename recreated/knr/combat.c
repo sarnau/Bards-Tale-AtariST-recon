@@ -21,7 +21,7 @@ short g_unread_word = 0;
    
    Each round then goes:
    
-     combat_choose_actions fills g_party_action, g_party_spell, g_party_target and
+     combat_choose_actions fills g_party_actions, g_party_spell, g_party_targets and
        g_party_item for every slot, and sets g_combat_over when the fight is done
      roll_combat_initiative fills g_party_init and g_monster_init
      g_init_step counts down from 255, and every slot whose g_party_init matches acts
@@ -94,9 +94,9 @@ LAB_00013220:
           }
           goto LAB_000136dc;
 LAB_00013400:
-        if (g_party_action[g_spell_caster_slot] != ACT_USE_ITEM) goto LAB_00013516;
+        if (g_party_actions[g_spell_caster_slot] != ACT_USE_ITEM) goto LAB_00013516;
             g_spell_index = g_party_spell[g_spell_caster_slot];
-            g_current_actor = g_party_target[g_spell_caster_slot];
+            g_current_actor = g_party_targets[g_spell_caster_slot];
             g_caster_slot = g_spell_caster_slot;
             maybe_break_item(g_party_item_slot[g_spell_caster_slot]);
 LAB_00013470:
@@ -124,13 +124,13 @@ LAB_000134d0:
                 dispatch_spell();
                 goto LAB_00013cdc;
 LAB_00013516:
-        if (g_party_action[g_spell_caster_slot] != ACT_BARD_SONG) goto LAB_00013542;
+        if (g_party_actions[g_spell_caster_slot] != ACT_BARD_SONG) goto LAB_00013542;
         if ((bard_play_tune_travel()) == FALSE) goto LAB_000134a4;
 LAB_00013538:
         restore_scroll_speed();
         goto LAB_000134a4;
 LAB_00013542:
-        if (g_party_action[g_spell_caster_slot] != ACT_CAST) goto LAB_000135c8;
+        if (g_party_actions[g_spell_caster_slot] != ACT_CAST) goto LAB_000135c8;
                 g_spell_index = g_party_cast_spell[g_spell_caster_slot];
                 g_current_actor = g_party_spell[g_spell_caster_slot];
                 g_caster_slot = g_spell_caster_slot;
@@ -142,11 +142,11 @@ LAB_00013542:
                   goto LAB_00013cd6;
                 }
 LAB_000135c8:
-              if (g_party_action[g_spell_caster_slot] == ACT_ATTACK_FOES) {
+              if (g_party_actions[g_spell_caster_slot] == ACT_ATTACK_FOES) {
                 g_random_target = g_party_spell[g_spell_caster_slot];
               }
               else {
-                if (g_party_action[g_spell_caster_slot] != 8) goto LAB_000139ea;
+                if (g_party_actions[g_spell_caster_slot] != 8) goto LAB_000139ea;
                 if ((g_characters
                      [g_party_slot_to_char[g_spell_caster_slot]].
                      status & ST_INSANE) != 0) {
@@ -353,8 +353,8 @@ LAB_00013ce6:
    spell survives from one encounter into the next. Nothing here is per-character:
    the lasting spells that do persist live in the BT_PANEL timers instead.
    
-   One real bug. The per-group loop means to clear g_actor_effect but writes
-   g_actor_effect[1] four times over instead of indexing, so entries 0 and 2 to 6
+   One real bug. The per-group loop means to clear g_actor_eff but writes
+   g_actor_eff[1] four times over instead of indexing, so entries 0 and 2 to 6
    survive. A party member frozen or shielded in one fight keeps part of that hold
    into the next. */
 
@@ -368,11 +368,11 @@ void reset_combat_state()
     *pHp++ = '\0';
   }
   for (i = 0; i < 7; i++) {
-    g_slot_protection[i] = g_slot_attr_bonus[i] = g_slot_weapon_bonus[i] = '\0';
+    g_slot_prot[i] = g_slot_attr_bonus[i] = g_slot_weapon_bonus[i] = '\0';
   }
   for (i = 0; i < 4; i++) {
     g_group_summoned[i] = g_monster_hit_bonus[i] = g_group_blind[i] =
-         g_monster_ac_mod[i] = g_group_song_effect[i] = (g_actor_effect[1] = '\0');
+         g_monster_ac_mod[i] = g_group_song_effect[i] = (g_actor_eff[1] = '\0');
   }
   for (i = 0; i < 0x10; i++) {
     g_kill_type[i] = g_kill_count[i] = '\0';
@@ -619,7 +619,7 @@ LAB_000146a2:
     g_characters[g_party_slot_to_char[g_current_actor]].status &= ~ST_POSSESSED;
 LAB_000146f4:
     g_characters[g_party_slot_to_char[g_current_actor]].nHp = 1;
-    g_party_action[g_current_actor] = ACT_NONE;
+    g_party_actions[g_current_actor] = ACT_NONE;
     g_characters[g_party_slot_to_char[g_current_actor]].wIsHostile = 0;
   }
   return 0;
@@ -957,7 +957,7 @@ short check_special_slot()
         (g_characters[g_party_slot_to_char[0]].nHp_max == 0)) ||
        ((g_characters[g_party_slot_to_char[0]].status & ST_DEAD) != 0)) ||
       ((g_characters[g_party_slot_to_char[0]].status & ST_STONED) != 0)))) {
-    g_slot_protection[0] = 0;
+    g_slot_prot[0] = 0;
     g_slot_attr_bonus[0] = 0;
     g_slot_weapon_bonus[0] = 0;
     g_summon_expired = 0;
@@ -1230,7 +1230,7 @@ register short n;
    An availability bitmask is built as the menu prints, and the typed letter is
    checked against g_action_mask before it is accepted, so a character can never take
    an option that was not listed for them. The accepted index plus one is the
-   BT_COMBAT_ACTION stored in g_party_action.
+   BT_COMBAT_ACTION stored in g_party_actions.
    
    Slots that are empty, dead, stoned or paralysed are skipped outright; possessed and
    insane characters get no menu either, since they act on their own.
@@ -1293,7 +1293,7 @@ LAB_00015c92:
         if (((g_characters[g_party_slot_to_char[slot]].status & ST_POSSESSED) != 0
             ) || ((g_characters[g_party_slot_to_char[slot]].status & ST_INSANE) !=
                   0)) {
-          g_party_action[slot] = 8;
+          g_party_actions[slot] = 8;
           goto LAB_0001644c;
         }
           pick_party_member(slot);
@@ -1347,8 +1347,8 @@ LAB_00015fde:
               goto LAB_00015fde;
             }
                 if ((g_action_mask[next] == 0) || ((mask & g_action_mask[next]) != 0)) {
-                  g_party_action[slot] = ++next;
-                  if (g_party_action[slot] == ACT_USE_ITEM) {
+                  g_party_actions[slot] = ++next;
+                  if (g_party_actions[slot] == ACT_USE_ITEM) {
                     clear_requester();
                     print_item_list(slot);
                     print_string("\n\nUse item #(1-8)\n");
@@ -1388,10 +1388,10 @@ LAB_00015fde:
   if ((prompt_member_number(g_random_target)) != FALSE) goto LAB_00016228;
   goto LAB_00015c92;
 LAB_00016228:
-  g_party_target[slot] = g_random_target;
+  g_party_targets[slot] = g_random_target;
   goto LAB_0001644c;
                   }
-                  if (g_party_action[slot] == ACT_CAST) {
+                  if (g_party_actions[slot] == ACT_CAST) {
                     g_spell_caster_slot = slot;
                     if ((choose_spell_class()) != 0) {
                       if ((g_spell_flags[(short)g_spell_index] & 8) == 0) {
@@ -1418,7 +1418,7 @@ LAB_00016228:
                     }
                     goto LAB_00015c92;
                   }
-                  if (g_party_action[slot] == ACT_ATTACK_FOES) {
+                  if (g_party_actions[slot] == ACT_ATTACK_FOES) {
                     if (g_mgroup_count[1] != 0) {
                       clear_requester();
                       print_string("Attack:");
@@ -1428,7 +1428,7 @@ LAB_00016228:
                   goto LAB_0001644c;
                   }
                   else {
-                    if (g_party_action[slot] == ACT_PARTY_ATTACK) {
+                    if (g_party_actions[slot] == ACT_PARTY_ATTACK) {
                       clear_requester();
                       print_string("Attack:\n");
                       if ((prompt_member_number(1)) == FALSE) goto LAB_00015c92;
@@ -1436,7 +1436,7 @@ LAB_00016228:
                   goto LAB_0001644c;
                     }
                     else {
-                      if (g_party_action[slot] == ACT_HIDE) {
+                      if (g_party_actions[slot] == ACT_HIDE) {
                         ((byte (*)[0x100])ptsin)[1][slot] = 0;
                     /* long Random(void)   [XBIOS $11] */
                         if (((find_equipped_item_of_power(slot,6)) != 0) &&
@@ -1445,13 +1445,13 @@ LAB_00016228:
                         ((byte (*)[0x100])ptsin)[1][slot] = ACT_ATTACK_FOES;
                         goto LAB_0001644c;
                       }
-                      if (g_party_action[slot] != ACT_BARD_SONG) goto LAB_0001644c;
+                      if (g_party_actions[slot] != ACT_BARD_SONG) goto LAB_0001644c;
                       key = bard_choose_tune();
                       if (key == ~INPUT_NONE) goto LAB_00015c92;
                       g_party_spell[slot] = key;
 LAB_0001644c:
   if (g_characters[g_party_slot_to_char[slot]].wIsDoppleganger != 0) {
-    g_party_action[slot] = 8;
+    g_party_actions[slot] = 8;
   }
 LAB_00016478:
   g_unread_word = 0;
@@ -1477,8 +1477,8 @@ LAB_ASK:
       if ((key == INPUT_Y) || ((BT_INPUT)(g_text_row + INPUT_ENCOUNTER_ALT) == key)) {
         clear_requester();
         for (next = 0; next < 7; next++) {
-          if (g_party_action[next] == ACT_PARTY_ATTACK) {
-            g_party_action[next] = ACT_ATTACK_FOES;
+          if (g_party_actions[next] == ACT_PARTY_ATTACK) {
+            g_party_actions[next] = ACT_ATTACK_FOES;
           }
         }
         return;

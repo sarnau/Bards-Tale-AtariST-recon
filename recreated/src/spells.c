@@ -66,7 +66,7 @@ BOOL16 cast_spell(void)
   }
   else {
     targetAc = (g_monster_stats[g_monster_group_id[(uint)(g_current_actor & 0x7f)]] & 0x1f)
-              - g_actor_effect[(uint)(g_current_actor & 0x7f)];
+              - g_actor_eff[(uint)(g_current_actor & 0x7f)];
     if (targetAc < 0) {
       targetAc = 0;
     }
@@ -1413,7 +1413,7 @@ short spell_freeze_foes(void)
   }
   amt = g_spell_param[(short)g_spell_index];
   if (g_caster_slot < 0x80) {
-    g_actor_effect[(ushort)(g_current_actor & 0x7f)] += g_freeze_amount[amt];
+    g_actor_eff[(ushort)(g_current_actor & 0x7f)] += g_freeze_amount[amt];
   }
   else {
     g_eff_freeze += g_freeze_amount[amt];
@@ -1434,7 +1434,7 @@ short spell_freeze_foes(void)
 void spell_self_protection(void)
 
 {
-  g_slot_protection[g_caster_slot] +=
+  g_slot_prot[g_caster_slot] +=
        g_selfprot_amount[g_spell_param[(short)g_spell_index]];
   refresh_all_cast_rows();
   redraw_status_area2();
@@ -1461,7 +1461,7 @@ void spell_party_defence(void)
     refresh_all_cast_rows();
   }
   else {
-    g_actor_effect[g_caster_slot & 0x7f] -= g_partydef_amount[param];
+    g_actor_eff[g_caster_slot & 0x7f] -= g_partydef_amount[param];
   }
   redraw_status_area2();
 }
@@ -1631,9 +1631,9 @@ LAB_class:
     g_characters[g_party_slot_to_char[0]].cls = CLASS_SORCERER|CLASS_ROGUE;
   }
   for (at = 1; (short)at <= 6; at++) {
-    if ((g_party_action[(short)at] == ACT_ATTACK_FOES) &&
+    if ((g_party_actions[(short)at] == ACT_ATTACK_FOES) &&
        (g_party_spell[(short)at] == 0)) {
-      g_party_action[(short)at] = ACT_DEFEND;
+      g_party_actions[(short)at] = ACT_DEFEND;
     }
   }
 LAB_done:
