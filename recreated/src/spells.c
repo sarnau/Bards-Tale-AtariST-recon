@@ -1180,6 +1180,35 @@ short monsters_attack_party(void)
   }
   g_targets_left = 6;
   print_string(" at the party...\n\n");
+  goto attack;
+                    /* THE GROUP ANNOUNCEMENT IS WRITTEN HERE AND JUMPED OVER.  The
+                       program pools " at ", "some ", "a " and "...\n\n" SECOND, right
+                       after " at the party...", and their code is at 000184B0..00018534
+                       -- the far end of the routine, past "One" at 00018294.  cc3 pools
+                       a literal where the SOURCE first uses it; cc2 puts the block
+                       where it likes.  Same shape as report_attack_damage: written in
+                       line and stepped over, cc2 is free to sink it and does. */
+announce_group:
+  g_targets_left = g_monster_group_count[g_current_actor & 0x7f];
+  if (g_targets_left == 0) {
+    if (g_eff_all_foes == 0) {
+      redraw_status_area2();
+      return 0;
+    }
+    goto next_group;
+  }
+  nAnnounced++;
+  print_string(" at ");
+  if (1 < g_targets_left) {
+    print_string("some ");
+    g_fPlural = 1;
+  }
+  else {
+    print_string("a ");
+    g_fPlural = 0;
+  }
+  print_string(g_monster_name_ptrs[(ushort)(g_monster_group_id[g_current_actor & 0x7f] - 1)]);
+  print_string("...\n\n");
 attack:
   do {
     g_damage_total = 0;
@@ -1255,28 +1284,7 @@ next_group:
   if (nAnnounced != 0) {
     print_string("and");
   }
-announce_group:
-  g_targets_left = g_monster_group_count[g_current_actor & 0x7f];
-  if (g_targets_left == 0) {
-    if (g_eff_all_foes == 0) {
-      redraw_status_area2();
-      return 0;
-    }
-    goto next_group;
-  }
-  nAnnounced++;
-  print_string(" at ");
-  if (1 < g_targets_left) {
-    print_string("some ");
-    g_fPlural = 1;
-  }
-  else {
-    print_string("a ");
-    g_fPlural = 0;
-  }
-  print_string(g_monster_name_ptrs[(ushort)(g_monster_group_id[g_current_actor & 0x7f] - 1)]);
-  print_string("...\n\n");
-  goto attack;
+  goto announce_group;
 }
 
 
