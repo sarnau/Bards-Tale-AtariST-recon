@@ -74,8 +74,37 @@ TOOLS = ["CC.TTP", "CC0.PRG", "CC1.PRG", "CC2.PRG", "CC3.PRG", "CPP.PRG",
          "AS.PRG", "LD.PRG", "NM.PRG", "SIZE.PRG", "AR.PRG", "MAKE.PRG",
          "MSH.PRG", "GEMFIX.PRG", "MACTIONS", "MMACROS", "PROFILE"]
 
-# archive -> the short name it is staged under, because of the command tail
-ARCHIVES = {"LIBC.A": "C.A", "LIBVDI.A": "V.A", "LIBAES.A": "E.A"}
+# archive -> the short name it is staged under, because of the command tail.
+# The extension goes too: LD sniffs an archive by its 5dff magic, not by its
+# name, and links E V L C exactly as it links E.A V.A L.A C.A -- it even prints
+# its ranlib warning against the bare name.  Proven on the whole game.
+ARCHIVES = {"LIBC.A": "C", "LIBVDI.A": "V", "LIBAES.A": "E"}
+
+# THE COMMAND TAIL IS 125 BYTES AND EVERY MODULE COSTS FIVE OF THEM.
+#
+# 00.O..17.O plus -o bt.prg plus E.A V.A L.A C.A came to exactly 125 with
+# monsters.c in, so the next compilation unit did not fit at all.  Three
+# measured savings, all of them verified by linking the real objects:
+#
+#   one-character object names   18 x 1   -18
+#   E V L C instead of E.A V.A L.A C.A    -8
+#   -o b.prg instead of -o bt.prg         -1
+#
+# which is 98 for eighteen modules and room for six more.  A fourth is in hand
+# if it is ever wanted: LD with NO -o at all writes l.out, confirmed, and that
+# is another nine bytes -- it costs a rename of the makefile target, which is
+# why it is not spent yet.
+#
+# S is CRTSG.O and E, V, L and C are the archives, so the alphabet skips all
+# five.  Thirty-one names, which is more modules than the program can have.
+OBJ_ALPHABET = "0123456789ABDFGHIJKMNOPQRTUWXYZ"
+
+
+def objname(i):
+    """The one-character stem module i is staged under."""
+    if i >= len(OBJ_ALPHABET):
+        raise SystemExit("  %d modules is more than OBJ_ALPHABET names" % (i + 1))
+    return OBJ_ALPHABET[i]
 
 # THE ONE MEMBER OF LIBC.A 1.0.4 THAT IS NOT THE PROGRAM'S.
 #
@@ -215,9 +244,9 @@ def main(argv):
     objs = []
     for i, mod in enumerate(MODULES):
         src = (ROOT / "knr" / mod) if mod.endswith(".c") else (ROOT / "mwc" / mod)
-        dst = out / ("%02d.%s" % (i, mod[-1].upper()))
+        dst = out / ("%s.%s" % (objname(i), mod[-1].upper()))
         shutil.copy(src, dst)
-        objs.append("%02d.o" % i)
+        objs.append("%s.o" % objname(i))
         print("  %-14s -> %s" % (mod, dst.name))
 
     libmine_objs = []
@@ -229,31 +258,31 @@ def main(argv):
         print("  %-14s -> %s" % ("libmine/" + mod, dst.name))
 
     # Archive order: LIBAES's block first, then LIBVDI's, then LIBC's -- which
-    # is the order the routines land in in the program.  L.A GOES BEFORE C.A,
-    # not after.  LIBC.A has a strcmp of its own (56 bytes, framed) and the
-    # program has the game's 24-byte leaf; an archive member is pulled by the
-    # FIRST archive that can satisfy the symbol, so with C.A first the game's
-    # own strcmp is never reached and the image is 32 bytes long.  L.A before
-    # C.A puts strcmp at 0002B218 with exit at 0002B230 exactly as shipped,
-    # and it is where the program's own layout says it belongs: between
-    # LIBVDI's last routine and LIBC's first.
+    # is the order the routines land in in the program.  L GOES BEFORE C, not
+    # after.  LIBC has a strcmp of its own (56 bytes, framed) and the program
+    # has the game's 24-byte leaf; an archive member is pulled by the FIRST
+    # archive that can satisfy the symbol, so with C first the game's own
+    # strcmp is never reached and the image is 32 bytes long.  L before C puts
+    # strcmp at 0002B218 with exit at 0002B230 exactly as shipped, and it is
+    # where the program's own layout says it belongs: between LIBVDI's last
+    # routine and LIBC's first.
     # -r -d, so the l.out carries a relocation table and xout2prg.py can turn
     # it into a PRG that verify_prg.py will read.  A plain link emits none and
     # verify_prg refuses the image; -r alone emits them but leaves commons
     # unallocated, which collapses bss.  The two flags cost six of the eleven
     # bytes the command tail had spare -- see xout2prg.py's own header.
-    tail = ("-r -d -o bt.prg S.O %s E.A V.A L.A C.A"
+    tail = ("-r -d -o b.prg S.O %s E V L C"
             % " ".join(o.upper() for o in objs))
     if len(tail) > 125:
         raise SystemExit("  the link command is %d bytes; the tail holds 125" % len(tail))
 
     # Lowercase throughout: MAKE matches suffixes case sensitively, and a
     # target spelled BT.PRG matches no rule and builds nothing, silently.
-    # L.A is OURS, built from the five libmine objects rather than copied
+    # L is OURS, built from the libmine objects rather than copied
     # from the distribution -- see LIBMINE and gen_libarchive.py.  It is
     # built as a step of bt.prg's OWN recipe, not a separate rule bt.prg
     # depends on: given "l.a" as a named prerequisite with its own rule, this
-    # MAKE builds l.a fine (its own recipe runs, AR.PRG succeeds) and then
+    # MAKE builds L fine (its own recipe runs, AR.PRG succeeds) and then
     # answers "Don't know how to make all" -- it cannot chase a transitive,
     # separately-ruled dependency back up to the goal it started from.  One
     # level of $(OBJS)/$(LIBMINE), both resolved by MACTIONS' plain .c.o and
@@ -261,13 +290,13 @@ def main(argv):
     (out / "MAKEFILE").write_text(
         "CC = C:\\CC.TTP\nAS = C:\\AS.PRG\nCFLAGS =\nASFLAGS = -g\n\n"
         "OBJS = %s\nLIBMINE = %s\n\n"
-        "all:\tbt.prg\n\n"
-        "bt.prg:\t$(OBJS) $(LIBMINE)\n"
-        "\tC:\\AR.PRG r l.a $(LIBMINE) > ar.txt\n"
+        "all:\tb.prg\n\n"
+        "b.prg:\t$(OBJS) $(LIBMINE)\n"
+        "\tC:\\AR.PRG r L $(LIBMINE) > ar.txt\n"
         "\tC:\\LD.PRG %s > link.txt\n"
-        "\t-C:\\NM.PRG -u bt.prg > und.txt\n"
-        "\t-C:\\SIZE.PRG bt.prg > size.txt\n"
-        "\t-C:\\NM.PRG bt.prg > nm.txt\n"
+        "\t-C:\\NM.PRG -u b.prg > und.txt\n"
+        "\t-C:\\SIZE.PRG b.prg > size.txt\n"
+        "\t-C:\\NM.PRG b.prg > nm.txt\n"
         % (" ".join(objs), " ".join(libmine_objs), tail))
     # Only DKRUN reads this, and DKRUN is not built on this machine -- see the
     # module docstring.  It is written anyway so a DKRUN boot would work, and
@@ -280,7 +309,7 @@ def main(argv):
     print("    run_program(path=\"%s/MAKE.PRG\", wait=True, timeout_s=600)" % out)
     print("  then read link.txt, und.txt, size.txt and nm.txt here, and check")
     print("  the image with")
-    print("    python3 tools/xout2prg.py %s/bt.prg -o %s/bt.gemdos" % (out, out))
+    print("    python3 tools/xout2prg.py %s/b.prg -o %s/bt.gemdos" % (out, out))
     print("    python3 tools/verify_prg.py %s/bt.gemdos" % out)
     return 0
 

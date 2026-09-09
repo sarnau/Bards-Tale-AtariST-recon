@@ -122,7 +122,8 @@ def staged():
     for i, mod in enumerate(stage_mwc.MODULES):
         if not mod.endswith(".s"):
             continue
-        out.append((mod, ROOT / "src" / mod, ["%02d.o" % i, mod[:-2] + ".o"]))
+        out.append((mod, ROOT / "src" / mod,
+                    [stage_mwc.objname(i) + ".o", mod[:-2] + ".o"]))
     for mod in stage_mwc.LIBMINE:
         src = ROOT / "mwc" / "libmine" / mod
         out.append((mod, src, ["%s.o" % mod[:-2].upper(), mod[:-2] + ".o"]))
