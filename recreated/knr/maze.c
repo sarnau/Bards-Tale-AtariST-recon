@@ -407,7 +407,7 @@ BOOL16 is_door;
    prepare_dungeon_view calls this for cells with VC_SIDE_WALL clear and then breaks
    out of the column scan, because a wall facing you hides everything beyond it.
    
-   g_ahead_wall_sprite[col * 5 + depth] picks one of ten bitmaps in g_pic_mfdb3, or
+   g_ahead_wall_sprite[col * 5 + depth] picks one of ten bitmaps in g_pic_mfdb3s, or
    -1 for nothing, and the same index selects g_ahead_wall_src (plus
    g_ahead_wall_dx when it is not a door) and g_ahead_wall_dst.
    
@@ -450,7 +450,7 @@ BOOL16 is_door;
   *pDst++ = *pSrc++;
   *pDst++ = *pSrc++ + dst_dx;
   *pDst = *pSrc;
-  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb3 + sprite,&g_view_mfdb);
+  vro_cpyfm(g_nVdi_handle,S_ONLY,pxy,g_pic_mfdb3s + sprite,&g_view_mfdb);
 }
 
 
@@ -473,7 +473,7 @@ BOOL16 is_door;
      g_pic_mfdbs   11 descriptors, 4 blocks: 4..7 reuse 0..3, 8 reuses 2, 9 and 10
                   reuse 3
      g_pic_mfdb2   6 descriptors, 6 blocks
-     g_pic_mfdb3  10 descriptors, 8 blocks: 8 reuses 5, 9 reuses 6
+     g_pic_mfdb3s  10 descriptors, 8 blocks: 8 reuses 5, 9 reuses 6
    
    The four side-wall blocks are the four depths of the centre column, and the side
    columns simply point at the same pixels drawn to a different rectangle.
@@ -571,22 +571,22 @@ void load_dungeon_pics()
     dpOffset += (g_pic_mfdb2[i].nFd_h = g_feature_src[i].nY2 + 1) * bytes;
   }
   for (i = 0; i < 10; i++) {
-    bytes = (g_pic_mfdb3[i].nFd_wdwidth =
+    bytes = (g_pic_mfdb3s[i].nFd_wdwidth =
                   (short)(g_ahead_wall_src[i].nX2 + g_ahead_wall_dx[i] + 0xf) / 0x10) * 8;
-    g_pic_mfdb3[i].nFd_w = bytes << 1;
-    g_pic_mfdb3[i].nFd_nplanes = 4;
-    g_pic_mfdb3[i].nFd_stand = 1;
-    g_pic_mfdb3[i].nFd_r1 = 0;
-    g_pic_mfdb3[i].nFd_r2 = 0;
-    g_pic_mfdb3[i].nFd_r3 = 0;
-    g_pic_mfdb3[i].nFd_h = g_ahead_wall_src[i].nY2 + 1;
+    g_pic_mfdb3s[i].nFd_w = bytes << 1;
+    g_pic_mfdb3s[i].nFd_nplanes = 4;
+    g_pic_mfdb3s[i].nFd_stand = 1;
+    g_pic_mfdb3s[i].nFd_r1 = 0;
+    g_pic_mfdb3s[i].nFd_r2 = 0;
+    g_pic_mfdb3s[i].nFd_r3 = 0;
+    g_pic_mfdb3s[i].nFd_h = g_ahead_wall_src[i].nY2 + 1;
     if (i < 8) {
-      g_pic_mfdb3[i].pFd_addr = g_pDpics_base + dpOffset;
-      dpOffset += bytes * g_pic_mfdb3[i].nFd_h;
+      g_pic_mfdb3s[i].pFd_addr = g_pDpics_base + dpOffset;
+      dpOffset += bytes * g_pic_mfdb3s[i].nFd_h;
     }
   }
-  g_pic_mfdb3[8].pFd_addr = g_pic_mfdb3[5].pFd_addr;
-  g_pic_mfdb3[9].pFd_addr = g_pic_mfdb3[6].pFd_addr;
+  g_pic_mfdb3s[8].pFd_addr = g_pic_mfdb3s[5].pFd_addr;
+  g_pic_mfdb3s[9].pFd_addr = g_pic_mfdb3s[6].pFd_addr;
 }
 
 

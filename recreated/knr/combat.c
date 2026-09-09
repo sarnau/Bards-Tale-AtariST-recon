@@ -252,7 +252,7 @@ LAB_000139ea:
       }
       for (g_attacker_group = 0; g_attacker_group < 4; g_attacker_group++) {
         if ((g_mgroup_count[g_attacker_group] != 0) &&
-           (g_group_blind[g_attacker_group] == 0)) {
+           (g_group_blinds[g_attacker_group] == 0)) {
           (*(uint *)((char *)g_mgroup_id + 4)) =
                (uint)((byte (*)[100])g_monster_init)[(short)g_attacker_group];
           for (monster = 0; monster < g_mgroup_count[g_attacker_group];
@@ -268,10 +268,10 @@ LAB_000139ea:
         }
       }
     }
-    g_group_blind[0] = 0;
-    g_group_blind[1] = 0;
-    g_group_blind[2] = 0;
-    g_group_blind[3] = 0;
+    g_group_blinds[0] = 0;
+    g_group_blinds[1] = 0;
+    g_group_blinds[2] = 0;
+    g_group_blinds[3] = 0;
     party_disbelieves();
     mouse_visibility(TRUE);
     if (g_spell_blocked != false) {
@@ -371,7 +371,7 @@ void reset_combat_state()
     g_slot_prot[i] = g_slot_attr_bonus[i] = g_slot_weapon_bonus[i] = '\0';
   }
   for (i = 0; i < 4; i++) {
-    g_group_summoned[i] = g_monster_hit_bonus[i] = g_group_blind[i] =
+    g_group_summoned[i] = g_monster_hit_bonus[i] = g_group_blinds[i] =
          g_monster_ac_mod[i] = g_group_song_effect[i] = (g_actor_eff[1] = '\0');
   }
   for (i = 0; i < 0x10; i++) {

@@ -863,7 +863,7 @@ void draw_text_at_cursor(byte *s)
 
 /* Step the pen past one glyph.
 
-   g_font_offsets gives each glyph's x in the font strip, starting at space,
+   g_glyph_offsets gives each glyph's x in the font strip, starting at space,
    so the gap between one entry and the next is that glyph's width.  Five
    comes off because print_char's column already contributes six pixels a
    character, which leaves one pixel between them. */
@@ -871,7 +871,7 @@ void draw_text_at_cursor(byte *s)
 void advance_text_x(short ch)
 
 {
-  g_text_x += (g_font_offsets[ch - 0x1f] - g_font_offsets[ch - 0x20]) + -5;
+  g_text_x += (g_glyph_offsets[ch - 0x1f] - g_glyph_offsets[ch - 0x20]) + -5;
 }
 
 
@@ -973,8 +973,8 @@ void wrap_text(char *str)
     }
     else {
       g_wrap_line[i] = str[i];
-      x += ((ushort *)g_font_offsets)[(ushort)(((byte *)str)[i] - 0x1f)] -
-                ((ushort *)g_font_offsets)[(ushort)(((byte *)str)[i] - 0x20)] - 5;
+      x += ((ushort *)g_glyph_offsets)[(ushort)(((byte *)str)[i] - 0x1f)] -
+                ((ushort *)g_glyph_offsets)[(ushort)(((byte *)str)[i] - 0x20)] - 5;
       limit = 20 - (short)(g_text_x + x + 4) / 6;
       i++;
     }

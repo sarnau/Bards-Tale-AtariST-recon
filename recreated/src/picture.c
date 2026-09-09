@@ -131,7 +131,7 @@ void load_bpics_wrapper(short pic)
    
    Reads length-prefixed blocks out of the open Huffman stream until the length comes
    back zero or negative, laying each one down in g_pPanel_icons and recording its
-   start in g_anim_base. The count is whatever the data contained, not a constant,
+   start in g_anim_bases. The count is whatever the data contained, not a constant,
    and goes into g_anim_count.
    
    Then every animation is rewound: frame counter to zero, position to base.
@@ -150,13 +150,13 @@ void draw_icon_row(void)
     huffman_decompress(&len,2);
     if (len <= 0) break;
     huffman_decompress(dest,(long)len);
-    g_anim_base[n++] = dest;
+    g_anim_bases[n++] = dest;
     dest += (long)(len / 2) * 2;
   }
   g_anim_count = n;
   for (n = 0; n < g_anim_count; n++) {
     g_anim_frames[n] = 0;
-    g_animation_pos[n] = g_anim_base[n];
+    g_animation_pos[n] = g_anim_bases[n];
   }
 }
 
@@ -169,7 +169,7 @@ void draw_icon_row(void)
    is set, so the icons animate at a fixed rate independent of how often the caller
    gets round to it.
    
-   Each of the g_anim_count animations has a base in g_anim_base, a current position in
+   Each of the g_anim_count animations has a base in g_anim_bases, a current position in
    g_animation_pos and a frame counter in g_anim_frame; a sequence that runs out is rewound
    to its base. The frames are blitted straight to g_screen_base.
    
@@ -201,7 +201,7 @@ void step_icon_anim(void)
         g_animation_pos[i] = pStep;
         g_anim_frames[i] = 0;
         if (*++g_animation_pos[i] < 0) {
-          g_animation_pos[i] = g_anim_base[i];
+          g_animation_pos[i] = g_anim_bases[i];
         }
       }
     }

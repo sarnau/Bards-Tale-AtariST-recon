@@ -19,27 +19,27 @@ byte g_reserved_2f098[2] = {
 
 /* ---- data  0002F09A ---- */
 char *g_light_frames[4] = {
-    g_icons_data, &g_icons_data[500], &g_icons_data[1000], &g_icons_data[1500]
+    g_icon_data, &g_icon_data[500], &g_icon_data[1000], &g_icon_data[1500]
 };
 
 /* ---- data  0002F0AA ---- */
 char *g_levitation_frames[4] = {
-    &g_icons_data[2000], &g_icons_data[2420], &g_icons_data[2840], &g_icons_data[3260]
+    &g_icon_data[2000], &g_icon_data[2420], &g_icon_data[2840], &g_icon_data[3260]
 };
 
 /* ---- data  0002F0BA ---- */
 char *g_detect_frames[4] = {
-    &g_icons_data[3680], &g_icons_data[3980], &g_icons_data[4280], &g_icons_data[4580]
+    &g_icon_data[3680], &g_icon_data[3980], &g_icon_data[4280], &g_icon_data[4580]
 };
 
 /* ---- data  0002F0CA ---- */
 char *g_compass_frames[4] = {
-    &g_icons_data[4880], &g_icons_data[5420], &g_icons_data[5960], &g_icons_data[6500]
+    &g_icon_data[4880], &g_icon_data[5420], &g_icon_data[5960], &g_icon_data[6500]
 };
 
 /* ---- data  0002F0DA ---- */
 char *g_armor_frames[1] = {
-    &g_icons_data[7040]
+    &g_icon_data[7040]
 };
 
 /* ---- data  0002F0DE ---- */
@@ -204,13 +204,13 @@ void install_critical_handler()
    repeat on.
    
    Then GEM and the critical-error handler, the ICONS file decompressed into
-   g_icons_data, the font, and CURS read straight over the five MFORM cursors as one
+   g_icon_data, the font, and CURS read straight over the five MFORM cursors as one
    0x172-byte block -- which is why g_mform_arrow_up through g_mform_def are
    contiguous and in that order.
    
    After linea0 it points the blitter at g_game_font and sets the drawing state
    the game keeps for the rest of its life: colour bits, the lighten and skew masks,
-   g_linea_scratch, weight and style.
+   g_linea_work, weight and style.
    
    Finally it carves 0x53B0 bytes off the heap for the control panel, splitting it at
    0x1D00 into the panel bitmap and g_pPanel_icons, and builds g_abBit_reverse -- a
@@ -242,7 +242,7 @@ void load_icons_and_cursor()
                     /* long Fopen(char *fname, short mode)   [GEMDOS $3D] */
   fh = Fopen("icons", 0);
   open_compressed_file(fh);
-  huffman_decompress(g_icons_data,(long)0x1cfc);
+  huffman_decompress(g_icon_data,(long)0x1cfc);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(fh);
   load_font();
@@ -268,7 +268,7 @@ void load_icons_and_cursor()
   (la_init.pLa_vars)->nColbit3 = 0;
   (la_init.pLa_vars)->nLitemask = 0x5555;
   (la_init.pLa_vars)->nSkewmask = 0x1111;
-  (la_init.pLa_vars)->pScrtchp = g_linea_scratch;
+  (la_init.pLa_vars)->pScrtchp = g_linea_work;
   (la_init.pLa_vars)->nWeight = 1;
   (la_init.pLa_vars)->nLstlin = -1;
   (la_init.pLa_vars)->nStyle = 0;

@@ -16,13 +16,13 @@ long g_font_checksum = 0;
    Three reads in order, each retried through disk_error_retry: 0x58 bytes into
    g_game_font -- a whole FONT_HDR, so the header ships in the file rather than being
    built -- then 0x580 bytes of glyph bitmap into g_font_data and 0x1C0 bytes of glyph
-   positions into g_font_offsets. The header's pDat_table and pOff_table are then
+   positions into g_glyph_offsets. The header's pDat_table and pOff_table are then
    patched to point at the two buffers, since the values on disk cannot know where
    they landed.
    
    Afterwards it sums three regions into g_font_checksum: all 0x580 bytes of the glyph
    data, the first 0xE0 of the offsets -- half the table -- and all 0x1CFC bytes of
-   g_icons_data, which load_icons_and_cursor decompressed just before calling here.
+   g_icon_data, which load_icons_and_cursor decompressed just before calling here.
    
    Nothing ever reads g_font_checksum. The sum is computed on every start-up and
    discarded, so this is an integrity check that was wired up and never connected --
@@ -48,25 +48,25 @@ void load_font(void)
   } while (disk_error_retry() == FALSE);
   do {
                     /* long Fread(short handle, long count, void *buf)   [GEMDOS $3F] */
-    if (0 <= Fread(handle, 0x1c0, g_font_offsets)) break;
+    if (0 <= Fread(handle, 0x1c0, g_glyph_offsets)) break;
   } while (disk_error_retry() == FALSE);
                     /* long Fclose(short handle)   [GEMDOS $3E] */
   Fclose(handle);
   g_game_font.pDat_table = (ushort *)g_font_data;
-  g_game_font.pOff_table = (ushort *)g_font_offsets;
+  g_game_font.pOff_table = (ushort *)g_glyph_offsets;
   pFont = g_font_data;
   i = 0;
   while (i < 0x580) {
     i++;
     g_font_checksum += (uint)*pFont++;
   }
-  pFont = (byte *)g_font_offsets;
+  pFont = (byte *)g_glyph_offsets;
   i = 0;
   while (i < 0xe0) {
     i++;
     g_font_checksum += (uint)*pFont++;
   }
-  pFont = g_icons_data;
+  pFont = g_icon_data;
   i = 0;
   while (i < 0x1cfc) {
     i++;

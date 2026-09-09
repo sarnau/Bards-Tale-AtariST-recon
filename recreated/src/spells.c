@@ -1384,7 +1384,7 @@ short spell_blind_group(void)
     return 0;
   }
   if (g_caster_slot < 0x80) {
-    g_group_blind[g_current_actor & 0x7f]++;
+    g_group_blinds[g_current_actor & 0x7f]++;
   }
   else {
     g_eff_blind += '\x01';
