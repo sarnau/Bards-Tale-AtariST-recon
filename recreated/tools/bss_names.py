@@ -30,6 +30,39 @@ ninety-two are the synthetic spellings under a different heading: the character
 sum is one number out of sixty-four and an exact one, and there is no reason a
 name that describes an object should land on it.
 
+CHECKED AGAINST THEIR USES, AND CORRECT AS THEY STAND.  Three passes have now
+gone through the out-of-range names looking for a better one; the third found
+nothing, and these are the ones read against the source rather than against a
+cost function, so that a fourth pass starts here:
+
+  g_monster_init      byte[400] as (byte (*)[100]).  "init" is INITIATIVE --
+                      roll_combat_initiative fills g_party_init and this
+                      together.  g_monster_saved fits the range and lies.
+  g_pSuper_ssp        = Super(0), handed back to Super() to restore.  Redundant
+                      but not wrong, and nothing accurate fits.
+  g_nFont_height_m1   = wForm_height - 1, ASSIGNED AND NEVER READ from C -- the
+                      blitter takes it.  No candidate fits and no name is
+                      clearly better than saying what it is.
+  g_record_buf        savefile.c reads and writes a 96-byte character record
+                      through it; "buf" is the point of it.
+  g_gem_window        wind_close(g_gem_window): the handle.  g_gem_whandle is
+                      more precise and does not fit.
+  g_pfnRead_record    = read_char_record, called through.  The void * type is a
+                      typing question, not a naming one.
+  g_anVibrato_*_default  saved from g_instruments so music_restore_vibrato can
+                      put them back.  Exactly what they are.
+  g_group_song_effect, g_saved_items   both say what the code does with them.
+  g_city_thru_mfdb    MFDB[9], and one of a SET -- g_city_tile_mfdb,
+                      g_city_thru_mfdb, g_city_ahead_mfdb, all singular.
+                      Pluralising one to reach a bucket breaks the set, which
+                      is the same reason g_desk_w/x/y and the four
+                      g_mform_arrow_* stay as they are.
+
+The one rename that did come out of a later pass, g_city_map -> g_city_tiles,
+was not found this way at all: it was found because "map" and "map2" said
+nothing about two planes that hold different things.  A name that is WRONG is
+worth hunting.  A name that is right and lands on the wrong residue is not.
+
 So this file is a measurement, not a generator.  It is here because the
 question "could we just rename them?" is the obvious one, it costs a day to
 answer from scratch, and the answer is yes-but-look-what-it-costs.
