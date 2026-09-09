@@ -21,7 +21,44 @@ Five checks, in the order that localises a difference fastest:
   text targets  every reference from text to text
   data operands every reference from text into a global, as name + offset
 
-The last one is the reason for the link-name rule below.  MWC's linker keeps
+THE SIX DATA BYTES THIS STILL REPORTS ARE NOT CONTENT.  As of 5b1c691 the data
+segment differs from the program in exactly six bytes, and every one of them is
+the alignment fill at the END of a module's literal pool -- cc3 puts literals in
+a section of their own, .strn, and where its length is odd one byte separates it
+from the next unit's first definition:
+
+  data+2567   0002BDFD  program 04  before g_unread_word
+  data+6663   0002CDFD  program 3a  before g_panel_text
+  data+15791  0002F1A5  program 04  before g_apszDisk_names
+  data+17177  0002F70F  program 03  before g_huff_node_count
+  data+26587  00031BD1  program 03  before g_step_row
+  data+33863  0003383D  program 04  before ctrl_cnts
+
+Run down, so nobody has to run it down again:
+
+  AS.PRG'S OWN FILL IS ZERO.  Six synthetic .s files -- .strn runs of one, three
+  and five bytes, two blocks or one, different string content, 4096 bytes of
+  preceding code or two -- every one padded with 00.
+
+  SO IS ASSEMBLING cc3's OWN OUTPUT.  `CC.TTP -S 0.c` then `AS.PRG -g -o W1.o
+  0.s` gives an object byte-identical to `CC.TTP -c 0.c`'s -- SHRI 12662, SHRD
+  60, PRVD 1404 -- EXCEPT this byte, which is 00 where the -c path puts 03.  So
+  it comes from inside CC.TTP's pipeline, not from the C and not from AS's
+  alignment.
+
+  IT IS NOT THE FILENAME.  The same source compiled as A.c, AB.c, ABCD.c and
+  ABCDEFGH.c gives 03 every time.
+
+  IT DOES FOLLOW THE BUILD.  character.c's has read a2, 96 and 03 across three
+  builds of this tree, and 899fef1 measured three of the six moving by exactly
+  12 when the link command line got shorter.
+
+Which is as far as it goes: the value is a deterministic function of something
+inside the toolchain rather than of anything the source says, so these six and
+the one documented asr.l/lsr.l byte in city_building_dispatch are the seven that
+separate this tree from the shipped image.
+
+The last of the five checks is the reason for the link-name rule below.  MWC's linker keeps
 sixteen characters of a symbol and the compiler has already appended an
 underscore, so g_party_slot_to_char is g_party_slot_to in the object -- and
 verify_c.LINK_NAMES renames the ones that would still collide after that.  Get
