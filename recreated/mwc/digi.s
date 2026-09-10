@@ -45,7 +45,7 @@ digi_begin_:
 	or.b	$0x3f,d0                         / 0002A9BE  or.b #0x3f,D0b
 	move.b	$0x7,(a0)                      / 0002A9C2  move.b #0x7,(A0)
 	move.b	d0,(a1)                        / 0002A9C6  move.b D0b,(A1)
-	move.l	g_pDigi_sample_,g_pDigi_pos_   / 0002A9C8  move.l (0x0003be58).l,(0x0002a950).l
+	move.l	g_Digis_samples_,g_pDigi_pos_  / 0002A9C8  move.l (0x0003be58).l,(0x0002a950).l
 	rts                                   / 0002A9D2  rts
 
 	.globl	digi_output_byte_

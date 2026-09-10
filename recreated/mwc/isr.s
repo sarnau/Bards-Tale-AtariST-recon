@@ -42,7 +42,7 @@ g_scroll_step_:
 / the 0x60 added to each pointer steps over the rest of the 160-byte line.
 / void smooth_scroll_text(void)
 smooth_scroll_text_:
-	movea.l	g_screen_base_,a2             / 0002018A  movea.l (0x0003a308).l,A2
+	movea.l	g_screenlist_,a2              / 0002018A  movea.l (0x0003a308).l,A2
 	adda.l	$0xa58,a2                      / 00020190  adda.l #0xa58,A2
 	movea.l	a2,a3                         / 00020196  movea.l A2,A3
 	move.w	g_scroll_delay_,d5             / 00020198  move.w (0x0002f45a).l,D5w
@@ -117,8 +117,8 @@ L00020220:
 	.globl	mirror_view_rows_
 / void mirror_view_rows(void)
 mirror_view_rows_:
-	movea.l	$g_abBit_reverse_,a2          / 00020252  movea.l #0x3c03a,A2
-	move.l	g_pView_buf_,d0                / 00020258  move.l (0x0003a328).l,D0
+	movea.l	$g_Bit_cur_,a2                / 00020252  movea.l #0x3c03a,A2
+	move.l	g_View_slot_,d0                / 00020258  move.l (0x0003a328).l,D0
 	move.l	d0,d1                          / 0002025E  move.l D0,D1
 	add.l	$0x19,d0                        / 00020260  add.l #0x19,D0
 	add.l	$0x31,d1                        / 00020266  add.l #0x31,D1
@@ -188,9 +188,9 @@ L00020314:
 	move.w	g_frame_tick_,d0               / 00020314  move.w (0x00020620).l,D0w
 	cmp.w	$0x4,d0                         / 0002031A  cmp.w #0x4,D0w
 	beq	L00020314                         / 0002031E  beq.w 0x00020314
-	movea.l	g_screen_base_,a1             / 00020322  movea.l (0x0003a308).l,A1
+	movea.l	g_screenlist_,a1              / 00020322  movea.l (0x0003a308).l,A1
 	adda.l	$0x968,a1                      / 00020328  adda.l #0x968,A1
-	movea.l	g_pView_buf_,a0               / 0002032E  movea.l (0x0003a328).l,A0
+	movea.l	g_View_slot_,a0               / 0002032E  movea.l (0x0003a328).l,A0
 	moveq.l	$0x57,d0                      / 00020334  moveq 0x57,D0
 L00020336:
 	move.l	(a0)+,(a1)+                    / 00020336  move.l (A0)+,(A1)+
